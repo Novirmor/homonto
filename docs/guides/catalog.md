@@ -72,6 +72,23 @@ Standalone items: skills `handoff` and `grilling`; commands `/handoff` and
 
 ### Standalone
 
+Independent skills need no engine, workflow or coordinator. For example:
+
+```toml
+[skills.grilling]
+source = "builtin:grilling"
+scope = "project"
+
+[skills.handoff]
+source = "builtin:handoff"
+scope = "project"
+```
+
+They use the project's existing documentation and available tools. The common
+homonto workspace policy is optional in standalone mode. Other tracker tools
+remain user-managed; installing a generic skill does not install a hosting
+workflow or a native workflow context plugin.
+
 | Skill | Purpose |
 |---|---|
 | `handoff` | Compress the current conversation into a handoff document (goal, state, done, next, key files, decisions, gotchas) so a fresh agent can continue. Writes to the `[tmp]` directory when declared. Adapted from mattpocock/skills (MIT). |

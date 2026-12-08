@@ -1,11 +1,9 @@
 package projection
 
 import (
-	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -18,6 +16,7 @@ import (
 	"github.com/Novirmor/homonto/internal/catalog"
 	"github.com/Novirmor/homonto/internal/config"
 	"github.com/Novirmor/homonto/internal/fsutil"
+	"github.com/Novirmor/homonto/internal/integrations/opencode"
 	"github.com/Novirmor/homonto/internal/resourcepath"
 	"github.com/Novirmor/homonto/internal/scaffold"
 	"github.com/Novirmor/homonto/internal/secret"
@@ -265,10 +264,8 @@ func (e *Projector) Apply(ctx context.Context, sets []adapter.ChangeSet) error {
 	if err := e.preflightCatalogRoots(); err != nil {
 		return err
 	}
-	for _, link := range e.workflowPluginLinks() {
-		if err := e.preflightWorkflowPluginDestination(link); err != nil {
-			return err
-		}
+	if err := e.workflowContext().Preflight(); err != nil {
+		return err
 	}
 	for _, cs := range sets {
 		for _, c := range cs.Changes {
@@ -304,7 +301,7 @@ func (e *Projector) Apply(ctx context.Context, sets []adapter.ChangeSet) error {
 	// The workflow bridge is project-local runtime content. It observes the
 	// workflow snapshot but never writes state, so it is installed after its
 	// catalog source exists and before OpenCode can load the project directory.
-	if err := e.ensureWorkflowBridge(); err != nil {
+	if err := e.workflowContext().Ensure(); err != nil {
 		return err
 	}
 	// Match each planned set to its adapter by tool name (Plan may have skipped
@@ -589,7 +586,7 @@ func (e *Projector) materializeCatalog() error {
 	// Plugin directories are replaced during materialization. Publish their
 	// config-specific binding before exposing entrypoints or recording success.
 	if len(p.workflowBinding) > 0 {
-		if err := fsutil.WriteControlPlaneWithin(e.StateDir, e.workflowBindingPath(), p.workflowBinding, 0o644); err != nil {
+		if err := fsutil.WriteControlPlaneWithin(e.StateDir, e.workflowContext().BindingPath(), p.workflowBinding, 0o644); err != nil {
 			return fmt.Errorf("workflow bridge binding: %w", err)
 		}
 	}
@@ -664,28 +661,6 @@ func (e *Projector) tmpSurfacePresent(dir string) bool {
 
 // allPluginDirsExist reports whether every bundled plugin directory is
 // materialized — the plugin side of the materialize gate.
-func allPluginDirsExist(root string, names []string, workflowContext bool) bool {
-	for _, n := range names {
-		files := []string{"index.ts"}
-		if n == "permission-observer" {
-			files = append(files, "v2.ts")
-		}
-		if n == workflowBridgePlugin {
-			files = append(files, "continuation.ts")
-		}
-		if n == workflowBridgePlugin && workflowContext {
-			files = append(files, "tui.tsx", "rpc.ts", "v2.ts", "runner.ts", "github.ts", "authorization.ts", "compat.ts")
-		}
-		for _, file := range files {
-			fi, err := os.Lstat(filepath.Join(root, n, file))
-			if err != nil || !fi.Mode().IsRegular() {
-				return false
-			}
-		}
-	}
-	return true
-}
-
 // All classes share one preflight: a later unsafe root must not be discovered
 // after skills staging, plugin replacement, or another class's GC has written.
 // Direct symlink entries (including staging leftovers) are foreign, not garbage
@@ -803,7 +778,7 @@ type catalogPlan struct {
 // resolving the plan counts as "needs work" so apply runs and surfaces it,
 // rather than being silently swallowed here.
 func (e *Projector) CatalogNeedsMaterialize() bool {
-	if !e.workflowBridgePresent() {
+	if !e.workflowContext().Present() {
 		return true
 	}
 	// An incomplete [tmp] surface forces the apply path on its own: the CLI
@@ -818,229 +793,6 @@ func (e *Projector) CatalogNeedsMaterialize() bool {
 		return true
 	}
 	return p != nil && !p.upToDate
-}
-
-const workflowBridgePlugin = "homonto-workflow"
-
-func (e *Projector) workflowBindingPath() string {
-	return filepath.Join(e.PluginCatalogRoot, workflowBridgePlugin, "binding.json")
-}
-
-func (e *Projector) workflowBinding() ([]byte, error) {
-	if !filepath.IsAbs(e.ConfigPath) || filepath.Clean(e.ConfigPath) != e.ConfigPath || filepath.Dir(e.ConfigPath) != e.ProjectRoot {
-		return nil, fmt.Errorf("workflow bridge: invalid selected config identity %q", e.ConfigPath)
-	}
-	coordinator := "homonto"
-	for name, agent := range e.Cfg.Subagents {
-		if catalogName, ok := config.SubagentCatalogName(agent.Source); ok && catalogName == "homonto" {
-			coordinator = name
-		}
-	}
-	h, githubEnabled := e.Cfg.Packages["h"]
-	githubEnabled = githubEnabled && h.Source == "builtin:h"
-	data, err := json.MarshalIndent(struct {
-		Version       int    `json:"version"`
-		ConfigPath    string `json:"configPath"`
-		ConfigRoot    string `json:"configRoot"`
-		Coordinator   string `json:"coordinator"`
-		GithubEnabled bool   `json:"githubEnabled"`
-	}{1, e.ConfigPath, e.ProjectRoot, coordinator, githubEnabled}, "", "  ")
-	if err != nil {
-		return nil, err
-	}
-	return append(data, '\n'), nil
-}
-
-func (e *Projector) workflowBindingPresent(want []byte) bool {
-	if len(want) == 0 {
-		return true
-	}
-	path := e.workflowBindingPath()
-	if err := fsutil.RequireRealParents(e.StateDir, filepath.Dir(path)); err != nil {
-		return false
-	}
-	info, err := os.Lstat(path)
-	if err != nil || !info.Mode().IsRegular() {
-		return false
-	}
-	data, err := os.ReadFile(path)
-	return err == nil && bytes.Equal(data, want)
-}
-
-// workflowBridgeSource is the removed V1 bridge entry (ADR 0079). Its link stays
-// in workflowPluginLinks, permanently disabled, so apply still removes a stale
-// owned symlink; removal compares only the link target, so the file need not exist.
-func (e *Projector) workflowBridgeSource() string {
-	return filepath.Join(e.PluginCatalogRoot, workflowBridgePlugin, "plugin.ts")
-}
-
-func (e *Projector) workflowBridgeDestination() string {
-	return filepath.Join(e.ProjectRoot, ".opencode", "plugins", workflowBridgePlugin+".ts")
-}
-
-func (e *Projector) workflowContextDestination() string {
-	return filepath.Join(e.ProjectRoot, ".opencode", "plugins", workflowBridgePlugin+"-context")
-}
-
-type workflowPluginLink struct {
-	source      string
-	destination string
-	enabled     bool
-	directory   bool
-}
-
-func (e *Projector) workflowPluginLinks() []workflowPluginLink {
-	return []workflowPluginLink{
-		{source: e.workflowBridgeSource(), destination: e.workflowBridgeDestination(), enabled: false},
-		{source: filepath.Join(e.PluginCatalogRoot, workflowBridgePlugin, "v2.ts"), destination: e.workflowContextDestination() + ".ts"},
-		{source: filepath.Join(e.PluginCatalogRoot, workflowBridgePlugin), destination: e.workflowContextDestination(), enabled: e.Cfg.WorkflowContextEnabled(), directory: true},
-	}
-}
-
-// Both endpoints move with the project (ADR 0026). Keep the exact relative
-// spelling as the owned target; matching a foreign path's suffix is not proof.
-func (link workflowPluginLink) target() (string, error) {
-	return filepath.Rel(filepath.Dir(link.destination), link.source)
-}
-
-// workflowBridgePresent reports whether the configured bridge state has
-// converged. A foreign file deliberately remains "not present" so apply can
-// name the conflict instead of treating an untrusted replacement as managed.
-func (e *Projector) workflowBridgePresent() bool {
-	for _, link := range e.workflowPluginLinks() {
-		if !e.workflowPluginLinkPresent(link) {
-			return false
-		}
-	}
-	return true
-}
-
-func (e *Projector) workflowPluginLinkPresent(link workflowPluginLink) bool {
-	dst := link.destination
-	if err := fsutil.RequireRealParents(e.ProjectRoot, filepath.Dir(dst)); err != nil {
-		return false
-	}
-	if !link.enabled {
-		_, err := os.Lstat(dst)
-		return os.IsNotExist(err)
-	}
-	want, err := link.target()
-	if err != nil {
-		return false
-	}
-	target, err := os.Readlink(dst)
-	return err == nil && target == want
-}
-
-// ensureWorkflowBridge creates or removes only the exact symlink homonto owns.
-// The source remains in the generated catalog even when disabled, so toggling
-// the setting is reversible without a fetch or a copied plugin file.
-func (e *Projector) ensureWorkflowBridge() error {
-	links := e.workflowPluginLinks()
-	for _, link := range links {
-		if err := e.ensureWorkflowPluginLink(link, true); err != nil {
-			return err
-		}
-	}
-	for _, enabled := range []bool{false, true} {
-		for _, link := range links {
-			if link.enabled == enabled {
-				if err := e.ensureWorkflowPluginLink(link, false); err != nil {
-					return err
-				}
-			}
-		}
-	}
-	return nil
-}
-
-func (e *Projector) preflightWorkflowPluginDestination(link workflowPluginLink) error {
-	if err := fsutil.RequireRealParents(e.ProjectRoot, filepath.Dir(link.destination)); err != nil {
-		return fmt.Errorf("workflow bridge: unsafe plugin directory: %w", err)
-	}
-	want, err := link.target()
-	if err != nil {
-		return fmt.Errorf("workflow bridge: relative plugin target: %w", err)
-	}
-	target, err := os.Readlink(link.destination)
-	if os.IsNotExist(err) {
-		return nil
-	}
-	if err != nil {
-		return fmt.Errorf("workflow bridge: %s exists and is not a homonto-managed symlink; not overwriting", link.destination)
-	}
-	if target != want && target != link.source {
-		return fmt.Errorf("workflow bridge: %s points outside homonto's catalog; not replacing", link.destination)
-	}
-	return nil
-}
-
-func (e *Projector) ensureWorkflowPluginLink(link workflowPluginLink, dryRun bool) error {
-	dst := link.destination
-	if err := fsutil.RequireRealParents(e.ProjectRoot, filepath.Dir(dst)); err != nil {
-		return fmt.Errorf("workflow bridge: unsafe plugin directory: %w", err)
-	}
-	want, err := link.target()
-	if err != nil {
-		return fmt.Errorf("workflow bridge: relative plugin target: %w", err)
-	}
-	if !link.enabled {
-		target, err := os.Readlink(dst)
-		if os.IsNotExist(err) {
-			return nil
-		}
-		if err != nil {
-			return fmt.Errorf("workflow bridge: %s exists and is not a homonto-managed symlink; not removing", dst)
-		}
-		if target != want && target != link.source {
-			return fmt.Errorf("workflow bridge: %s points outside homonto's catalog; not removing", dst)
-		}
-		if dryRun {
-			return nil
-		}
-		return os.Remove(dst)
-	}
-	if err := fsutil.RequireRealParents(e.ProjectRoot, filepath.Dir(link.source)); err != nil {
-		return fmt.Errorf("workflow bridge: unsafe catalog source: %w", err)
-	}
-	info, err := os.Lstat(link.source)
-	if err != nil {
-		return fmt.Errorf("workflow bridge: catalog source missing: %w", err)
-	}
-	if (link.directory && !info.IsDir()) || (!link.directory && !info.Mode().IsRegular()) {
-		return fmt.Errorf("workflow bridge: catalog source has wrong type: %s", link.source)
-	}
-	if link.directory && !allPluginDirsExist(e.PluginCatalogRoot, []string{workflowBridgePlugin}, true) {
-		return fmt.Errorf("workflow bridge: catalog source incomplete: %s", link.source)
-	}
-	if target, err := os.Readlink(dst); err == nil {
-		if target == want {
-			return nil
-		}
-		if target != link.source {
-			return fmt.Errorf("workflow bridge: %s points outside homonto's catalog; not replacing", dst)
-		}
-		if dryRun {
-			return nil
-		}
-		// Migrate only the exact absolute target of this current project. A stale
-		// pre-move absolute target has no recorded bridge provenance to authenticate.
-		if err := os.Remove(dst); err != nil {
-			return fmt.Errorf("workflow bridge: migrate absolute link: %w", err)
-		}
-	} else if !os.IsNotExist(err) {
-		return fmt.Errorf("workflow bridge: %s exists and is not a homonto-managed symlink; not overwriting", dst)
-	}
-	if dryRun {
-		return nil
-	}
-	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
-		return fmt.Errorf("workflow bridge: create plugin directory: %w", err)
-	}
-	if err := os.Symlink(want, dst); err != nil {
-		return fmt.Errorf("workflow bridge: link plugin: %w", err)
-	}
-	return nil
 }
 
 // planCatalog resolves the builtin content the config declares and evaluates the
@@ -1106,7 +858,7 @@ func (e *Projector) planCatalog() (*catalogPlan, error) {
 		}
 	}
 	if e.Cfg.WorkflowContextEnabled() {
-		pluginSet[workflowBridgePlugin] = true
+		pluginSet[opencode.WorkflowPlugin] = true
 	}
 	if len(skillSet)+len(cmdSet)+len(subSet)+len(pluginSet) == 0 {
 		return nil, nil
@@ -1176,8 +928,8 @@ func (e *Projector) planCatalog() (*catalogPlan, error) {
 		fingerprint += ":" + hex.EncodeToString(workspaceFP[:])
 	}
 	var workflowBinding []byte
-	if pluginSet[workflowBridgePlugin] {
-		workflowBinding, err = e.workflowBinding()
+	if pluginSet[opencode.WorkflowPlugin] {
+		workflowBinding, err = e.workflowContext().Binding()
 		if err != nil {
 			return nil, err
 		}
@@ -1190,8 +942,8 @@ func (e *Projector) planCatalog() (*catalogPlan, error) {
 		allWorkspaceReferencesExist(e.CatalogRoot, skillNames, workspaceRef) &&
 		allCommandFilesExist(e.CommandCatalogRoot, cmdNames) &&
 		allSubagentFilesExist(e.SubagentCatalogRoot, subNames, cl, renderCtx) &&
-		allPluginDirsExist(e.PluginCatalogRoot, pluginNames, e.Cfg.WorkflowContextEnabled()) &&
-		e.workflowBindingPresent(workflowBinding)
+		opencode.PluginDirectoriesPresent(e.PluginCatalogRoot, pluginNames, e.Cfg.WorkflowContextEnabled()) &&
+		e.workflowContext().BindingPresent(workflowBinding)
 	return &catalogPlan{
 		cl:              cl,
 		skills:          skillNames,
@@ -1363,4 +1115,9 @@ func allSubagentFilesExist(root string, names []string, cl *catalog.Catalog, ren
 		}
 	}
 	return true
+}
+
+// workflowContext composes the installed OpenCode integration with common roots.
+func (e *Projector) workflowContext() opencode.WorkflowContext {
+	return opencode.WorkflowContext{Cfg: e.Cfg, ConfigPath: e.ConfigPath, ProjectRoot: e.ProjectRoot, StateDir: e.StateDir, PluginCatalogRoot: e.PluginCatalogRoot}
 }

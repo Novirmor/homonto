@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/Novirmor/homonto/internal/config"
+	"github.com/Novirmor/homonto/internal/integrations/opencode"
 	"github.com/Novirmor/homonto/internal/jsonutil"
 	"github.com/Novirmor/homonto/internal/secret"
 	"github.com/Novirmor/homonto/internal/workflowroot"
@@ -27,7 +28,7 @@ func TestWorkflowBindingCoordinatorAndGithubScope(t *testing.T) {
 				Packages:  map[string]config.Resource{"h": {Source: source}},
 				Subagents: map[string]config.Subagent{name: {Source: "builtin:homonto"}},
 			}}
-			data, err := e.workflowBinding()
+			data, err := e.workflowContext().Binding()
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -115,18 +116,18 @@ func TestRetiredWorkflowBridgeLinkIsRemoved(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			dst := e.workflowBridgeDestination()
+			dst := e.workflowContext().LegacyDestination()
 			if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
 				t.Fatal(err)
 			}
 			target := filepath.FromSlash("../../.homonto/catalog/plugins/homonto-workflow/plugin.ts")
 			if absolute {
-				target = e.workflowBridgeSource()
+				target = e.workflowContext().LegacySource()
 			}
 			if err := os.Symlink(target, dst); err != nil {
 				t.Fatal(err)
 			}
-			if e.workflowBridgePresent() || !e.CatalogNeedsMaterialize() {
+			if e.workflowContext().Present() || !e.CatalogNeedsMaterialize() {
 				t.Fatal("stale V1 link treated as converged")
 			}
 			if err := e.Apply(context.Background(), mustPlan(t, e)); err != nil {
@@ -153,10 +154,10 @@ func TestBuiltinWorkflowDefaultsToV2Directory(t *testing.T) {
 	if err := e.Apply(context.Background(), mustPlan(t, e)); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Lstat(e.workflowBridgeDestination()); !os.IsNotExist(err) {
+	if _, err := os.Lstat(e.workflowContext().LegacyDestination()); !os.IsNotExist(err) {
 		t.Fatalf("V1 bridge installed by default: %v", err)
 	}
-	if target, err := os.Readlink(e.workflowContextDestination()); err != nil ||
+	if target, err := os.Readlink(e.workflowContext().Destination()); err != nil ||
 		target != filepath.FromSlash("../../.homonto/catalog/plugins/homonto-workflow") {
 		t.Fatalf("V2 directory link = %q, %v", target, err)
 	}
@@ -175,7 +176,7 @@ func TestWorkflowBridgePreservesForeignTargets(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			dst := e.workflowBridgeDestination()
+			dst := e.workflowContext().LegacyDestination()
 			if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
 				t.Fatal(err)
 			}
@@ -211,7 +212,7 @@ func TestWorkflowBridgePreservesForeignTargets(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if e.workflowBridgePresent() {
+			if e.workflowContext().Present() {
 				t.Fatal("foreign projection considered owned")
 			}
 			err = e.Apply(context.Background(), mustPlan(t, e))
@@ -281,7 +282,7 @@ func TestWorkflowContextMaterializesAndRepairsWithoutFrameworks(t *testing.T) {
 			t.Fatal("new context binding not detected")
 		}
 		p, err := e.planCatalog()
-		if err != nil || p == nil || len(p.plugins) != 1 || p.plugins[0] != workflowBridgePlugin || len(p.skills)+len(p.commands)+len(p.subagents) != 0 {
+		if err != nil || p == nil || len(p.plugins) != 1 || p.plugins[0] != opencode.WorkflowPlugin || len(p.skills)+len(p.commands)+len(p.subagents) != 0 {
 			t.Fatalf("context-only catalog = %+v, %v", p, err)
 		}
 		apply := func() {
@@ -294,7 +295,7 @@ func TestWorkflowContextMaterializesAndRepairsWithoutFrameworks(t *testing.T) {
 			}
 		}
 		apply()
-		dst := e.workflowContextDestination()
+		dst := e.workflowContext().Destination()
 		want := filepath.FromSlash("../../.homonto/catalog/plugins/homonto-workflow")
 		if target, err := os.Readlink(dst); err != nil || target != want {
 			t.Fatalf("context link = %q, %v; want %q", target, err, want)
@@ -308,7 +309,7 @@ func TestWorkflowContextMaterializesAndRepairsWithoutFrameworks(t *testing.T) {
 		if _, err := os.Lstat(dst + ".ts"); !os.IsNotExist(err) {
 			t.Fatalf("old context file link survived: %v", err)
 		}
-		if _, err := os.Lstat(e.workflowBridgeDestination()); !os.IsNotExist(err) {
+		if _, err := os.Lstat(e.workflowContext().LegacyDestination()); !os.IsNotExist(err) {
 			t.Fatalf("unexpected legacy link: %v", err)
 		}
 		before, err := os.Lstat(dst)
@@ -320,7 +321,7 @@ func TestWorkflowContextMaterializesAndRepairsWithoutFrameworks(t *testing.T) {
 			t.Fatalf("no-op replaced context link: %v", err)
 		}
 		for _, file := range []string{"index.ts", "tui.tsx", "rpc.ts", "v2.ts", "runner.ts", "continuation.ts", "binding.json"} {
-			path := filepath.Join(e.PluginCatalogRoot, workflowBridgePlugin, file)
+			path := filepath.Join(e.PluginCatalogRoot, opencode.WorkflowPlugin, file)
 			if err := os.Remove(path); err != nil {
 				t.Fatal(err)
 			}
@@ -329,7 +330,7 @@ func TestWorkflowContextMaterializesAndRepairsWithoutFrameworks(t *testing.T) {
 			}
 			apply()
 		}
-		helper := filepath.Join(e.PluginCatalogRoot, workflowBridgePlugin, "runner.ts")
+		helper := filepath.Join(e.PluginCatalogRoot, opencode.WorkflowPlugin, "runner.ts")
 		helperBytes, err := os.ReadFile(helper)
 		if err != nil {
 			t.Fatal(err)
@@ -343,12 +344,12 @@ func TestWorkflowContextMaterializesAndRepairsWithoutFrameworks(t *testing.T) {
 		if data, err := os.ReadFile(helper); err != nil || string(data) != string(helperBytes) {
 			t.Fatalf("catalog refresh did not replace stale helper: %v", err)
 		}
-		pluginTestWrite(t, e.workflowBindingPath(), `{"version":1,"configPath":"wrong.toml"}`)
+		pluginTestWrite(t, e.workflowContext().BindingPath(), `{"version":1,"configPath":"wrong.toml"}`)
 		if !e.CatalogNeedsMaterialize() {
 			t.Fatal("binding mismatch invisible to materialization gate")
 		}
 		apply()
-		data, err := os.ReadFile(e.workflowBindingPath())
+		data, err := os.ReadFile(e.workflowContext().BindingPath())
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -391,7 +392,14 @@ func TestWorkflowContextSwitchesOwnedLinks(t *testing.T) {
 		if err := e.Apply(context.Background(), mustPlan(t, e)); err != nil {
 			t.Fatal(err)
 		}
-		for _, link := range e.workflowPluginLinks() {
+		for _, link := range []struct {
+			source, destination string
+			enabled             bool
+		}{
+			{e.workflowContext().LegacySource(), e.workflowContext().LegacyDestination(), false},
+			{filepath.Join(e.PluginCatalogRoot, opencode.WorkflowPlugin, "v2.ts"), e.workflowContext().Destination() + ".ts", false},
+			{filepath.Join(e.PluginCatalogRoot, opencode.WorkflowPlugin), e.workflowContext().Destination(), mode != "disabled"},
+		} {
 			if !link.enabled {
 				if _, err := os.Lstat(link.destination); !os.IsNotExist(err) {
 					t.Fatalf("%s: inactive link survives: %s, %v", mode, link.destination, err)
@@ -401,7 +409,7 @@ func TestWorkflowContextSwitchesOwnedLinks(t *testing.T) {
 			}
 		}
 		if mode == "disabled" {
-			if info, err := os.Stat(filepath.Join(e.PluginCatalogRoot, workflowBridgePlugin)); err != nil || !info.IsDir() {
+			if info, err := os.Stat(filepath.Join(e.PluginCatalogRoot, opencode.WorkflowPlugin)); err != nil || !info.IsDir() {
 				t.Fatalf("disabled links removed materialized catalog directory: %v", err)
 			}
 		}
@@ -421,12 +429,12 @@ func TestWorkflowContextAdoptsDirectoryLinkAndMigratesOldFile(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			dst := e.workflowContextDestination()
+			dst := e.workflowContext().Destination()
 			old := dst + ".ts"
 			if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
 				t.Fatal(err)
 			}
-			dirSource := filepath.Join(e.PluginCatalogRoot, workflowBridgePlugin)
+			dirSource := filepath.Join(e.PluginCatalogRoot, opencode.WorkflowPlugin)
 			dirTarget := filepath.FromSlash("../../.homonto/catalog/plugins/homonto-workflow")
 			if targetKind == "absolute" {
 				dirTarget = dirSource
@@ -477,14 +485,14 @@ func TestWorkflowContextMigrationPreflightsAllEndpoints(t *testing.T) {
 				if err := e.Apply(context.Background(), mustPlan(t, e)); err != nil {
 					t.Fatal(err)
 				}
-				old := e.workflowContextDestination() + ".ts"
+				old := e.workflowContext().Destination() + ".ts"
 				if err := os.MkdirAll(filepath.Dir(old), 0o755); err != nil {
 					t.Fatal(err)
 				}
 				if err := os.Symlink(filepath.FromSlash("../../.homonto/catalog/plugins/homonto-workflow/v2.ts"), old); err != nil {
 					t.Fatal(err)
 				}
-				path := map[string]string{"old-file": old, "directory": e.workflowContextDestination(), "legacy": e.workflowBridgeDestination()}[conflict]
+				path := map[string]string{"old-file": old, "directory": e.workflowContext().Destination(), "legacy": e.workflowContext().LegacyDestination()}[conflict]
 				if conflict == "old-file" {
 					if err := os.Remove(path); err != nil {
 						t.Fatal(err)
@@ -545,7 +553,7 @@ func TestWorkflowContextDirectoryLinkSurvivesMove(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !e.workflowBridgePresent() || !e.CatalogNeedsMaterialize() {
+	if !e.workflowContext().Present() || !e.CatalogNeedsMaterialize() {
 		t.Fatal("move broke link ownership or failed to notice stale binding")
 	}
 	if err := e.Apply(context.Background(), mustPlan(t, e)); err != nil {
@@ -567,12 +575,12 @@ func TestWorkflowContextRejectsSymlinkedCatalogDirectory(t *testing.T) {
 	if err := e.Apply(context.Background(), mustPlan(t, e)); err != nil {
 		t.Fatal(err)
 	}
-	dst := e.workflowContextDestination()
+	dst := e.workflowContext().Destination()
 	before, err := os.Lstat(dst)
 	if err != nil {
 		t.Fatal(err)
 	}
-	source := filepath.Join(e.PluginCatalogRoot, workflowBridgePlugin)
+	source := filepath.Join(e.PluginCatalogRoot, opencode.WorkflowPlugin)
 	if err := os.RemoveAll(source); err != nil {
 		t.Fatal(err)
 	}
@@ -615,7 +623,7 @@ func TestWorkflowContextRetiredConflictPreservesActiveLink(t *testing.T) {
 			if err := e.Apply(context.Background(), mustPlan(t, e)); err != nil {
 				t.Fatal(err)
 			}
-			active, retired := e.workflowContextDestination(), e.workflowBridgeDestination()
+			active, retired := e.workflowContext().Destination(), e.workflowContext().LegacyDestination()
 			before, err := os.Lstat(active)
 			if err != nil {
 				t.Fatal(err)
@@ -669,7 +677,7 @@ func TestWorkflowContextPreservesForeignPaths(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				dst := e.workflowContextDestination()
+				dst := e.workflowContext().Destination()
 				if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
 					t.Fatal(err)
 				}
@@ -759,7 +767,7 @@ func TestWorkflowContextRuntimeUsesMaterializedConfigBinding(t *testing.T) {
 				}
 				ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 				defer cancel()
-				cmd := exec.CommandContext(ctx, "node", script, filepath.Join(e.workflowContextDestination(), "index.ts"), configPath, fixture)
+				cmd := exec.CommandContext(ctx, "node", script, filepath.Join(e.workflowContext().Destination(), "index.ts"), configPath, fixture)
 				cmd.Dir = launch
 				if out, err := cmd.CombinedOutput(); err != nil {
 					t.Fatalf("native projected V2 context runtime contract: %v\n%s", err, out)
@@ -804,7 +812,7 @@ func TestWorkflowBindingRepairsAndConfigSwitchesAllSchemas(t *testing.T) {
 				} else {
 					fingerprint = next
 				}
-				bindingPath := e.workflowBindingPath()
+				bindingPath := e.workflowContext().BindingPath()
 				want, err := json.MarshalIndent(map[string]any{"version": 1, "configPath": configPath, "configRoot": repo, "coordinator": "homonto", "githubEnabled": false}, "", "  ")
 				if err != nil {
 					t.Fatal(err)
@@ -1059,7 +1067,7 @@ func TestWorkflowSourceSymlinkRepairDoesNotWriteOutside(t *testing.T) {
 	if err := e.Apply(context.Background(), mustPlan(t, e)); err != nil {
 		t.Fatal(err)
 	}
-	source := filepath.Join(e.PluginCatalogRoot, workflowBridgePlugin, "v2.ts")
+	source := filepath.Join(e.PluginCatalogRoot, opencode.WorkflowPlugin, "v2.ts")
 	want, err := os.ReadFile(source)
 	if err != nil {
 		t.Fatal(err)
@@ -1091,7 +1099,7 @@ func TestWorkflowSourceSymlinkRepairDoesNotWriteOutside(t *testing.T) {
 	if e.CatalogNeedsMaterialize() {
 		t.Fatal("source/binding repair did not converge")
 	}
-	if !e.workflowBridgePresent() {
+	if !e.workflowContext().Present() {
 		t.Fatal("relative context ownership broken by repair")
 	}
 }

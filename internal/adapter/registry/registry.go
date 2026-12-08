@@ -9,7 +9,7 @@ import (
 	"fmt"
 
 	"github.com/Novirmor/homonto/internal/adapter"
-	"github.com/Novirmor/homonto/internal/adapter/opencode"
+	"github.com/Novirmor/homonto/internal/integrations/opencode"
 )
 
 // Deps are the construction inputs shared across adapters. An adapter's Factory

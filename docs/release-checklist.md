@@ -88,7 +88,8 @@ it. That approval covers one tag, never later ones.
    (`v1.2.0-rc.1`) is a pre-release, and the workflow marks any tag containing
    `-` as a GitHub pre-release.
 2. Bump `catalog/version.txt` and, for each package whose content changed, its
-   `version` in `catalog/frameworks/<name>/framework.toml`.
+   `version` in `catalog/engines/<name>/framework.toml` or
+   `catalog/workflows/<name>/framework.toml`.
 3. In [`CHANGELOG.md`](../CHANGELOG.md), retitle the `Unreleased` section as
    `vX.Y.Z — <theme>` and state the stamped binary and catalog versions.
 4. In [`release-notes.md`](release-notes.md), replace the release section

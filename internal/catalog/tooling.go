@@ -40,7 +40,7 @@ func toolingFragment(slot, provider string) (string, error) {
 
 // IsDispatcher reports whether a skill is its framework's dispatcher — by
 // convention the skill named after the framework itself (see the namespacing
-// note in catalog/frameworks/onto/framework.toml). Dispatchers are the only
+// note in catalog/engines/onto/framework.toml). Dispatchers are the only
 // skills that run the tooling preflight, so they are the only ones that carry
 // the generated tooling reference.
 func (c *Catalog) IsDispatcher(skillName string) bool {

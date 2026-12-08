@@ -248,35 +248,49 @@ func (c *Catalog) mergeSource(src fs.FS) error {
 		c.subagentFS[name] = src
 	}
 
-	dirs, err := fs.ReadDir(src, "frameworks")
-	if err != nil {
-		return fmt.Errorf("catalog: read frameworks: %w", err)
-	}
-	for _, d := range dirs {
-		if !d.IsDir() {
-			continue
-		}
-		dir := d.Name()
-		tp := path.Join("frameworks", dir, "framework.toml")
-		b, err := fs.ReadFile(src, tp)
+	// Builtin manifests are grouped by role. Keep reading the legacy
+	// frameworks directory for catalog overlays, not as public config syntax.
+	seenPackages := map[string]bool{}
+	for _, group := range []struct{ dir, kind string }{
+		{"frameworks", ""}, {"engines", "engine"}, {"workflows", "workflow"},
+	} {
+		dirs, err := readOptionalDir(group.dir)
 		if err != nil {
-			return fmt.Errorf("catalog: read %s: %w", tp, err)
-		}
-		var ft frameworkTOML
-		if err := toml.Unmarshal(b, &ft); err != nil {
-			return fmt.Errorf("catalog: parse %s: %w", tp, err)
-		}
-		// Forward-safety: refuse a manifest from a newer schema before indexing
-		// any of its resources, so an older binary never silently half-reads a
-		// newer framework manifest. Absent/0 is a legacy manifest (current).
-		if ft.ManifestSchema > CurrentManifestSchemaVersion {
-			return fmt.Errorf("catalog: framework %q manifest_schema %d is newer than this binary supports (up to %d) — upgrade homonto: %w", dir, ft.ManifestSchema, CurrentManifestSchemaVersion, schema.ErrTooNew)
-		}
-		if ft.Name != dir {
-			return fmt.Errorf("catalog: framework %q declares name %q; name must equal directory", dir, ft.Name)
-		}
-		if err := c.indexFramework(dir, src, ft); err != nil {
 			return err
+		}
+		for _, d := range dirs {
+			if !d.IsDir() {
+				continue
+			}
+			dir := d.Name()
+			tp := path.Join(group.dir, dir, "framework.toml")
+			b, err := fs.ReadFile(src, tp)
+			if err != nil {
+				return fmt.Errorf("catalog: read %s: %w", tp, err)
+			}
+			var ft frameworkTOML
+			if err := toml.Unmarshal(b, &ft); err != nil {
+				return fmt.Errorf("catalog: parse %s: %w", tp, err)
+			}
+			// Forward-safety: refuse a manifest from a newer schema before indexing
+			// any of its resources, so an older binary never silently half-reads a
+			// newer framework manifest. Absent/0 is a legacy manifest (current).
+			if ft.ManifestSchema > CurrentManifestSchemaVersion {
+				return fmt.Errorf("catalog: framework %q manifest_schema %d is newer than this binary supports (up to %d) — upgrade homonto: %w", dir, ft.ManifestSchema, CurrentManifestSchemaVersion, schema.ErrTooNew)
+			}
+			if ft.Name != dir {
+				return fmt.Errorf("catalog: framework %q declares name %q; name must equal directory", dir, ft.Name)
+			}
+			if group.kind != "" && ft.Kind != group.kind {
+				return fmt.Errorf("catalog: package %q in %s declares kind %q, want %q", dir, group.dir, ft.Kind, group.kind)
+			}
+			if seenPackages[dir] {
+				return fmt.Errorf("catalog: package %q appears in multiple package directories", dir)
+			}
+			seenPackages[dir] = true
+			if err := c.indexFramework(dir, src, ft); err != nil {
+				return err
+			}
 		}
 	}
 	// Loose (framework-agnostic) skills and commands: a skills/<dir> holding a

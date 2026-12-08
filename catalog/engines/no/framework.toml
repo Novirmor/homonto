@@ -7,13 +7,13 @@ description = "Minimal model-directed development and review engine"
 frameworks = []
 
 [skills]
-no = "skills/no"
+no = "engines/no/skills/no"
 homonto = "skills/homonto"
 
 [commands]
-no = "commands/no.md"
+no = "engines/no/commands/no.md"
 
 [subagents]
-no-implementer = "subagents/no-implementer.md"
-no-reviewer = "subagents/no-reviewer.md"
-no-skeptic = "subagents/no-skeptic.md"
+no-implementer = "engines/no/subagents/no-implementer.md"
+no-reviewer = "engines/no/subagents/no-reviewer.md"
+no-skeptic = "engines/no/subagents/no-skeptic.md"

@@ -84,6 +84,33 @@ GENERATED='references/tooling.md references/tmp.md references/workspace.md'
 
 CATALOG_DOCS=()
 while IFS= read -r f; do CATALOG_DOCS+=("$f"); done < <(find catalog -name '*.md' | sort)
+# Package-owned resources project into the same flat skill/command/agent
+# namespaces as shared resources. Check links in that installed namespace.
+catalog_resource_exists() {
+  local ref="$1" root
+  for root in catalog catalog/engines/* catalog/workflows/*; do
+    [ -e "$root/$ref" ] && return 0
+  done
+  return 1
+}
+catalog_link_exists() {
+  local dir="$1" target="$2" part normalized
+  [ -e "$dir/$target" ] && return 0
+  case "$dir" in
+    catalog/engines/*/*|catalog/workflows/*/*) dir="catalog/${dir#catalog/*/*/}" ;;
+  esac
+  local -a parts stack=()
+  IFS=/ read -ra parts <<< "${dir#catalog/}/$target"
+  for part in "${parts[@]}"; do
+    case "$part" in
+      ''|.) ;;
+      ..) [ "${#stack[@]}" -gt 0 ] || return 1; unset 'stack[${#stack[@]}-1]' ;;
+      *) stack+=("$part") ;;
+    esac
+  done
+  normalized="$(IFS=/; echo "${stack[*]}")"
+  catalog_resource_exists "$normalized"
+}
 
 # 5. Relative markdown links in catalog docs resolve. Placeholder targets
 #    (`<capability>`) are template text, not references — skipped.
@@ -95,7 +122,7 @@ for doc in "${CATALOG_DOCS[@]}"; do
     esac
     target="${target%%#*}"
     [ -n "$target" ] || continue
-    if [ ! -e "$dir/$target" ]; then
+    if ! catalog_link_exists "$dir" "$target"; then
       echo "$doc: link target does not exist: $target"
       fails=$((fails + 1))
     fi
@@ -117,7 +144,7 @@ for doc in "${CATALOG_DOCS[@]}"; do
     # repo that adopts the framework. homonto does not dogfood onto, so they
     # are correctly absent here and are not this check's business.
     case "$ref" in docs/changes/*|docs/specs/*|docs/tasks/*) continue ;; esac
-    if [ ! -e "$skilldir/$ref" ] && [ ! -e "catalog/skills/$ref" ] && [ ! -e "$ref" ]; then
+    if [ ! -e "$skilldir/$ref" ] && ! catalog_resource_exists "skills/$ref" && [ ! -e "$ref" ]; then
       echo "$doc: references nothing that ships: $ref"
       fails=$((fails + 1))
     fi
@@ -132,12 +159,12 @@ while IFS= read -r line; do
   names="${names%]*}"
   [ -n "$names" ] || continue
   for n in ${names//,/ }; do
-    [ -e "catalog/subagents/$n.md" ] || {
+    catalog_resource_exists "subagents/$n.md" || {
       echo "$doc: spawns a subagent that does not ship: $n"
       fails=$((fails + 1))
     }
   done
-done < <(grep -rn '^  spawn: \[.\+\]' catalog/skills catalog/subagents || true)
+done < <(grep -n '^  spawn: \[.\+\]' "${CATALOG_DOCS[@]}" || true)
 
 if [ "$fails" -ne 0 ]; then
   echo "agents-doc-check: $fails problem(s)" >&2

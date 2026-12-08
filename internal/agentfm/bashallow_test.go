@@ -2,7 +2,6 @@ package agentfm
 
 import (
 	"fmt"
-	"io/fs"
 	"regexp"
 	"strings"
 	"testing"
@@ -185,7 +184,7 @@ func TestShippedWorkspaceExecutionRenderedPatterns(t *testing.T) {
 	for _, shellProxy := range []string{"", "none", "rtk"} {
 		for _, name := range []string{"homonto", "onto-implementer", "to-implementer", "no-implementer"} {
 			t.Run(name+"/proxy="+shellProxy, func(t *testing.T) {
-				content, err := fs.ReadFile(embedded.FS, "subagents/"+name+".md")
+				content, err := embedded.ReadSubagent(name)
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -518,7 +517,7 @@ func TestShippedWorkspaceExecutionRenderedPatterns(t *testing.T) {
 func TestShippedReadOnlyWorkersKeepCoordinatorToolsDenied(t *testing.T) {
 	for _, name := range []string{"onto-explorer", "onto-reviewer", "onto-skeptic", "to-explorer", "to-reviewer", "to-skeptic", "no-reviewer", "no-skeptic", "h-spike", "h-review"} {
 		t.Run(name, func(t *testing.T) {
-			content, err := fs.ReadFile(embedded.FS, "subagents/"+name+".md")
+			content, err := embedded.ReadSubagent(name)
 			if err != nil {
 				t.Fatal(err)
 			}

@@ -1,14 +1,11 @@
 package catalog
 
 import (
-	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
-
-	embedded "github.com/Novirmor/homonto/catalog"
 )
 
 // These scenarios check conflicting shipped instructions, not model compliance.
@@ -186,18 +183,18 @@ func TestExtractedWorkflowPoliciesMaterialize(t *testing.T) {
 // Every worker hands a denied or rejected tool call back instead of working
 // around it, and the coordinator owns the triage (ADR 0077).
 func TestWorkersReturnPermissionBlocks(t *testing.T) {
-	entries, err := fs.ReadDir(embedded.FS, "subagents")
+	c, err := New()
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, entry := range entries {
-		if entry.Name() == "homonto.md" {
+	for name, file := range c.subagents {
+		if name == "homonto" {
 			continue
 		}
-		text := hPromptText(t, "subagents/"+entry.Name())
+		text := hPromptText(t, file)
 		for _, want := range []string{"return a `Permission block` to the coordinator", "Never retry, rephrase or switch tools to get around it."} {
 			if !strings.Contains(text, want) {
-				t.Errorf("%s missing %q", entry.Name(), want)
+				t.Errorf("%s missing %q", name, want)
 			}
 		}
 	}

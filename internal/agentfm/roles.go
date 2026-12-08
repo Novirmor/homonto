@@ -3,8 +3,6 @@ package agentfm
 import (
 	"fmt"
 	"io/fs"
-	"path"
-	"strings"
 	"sync"
 
 	embedded "github.com/Novirmor/homonto/catalog"
@@ -20,17 +18,13 @@ type Role struct {
 }
 
 var builtinRoles = sync.OnceValues(func() (map[string]Role, error) {
-	entries, err := fs.ReadDir(embedded.FS, "subagents")
+	entries, err := embedded.SubagentPaths()
 	if err != nil {
 		return nil, err
 	}
 	roles := map[string]Role{}
-	for _, entry := range entries {
-		name, ok := strings.CutSuffix(entry.Name(), ".md")
-		if !ok || entry.IsDir() {
-			continue
-		}
-		data, err := fs.ReadFile(embedded.FS, path.Join("subagents", entry.Name()))
+	for name, file := range entries {
+		data, err := fs.ReadFile(embedded.FS, file)
 		if err != nil {
 			return nil, err
 		}

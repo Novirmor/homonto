@@ -29,11 +29,11 @@ func TestEntryPathPolicyConsistency(t *testing.T) {
 		{
 			name: "no issue resolution",
 			files: map[string][]string{
-				"commands/h-resolve-issue.md":       {"record-free `no` route"},
-				"skills/h-resolve-issue/SKILL.md":   {"../no/references/execution.md", "**no:** no archival or lifecycle receipt is required", "Common no/to PR publication", "instead of inventing a lifecycle record path"},
-				"commands/no.md":                    {"references/execution.md"},
-				"skills/no/SKILL.md":                {"references/execution.md"},
-				"skills/no/references/execution.md": {"Never invoke onto/to", "parent owns commits", "first missing action", "never substitute for a configured failure"},
+				"commands/h-resolve-issue.md":                  {"record-free `no` route"},
+				"skills/h-resolve-issue/SKILL.md":              {"../no/references/execution.md", "**no:** no archival or lifecycle receipt is required", "Common no/to PR publication", "instead of inventing a lifecycle record path"},
+				"engines/no/commands/no.md":                    {"references/execution.md"},
+				"engines/no/skills/no/SKILL.md":                {"references/execution.md"},
+				"engines/no/skills/no/references/execution.md": {"Never invoke onto/to", "parent owns commits", "first missing action", "never substitute for a configured failure"},
 			},
 			forbid: []string{"pick to or onto", "Do not patch the issue directly, however small"},
 		},
@@ -80,11 +80,11 @@ func TestEntryPathPolicyConsistency(t *testing.T) {
 		{
 			name: "all user questions use native dialogs",
 			files: map[string][]string{
-				"skills/homonto/references/autonomy.md": {"Every question to the user", "native dialog box", "clarifications, free-form questions", "even a single yes/no question", "unavailable, denied, or dismissed", "never infer consent or switch channels"},
-				"subagents/homonto.md":                  {"every question to the user", "clarifications and free-form input", "native dialog box"},
-				"skills/no/references/execution.md":     {"every question to the user", "OpenCode's built-in `question` tool", "native dialog box", "do not fall back to chat or shell prompts"},
-				"skills/grilling/SKILL.md":              {"every question to the user", "clarifications and free-form input", "native dialog box", "standalone mode"},
-				"skills/handoff/SKILL.md":               {"every question to the user", "clarifications and free-form input", "native dialog box", "standalone mode"},
+				"skills/homonto/references/autonomy.md":        {"Every question to the user", "native dialog box", "clarifications, free-form questions", "even a single yes/no question", "unavailable, denied, or dismissed", "never infer consent or switch channels"},
+				"subagents/homonto.md":                         {"every question to the user", "clarifications and free-form input", "native dialog box"},
+				"engines/no/skills/no/references/execution.md": {"every question to the user", "OpenCode's built-in `question` tool", "native dialog box", "do not fall back to chat or shell prompts"},
+				"skills/grilling/SKILL.md":                     {"every question to the user", "clarifications and free-form input", "native dialog box", "standalone mode"},
+				"skills/handoff/SKILL.md":                      {"every question to the user", "clarifications and free-form input", "native dialog box", "standalone mode"},
 			},
 		},
 		{

@@ -79,6 +79,13 @@ func TestAllShippedAgentsExplicitlyAllowSupportingWebResearch(t *testing.T) {
 	if err != nil || len(files) == 0 {
 		t.Fatalf("list shipped agents: %v (%d files)", err, len(files))
 	}
+	for _, pattern := range []string{"engines/*/subagents/*.md", "workflows/*/subagents/*.md"} {
+		owned, err := fs.Glob(embedded.FS, pattern)
+		if err != nil {
+			t.Fatal(err)
+		}
+		files = append(files, owned...)
+	}
 	for _, file := range files {
 		content, err := fs.ReadFile(embedded.FS, file)
 		if err != nil {

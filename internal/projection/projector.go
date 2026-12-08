@@ -13,7 +13,6 @@ import (
 	"strings"
 
 	"github.com/Novirmor/homonto/internal/adapter"
-	"github.com/Novirmor/homonto/internal/adapter/opencode"
 	"github.com/Novirmor/homonto/internal/adapter/registry"
 	"github.com/Novirmor/homonto/internal/agentfm"
 	"github.com/Novirmor/homonto/internal/catalog"
@@ -138,18 +137,20 @@ func Build(ctx context.Context, configPath, home, contentDir string) (*Projector
 	if err != nil {
 		return nil, err
 	}
+	adapters := registry.Builtins()
+	deps := registry.Deps{
+		Home:               home,
+		ContentDir:         contentDir,
+		ProjectRoot:        projectRoot,
+		CatalogDir:         catalogDir,
+		CommandCatalogDir:  commandCatalogDir,
+		SubagentCatalogDir: subagentCatalogDir,
+		PluginCatalogDir:   pluginCatalogDir,
+		RemoteSubagentDir:  remoteSubagentDir,
+	}
 	e := &Projector{
-		Cfg: cfg,
-		Adapters: registry.Builtins().Build(registry.Deps{
-			Home:               home,
-			ContentDir:         contentDir,
-			ProjectRoot:        projectRoot,
-			CatalogDir:         catalogDir,
-			CommandCatalogDir:  commandCatalogDir,
-			SubagentCatalogDir: subagentCatalogDir,
-			PluginCatalogDir:   pluginCatalogDir,
-			RemoteSubagentDir:  remoteSubagentDir,
-		}),
+		Cfg:                 cfg,
+		Adapters:            adapters.Build(deps),
 		State:               st,
 		StateDir:            stateDir,
 		ContentDir:          contentDir,
@@ -188,14 +189,13 @@ func Build(ctx context.Context, configPath, home, contentDir string) (*Projector
 		if err != nil {
 			return nil, fmt.Errorf("repo %s: %w", name, err)
 		}
-		a := opencode.New(home, contentDir).
-			WithProjectRoot(cfg.RepoDirs()[name]).
-			WithCatalogRoot(catalogDir).
-			WithCommandCatalogRoot(commandCatalogDir).
-			WithSubagentCatalogRoot(subagentCatalogDir).
-			WithPluginCatalogRoot(pluginCatalogDir).
-			WithRemoteSubagentRoot(remoteSubagentDir).
-			WithRepo(name)
+		repoDeps := deps
+		repoDeps.ProjectRoot = cfg.RepoDirs()[name]
+		repoDeps.Repo = name
+		a, err := adapters.BuildOne("opencode", repoDeps)
+		if err != nil {
+			return nil, err
+		}
 		e.RepoTargets = append(e.RepoTargets, RepoTarget{Name: name, Dir: cfg.RepoDirs()[name], Adapter: a, State: st})
 	}
 	return e, nil

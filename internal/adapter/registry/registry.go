@@ -1,7 +1,7 @@
-// Package registry is the tool-id-keyed adapter registry: the engine sources its
+// Package registry is the tool-id-keyed adapter registry: the projector sources its
 // tool adapters from here instead of a hardcoded slice, so adding a built-in
 // adapter is a single registration in Builtins() rather than an edit to the
-// engine's composition root. Deps bundles the construction inputs an adapter may
+// projection's composition root. Deps bundles the construction inputs an adapter may
 // need; a Factory builds one adapter from them.
 package registry
 
@@ -18,6 +18,7 @@ type Deps struct {
 	Home               string
 	ContentDir         string
 	ProjectRoot        string
+	Repo               string // empty for the config root; otherwise the repository alias
 	CatalogDir         string
 	CommandCatalogDir  string
 	SubagentCatalogDir string
@@ -60,6 +61,15 @@ func (r *Registry) Build(d Deps) []adapter.Adapter {
 	return out
 }
 
+// BuildOne constructs the named harness adapter with the given scoping inputs.
+func (r *Registry) BuildOne(id string, d Deps) (adapter.Adapter, error) {
+	f, ok := r.factories[id]
+	if !ok {
+		return nil, fmt.Errorf("adapter: unknown harness %q", id)
+	}
+	return f(d), nil
+}
+
 // Builtins returns a fresh registry with the built-in adapters registered. This
 // is the single place built-in adapters are wired: adding one is one Register
 // line here. A fresh registry per call keeps it free of global mutable state.
@@ -74,7 +84,8 @@ func Builtins() *Registry {
 			WithCommandCatalogRoot(d.CommandCatalogDir).
 			WithSubagentCatalogRoot(d.SubagentCatalogDir).
 			WithPluginCatalogRoot(d.PluginCatalogDir).
-			WithRemoteSubagentRoot(d.RemoteSubagentDir)
+			WithRemoteSubagentRoot(d.RemoteSubagentDir).
+			WithRepo(d.Repo)
 	})
 	return r
 }

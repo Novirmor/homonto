@@ -37,7 +37,7 @@ func TestNoEngineHasMinimalCatalogSurface(t *testing.T) {
 		}
 	}
 
-	skill := hPromptText(t, "engines/no/skills/no/SKILL.md")
+	skill := hPromptText(t, "skills/no/SKILL.md")
 	for _, want := range []string{"`no` provides three subagents", "`no-implementer`", "`no-reviewer`", "`no-skeptic`"} {
 		if !strings.Contains(skill, want) {
 			t.Errorf("no skill missing %q", want)

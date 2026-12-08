@@ -16,6 +16,17 @@ func TestBuiltinPackageGroups(t *testing.T) {
 		if !ok || p.Kind != kind {
 			t.Fatalf("package %s: got %+v, want kind %s", name, p, kind)
 		}
+		prefix := kind + "s/" + name + "/"
+		for _, resources := range []map[string]string{p.Skills, p.Commands, p.Subagents} {
+			for resource, source := range resources {
+				if resource == "homonto" && (source == "skills/homonto" || source == "subagents/homonto.md") {
+					continue
+				}
+				if !strings.HasPrefix(source, prefix) {
+					t.Errorf("package %s: resource %s is outside its owner: %s", name, resource, source)
+				}
+			}
+		}
 	}
 }
 

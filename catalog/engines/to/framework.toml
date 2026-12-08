@@ -8,19 +8,19 @@ frameworks = []
 
 [skills]
 homonto = "skills/homonto"
-to = "skills/to"
-to-plan = "skills/to-plan"
-to-do = "skills/to-do"
-to-done = "skills/to-done"
-to-no-slop = "skills/to-no-slop"
+to = "engines/to/skills/to"
+to-plan = "engines/to/skills/to-plan"
+to-do = "engines/to/skills/to-do"
+to-done = "engines/to/skills/to-done"
+to-no-slop = "engines/to/skills/to-no-slop"
 
 [commands]
-to = "commands/to.md"
-to-bypass = "commands/to-bypass.md"
-to-plan = "commands/to-plan.md"
-to-do = "commands/to-do.md"
-to-done = "commands/to-done.md"
-to-no-slop = "commands/to-no-slop.md"
+to = "engines/to/commands/to.md"
+to-bypass = "engines/to/commands/to-bypass.md"
+to-plan = "engines/to/commands/to-plan.md"
+to-do = "engines/to/commands/to-do.md"
+to-done = "engines/to/commands/to-done.md"
+to-no-slop = "engines/to/commands/to-no-slop.md"
 
 [plugins]
 homonto-workflow = "plugins/homonto-workflow"
@@ -38,7 +38,7 @@ homonto-workflow = "plugins/homonto-workflow"
 # complementary: declare either or both and pick per change.
 [subagents]
 homonto = "subagents/homonto.md"
-to-explorer = "subagents/to-explorer.md"
-to-implementer = "subagents/to-implementer.md"
-to-reviewer = "subagents/to-reviewer.md"
-to-skeptic = "subagents/to-skeptic.md"
+to-explorer = "engines/to/subagents/to-explorer.md"
+to-implementer = "engines/to/subagents/to-implementer.md"
+to-reviewer = "engines/to/subagents/to-reviewer.md"
+to-skeptic = "engines/to/subagents/to-skeptic.md"

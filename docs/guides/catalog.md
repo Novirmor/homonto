@@ -7,6 +7,12 @@ item is for. How the pieces work together is in [workflows](workflows.md).
 
 ## Packages at a glance
 
+In the source catalog, each development engine lives under `catalog/engines/`
+and the GitHub workflow under `catalog/workflows/h/`. Each owns its manifest,
+skills, commands and workers. Shared coordinator resources and independently
+installable skills remain outside those packages. Installed resource names and
+paths do not depend on their source directory.
+
 | Package | Table | Skills | Commands | Agents | Binary |
 |---|---|---|---|---|---|
 | `onto` | `[engines.onto]` | `homonto`, `onto`, `onto-open`, `onto-design`, `onto-build`, `onto-verify`, `onto-close`, `onto-light`, `onto-no-slop` | `/onto`, `/onto-open`, `/onto-design`, `/onto-build`, `/onto-verify`, `/onto-close`, `/onto-light`, `/onto-no-slop`, `/onto-bypass` | `homonto`, `onto-explorer`, `onto-implementer`, `onto-reviewer`, `onto-skeptic` | `onto` |

@@ -32,7 +32,7 @@ func TestMultirepoCoordinationContract(t *testing.T) {
 			}
 		}
 	}
-	no := hPromptText(t, "engines/no/skills/no/references/execution.md")
+	no := hPromptText(t, "skills/no/references/execution.md")
 	for _, want := range []string{"selects `no` exclusively", "Never invoke onto/to", "one repository per implementer assignment", "combined interfaces and integration evidence", "Ask before partial delivery"} {
 		if !strings.Contains(no, want) {
 			t.Errorf("no entry missing %q", want)

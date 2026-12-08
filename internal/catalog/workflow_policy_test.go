@@ -187,11 +187,11 @@ func TestWorkersReturnPermissionBlocks(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for name, file := range c.subagents {
+	for name := range c.subagents {
 		if name == "homonto" {
 			continue
 		}
-		text := hPromptText(t, file)
+		text := hPromptText(t, "subagents/"+name+".md")
 		for _, want := range []string{"return a `Permission block` to the coordinator", "Never retry, rephrase or switch tools to get around it."} {
 			if !strings.Contains(text, want) {
 				t.Errorf("%s missing %q", name, want)

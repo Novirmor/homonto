@@ -8,22 +8,22 @@ frameworks = []
 
 [skills]
 homonto = "skills/homonto"
-h-spike-issue = "skills/h-spike-issue"
-h-resolve-issue = "skills/h-resolve-issue"
-h-review-pr = "skills/h-review-pr"
-h-continue-pr = "skills/h-continue-pr"
-h-resolve-conflicts = "skills/h-resolve-conflicts"
-h-review-batch = "skills/h-review-batch"
-h-continue-batch = "skills/h-continue-batch"
+h-spike-issue = "workflows/h/skills/h-spike-issue"
+h-resolve-issue = "workflows/h/skills/h-resolve-issue"
+h-review-pr = "workflows/h/skills/h-review-pr"
+h-continue-pr = "workflows/h/skills/h-continue-pr"
+h-resolve-conflicts = "workflows/h/skills/h-resolve-conflicts"
+h-review-batch = "workflows/h/skills/h-review-batch"
+h-continue-batch = "workflows/h/skills/h-continue-batch"
 
 [commands]
-h-spike-issue = "commands/h-spike-issue.md"
-h-resolve-issue = "commands/h-resolve-issue.md"
-h-review-pr = "commands/h-review-pr.md"
-h-continue-pr = "commands/h-continue-pr.md"
-h-resolve-conflicts = "commands/h-resolve-conflicts.md"
-h-review-batch = "commands/h-review-batch.md"
-h-continue-batch = "commands/h-continue-batch.md"
+h-spike-issue = "workflows/h/commands/h-spike-issue.md"
+h-resolve-issue = "workflows/h/commands/h-resolve-issue.md"
+h-review-pr = "workflows/h/commands/h-review-pr.md"
+h-continue-pr = "workflows/h/commands/h-continue-pr.md"
+h-resolve-conflicts = "workflows/h/commands/h-resolve-conflicts.md"
+h-review-batch = "workflows/h/commands/h-review-batch.md"
+h-continue-batch = "workflows/h/commands/h-continue-batch.md"
 
 [plugins]
 homonto-workflow = "plugins/homonto-workflow"
@@ -36,5 +36,5 @@ homonto-workflow = "plugins/homonto-workflow"
 # [subagents.*] table (that collides with the framework declaration).
 [subagents]
 homonto = "subagents/homonto.md"
-h-spike = "subagents/h-spike.md"
-h-review = "subagents/h-review.md"
+h-spike = "workflows/h/subagents/h-spike.md"
+h-review = "workflows/h/subagents/h-review.md"

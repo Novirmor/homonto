@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Novirmor/homonto/internal/ontostate"
-	"github.com/Novirmor/homonto/internal/tostate"
+	"github.com/Novirmor/homonto/internal/engines/onto/state"
+	"github.com/Novirmor/homonto/internal/engines/to/state"
 )
 
 func TestDemotionPreservesExecutionScopeAndMultilineContracts(t *testing.T) {

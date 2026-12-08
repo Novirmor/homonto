@@ -13,10 +13,10 @@ import (
 	"strings"
 
 	"github.com/Novirmor/homonto/internal/bypasslog"
+	"github.com/Novirmor/homonto/internal/engines/onto/state"
+	"github.com/Novirmor/homonto/internal/engines/to/state"
 	"github.com/Novirmor/homonto/internal/fsutil"
 	"github.com/Novirmor/homonto/internal/integrationrecord"
-	"github.com/Novirmor/homonto/internal/ontostate"
-	"github.com/Novirmor/homonto/internal/tostate"
 	"github.com/Novirmor/homonto/internal/workspace"
 )
 

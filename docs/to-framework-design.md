@@ -1,7 +1,7 @@
 # `to` — design document
 
-Status: implemented. The `to` binary (`cmd/to/`, `internal/tocli`,
-`internal/tostate`) and the `builtin:to` engine ship from this repository.
+Status: implemented. The `to` binary (`cmd/to/`, `internal/engines/to/cli`,
+`internal/engines/to/state`) and the `builtin:to` engine ship from this repository.
 Later decisions override parts of this document, and the affected sections
 say so:
 

@@ -7,8 +7,8 @@ import (
 
 	"github.com/Novirmor/homonto/internal/agentfm"
 	"github.com/Novirmor/homonto/internal/catalog"
-	"github.com/Novirmor/homonto/internal/ontocli"
-	"github.com/Novirmor/homonto/internal/tocli"
+	"github.com/Novirmor/homonto/internal/engines/onto/cli"
+	"github.com/Novirmor/homonto/internal/engines/to/cli"
 	"github.com/Novirmor/homonto/internal/workspace"
 	"gopkg.in/yaml.v3"
 )

@@ -16,7 +16,6 @@ import (
 	"github.com/Novirmor/homonto/internal/catalog"
 	"github.com/Novirmor/homonto/internal/config"
 	"github.com/Novirmor/homonto/internal/fsutil"
-	"github.com/Novirmor/homonto/internal/integrations/opencode"
 	"github.com/Novirmor/homonto/internal/resourcepath"
 	"github.com/Novirmor/homonto/internal/scaffold"
 	"github.com/Novirmor/homonto/internal/secret"
@@ -264,7 +263,7 @@ func (e *Projector) Apply(ctx context.Context, sets []adapter.ChangeSet) error {
 	if err := e.preflightCatalogRoots(); err != nil {
 		return err
 	}
-	if err := e.workflowContext().Preflight(); err != nil {
+	if err := e.runtime().Preflight(); err != nil {
 		return err
 	}
 	for _, cs := range sets {
@@ -301,7 +300,7 @@ func (e *Projector) Apply(ctx context.Context, sets []adapter.ChangeSet) error {
 	// The workflow bridge is project-local runtime content. It observes the
 	// workflow snapshot but never writes state, so it is installed after its
 	// catalog source exists and before OpenCode can load the project directory.
-	if err := e.workflowContext().Ensure(); err != nil {
+	if err := e.runtime().Ensure(); err != nil {
 		return err
 	}
 	// Match each planned set to its adapter by tool name (Plan may have skipped
@@ -585,10 +584,8 @@ func (e *Projector) materializeCatalog() error {
 	}
 	// Plugin directories are replaced during materialization. Publish their
 	// config-specific binding before exposing entrypoints or recording success.
-	if len(p.workflowBinding) > 0 {
-		if err := fsutil.WriteControlPlaneWithin(e.StateDir, e.workflowContext().BindingPath(), p.workflowBinding, 0o644); err != nil {
-			return fmt.Errorf("workflow bridge binding: %w", err)
-		}
+	if err := p.runtimeCatalog.Materialize(); err != nil {
+		return err
 	}
 	// GC: the Materialize* calls only ever WRITE declared names, so a renamed or
 	// de-declared resource left its old files in the catalog roots forever. That
@@ -763,11 +760,11 @@ type catalogPlan struct {
 	codeIntel  string
 	// tmpDir is the resolved [tmp] scratch directory ("" when [tmp] is not
 	// declared) rendered into the dispatchers and the shared knowledge skill.
-	tmpDir          string
-	workspaceRef    []byte
-	workflowBinding []byte
-	fingerprint     string
-	upToDate        bool
+	tmpDir         string
+	workspaceRef   []byte
+	runtimeCatalog adapter.RuntimeCatalog
+	fingerprint    string
+	upToDate       bool
 }
 
 // CatalogNeedsMaterialize reports whether a materialize would do real work. The
@@ -778,7 +775,7 @@ type catalogPlan struct {
 // resolving the plan counts as "needs work" so apply runs and surfaces it,
 // rather than being silently swallowed here.
 func (e *Projector) CatalogNeedsMaterialize() bool {
-	if !e.workflowContext().Present() {
+	if !e.runtime().Present() {
 		return true
 	}
 	// An incomplete [tmp] surface forces the apply path on its own: the CLI
@@ -857,8 +854,9 @@ func (e *Projector) planCatalog() (*catalogPlan, error) {
 			}
 		}
 	}
-	if e.Cfg.WorkflowContextEnabled() {
-		pluginSet[opencode.WorkflowPlugin] = true
+	runtime := e.runtime()
+	for _, name := range runtime.RequiredPlugins() {
+		pluginSet[name] = true
 	}
 	if len(skillSet)+len(cmdSet)+len(subSet)+len(pluginSet) == 0 {
 		return nil, nil
@@ -927,37 +925,32 @@ func (e *Projector) planCatalog() (*catalogPlan, error) {
 		workspaceFP := sha256.Sum256(workspaceRef)
 		fingerprint += ":" + hex.EncodeToString(workspaceFP[:])
 	}
-	var workflowBinding []byte
-	if pluginSet[opencode.WorkflowPlugin] {
-		workflowBinding, err = e.workflowContext().Binding()
-		if err != nil {
-			return nil, err
-		}
-		bindingFP := sha256.Sum256(workflowBinding)
-		fingerprint += ":" + hex.EncodeToString(bindingFP[:])
+	runtimeCatalog, err := runtime.PlanCatalog(pluginNames)
+	if err != nil {
+		return nil, err
 	}
+	fingerprint += runtimeCatalog.Fingerprint()
 	upToDate := e.State.CatalogVersionRecorded() == cl.Version() &&
 		e.State.RenderFingerprintRecorded() == fingerprint &&
 		allSkillDirsExist(e.CatalogRoot, skillNames, cl, tmpDir) &&
 		allWorkspaceReferencesExist(e.CatalogRoot, skillNames, workspaceRef) &&
 		allCommandFilesExist(e.CommandCatalogRoot, cmdNames) &&
 		allSubagentFilesExist(e.SubagentCatalogRoot, subNames, cl, renderCtx) &&
-		opencode.PluginDirectoriesPresent(e.PluginCatalogRoot, pluginNames, e.Cfg.WorkflowContextEnabled()) &&
-		e.workflowContext().BindingPresent(workflowBinding)
+		runtimeCatalog.Present()
 	return &catalogPlan{
-		cl:              cl,
-		skills:          skillNames,
-		commands:        cmdNames,
-		subagents:       subNames,
-		plugins:         pluginNames,
-		renderCtx:       renderCtx,
-		shellProxy:      tooling.ShellProxy,
-		codeIntel:       tooling.CodeIntel,
-		tmpDir:          tmpDir,
-		workspaceRef:    workspaceRef,
-		workflowBinding: workflowBinding,
-		fingerprint:     fingerprint,
-		upToDate:        upToDate,
+		cl:             cl,
+		skills:         skillNames,
+		commands:       cmdNames,
+		subagents:      subNames,
+		plugins:        pluginNames,
+		renderCtx:      renderCtx,
+		shellProxy:     tooling.ShellProxy,
+		codeIntel:      tooling.CodeIntel,
+		tmpDir:         tmpDir,
+		workspaceRef:   workspaceRef,
+		runtimeCatalog: runtimeCatalog,
+		fingerprint:    fingerprint,
+		upToDate:       upToDate,
 	}, nil
 }
 
@@ -1117,7 +1110,7 @@ func allSubagentFilesExist(root string, names []string, cl *catalog.Catalog, ren
 	return true
 }
 
-// workflowContext composes the installed OpenCode integration with common roots.
-func (e *Projector) workflowContext() opencode.WorkflowContext {
-	return opencode.WorkflowContext{Cfg: e.Cfg, ConfigPath: e.ConfigPath, ProjectRoot: e.ProjectRoot, StateDir: e.StateDir, PluginCatalogRoot: e.PluginCatalogRoot}
+// runtime supplies common roots to the native integration composition root.
+func (e *Projector) runtime() adapter.Runtime {
+	return registry.WorkflowRuntime(e.Cfg, e.ConfigPath, e.ProjectRoot, e.StateDir, e.PluginCatalogRoot)
 }

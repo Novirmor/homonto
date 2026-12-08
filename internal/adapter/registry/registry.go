@@ -9,6 +9,7 @@ import (
 	"fmt"
 
 	"github.com/Novirmor/homonto/internal/adapter"
+	"github.com/Novirmor/homonto/internal/config"
 	"github.com/Novirmor/homonto/internal/integrations/opencode"
 )
 
@@ -24,6 +25,12 @@ type Deps struct {
 	SubagentCatalogDir string
 	PluginCatalogDir   string
 	RemoteSubagentDir  string
+}
+
+// WorkflowRuntime composes the builtin harness runtime. OpenCode is the only
+// supported harness today; core need not know its native files or binding.
+func WorkflowRuntime(cfg *config.Config, configPath, projectRoot, stateDir, pluginRoot string) adapter.Runtime {
+	return opencode.WorkflowContext{Cfg: cfg, ConfigPath: configPath, ProjectRoot: projectRoot, StateDir: stateDir, PluginCatalogRoot: pluginRoot}
 }
 
 // Factory builds one adapter from the shared dependencies.

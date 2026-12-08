@@ -20,6 +20,11 @@ import (
 	"github.com/Novirmor/homonto/internal/workflowstatus"
 )
 
+// These end-to-end assertions intentionally inspect OpenCode-specific paths.
+func (e *Projector) workflowContext() opencode.WorkflowContext {
+	return opencode.WorkflowContext{Cfg: e.Cfg, ConfigPath: e.ConfigPath, ProjectRoot: e.ProjectRoot, StateDir: e.StateDir, PluginCatalogRoot: e.PluginCatalogRoot}
+}
+
 func TestWorkflowBindingCoordinatorAndGithubScope(t *testing.T) {
 	root := t.TempDir()
 	for _, source := range []string{"", "builtin:h", "local:h"} {

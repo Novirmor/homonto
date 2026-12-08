@@ -2,11 +2,15 @@ package opencode
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 
+	"github.com/Novirmor/homonto/internal/adapter"
 	"github.com/Novirmor/homonto/internal/config"
 	"github.com/Novirmor/homonto/internal/fsutil"
 )
@@ -17,6 +21,58 @@ import (
 type WorkflowContext struct {
 	Cfg                                                  *config.Config
 	ConfigPath, ProjectRoot, StateDir, PluginCatalogRoot string
+}
+
+// RequiredPlugins lists native context resources that must be materialized
+// even when no package explicitly declares them.
+func (e WorkflowContext) RequiredPlugins() []string {
+	if e.Cfg.WorkflowContextEnabled() {
+		return []string{WorkflowPlugin}
+	}
+	return nil
+}
+
+// PlanCatalog captures the binding bytes and native file requirements for
+// this plan; it does not write to the catalog.
+func (e WorkflowContext) PlanCatalog(plugins []string) (adapter.RuntimeCatalog, error) {
+	p := workflowCatalog{context: e, plugins: slices.Clone(plugins), enabled: e.Cfg.WorkflowContextEnabled()}
+	if slices.Contains(plugins, WorkflowPlugin) {
+		var err error
+		p.binding, err = e.Binding()
+		if err != nil {
+			return nil, err
+		}
+	}
+	return p, nil
+}
+
+type workflowCatalog struct {
+	context WorkflowContext
+	plugins []string
+	enabled bool
+	binding []byte
+}
+
+func (p workflowCatalog) Fingerprint() string {
+	if len(p.binding) == 0 {
+		return ""
+	}
+	digest := sha256.Sum256(p.binding)
+	return ":" + hex.EncodeToString(digest[:])
+}
+
+func (p workflowCatalog) Present() bool {
+	return PluginDirectoriesPresent(p.context.PluginCatalogRoot, p.plugins, p.enabled) && p.context.BindingPresent(p.binding)
+}
+
+func (p workflowCatalog) Materialize() error {
+	if len(p.binding) == 0 {
+		return nil
+	}
+	if err := fsutil.WriteControlPlaneWithin(p.context.StateDir, p.context.BindingPath(), p.binding, 0o644); err != nil {
+		return fmt.Errorf("workflow bridge binding: %w", err)
+	}
+	return nil
 }
 
 // Preflight checks every destination before the core modifies any catalog files.

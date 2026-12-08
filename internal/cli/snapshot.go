@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"github.com/Novirmor/homonto/internal/applylock"
-	"github.com/Novirmor/homonto/internal/engine"
+	"github.com/Novirmor/homonto/internal/projection"
 	"github.com/Novirmor/homonto/internal/snapshot"
 	"github.com/spf13/cobra"
 )
@@ -33,7 +33,7 @@ func snapshotUndoCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cfgPath, _ := cmd.Flags().GetString("config")
 			home, _ := os.UserHomeDir()
-			e, err := engine.Build(cmd.Context(), cfgPath, home, "homonto")
+			e, err := projection.Build(cmd.Context(), cfgPath, home, "homonto")
 			if err != nil {
 				return err
 			}
@@ -70,7 +70,7 @@ func snapshotRecoverCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cfgPath, _ := cmd.Flags().GetString("config")
 			home, _ := os.UserHomeDir()
-			e, err := engine.Build(cmd.Context(), cfgPath, home, "homonto")
+			e, err := projection.Build(cmd.Context(), cfgPath, home, "homonto")
 			if err != nil {
 				return err
 			}
@@ -99,7 +99,7 @@ func snapshotListCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			cfgPath, _ := cmd.Flags().GetString("config")
 			home, _ := os.UserHomeDir()
-			e, err := engine.Build(cmd.Context(), cfgPath, home, "homonto")
+			e, err := projection.Build(cmd.Context(), cfgPath, home, "homonto")
 			if err != nil {
 				return err
 			}
@@ -126,7 +126,7 @@ func snapshotListCmd() *cobra.Command {
 }
 
 // snapshotListAll returns every apply ID with its status.
-func snapshotListAll(e *engine.Engine) ([]struct {
+func snapshotListAll(e *projection.Projector) ([]struct {
 	ID     string
 	Status snapshot.Status
 }, error) {

@@ -7,8 +7,8 @@ import (
 	"sort"
 
 	"github.com/Novirmor/homonto/internal/adapter"
-	"github.com/Novirmor/homonto/internal/engine"
 	"github.com/Novirmor/homonto/internal/plan"
+	"github.com/Novirmor/homonto/internal/projection"
 	"github.com/spf13/cobra"
 )
 
@@ -27,7 +27,7 @@ func planCmd() *cobra.Command {
 			}
 			cfgPath, _ := cmd.Flags().GetString("config")
 			home, _ := os.UserHomeDir()
-			e, err := engine.Build(cmd.Context(), cfgPath, home, "homonto")
+			e, err := projection.Build(cmd.Context(), cfgPath, home, "homonto")
 			if err != nil {
 				return err
 			}
@@ -91,7 +91,7 @@ func planCmd() *cobra.Command {
 // visible changes as {action, key} only (never Old/New, which can carry
 // unresolved secret tokens), pending remote repins by name, declared repos by
 // name and resolved path, and warnings.
-func planJSON(cmd *cobra.Command, sets []adapter.ChangeSet, repins []engine.RemoteRepin, warnings []string, repos map[string]string) error {
+func planJSON(cmd *cobra.Command, sets []adapter.ChangeSet, repins []projection.RemoteRepin, warnings []string, repos map[string]string) error {
 	type changeJSON struct {
 		Action string `json:"action"`
 		Key    string `json:"key"`

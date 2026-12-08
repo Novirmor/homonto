@@ -25,7 +25,7 @@ type Resource struct {
 	// Repo optionally targets this resource at a declared repository instead
 	// of the config repo (ADR 0024 stage 2): the skill/command installs its
 	// link under that repo's .opencode/ tree. Requires scope = "project" and
-	// a name declared under [repos]. Frameworks do not take repo (their
+	// a name declared under [repos]. Packages do not take repo (their
 	// projection is config-repo only).
 	Repo string `toml:"repo"`
 	// Digest is the sha256 content pin required when Source is a remote: source.
@@ -315,13 +315,13 @@ type Config struct {
 	// a workflow such as h can be installed without an engine.
 	Workflows map[string]Resource `toml:"workflows"`
 	Engines   map[string]Resource `toml:"engines"`
-	// Frameworks is the normalized union of Workflows and Engines. It is kept
+	// Packages is the normalized union of Workflows and Engines. It is kept
 	// internal to the config API while the projection pipeline is generalized;
 	// it is never decoded from a [frameworks] TOML table.
-	Frameworks map[string]Resource `toml:"-"`
-	Skills     map[string]Resource `toml:"skills"`
-	Commands   map[string]Resource `toml:"commands"`
-	Subagents  map[string]Subagent `toml:"subagents"`
+	Packages  map[string]Resource `toml:"-"`
+	Skills    map[string]Resource `toml:"skills"`
+	Commands  map[string]Resource `toml:"commands"`
+	Subagents map[string]Subagent `toml:"subagents"`
 	// Repos maps code repository names to paths relative to this config file.
 	// Schema 0/1 implicitly includes the config repo and forbids listing it;
 	// schema 2 uses only explicit declarations and permits path ".".
@@ -358,7 +358,7 @@ type Config struct {
 	// remoteFrameworkDirs maps a package source="remote:<url>" name to the
 	// verified cache dir the engine resolved through the remote trust pipeline
 	// (fetch → verify → digest-pin → revocation). The engine injects it via
-	// SetRemoteFrameworkDirs after resolution so FrameworkCatalog overlays a
+	// SetRemoteFrameworkDirs after resolution so PackageCatalog overlays a
 	// remote framework root exactly like a local:<path> one. Nil for a config with
 	// no remote frameworks (or before resolution): the builtin path is unchanged.
 	remoteFrameworkDirs map[string]string
@@ -373,7 +373,7 @@ func (c *Config) WorkflowContextEnabled() bool {
 	if c.Integrations.OpenCode.WorkflowContext != nil {
 		return *c.Integrations.OpenCode.WorkflowContext
 	}
-	for _, framework := range c.Frameworks {
+	for _, framework := range c.Packages {
 		switch framework.Source {
 		case "builtin:onto", "builtin:to", "builtin:h":
 			return true
@@ -471,7 +471,7 @@ func (c *Config) RepoDirs() map[string]string {
 }
 
 // SetRemoteFrameworkDirs injects the verified cache dirs the engine resolved for
-// this config's remote frameworks (name → cache dir). FrameworkCatalog then
+// this config's remote frameworks (name → cache dir). PackageCatalog then
 // overlays each as a framework root keyed by its config name, so both expansion
 // (Plan) and catalog materialization (apply) see the remote framework's
 // resources projected as builtin:<name>, identical to a local framework.

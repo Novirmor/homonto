@@ -11,7 +11,7 @@ import (
 // uses its own defaults.
 func TestDesiredSettings_NoMainModelWhenSettingsAbsent(t *testing.T) {
 	c := &config.Config{
-		Frameworks: map[string]config.Resource{
+		Packages: map[string]config.Resource{
 			"onto": {Source: "builtin:onto", Scope: "project", Targets: []string{"opencode"}},
 		},
 	}
@@ -29,7 +29,7 @@ func TestDesiredSettings_NoMainModelWhenSettingsAbsent(t *testing.T) {
 // setting.model. It lands in the global opencode.jsonc.
 func TestDesiredSettings_ExplicitSettingStillProjects(t *testing.T) {
 	c := &config.Config{
-		Frameworks: map[string]config.Resource{
+		Packages: map[string]config.Resource{
 			"onto": {Source: "builtin:onto", Scope: "project", Targets: []string{"opencode"}},
 		},
 		Settings: config.Settings{OpenCode: map[string]any{"model": "explicit/model"}},
@@ -45,7 +45,7 @@ func TestDesiredSettings_ExplicitSettingStillProjects(t *testing.T) {
 // so desiredProjectSettings is empty regardless of scope.
 func projectScopedConfig() *config.Config {
 	return &config.Config{
-		Frameworks: map[string]config.Resource{
+		Packages: map[string]config.Resource{
 			"onto": {Source: "builtin:onto", Scope: "project", Targets: []string{"opencode"}},
 		},
 	}
@@ -69,7 +69,7 @@ func TestDesiredSettings_ProjectScopedNoSynthesizedModelKeys(t *testing.T) {
 
 func TestDesiredSettings_UserScopedNoSynthesizedModelKeys(t *testing.T) {
 	c := projectScopedConfig()
-	c.Frameworks["onto"] = config.Resource{Source: "builtin:onto", Scope: "user", Targets: []string{"opencode"}}
+	c.Packages["onto"] = config.Resource{Source: "builtin:onto", Scope: "user", Targets: []string{"opencode"}}
 	a := New(t.TempDir(), t.TempDir()).WithProjectRoot(t.TempDir())
 	if got := a.desiredSettings(c); got["setting.model"] != "" || got["setting.small_model"] != "" {
 		t.Errorf("a user-scoped framework must not synthesize model keys, got %v", got)

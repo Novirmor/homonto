@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/Novirmor/homonto/internal/engine"
+	"github.com/Novirmor/homonto/internal/projection"
 	"github.com/Novirmor/homonto/internal/secret"
 	"github.com/tidwall/gjson"
 )
@@ -38,7 +38,7 @@ func TestCLIMigrationSnapshotUndoRestoresLegacyStateWithoutRetargeting(t *testin
 	legacy := "{\n \"theme\": \"gruvbox\", \"diff_style\": \"stacked\"\n}\n"
 	write(tuiPath, legacy)
 	write(cliPath, `{"theme":{"mode":"dark"},"tabs":{"mode":"off"}}`)
-	e, err := engine.Build(context.Background(), configPath, home, "homonto")
+	e, err := projection.Build(context.Background(), configPath, home, "homonto")
 	if err != nil {
 		t.Fatal(err)
 	}

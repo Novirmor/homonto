@@ -65,7 +65,7 @@ func TestLoad(t *testing.T) {
 	if got := c.Settings.OpenCode["model"]; got != "anthropic/claude-opus-4-8" {
 		t.Fatalf("opencode model = %v", got)
 	}
-	if got := c.Frameworks["onto"].Scope; got != "project" {
+	if got := c.Packages["onto"].Scope; got != "project" {
 		t.Fatalf("framework onto scope = %q", got)
 	}
 	if got := c.Skills["graphify"].Source; got != "builtin:handoff" {
@@ -963,7 +963,7 @@ func TestEnabledModelTools(t *testing.T) {
 		},
 		{
 			name: "framework with no targets defaults to opencode",
-			cfg: &Config{Frameworks: map[string]Resource{
+			cfg: &Config{Packages: map[string]Resource{
 				"x": {Source: "builtin:x", Scope: "project"},
 			}},
 			want: []string{"opencode"},
@@ -971,7 +971,7 @@ func TestEnabledModelTools(t *testing.T) {
 		{
 			name: "mixed frameworks+subagents+skills union (skills ignored)",
 			cfg: &Config{
-				Frameworks: map[string]Resource{
+				Packages: map[string]Resource{
 					"a": {Source: "builtin:a", Scope: "project"},
 				},
 				Subagents: map[string]Subagent{

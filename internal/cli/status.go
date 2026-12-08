@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/Novirmor/homonto/internal/engine"
+	"github.com/Novirmor/homonto/internal/projection"
 	"github.com/spf13/cobra"
 )
 
@@ -24,7 +24,7 @@ func statusCmd() *cobra.Command {
 			}
 			cfgPath, _ := cmd.Flags().GetString("config")
 			home, _ := os.UserHomeDir()
-			e, err := engine.Build(cmd.Context(), cfgPath, home, "homonto")
+			e, err := projection.Build(cmd.Context(), cfgPath, home, "homonto")
 			if err != nil {
 				return err
 			}
@@ -90,7 +90,7 @@ func doctorCmd() *cobra.Command {
 			}
 			cfgPath, _ := cmd.Flags().GetString("config")
 			home, _ := os.UserHomeDir()
-			e, err := engine.Build(cmd.Context(), cfgPath, home, "homonto")
+			e, err := projection.Build(cmd.Context(), cfgPath, home, "homonto")
 			if err != nil {
 				return err
 			}

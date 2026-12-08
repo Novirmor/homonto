@@ -85,9 +85,9 @@ implementer settle an upstream design question:
   - Owner: implementer
   - Repo: app
   - Cwd: `/worktrees/app/to-status`
-  - Files: `internal/engine/status.go`, `internal/engine/status_test.go` (`Status`)
+  - Files: `internal/projection/status.go`, `internal/projection/status_test.go` (`Status`)
   - Change: report pending only when desired differs from recorded applied state; preserve disk-versus-applied drift classification
-  - Verify: `go test ./internal/engine -run TestStatusSeparatesPendingFromDrift` — passes for pending-only and drift-only cases
+  - Verify: `go test ./internal/projection -run TestStatusSeparatesPendingFromDrift` — passes for pending-only and drift-only cases
 ```
 
 ## Design memory

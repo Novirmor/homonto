@@ -33,6 +33,12 @@ func WorkflowRuntime(cfg *config.Config, configPath, projectRoot, stateDir, plug
 	return opencode.WorkflowContext{Cfg: cfg, ConfigPath: configPath, ProjectRoot: projectRoot, StateDir: stateDir, PluginCatalogRoot: pluginRoot}
 }
 
+// HarnessContext selects the native implementation of rendering and diagnostics.
+// Only OpenCode ships today; this is composition, not a public plugin API.
+func HarnessContext(ctx adapter.ProjectionContext) adapter.HarnessContext {
+	return opencode.ProjectionContext{ProjectionContext: ctx}
+}
+
 // Factory builds one adapter from the shared dependencies.
 type Factory func(Deps) adapter.Adapter
 

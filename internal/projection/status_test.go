@@ -31,7 +31,7 @@ func TestOpenCodeV2PluginReadiness(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			e := &Projector{Cfg: &tc.cfg}
-			got := e.OpenCodeV2Warnings()
+			got := e.IntegrationWarnings()
 			if len(got) != len(tc.want) {
 				t.Fatalf("warnings = %v, want %v", got, tc.want)
 			}

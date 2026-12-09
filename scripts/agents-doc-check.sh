@@ -88,7 +88,7 @@ while IFS= read -r f; do CATALOG_DOCS+=("$f"); done < <(find catalog -name '*.md
 # namespaces as shared resources. Check links in that installed namespace.
 catalog_resource_exists() {
   local ref="$1" root
-  for root in catalog catalog/engines/* catalog/workflows/*; do
+  for root in catalog catalog/core catalog/engines/* catalog/workflows/* catalog/integrations/*; do
     [ -e "$root/$ref" ] && return 0
   done
   return 1
@@ -98,6 +98,8 @@ catalog_link_exists() {
   [ -e "$dir/$target" ] && return 0
   case "$dir" in
     catalog/engines/*/*|catalog/workflows/*/*) dir="catalog/${dir#catalog/*/*/}" ;;
+    catalog/core/*) dir="catalog/${dir#catalog/core/}" ;;
+    catalog/integrations/*/*) dir="catalog/${dir#catalog/*/*/}" ;;
   esac
   local -a parts stack=()
   IFS=/ read -ra parts <<< "${dir#catalog/}/$target"

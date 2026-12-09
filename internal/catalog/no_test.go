@@ -17,7 +17,7 @@ func TestNoEngineHasMinimalCatalogSurface(t *testing.T) {
 	if no.Kind != "engine" {
 		t.Fatalf("no kind = %q, want engine", no.Kind)
 	}
-	if len(no.Skills) != 2 || no.Skills["no"] != "engines/no/skills/no" || no.Skills["homonto"] != "skills/homonto" {
+	if len(no.Skills) != 2 || no.Skills["no"] != "engines/no/skills/no" || no.Skills["homonto"] != "core/skills/homonto" {
 		t.Fatalf("no skills = %#v, want no and shared homonto policy", no.Skills)
 	}
 	if len(no.Commands) != 1 || no.Commands["no"] != "engines/no/commands/no.md" {

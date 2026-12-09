@@ -7,7 +7,7 @@ description = "Onto self-contained development workflow"
 frameworks = []
 
 [skills]
-homonto = "skills/homonto"
+homonto = "core/skills/homonto"
 onto = "engines/onto/skills/onto"
 onto-build = "engines/onto/skills/onto-build"
 onto-close = "engines/onto/skills/onto-close"
@@ -29,7 +29,7 @@ onto-light = "engines/onto/commands/onto-light.md"
 onto-no-slop = "engines/onto/commands/onto-no-slop.md"
 
 [plugins]
-homonto-workflow = "plugins/homonto-workflow"
+homonto-workflow = "integrations/opencode/plugins/homonto-workflow"
 
 # The onto skills delegate to these specialist subagents (see the dispatcher
 # skill's "Delegation" section). The primary coordinator is `homonto`, shared
@@ -41,7 +41,7 @@ homonto-workflow = "plugins/homonto-workflow"
 # namespaced `onto-*`, so installing onto never collides with another
 # framework's — or your own — agent of the same generic name.
 [subagents]
-homonto = "subagents/homonto.md"
+homonto = "core/subagents/homonto.md"
 onto-explorer = "engines/onto/subagents/onto-explorer.md"
 onto-reviewer = "engines/onto/subagents/onto-reviewer.md"
 onto-implementer = "engines/onto/subagents/onto-implementer.md"

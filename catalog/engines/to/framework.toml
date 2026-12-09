@@ -7,7 +7,7 @@ description = "to — minimal coding framework for LLMs (plan → do → done)"
 frameworks = []
 
 [skills]
-homonto = "skills/homonto"
+homonto = "core/skills/homonto"
 to = "engines/to/skills/to"
 to-plan = "engines/to/skills/to-plan"
 to-do = "engines/to/skills/to-do"
@@ -23,7 +23,7 @@ to-done = "engines/to/commands/to-done.md"
 to-no-slop = "engines/to/commands/to-no-slop.md"
 
 [plugins]
-homonto-workflow = "plugins/homonto-workflow"
+homonto-workflow = "integrations/opencode/plugins/homonto-workflow"
 
 # The to skills delegate to these specialist subagents — onto's cast, adapted.
 # Concurrency follows write-scope (ADR 0019): the three read-only agents run
@@ -37,7 +37,7 @@ homonto-workflow = "plugins/homonto-workflow"
 # also declare them in a top-level [subagents.*] table. onto and to are
 # complementary: declare either or both and pick per change.
 [subagents]
-homonto = "subagents/homonto.md"
+homonto = "core/subagents/homonto.md"
 to-explorer = "engines/to/subagents/to-explorer.md"
 to-implementer = "engines/to/subagents/to-implementer.md"
 to-reviewer = "engines/to/subagents/to-reviewer.md"

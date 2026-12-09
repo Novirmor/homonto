@@ -19,13 +19,36 @@ func TestBuiltinPackageGroups(t *testing.T) {
 		prefix := kind + "s/" + name + "/"
 		for _, resources := range []map[string]string{p.Skills, p.Commands, p.Subagents} {
 			for resource, source := range resources {
-				if resource == "homonto" && (source == "skills/homonto" || source == "subagents/homonto.md") {
+				if resource == "homonto" && (source == "core/skills/homonto" || source == "core/subagents/homonto.md") {
 					continue
 				}
 				if !strings.HasPrefix(source, prefix) {
 					t.Errorf("package %s: resource %s is outside its owner: %s", name, resource, source)
 				}
 			}
+		}
+	}
+}
+
+func TestSharedAndIntegrationResourceOwnership(t *testing.T) {
+	c, err := New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range map[string]string{
+		"homonto-workflow":    "integrations/opencode/plugins/homonto-workflow",
+		"permission-observer": "integrations/opencode/plugins/permission-observer",
+	} {
+		if got := c.plugins[name]; got != want {
+			t.Errorf("plugin %s = %q, want %q", name, got, want)
+		}
+	}
+	if c.skills["homonto"] != "core/skills/homonto" || c.subagents["homonto"] != "core/subagents/homonto.md" {
+		t.Fatal("shared coordinator resources must belong to core")
+	}
+	for _, name := range []string{"grilling", "handoff"} {
+		if c.skills[name] != "skills/"+name {
+			t.Errorf("independent skill %s has unexpected owner: %q", name, c.skills[name])
 		}
 	}
 }

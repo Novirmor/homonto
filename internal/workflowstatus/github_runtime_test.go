@@ -12,7 +12,7 @@ func TestGithubDraftRuntime(t *testing.T) {
 	if _, err := exec.LookPath("node"); err != nil {
 		t.Skip("Node unavailable; GitHub draft runtime contract not run")
 	}
-	source, err := filepath.Abs("../../catalog/plugins/homonto-workflow/github.ts")
+	source, err := filepath.Abs("../../catalog/integrations/opencode/plugins/homonto-workflow/github.ts")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -28,7 +28,7 @@ func TestWorkflowAuthorizationV2(t *testing.T) {
 	if _, err := exec.LookPath("node"); err != nil {
 		t.Skip("Node unavailable; V2 permission authorization contract not run")
 	}
-	source, err := filepath.Abs("../../catalog/plugins/homonto-workflow/authorization.ts")
+	source, err := filepath.Abs("../../catalog/integrations/opencode/plugins/homonto-workflow/authorization.ts")
 	if err != nil {
 		t.Fatal(err)
 	}

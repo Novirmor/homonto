@@ -11,7 +11,7 @@ import (
 // Every builtin role must have one unambiguous source.
 func SubagentPaths() (map[string]string, error) {
 	out := map[string]string{}
-	for _, pattern := range []string{"subagents/*.md", "engines/*/subagents/*.md", "workflows/*/subagents/*.md"} {
+	for _, pattern := range []string{"core/subagents/*.md", "engines/*/subagents/*.md", "workflows/*/subagents/*.md"} {
 		files, err := fs.Glob(FS, pattern)
 		if err != nil {
 			return nil, err

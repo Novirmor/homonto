@@ -9,9 +9,11 @@ item is for. How the pieces work together is in [workflows](workflows.md).
 
 In the source catalog, each development engine lives under `catalog/engines/`
 and the GitHub workflow under `catalog/workflows/h/`. Each owns its manifest,
-skills, commands and workers. Shared coordinator resources and independently
-installable skills remain outside those packages. Installed resource names and
-paths do not depend on their source directory.
+skills, commands and workers. The shared coordinator and its knowledge skill
+live in `catalog/core/`; OpenCode's native plugins live in
+`catalog/integrations/opencode/`. Independently installable skills and their
+commands remain in `catalog/skills/` and `catalog/commands/`. Installed resource
+names and paths do not depend on their source directory.
 
 | Package | Table | Skills | Commands | Agents | Binary |
 |---|---|---|---|---|---|

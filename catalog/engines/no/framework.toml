@@ -8,7 +8,7 @@ frameworks = []
 
 [skills]
 no = "engines/no/skills/no"
-homonto = "skills/homonto"
+homonto = "core/skills/homonto"
 
 [commands]
 no = "engines/no/commands/no.md"

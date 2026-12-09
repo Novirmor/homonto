@@ -11,7 +11,7 @@ func TestPermissionV2PluginRuntime(t *testing.T) {
 	if _, err := exec.LookPath("node"); err != nil {
 		t.Skip("Node unavailable; V2 runtime contract not run")
 	}
-	cmd := exec.Command("node", "testdata/v2-runtime.mjs", "../../catalog/plugins/permission-observer/index.ts")
+	cmd := exec.Command("node", "testdata/v2-runtime.mjs", "../../catalog/integrations/opencode/plugins/permission-observer/index.ts")
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("V2 permission runtime contract: %v\n%s", err, out)
 	}

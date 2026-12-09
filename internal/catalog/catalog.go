@@ -218,34 +218,37 @@ func (c *Catalog) mergeSource(src fs.FS) error {
 	// directly by an explicit [subagents.X] config entry with no framework
 	// home. The subagents/ directory is optional — fixtures/tests that don't
 	// exercise subagents need not provide one.
-	subagentEntries, err := readOptionalDir("subagents")
-	if err != nil {
-		return err
-	}
-	for _, e := range subagentEntries {
-		if e.IsDir() {
-			continue
+	for _, root := range []string{"subagents", "core/subagents"} {
+		subagentEntries, err := readOptionalDir(root)
+		if err != nil {
+			return err
 		}
-		name := strings.TrimSuffix(e.Name(), ".md")
-		if name == e.Name() {
-			continue // not a ".md" file
+		for _, e := range subagentEntries {
+			if e.IsDir() {
+				continue
+			}
+			name := strings.TrimSuffix(e.Name(), ".md")
+			if name == e.Name() {
+				continue // not a ".md" file
+			}
+			resourcePath := path.Join(root, e.Name())
+			if prev, ok := c.subagents[name]; ok {
+				if prev != resourcePath {
+					return fmt.Errorf("catalog: subagent %q mapped to both %q and %q", name, prev, resourcePath)
+				}
+				same, err := sameCatalogResource(c.subagentFS[name], prev, src, resourcePath)
+				if err != nil {
+					return fmt.Errorf("catalog: comparing shared subagent %q: %w", name, err)
+				}
+				if !same {
+					return fmt.Errorf("catalog: shared subagent %q has different content in multiple sources", name)
+				}
+				continue
+			}
+			c.subagents[name] = resourcePath
+			c.subagentFS[name] = src
 		}
-		resourcePath := path.Join("subagents", e.Name())
-		if prev, ok := c.subagents[name]; ok {
-			if prev != resourcePath {
-				return fmt.Errorf("catalog: subagent %q mapped to both %q and %q", name, prev, resourcePath)
-			}
-			same, err := sameCatalogResource(c.subagentFS[name], prev, src, resourcePath)
-			if err != nil {
-				return fmt.Errorf("catalog: comparing shared subagent %q: %w", name, err)
-			}
-			if !same {
-				return fmt.Errorf("catalog: shared subagent %q has different content in multiple sources", name)
-			}
-			continue
-		}
-		c.subagents[name] = resourcePath
-		c.subagentFS[name] = src
+
 	}
 
 	// Builtin manifests are grouped by role. Keep reading the legacy
@@ -297,47 +300,53 @@ func (c *Catalog) mergeSource(src fs.FS) error {
 	// SKILL.md, or a commands/<n>.md file, not already claimed by a framework is
 	// indexed by name so it installs as builtin:<name> with no framework home
 	// (mirrors loose subagents). Framework declarations take precedence.
-	skillEntries, err := readOptionalDir("skills")
-	if err != nil {
-		return err
+	for _, root := range []string{"skills", "core/skills"} {
+		skillEntries, err := readOptionalDir(root)
+		if err != nil {
+			return err
+		}
+		for _, e := range skillEntries {
+			if !e.IsDir() {
+				continue
+			}
+			name := e.Name()
+			if _, ok := c.skills[name]; ok {
+				continue // a framework already declares this skill
+			}
+			sp := path.Join(root, name)
+			if _, err := fs.Stat(src, path.Join(sp, "SKILL.md")); err != nil {
+				continue // a skill directory must hold a SKILL.md
+			}
+			c.skills[name] = sp
+			c.skillFS[name] = src
+		}
 	}
-	for _, e := range skillEntries {
-		if !e.IsDir() {
-			continue
-		}
-		name := e.Name()
-		if _, ok := c.skills[name]; ok {
-			continue // a framework already declares this skill
-		}
-		sp := path.Join("skills", name)
-		if _, err := fs.Stat(src, path.Join(sp, "SKILL.md")); err != nil {
-			continue // a skill directory must hold a SKILL.md
-		}
-		c.skills[name] = sp
-		c.skillFS[name] = src
-	}
+
 	// Bundled plugins: every plugins/<name>/ entry holding a plugin entry
 	// file (index.ts) is indexed like a skill directory — owned catalog
 	// content, materialized and version-gated, but never auto-enabled.
-	pluginEntries, err := readOptionalDir("plugins")
-	if err != nil {
-		return err
+	for _, root := range []string{"plugins", "integrations/opencode/plugins"} {
+		pluginEntries, err := readOptionalDir(root)
+		if err != nil {
+			return err
+		}
+		for _, e := range pluginEntries {
+			if !e.IsDir() {
+				continue
+			}
+			name := e.Name()
+			if _, ok := c.plugins[name]; ok {
+				continue // a framework or earlier source already declares it
+			}
+			sp := path.Join(root, name)
+			if _, err := fs.Stat(src, path.Join(sp, "index.ts")); err != nil {
+				continue // a plugin directory must hold an index.ts
+			}
+			c.plugins[name] = sp
+			c.pluginFS[name] = src
+		}
 	}
-	for _, e := range pluginEntries {
-		if !e.IsDir() {
-			continue
-		}
-		name := e.Name()
-		if _, ok := c.plugins[name]; ok {
-			continue // a framework or earlier source already declares it
-		}
-		sp := path.Join("plugins", name)
-		if _, err := fs.Stat(src, path.Join(sp, "index.ts")); err != nil {
-			continue // a plugin directory must hold an index.ts
-		}
-		c.plugins[name] = sp
-		c.pluginFS[name] = src
-	}
+
 	commandEntries, err := readOptionalDir("commands")
 	if err != nil {
 		return err

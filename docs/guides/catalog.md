@@ -97,6 +97,9 @@ homonto workspace policy is optional in standalone mode. Other tracker tools
 remain user-managed; installing a generic skill does not install a hosting
 workflow or a native workflow context plugin.
 
+See [project context](project-context.md) for the optional domain, issue tracker
+and triage conventions portable skills can consume.
+
 | Skill | Purpose |
 |---|---|
 | `handoff` | Compress the current conversation into a handoff document (goal, state, done, next, key files, decisions, gotchas) so a fresh agent can continue. Writes to the `[tmp]` directory when declared. Adapted from mattpocock/skills (MIT). |

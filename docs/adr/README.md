@@ -113,3 +113,4 @@ numbering: [`../agents/adr.md`](../agents/adr.md).
 | [0088](0088-module-path-matches-canonical-repository.md) | Name the Go module after the canonical repository | Accepted |
 | [0091](0091-verify-squash-pr-recovery-with-github.md) | Verify squash PR recovery with GitHub | Accepted |
 | [0093](0093-separate-core-projection-from-development-engines.md) | Separate core projection from development engines | Accepted |
+| [0094](0094-read-project-context-instead-of-owning-tracker-providers.md) | Read project context instead of owning tracker providers | Accepted |

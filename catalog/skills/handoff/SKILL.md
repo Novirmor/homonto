@@ -20,15 +20,25 @@ conflicting exact paths if no existing decision covers them. Never initialize
 Git, automatically stash/reset/delete/commit dirt, or copy `.env` or secrets.
 Do not allocate isolation or mutate workflow state in this fallback.
 
+Preserve relevant project context from the selected root's agent documentation
+(AGENTS.md or equivalent). Optional docs/agents/domain.md describes terminology
+and decision documents; docs/agents/issue-tracker.md describes ticket references
+and the tools the project uses. Include the canonical ticket reference and
+context document paths when relevant, including local files if that is the
+project's tracker. Missing context is not a reason to install tools or create
+configuration; use the user's supplied facts and mark unresolved references.
+Do not read unrelated tickets or publish anything to a tracker.
+
 Write a handoff document so a fresh agent with no memory of this conversation
 can pick up the work and keep going. Save it under the declared workspace tmp
 directory when `references/tmp.md` names one, as
 `handoff-<YYYYMMDD-HHMMSS>.md`. Otherwise return the handoff in conversation;
 do not require an external-directory write.
 
-Use OpenCode's built-in `question` tool for every question to the user, including
-clarifications and free-form input, in standalone mode too. Always display the
-native dialog box. If unavailable, denied or dismissed, return the handoff with
+Use the harness's native question tool for every question to the user, including
+clarifications and free-form input, in standalone mode too. On OpenCode use
+OpenCode's built-in `question` tool. Always display the native dialog box.
+If unavailable, denied or dismissed, return the handoff with
 the decision pending; do not substitute chat/shell prompts or assume consent.
 
 Write for a reader who has the repository but none of this chat. Capture the

@@ -136,7 +136,7 @@ versions before any tier is assigned.
 ## Runtime
 
 Today the workflow runtime is the OpenCode TypeScript plugin
-(`catalog/plugins/homonto-workflow`): coordinator-only `homonto_status` and
+(`catalog/integrations/opencode/plugins/homonto-workflow`): coordinator-only `homonto_status` and
 `homonto_handoff` tools, GitHub draft/approve/publish tools, context injection
 at request and compaction, the status panel, and the worker permission
 handback (ADR 0077).

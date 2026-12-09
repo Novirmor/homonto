@@ -154,6 +154,22 @@ OpenCode 2 plugin that shows workflow status in a panel and carries workflow
 context through compaction. Every item and its purpose:
 [catalog](docs/guides/catalog.md).
 
+### Architecture
+
+- **Core** resolves packages, plans and applies managed resources, and owns
+  shared coordination and workspace contracts.
+- **Engines** (`onto`, `to`, `no`) own development methods and their general
+  skills and workers. Only `onto` and `to` need companion executables.
+- **Workflows** own concrete processes; `h` is the GitHub workflow.
+- **Integrations** adapt homonto to agent harnesses. OpenCode is the currently
+  supported harness; native runtime plugins belong to its integration.
+- **Independent skills** (`grilling`, `handoff`) can be installed alone.
+
+Specialized expert bundles are a future extension, not a current package
+kind. The source layout reflects these ownership boundaries without changing
+installed resource names or the public configuration format. See
+[ADR 0093](docs/adr/0093-separate-core-projection-from-development-engines.md).
+
 ### How the workflows run
 
 ```text

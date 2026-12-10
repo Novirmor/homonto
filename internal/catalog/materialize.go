@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"sort"
 
@@ -244,12 +245,12 @@ func mapKeys[V any](m map[string]V) []string {
 // resource ships, which made the staleness security-relevant.
 func (c *Catalog) ContentFingerprint(skills, commands, subagents, plugins []string) (string, error) {
 	h := sha256.New()
-	hashFile := func(kind string, src fs.FS, p string) error {
+	hashFile := func(kind, label string, src fs.FS, p string) error {
 		data, err := fs.ReadFile(src, p)
 		if err != nil {
 			return fmt.Errorf("catalog: fingerprint %s %q: %w", kind, p, err)
 		}
-		fmt.Fprintf(h, "%s\x00%s\x00%d\x00", kind, p, len(data))
+		fmt.Fprintf(h, "%s\x00%s\x00%d\x00", kind, label, len(data))
 		h.Write(data)
 		return nil
 	}
@@ -267,7 +268,7 @@ func (c *Catalog) ContentFingerprint(skills, commands, subagents, plugins []stri
 			if walkErr != nil || d.IsDir() {
 				return walkErr
 			}
-			return hashFile("skill:"+name, sub, p)
+			return hashFile("skill:"+name, p, sub, p)
 		})
 		if err != nil {
 			return "", err
@@ -278,7 +279,7 @@ func (c *Catalog) ContentFingerprint(skills, commands, subagents, plugins []stri
 		if !ok {
 			return "", fmt.Errorf("catalog: unknown command %q", name)
 		}
-		if err := hashFile("command:"+name, c.commandFS[name], cp); err != nil {
+		if err := hashFile("command:"+name, path.Base(cp), c.commandFS[name], cp); err != nil {
 			return "", err
 		}
 	}
@@ -287,7 +288,7 @@ func (c *Catalog) ContentFingerprint(skills, commands, subagents, plugins []stri
 		if !ok {
 			return "", fmt.Errorf("catalog: unknown subagent %q", name)
 		}
-		if err := hashFile("subagent:"+name, c.subagentFS[name], sp); err != nil {
+		if err := hashFile("subagent:"+name, path.Base(sp), c.subagentFS[name], sp); err != nil {
 			return "", err
 		}
 	}
@@ -304,7 +305,7 @@ func (c *Catalog) ContentFingerprint(skills, commands, subagents, plugins []stri
 			if walkErr != nil || d.IsDir() {
 				return walkErr
 			}
-			return hashFile("plugin:"+name, sub, p)
+			return hashFile("plugin:"+name, p, sub, p)
 		})
 		if err != nil {
 			return "", err
@@ -317,6 +318,20 @@ func sortedCopy(names []string) []string {
 	out := append([]string(nil), names...)
 	sort.Strings(out)
 	return out
+}
+
+// renderTools returns the sorted harness IDs present in renderCtx, falling back
+// to the default OpenCode target when renderCtx is nil/empty (catalog-only mode).
+func renderTools(renderCtx map[string]agentfm.RenderContext) []string {
+	if len(renderCtx) == 0 {
+		return []string{"opencode"}
+	}
+	tools := make([]string, 0, len(renderCtx))
+	for tool := range renderCtx {
+		tools = append(tools, tool)
+	}
+	sort.Strings(tools)
+	return tools
 }
 
 // SubagentFiles returns the file names MaterializeSubagents writes for name
@@ -340,7 +355,7 @@ func (c *Catalog) SubagentFiles(name string, renderCtx map[string]agentfm.Render
 	if err != nil {
 		return nil, fmt.Errorf("catalog: parse subagent %q: %w", name, err)
 	}
-	for _, tool := range []string{"opencode"} {
+	for _, tool := range renderTools(renderCtx) {
 		ctx, targeted := renderContextForTool(renderCtx, tool, name)
 		if !targeted {
 			continue
@@ -374,6 +389,7 @@ func (c *Catalog) MaterializeSubagents(dstRoot string, names []string, renderCtx
 			return err
 		}
 	}
+	tools := renderTools(renderCtx)
 	for _, name := range names {
 		sp, ok := c.subagents[name]
 		if !ok {
@@ -400,7 +416,7 @@ func (c *Catalog) MaterializeSubagents(dstRoot string, names []string, renderCtx
 			// previous version would silently win over the new content forever —
 			// invisible to the gate (SubagentFiles no longer claims the variant)
 			// and to doctor (which mirrors the same preference).
-			for _, tool := range []string{"opencode"} {
+			for _, tool := range tools {
 				stale := filepath.Join(dstRoot, name+"."+tool+".md")
 				if err := os.Remove(stale); err != nil && !os.IsNotExist(err) {
 					return err
@@ -408,7 +424,7 @@ func (c *Catalog) MaterializeSubagents(dstRoot string, names []string, renderCtx
 			}
 			continue
 		}
-		for _, tool := range []string{"opencode"} {
+		for _, tool := range tools {
 			ctx, targeted := renderContextForTool(renderCtx, tool, name)
 			if !targeted {
 				variant := filepath.Join(dstRoot, name+"."+tool+".md")

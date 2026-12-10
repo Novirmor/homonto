@@ -25,9 +25,6 @@ h-resolve-conflicts = "workflows/h/commands/h-resolve-conflicts.md"
 h-review-batch = "workflows/h/commands/h-review-batch.md"
 h-continue-batch = "workflows/h/commands/h-continue-batch.md"
 
-[plugins]
-homonto-workflow = "integrations/opencode/plugins/homonto-workflow"
-
 # The coordinator is the shared homonto primary (same catalog path both
 # workflow frameworks declare; ADR 0045), so installing h, onto, or to all
 # connect the same coordinator. The two workers are read-only (ADR 0035):

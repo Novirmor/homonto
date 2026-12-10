@@ -303,3 +303,58 @@ func TestSubagentFilesMatchesWhatMaterializeWrites(t *testing.T) {
 		}
 	}
 }
+
+func TestContentFingerprintInvariantAcrossPackageSourceMoves(t *testing.T) {
+	flat := fstest.MapFS{
+		"version.txt": {Data: []byte("0.1.0")},
+		"frameworks/x/framework.toml": {Data: []byte(`name = "x"
+version = "0.1.0"
+[skills]
+s = "skills/s"
+[commands]
+c = "commands/c.md"
+[subagents]
+a = "subagents/a.md"
+`)},
+		"skills/s/SKILL.md":  {Data: []byte("skill body")},
+		"commands/c.md":      {Data: []byte("cmd body")},
+		"subagents/a.md":     {Data: []byte("agent body")},
+		"plugins/p/index.ts": {Data: []byte("plugin body")},
+	}
+	grouped := fstest.MapFS{
+		"version.txt": {Data: []byte("0.1.0")},
+		"engines/x/framework.toml": {Data: []byte(`name = "x"
+kind = "engine"
+version = "0.1.0"
+[skills]
+s = "engines/x/skills/s"
+[commands]
+c = "engines/x/commands/c.md"
+[subagents]
+a = "engines/x/subagents/a.md"
+`)},
+		"engines/x/skills/s/SKILL.md":              {Data: []byte("skill body")},
+		"engines/x/commands/c.md":                  {Data: []byte("cmd body")},
+		"engines/x/subagents/a.md":                 {Data: []byte("agent body")},
+		"integrations/opencode/plugins/p/index.ts": {Data: []byte("plugin body")},
+	}
+	c1, err := Load(flat)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c2, err := Load(grouped)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fp1, err := c1.ContentFingerprint([]string{"s"}, []string{"c"}, []string{"a"}, []string{"p"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	fp2, err := c2.ContentFingerprint([]string{"s"}, []string{"c"}, []string{"a"}, []string{"p"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fp1 != fp2 {
+		t.Fatalf("ContentFingerprint changed across package source move: %s vs %s", fp1, fp2)
+	}
+}

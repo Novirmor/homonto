@@ -17,6 +17,9 @@ func TestBuiltinPackageGroups(t *testing.T) {
 			t.Fatalf("package %s: got %+v, want kind %s", name, p, kind)
 		}
 		prefix := kind + "s/" + name + "/"
+		if len(p.Plugins) != 0 {
+			t.Errorf("package %s: expected no harness-specific plugin declarations, got %v", name, p.Plugins)
+		}
 		for _, resources := range []map[string]string{p.Skills, p.Commands, p.Subagents} {
 			for resource, source := range resources {
 				if resource == "homonto" && (source == "core/skills/homonto" || source == "core/subagents/homonto.md") {

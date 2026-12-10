@@ -2,12 +2,13 @@ package opencode
 
 import (
 	"fmt"
-	"github.com/Novirmor/homonto/internal/agentfm"
-	"github.com/Novirmor/homonto/internal/config"
-	"github.com/Novirmor/homonto/internal/resourcepath"
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"github.com/Novirmor/homonto/internal/agentfm"
+	"github.com/Novirmor/homonto/internal/config"
+	"github.com/Novirmor/homonto/internal/resourcepath"
 )
 
 func (e ProjectionContext) RenderContexts(targets map[string]map[string]bool) (map[string]agentfm.RenderContext, error) {
@@ -115,42 +116,24 @@ func (e ProjectionContext) RenderContexts(targets map[string]map[string]bool) (m
 			}
 		}
 	}
-	overrides := func(pick func(config.Subagent) config.ModelRoute) map[string]agentfm.ModelSpec {
-		m := map[string]agentfm.ModelSpec{}
-		for key, sa := range e.Cfg.Subagents {
-			r := pick(sa)
-			if !r.IsSet() {
-				continue
-			}
-			// Resolve to the CATALOG name, which is what materialization renders
-			// per file. A declared entry carries it in its builtin: source; a
-			// tune-only entry names it directly (it retunes a framework's agent,
-			// whose config key IS its catalog name).
-			name := key
-			if !sa.IsTuneOnly() {
-				cat, ok := config.SubagentCatalogName(sa.Source)
-				if !ok {
-					continue // local:/remote: content is not catalog-keyed
-				}
-				name = cat
-			}
-			m[name] = agentfm.ModelSpec{Model: r.Model, Variant: r.Variant, Effort: r.Effort, Steps: r.Steps, BashAllowAdd: r.BashAllowAdd}
+	installed := make(map[string]bool, len(names))
+	for source := range names {
+		installed[source] = true
+	}
+	overrides := map[string]agentfm.ModelSpec{}
+	for name, r := range e.Cfg.SubagentOverridesFor("opencode", installed) {
+		overrides[name] = agentfm.ModelSpec{
+			Model:        r.Model,
+			Variant:      r.Variant,
+			Effort:       r.Effort,
+			Steps:        r.Steps,
+			BashAllowAdd: r.BashAllowAdd,
 		}
-		skeptic := m["no-skeptic"]
-		if _, installed := names["no-skeptic"]; installed && skeptic.Model == "" {
-			reviewer := m["no-reviewer"]
-			skeptic.Model = reviewer.Model
-			if skeptic.Variant == "" {
-				skeptic.Variant = reviewer.Variant
-			}
-			m["no-skeptic"] = skeptic
-		}
-		return m
 	}
 	return map[string]agentfm.RenderContext{
 		"opencode": {
 			Names:                          names,
-			Overrides:                      overrides(func(s config.Subagent) config.ModelRoute { return s.OpenCode }),
+			Overrides:                      overrides,
 			ShellProxy:                     e.Cfg.ResolvedTooling().ShellProxy,
 			ExternalDirectoriesByAgent:     externalDirectoriesByAgent,
 			ExternalDirectoryDeniesByAgent: externalDirectoryDeniesByAgent,

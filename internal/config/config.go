@@ -439,6 +439,38 @@ func SkepticFallback(skeptic, reviewer ModelRoute) ModelRoute {
 	return skeptic
 }
 
+// SubagentOverridesFor returns catalog-keyed ModelRoutes for tool, applying
+// engine-level fallback policy (such as no-skeptic inheriting no-reviewer's
+// model and variant when installed).
+func (c *Config) SubagentOverridesFor(tool string, installed map[string]bool) map[string]ModelRoute {
+	m := map[string]ModelRoute{}
+	for key, sa := range c.Subagents {
+		r := sa.ModelOverrideFor(tool)
+		if !r.IsSet() {
+			continue
+		}
+		// Resolve to the CATALOG name, which is what materialization renders
+		// per file. A declared entry carries it in its builtin: source; a
+		// tune-only entry names it directly (it retunes a framework's agent,
+		// whose config key IS its catalog name).
+		name := key
+		if !sa.IsTuneOnly() {
+			cat, ok := SubagentCatalogName(sa.Source)
+			if !ok {
+				continue // local:/remote: content is not catalog-keyed
+			}
+			name = cat
+		}
+		m[name] = r
+	}
+	if installed["no-skeptic"] {
+		if skeptic := SkepticFallback(m["no-skeptic"], m["no-reviewer"]); skeptic.IsSet() {
+			m["no-skeptic"] = skeptic
+		}
+	}
+	return m
+}
+
 // Worktrees declares a dedicated allocation parent, independent of records.
 // An empty Dir does not authorize worktree allocation.
 type Worktrees struct {

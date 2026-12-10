@@ -27,7 +27,7 @@ func (e *Projector) ApplySnapshot(ctx context.Context, sets []adapter.ChangeSet)
 		ApplyID:       applyID,
 		Status:        snapshot.StatusPrepared,
 		Started:       snapshot.Now(),
-		Tool:          "opencode",
+		Tool:          strings.Join(e.adapterTools(), ","),
 	}
 	blobs := snapshot.NewBlobStore(snapshot.BlobDir(e.StateDir, applyID))
 

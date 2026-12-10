@@ -185,11 +185,13 @@ func Build(ctx context.Context, configPath, home, contentDir string) (*Projector
 		repoDeps := deps
 		repoDeps.ProjectRoot = cfg.RepoDirs()[name]
 		repoDeps.Repo = name
-		a, err := adapters.BuildOne("opencode", repoDeps)
-		if err != nil {
-			return nil, err
+		for _, id := range adapters.IDs() {
+			a, err := adapters.BuildOne(id, repoDeps)
+			if err != nil {
+				return nil, err
+			}
+			e.RepoTargets = append(e.RepoTargets, RepoTarget{Name: name, Dir: cfg.RepoDirs()[name], Adapter: a, State: st})
 		}
-		e.RepoTargets = append(e.RepoTargets, RepoTarget{Name: name, Dir: cfg.RepoDirs()[name], Adapter: a, State: st})
 	}
 	return e, nil
 }
@@ -444,7 +446,7 @@ func (e *Projector) materializeCatalog() error {
 	if err := e.preflightCatalogRoots(); err != nil {
 		return err
 	}
-	if err := gcCatalogRoots(e.CatalogRoot, e.CommandCatalogRoot, e.SubagentCatalogRoot, e.PluginCatalogRoot, p); err != nil {
+	if err := gcCatalogRoots(e.CatalogRoot, e.CommandCatalogRoot, e.SubagentCatalogRoot, e.PluginCatalogRoot, p, e.adapterTools()); err != nil {
 		return err
 	}
 	e.State.SetCatalogVersion(p.cl.Version())
@@ -505,8 +507,6 @@ func (e *Projector) tmpSurfacePresent(dir string) bool {
 	return false
 }
 
-// allPluginDirsExist reports whether every bundled plugin directory is
-// materialized — the plugin side of the materialize gate.
 // All classes share one preflight: a later unsafe root must not be discovered
 // after skills staging, plugin replacement, or another class's GC has written.
 // Direct symlink entries (including staging leftovers) are foreign, not garbage
@@ -538,7 +538,7 @@ func (e *Projector) preflightCatalogRoots() error {
 // base name is outside p.subagents. The roots are control-plane directories
 // under .homonto — generated content, never user-authored — so pruning the
 // undeclared is safe by construction.
-func gcCatalogRoots(skillRoot, cmdRoot, subRoot, pluginRoot string, p *catalogPlan) error {
+func gcCatalogRoots(skillRoot, cmdRoot, subRoot, pluginRoot string, p *catalogPlan, tools []string) error {
 	inSet := func(names []string) map[string]bool {
 		m := make(map[string]bool, len(names))
 		for _, n := range names {
@@ -584,7 +584,12 @@ func gcCatalogRoots(skillRoot, cmdRoot, subRoot, pluginRoot string, p *catalogPl
 		for _, e := range entries {
 			// Owner name: strip .md, then an optional per-tool variant suffix.
 			name := strings.TrimSuffix(e.Name(), ".md")
-			name = strings.TrimSuffix(name, ".opencode")
+			for _, tool := range tools {
+				if trimmed, ok := strings.CutSuffix(name, "."+tool); ok {
+					name = trimmed
+					break
+				}
+			}
 			if !subs[name] {
 				if err := os.RemoveAll(filepath.Join(subRoot, e.Name())); err != nil {
 					return err
@@ -651,8 +656,10 @@ func (e *Projector) planCatalog() (*catalogPlan, error) {
 	cmdSet := map[string]bool{}
 	subSet := map[string]bool{}
 	pluginSet := map[string]bool{}
-	targetedSubagents := map[string]map[string]bool{"opencode": {}}
-	for _, tool := range []string{"opencode"} {
+	tools := e.adapterTools()
+	targetedSubagents := make(map[string]map[string]bool, len(tools))
+	for _, tool := range tools {
+		targetedSubagents[tool] = map[string]bool{}
 		sEntries, err := e.Cfg.ExpandedSkillEntriesForTool(tool)
 		if err != nil {
 			return nil, err
@@ -958,6 +965,26 @@ func allSubagentFilesExist(root string, names []string, cl *catalog.Catalog, ren
 		}
 	}
 	return true
+}
+
+func (e *Projector) adapterTools() []string {
+	if len(e.Adapters) == 0 {
+		return registry.Builtins().IDs()
+	}
+	seen := make(map[string]bool, len(e.Adapters))
+	tools := make([]string, 0, len(e.Adapters))
+	for _, a := range e.Adapters {
+		tool, _, _ := strings.Cut(a.Name(), "@")
+		if tool == "" || seen[tool] {
+			continue
+		}
+		seen[tool] = true
+		tools = append(tools, tool)
+	}
+	if len(tools) == 0 {
+		return registry.Builtins().IDs()
+	}
+	return tools
 }
 
 // runtime supplies common roots to the native integration composition root.

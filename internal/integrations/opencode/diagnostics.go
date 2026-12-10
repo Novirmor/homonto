@@ -2,15 +2,16 @@ package opencode
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+
 	"github.com/Novirmor/homonto/internal/agentfm"
 	"github.com/Novirmor/homonto/internal/config"
 	"github.com/Novirmor/homonto/internal/fsutil"
 	"github.com/Novirmor/homonto/internal/link"
 	"github.com/Novirmor/homonto/internal/resourcepath"
-	"os"
-	"path/filepath"
-	"sort"
-	"strings"
 )
 
 // ConfigDiagnostics checks the native harness's configuration location.

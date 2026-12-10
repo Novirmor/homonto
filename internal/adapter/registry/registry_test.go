@@ -50,3 +50,17 @@ func TestBuildOne_ScopesAdapterToRepository(t *testing.T) {
 		t.Fatal("unknown harness was accepted")
 	}
 }
+
+func TestRegistry_IDsPreservesOrder(t *testing.T) {
+	r := New()
+	r.Register("alpha", func(Deps) adapter.Adapter { return nil })
+	r.Register("beta", func(Deps) adapter.Adapter { return nil })
+	ids := r.IDs()
+	if len(ids) != 2 || ids[0] != "alpha" || ids[1] != "beta" {
+		t.Fatalf("IDs = %v, want [alpha beta]", ids)
+	}
+	ids[0] = "mutated"
+	if again := r.IDs(); again[0] != "alpha" {
+		t.Fatalf("IDs leaked internal slice: %v", again)
+	}
+}

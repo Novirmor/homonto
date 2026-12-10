@@ -7,6 +7,7 @@ package registry
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/Novirmor/homonto/internal/adapter"
 	"github.com/Novirmor/homonto/internal/config"
@@ -63,6 +64,11 @@ func (r *Registry) Register(id string, f Factory) {
 	}
 	r.factories[id] = f
 	r.order = append(r.order, id)
+}
+
+// IDs returns the registered tool identifiers in registration order.
+func (r *Registry) IDs() []string {
+	return slices.Clone(r.order)
 }
 
 // Build constructs every registered adapter from d, in registration order.

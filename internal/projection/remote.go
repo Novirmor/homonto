@@ -336,7 +336,7 @@ func (e *Projector) GCRemoteCache(dryRun bool) ([]remote.Digest, error) {
 // de-duplicated by name.
 func (e *Projector) declaredRemoteSubagents() (map[string]config.Resource, error) {
 	out := map[string]config.Resource{}
-	for _, tool := range []string{"opencode"} {
+	for _, tool := range e.adapterTools() {
 		entries, err := e.Cfg.ExpandedSubagentEntriesForTool(tool)
 		if err != nil {
 			return nil, err

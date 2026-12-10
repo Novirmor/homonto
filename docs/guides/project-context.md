@@ -62,7 +62,9 @@ vocabulary; skills must not infer default labels from another project.
 - A skill which does not need tracker context should not load it. A handoff
   can reference relevant context and ticket IDs without changing the tracker.
 
-`grilling` and `handoff` consume this convention when relevant and retain their
-record-free fallback if it is absent. `h` remains the concrete GitHub workflow;
-this convention does not change its intake or delivery contract. Future expert
-bundles can read the same project context without requiring another provider.
+`grilling` and `handoff` consume `domain.md` and `issue-tracker.md` when
+relevant and retain their record-free fallback if absent; `triage-labels.md` is
+intended for triage workflows and future expert bundles. `h` remains the
+concrete GitHub workflow; this convention does not change its intake or delivery
+contract. Future expert bundles can read the same project context without
+requiring another provider.

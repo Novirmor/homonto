@@ -12,7 +12,7 @@ Resolve eligible source candidates through the shared workspace policy first:
 schema 2 uses explicit declared aliases; legacy schemas 0/1 also include the
 implicit config source even without `[repos]`. Apply the same canonical identity
 checks to all candidates, never downgrade schema 2 to legacy eligibility.
-The config/OpenCode root may be non-Git and need not match the PR. Normalize
+The config root may be non-Git and need not match the PR. Normalize
 SSH/HTTPS origins to host and `OWNER/REPO`, but do not reject a different slug
 before checking for a rename or transfer. The coordinator resolves both the
 requested repository and each candidate declared source's origin through GitHub:

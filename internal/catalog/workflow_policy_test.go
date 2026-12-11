@@ -33,7 +33,7 @@ func TestWorkflowPolicyScenarios(t *testing.T) {
 			[]string{"Tool permission denied", "no direct execution or alternate tool as a workaround", "an unsuccessful attempt is not absence", "explicitly requires independent review", "record the dependency and next executable task"}, nil},
 		{"permission block returns to the coordinator", "skills/homonto/references/execution.md",
 			[]string{"## Permission blocks", "hands the assignment back to you", "Homonto worker permission blocks",
-				"run it yourself and re-dispatch", "never re-run that action on your own", "native `question` dialog",
+				"run it yourself and re-dispatch", "never re-run that action on your own", "native question dialog",
 				"sends you the output or the missing information", "Inspect any partial edits", "**Permission block:**"},
 			[]string{"| Honor the denial;"}},
 		{"permission block is triaged before it stops the task", "skills/homonto/references/autonomy.md",

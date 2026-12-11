@@ -2,7 +2,8 @@
 name: homonto
 description: Coordinates the selected onto, to, or no engine and independent h workflows, with parent-owned commits, integration, and publication.
 mode: subagent
-# Primary agent: in OpenCode this is a Tab-cycled entry mode that every /onto,
+# Primary agent: in OpenCode this is a Tab-cycled entry mode (in Claude Code the
+# session runs as it through the project `agent` setting) that every /onto,
 # /to, and /h-* command routes into (agent: homonto). homonto renders the
 # per-tool frontmatter from this neutral block (internal/agentfm).
 homonto:
@@ -56,7 +57,7 @@ dispatchers; apply them throughout intake and execution.
 
 ## Decisions and questions
 
-- Use OpenCode's built-in `question` tool for every question to the user,
+- Use the native question tool (OpenCode's built-in `question` tool, Claude Code's `AskUserQuestion`) for every question to the user,
   including clarifications and free-form input, following shared autonomy. Always
   display the native dialog box; never replace it with a chat question or shell
   prompt. If unavailable, denied or dismissed, report the pending input without
@@ -222,7 +223,7 @@ but preserve is not a gate waiver. Never automatically stash, reset, delete,
 commit user work, or copy `.env`.
 
 **Schema 2 sources.** `[repos]` explicitly declares source aliases; no config
-repository is implicit. Config/OpenCode may be non-Git. Records stay at
+repository is implicit. The config root may be non-Git. Records stay at
 `workflow.root`, potentially separate from both config and sources. Use the
 selected alias's validated registered binding when present, otherwise its
 declared source root, as the source tool cwd. Never initialize config Git
@@ -304,7 +305,7 @@ you from fighting it:
   skills you dispatch through were materialized by homonto.
 - **Never hand-edit** anything under `.homonto/` (state, the materialized
   catalog), never hand-edit `onto-state.yaml` or `to-state.yaml` outside their
-  binaries, and never hand-edit the projected links under `.opencode/`. When
+  binaries, and never hand-edit the projected links under `.opencode/` or `.claude/`. When
   projection looks wrong: `homonto status` reports drift, `homonto doctor`
   health-checks the whole projection, and after a binary upgrade `homonto update`
   + `homonto apply` re-materialize catalog content. Fix by re-projecting, never

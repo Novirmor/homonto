@@ -5,6 +5,27 @@ release page for a tag shows only that release's notes
 ([`docs/release-notes.md`](docs/release-notes.md)) plus the generated commit
 list. Release candidates are folded into their stable release.
 
+## v0.38.0 — separate core, engines, workflows and harness integrations
+
+All three binaries are stamped v0.38.0. The embedded catalog is 0.38.0
+(onto 0.29.2, to 0.26.2, h 0.16.2, and no 0.4.1).
+
+- Separate configuration projection and shared coordination from the development
+  engines. `onto`, `to`, `no` and the GitHub-only `h` workflow own their catalog
+  resources; OpenCode owns native rendering, diagnostics and runtime plugins.
+- Keep standalone skills independent and document optional user-owned project
+  context for domain terminology, issue trackers and triage conventions. No
+  new tracker provider or expert package kind is introduced.
+- Allow per-engine final skeptic policies in `[workflow.final_skeptic_by_engine]`.
+  An omitted override falls back to the shared policy or that engine's existing
+  default. The reviewer's model remains the fallback for an unpinned no-skeptic.
+- Build with Go 1.26.12, which includes fixes for recent net/http advisories.
+
+**Upgrade:** install matching v0.38.0 binaries, run `homonto plan` and
+`homonto apply`, then reload OpenCode. Existing public configuration, installed
+resource names and workflow record formats are unchanged by the source-layout
+refactor. OpenCode 2 remains the only supported harness.
+
 ## v0.37.3 — fix GitHub draft publication preflight
 
 All three binaries are stamped v0.37.3. The embedded catalog is 0.37.3

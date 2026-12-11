@@ -10,7 +10,11 @@ var files = map[string]string{
 	"homonto.toml": `# homonto — declarative config for AI coding tools.
 # Secrets are referenced, never stored: use ${pass:path} or ${ENV_VAR}.
 # MCP servers and your own skills are bring-your-own: configure them in
-# OpenCode directly; homonto does not manage them.
+# the harness directly; homonto does not manage them.
+
+# Harnesses: declarations without their own targets go to OpenCode unless
+# this lists others. Claude Code is experimental (docs/guides/claude-code.md).
+# harnesses = ["opencode", "claude"]
 
 # [engines.onto]
 # source = "builtin:onto"
@@ -55,6 +59,16 @@ var files = map[string]string{
 # that names it). homonto never deletes its content.
 # [tmp]
 # dir = ".tmp"
+
+# Claude Code agents inherit the session model; pin one per agent if needed.
+# [subagents.onto-reviewer.claude]
+# model = "opus"
+# effort = "high"
+# [settings.claude]
+# model = "sonnet"
+# [integrations.claude]
+# status_line = true               # homonto's row under your own status line
+# permission_suggestions = true    # bash_allow_add snippets after two approvals
 
 # The main session model is operator-controlled. homonto projects it ONLY when
 # you declare it explicitly here; otherwise the tool uses its own default.

@@ -1,6 +1,8 @@
 package claude
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io"
@@ -131,22 +133,40 @@ func RunHook(in io.Reader, out io.Writer, configPath string, deps HookDeps) erro
 			}
 		}
 	}
+	mainContext := input.AgentID == "" && (input.Event == "SessionStart" || input.Event == "UserPromptSubmit")
+	var snap *hostruntime.WorkflowSnapshot
+	var rawSnapshot string
+	if mainContext || (input.AgentID == "" && input.Event == "Stop") {
+		if raw, err := deps.Snapshot(configPath); err == nil {
+			if s, err := hostruntime.ParseSnapshot(raw, configPath); err == nil {
+				snap, rawSnapshot = &s, raw
+			}
+		}
+	}
+	if mainContext {
+		ev.ContextDigest = contextDigest(snap, configPath)
+	}
+	if input.Event == "Stop" {
+		ev.Snapshot = json.RawMessage(rawSnapshot)
+	}
 	reply, relayErr := deps.Relay(configPath, input.SessionID, ev)
 	if relayErr != nil {
+		// Without the runtime there is no handback, draft state or memory of
+		// what the session saw: inject at session start only.
 		reply = hostruntime.HookReply{}
 	}
 	switch input.Event {
-	case "SessionStart":
-		// Startup, resume, clear and compaction all re-inject the policy and
-		// the recovery snapshot (ADR 0064).
-		var snap *hostruntime.WorkflowSnapshot
-		if raw, err := deps.Snapshot(configPath); err == nil {
-			if s, err := hostruntime.ParseSnapshot(raw, configPath); err == nil {
-				snap = &s
-			}
+	case "SessionStart", "UserPromptSubmit":
+		// Startup, resume, clear and compaction re-inject the tool map, the
+		// policy and the recovery snapshot (ADR 0064); a prompt re-injects
+		// them when the workflow or draft state changed since, as OpenCode
+		// refreshes them on every request.
+		if !mainContext {
+			return nil
 		}
-		blocks := hostruntime.ContextBlocksWithin(snap, configPath, reply.Context, ContextLimit-len(HarnessNotice)-2)
-		return writeHook(out, input.Event, joinContext(append([]string{HarnessNotice}, blocks...)), "")
+		return writeHook(out, input.Event, sessionContext(input.Event, snap, configPath, reply), "")
+	case "Stop":
+		return writeNotice(out, reply.Notice)
 	case "PreToolUse":
 		if reply.Deny != "" {
 			return writeHook(out, input.Event, "", reply.Deny)
@@ -155,6 +175,45 @@ func RunHook(in io.Reader, out io.Writer, configPath string, deps HookDeps) erro
 	default:
 		return writeHook(out, input.Event, reply.Context, "")
 	}
+}
+
+// contextDigest identifies the rendered workflow context.
+func contextDigest(snap *hostruntime.WorkflowSnapshot, configPath string) string {
+	sum := sha256.Sum256([]byte(joinContext(hostruntime.ContextBlocksWithin(snap, configPath, "", ContextLimit))))
+	return hex.EncodeToString(sum[:12])
+}
+
+// sessionContext is what one main-thread context event injects: on a
+// refresh, the tool map (session start only), the policy, the snapshot and
+// the draft state; otherwise only a pending handback notice.
+func sessionContext(event string, snap *hostruntime.WorkflowSnapshot, configPath string, reply hostruntime.HookReply) string {
+	if !reply.Refresh && event != "SessionStart" {
+		return reply.Context
+	}
+	var head []string
+	if event == "SessionStart" {
+		head = append(head, HarnessNotice)
+	}
+	var drafts []string
+	for _, d := range reply.Drafts {
+		if d != "" && d != `{"drafts":[]}` {
+			drafts = append(drafts, d)
+		}
+	}
+	room := ContextLimit
+	for _, b := range append(append([]string(nil), head...), drafts...) {
+		room -= len(b) + 2
+	}
+	blocks := append(head, hostruntime.ContextBlocksWithin(snap, configPath, reply.Context, room)...)
+	return joinContext(append(blocks, drafts...))
+}
+
+// writeNotice shows idle notifications to the user.
+func writeNotice(out io.Writer, lines []string) error {
+	if len(lines) == 0 {
+		return nil
+	}
+	return json.NewEncoder(out).Encode(map[string]any{"systemMessage": hostruntime.Bounded("homonto: "+strings.Join(lines, "\nhomonto: "), 4000)})
 }
 
 // writeDecision emits an allow or ask decision; anything else leaves the

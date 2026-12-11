@@ -26,6 +26,10 @@ type Binding struct {
 	Coordinator string
 	// Hosts are the hosting providers whose draft tools the runtime serves.
 	Hosts []string
+	// StatusLine projects the workflow status line.
+	StatusLine bool
+	// Suggestions offers bash_allow_add snippets for twice-approved commands.
+	Suggestions bool
 }
 
 // runtimePackages are the builtin packages that install the shared
@@ -61,9 +65,11 @@ func BindingFor(c *config.Config) Binding {
 			b.Coordinator = e.Name
 		}
 	}
-	if b.Coordinator == "" {
+	if b.Coordinator == "" || (c.Integrations.Claude.WorkflowContext != nil && !*c.Integrations.Claude.WorkflowContext) {
 		b.Runtime, b.Hosts = false, nil
 	}
+	b.StatusLine = b.Runtime && c.Integrations.Claude.StatusLine
+	b.Suggestions = b.PolicyHook && c.Integrations.Claude.PermissionSuggestions
 	return b
 }
 
@@ -88,7 +94,7 @@ const PolicyMatcher = "Bash|Edit|Write|MultiEdit|NotebookEdit|Agent|Task|AskUser
 
 // runtimeEvents are the hook events the workflow runtime observes.
 var runtimeEvents = []string{"SessionStart", "UserPromptSubmit", "PostToolUse", "PostToolUseFailure",
-	"PermissionRequest", "PermissionDenied", "SubagentStop", "SessionEnd"}
+	"PermissionRequest", "PermissionDenied", "SubagentStop", "Stop", "SessionEnd"}
 
 func hookGroup(matcher, command string) []any {
 	group := map[string]any{"hooks": []any{map[string]any{"type": "command", "command": command}}}

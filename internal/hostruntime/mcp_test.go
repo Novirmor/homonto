@@ -103,3 +103,49 @@ func TestServerSpeaksMCPAndRelaysHooksOverItsSocket(t *testing.T) {
 		t.Fatal("socket outlived the server")
 	}
 }
+
+func TestServerRefreshesContextOnlyWhenItChanged(t *testing.T) {
+	s, err := NewServer(strings.NewReader(""), &bytes.Buffer{}, Options{ConfigPath: testConfig, SessionID: "ses", Hosts: []string{"github"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	start := s.Hook(HookEvent{Event: "SessionStart", ContextDigest: "a"})
+	if !start.Refresh || len(start.Drafts) != 1 || start.Drafts[0] != `{"drafts":[]}` {
+		t.Fatalf("session start: %+v", start)
+	}
+	if again := s.Hook(HookEvent{Event: "UserPromptSubmit", ContextDigest: "a"}); again.Refresh {
+		t.Fatal("an unchanged context was injected again")
+	}
+	if changed := s.Hook(HookEvent{Event: "UserPromptSubmit", ContextDigest: "b"}); !changed.Refresh {
+		t.Fatal("a changed context was not refreshed")
+	}
+	if worker := s.Hook(HookEvent{Event: "UserPromptSubmit", AgentID: "w", ContextDigest: "c"}); worker.Refresh || len(worker.Drafts) != 0 {
+		t.Fatalf("a worker event must not consume the coordinator's context: %+v", worker)
+	}
+}
+
+func TestNotifierReportsWhatMovedOnce(t *testing.T) {
+	var n Notifier
+	change := SnapshotChange{Identity: "i1", Status: "active", Path: "p", Workflow: "to", Name: "fix", Phase: "do", TasksCompleted: 1, TasksTotal: 3, Pending: []string{"done"}}
+	done := SnapshotChange{Identity: "i0", Status: "completed", Path: "p", Workflow: "to", Name: "old", Phase: "done", Pending: []string{}}
+	snap := WorkflowSnapshot{ConfigPath: testConfig, Changes: []SnapshotChange{change, done}, Findings: []SnapshotFinding{}}
+	if got := n.Observe(&snap); len(got) != 1 || got[0] != "to: fix is active at do; 1/3 tasks; pending: done" {
+		t.Fatalf("first observation: %q", got)
+	}
+	if got := n.Observe(&snap); len(got) != 0 {
+		t.Fatalf("nothing moved: %q", got)
+	}
+	snap.Changes[0].TasksCompleted = 2
+	snap.Findings = []SnapshotFinding{{Workflow: "to", Change: "fix", Message: "m"}}
+	got := n.Observe(&snap)
+	if len(got) != 2 || got[0] != "error: to: fix is active at do; 2/3 tasks; pending: done" || got[1] != "error: Workflow health: 1 finding(s)" {
+		t.Fatalf("progress with a finding: %q", got)
+	}
+	snap.Changes = snap.Changes[1:]
+	if got := n.Observe(&snap); len(got) != 1 || !strings.Contains(got[0], "fix is no longer observable") {
+		t.Fatalf("vanished change: %q", got)
+	}
+	if got := n.Observe(nil); len(got) != 1 || !strings.Contains(got[0], "unavailable") {
+		t.Fatalf("unreadable snapshot: %q", got)
+	}
+}

@@ -806,6 +806,38 @@ func (s *Service) Dispose() {
 	}
 }
 
+// DraftContext summarizes a session's drafts for model context, exactly as
+// the OpenCode plugin's github.context() does.
+func (s *Service) DraftContext(sessionID string) string {
+	s.expire()
+	if sess := s.sessions[sessionID]; s.disposed || (sess != nil && sess.deleted) {
+		return s.label() + " drafts: disposed"
+	}
+	type item struct {
+		ItemID string `json:"itemID"`
+		Status string `json:"status"`
+	}
+	type entry struct {
+		DraftID string `json:"draftID"`
+		Items   []item `json:"items"`
+	}
+	drafts := []entry{}
+	for _, id := range s.order {
+		d := s.drafts[id]
+		if d.sessionID != sessionID {
+			continue
+		}
+		e := entry{DraftID: d.id, Items: []item{}}
+		for _, i := range d.items {
+			e.Items = append(e.Items, item{i.ItemID, i.Status})
+		}
+		drafts = append(drafts, e)
+	}
+	return marshal(struct {
+		Drafts []entry `json:"drafts"`
+	}{drafts}, false)
+}
+
 // Tool returns the handler for one of this provider's tool names.
 func (s *Service) Tool(name string) func(Call, any) (string, error) {
 	prefix := "homonto_" + s.provider.ID() + "_"

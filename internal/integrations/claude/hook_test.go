@@ -151,3 +151,35 @@ func TestClaudeHookKeepsRuntimeToolsWithTheCoordinator(t *testing.T) {
 		}
 	}
 }
+
+func TestHookRefreshesPromptContextAndShowsIdleNotices(t *testing.T) {
+	snap := `{"configPath":"/ws/homonto.toml","changes":[],"findings":[{"workflow":"to","message":"m"}]}`
+	var reply hostruntime.HookReply
+	var seen []hostruntime.HookEvent
+	deps := HookDeps{
+		Snapshot: func(string) (string, error) { return snap, nil },
+		Relay: func(_, _ string, ev hostruntime.HookEvent) (hostruntime.HookReply, error) {
+			seen = append(seen, ev)
+			return reply, nil
+		},
+	}
+	run := func(fields map[string]any) string {
+		var out bytes.Buffer
+		if err := RunHook(hookInput(fields), &out, testConfig, deps); err != nil {
+			t.Fatal(err)
+		}
+		return out.String()
+	}
+	if out := run(map[string]any{"hook_event_name": "UserPromptSubmit"}); out != "" || seen[0].ContextDigest == "" {
+		t.Fatalf("an unchanged prompt must inject nothing: %q %+v", out, seen)
+	}
+	reply = hostruntime.HookReply{Refresh: true, Drafts: []string{`{"drafts":[{"draftID":"d","items":[]}]}`}}
+	out := run(map[string]any{"hook_event_name": "UserPromptSubmit"})
+	if !strings.Contains(out, "Health findings (1)") || !strings.Contains(out, `\"draftID\":\"d\"`) || strings.Contains(out, "Homonto on Claude Code") {
+		t.Fatalf("refreshed prompt context: %s", out)
+	}
+	reply = hostruntime.HookReply{Notice: []string{"to: fix is active at do"}}
+	if out := run(map[string]any{"hook_event_name": "Stop"}); !strings.Contains(out, `"systemMessage":"homonto: to: fix is active at do"`) || string(seen[len(seen)-1].Snapshot) != snap {
+		t.Fatalf("stop notice: %s", out)
+	}
+}

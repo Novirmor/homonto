@@ -264,6 +264,21 @@ type TUI struct {
 // framework. Nil preserves the framework's documented defaults.
 type Integrations struct {
 	OpenCode OpenCodeIntegrations `toml:"opencode"`
+	Claude   ClaudeIntegrations   `toml:"claude"`
+}
+
+// ClaudeIntegrations controls the experimental Claude Code runtime
+// integrations (ADR 0095). WorkflowContext defaults on for the builtin
+// workflow packages, like OpenCode's; the status line and permission
+// suggestions are opt-in.
+type ClaudeIntegrations struct {
+	WorkflowContext *bool `toml:"workflow_context"`
+	// StatusLine projects homonto's workflow status line into the config
+	// root's Claude Code settings, replacing any other status line there.
+	StatusLine bool `toml:"status_line"`
+	// PermissionSuggestions offers a reviewed bash_allow_add snippet after a
+	// shell command is approved twice, as OpenCode's permission-observer does.
+	PermissionSuggestions bool `toml:"permission_suggestions"`
 }
 
 // OpenCodeIntegrations controls project-local OpenCode runtime integrations.

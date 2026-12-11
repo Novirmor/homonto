@@ -64,6 +64,11 @@ type Server struct {
 	wf         *WorkflowService
 	hosts      []*Service
 
+	// seen is the context digest and draft state last injected; notify
+	// tracks snapshots between idle notifications.
+	seen   string
+	notify Notifier
+
 	mu      sync.Mutex // serializes the core: Service and Handback are single-threaded
 	writeMu sync.Mutex
 	cancels map[string]context.CancelFunc
@@ -384,6 +389,12 @@ type HookEvent struct {
 	Response  json.RawMessage `json:"toolResponse,omitempty"`
 	Reason    string          `json:"reason,omitempty"`
 	Error     string          `json:"error,omitempty"`
+	// ContextDigest identifies the workflow context the hook rendered, so the
+	// server re-injects only what changed since the session last saw it.
+	ContextDigest string `json:"contextDigest,omitempty"`
+	// Snapshot is the workflow snapshot a Stop hook observed ("" when it
+	// could not be read).
+	Snapshot json.RawMessage `json:"snapshot,omitempty"`
 }
 
 // HookReply is the core's answer: an optional denial reason and an optional
@@ -391,6 +402,13 @@ type HookEvent struct {
 type HookReply struct {
 	Deny    string `json:"deny,omitempty"`
 	Context string `json:"context,omitempty"`
+	// Refresh reports that the session has not seen the rendered workflow
+	// context or draft state yet.
+	Refresh bool `json:"refresh,omitempty"`
+	// Drafts summarizes the session's publication drafts per host.
+	Drafts []string `json:"drafts,omitempty"`
+	// Notice lists idle notifications for the user.
+	Notice []string `json:"notice,omitempty"`
 }
 
 func (s *Server) acceptHooks(l net.Listener) {
@@ -450,7 +468,17 @@ func (s *Server) Hook(ev HookEvent) HookReply {
 		}
 	case "SessionStart", "UserPromptSubmit":
 		if ev.AgentID == "" {
-			return HookReply{Context: s.wf.Handback.Take(s.sessionID)}
+			return s.contextReply(ev)
+		}
+	case "Stop":
+		if ev.AgentID == "" {
+			var snap *WorkflowSnapshot
+			if len(ev.Snapshot) > 0 {
+				if parsed, err := ParseSnapshot(string(ev.Snapshot), s.configPath); err == nil {
+					snap = &parsed
+				}
+			}
+			return HookReply{Notice: s.notify.Observe(snap)}
 		}
 	case "SessionEnd":
 		for _, h := range s.hosts {
@@ -459,6 +487,21 @@ func (s *Server) Hook(ev HookEvent) HookReply {
 		s.wf.Handback.Deleted(s.sessionID)
 	}
 	return HookReply{}
+}
+
+// contextReply answers a main-thread context event: pending handback
+// notices, the session's draft state, and whether the rendered context or
+// draft state changed since the session last received it. Session start
+// always refreshes. The caller holds s.mu.
+func (s *Server) contextReply(ev HookEvent) HookReply {
+	reply := HookReply{Context: s.wf.Handback.Take(s.sessionID)}
+	for _, h := range s.hosts {
+		reply.Drafts = append(reply.Drafts, h.DraftContext(s.sessionID))
+	}
+	seen := ev.ContextDigest + "\x00" + strings.Join(reply.Drafts, "\x00")
+	reply.Refresh = ev.Event == "SessionStart" || seen != s.seen
+	s.seen = seen
+	return reply
 }
 
 // toolUseHook handles the tool-use events: AskUserQuestion is correlated with

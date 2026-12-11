@@ -183,3 +183,21 @@ func TestHookRefreshesPromptContextAndShowsIdleNotices(t *testing.T) {
 		t.Fatalf("stop notice: %s", out)
 	}
 }
+
+func TestHookShowsSuggestionsAlongsideContext(t *testing.T) {
+	deps := HookDeps{
+		Coordinator: "homonto",
+		Snapshot:    func(string) (string, error) { return "", errors.New("unused") },
+		Relay: func(string, string, hostruntime.HookEvent) (hostruntime.HookReply, error) {
+			return hostruntime.HookReply{Suggest: "make check", Context: "## Homonto worker permission blocks"}, nil
+		},
+		Suggest: func(agent, command string) string { return agent + ": " + command },
+	}
+	var out bytes.Buffer
+	if err := RunHook(hookInput(map[string]any{"hook_event_name": "PostToolUse", "tool_name": "Agent"}), &out, testConfig, deps); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), `"systemMessage":"homonto: make check"`) || !strings.Contains(out.String(), "worker permission blocks") {
+		t.Fatalf("output: %s", out.String())
+	}
+}

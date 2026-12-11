@@ -66,8 +66,9 @@ type Server struct {
 
 	// seen is the context digest and draft state last injected; notify
 	// tracks snapshots between idle notifications.
-	seen   string
-	notify Notifier
+	seen    string
+	notify  Notifier
+	suggest *Suggester
 
 	mu      sync.Mutex // serializes the core: Service and Handback are single-threaded
 	writeMu sync.Mutex
@@ -83,6 +84,8 @@ type Options struct {
 	Hosts      []string
 	SessionID  string
 	Version    string
+	// Suggest counts approved shell commands for permission suggestions.
+	Suggest bool
 }
 
 // NewServer binds the workflow core and the named hosting providers.
@@ -101,6 +104,9 @@ func NewServer(in io.Reader, out io.Writer, o Options) (*Server, error) {
 	s := &Server{in: bufio.NewReaderSize(in, 64*1024), out: out, version: o.Version, configPath: o.ConfigPath,
 		sessionID: o.SessionID, wf: wf, cancels: map[string]context.CancelFunc{}, exe: exe,
 		now: func() int64 { return time.Now().UnixMilli() }}
+	if o.Suggest {
+		s.suggest = &Suggester{}
+	}
 	seen := map[string]bool{}
 	for _, h := range o.Hosts {
 		p, ok := Providers[h]
@@ -409,6 +415,9 @@ type HookReply struct {
 	Drafts []string `json:"drafts,omitempty"`
 	// Notice lists idle notifications for the user.
 	Notice []string `json:"notice,omitempty"`
+	// Suggest is a shell command approved twice, for a bash_allow_add
+	// suggestion.
+	Suggest string `json:"suggest,omitempty"`
 }
 
 func (s *Server) acceptHooks(l net.Listener) {
@@ -449,6 +458,10 @@ func (s *Server) Hook(ev HookEvent) HookReply {
 	case "PreToolUse", "PostToolUse", "PostToolUseFailure":
 		return s.toolUseHook(ev, input, response)
 	case "PermissionRequest":
+		if s.suggest != nil && ev.ToolName == "Bash" {
+			command, _ := text(fieldOf(input, "command"))
+			s.suggest.Asked(ev.AgentID, requestDigest(ev.ToolName, input), command)
+		}
 		// Claude Code reports a worker's prompt but not the user's answer.
 		// The request is settled when the tool runs; one still open when the
 		// worker stops was refused (or never answered).
@@ -459,8 +472,14 @@ func (s *Server) Hook(ev HookEvent) HookReply {
 	case "SubagentStop":
 		if ev.AgentID != "" {
 			s.wf.Handback.Abandon(ev.AgentID)
+			if s.suggest != nil {
+				s.suggest.Stopped(ev.AgentID)
+			}
 		}
 	case "PermissionDenied":
+		if s.suggest != nil {
+			s.suggest.Refused(ev.AgentID, requestDigest(ev.ToolName, input))
+		}
 		// A worker's refused tool call. Claude Code reports the refusal
 		// itself; the coordinator learns of it when the worker returns.
 		if ev.AgentID != "" {
@@ -520,8 +539,12 @@ func (s *Server) toolUseHook(ev HookEvent, input, response any) HookReply {
 			}
 		}
 	case "PostToolUse":
+		var reply HookReply
 		if ev.AgentID != "" {
 			s.wf.Handback.Replied(ev.AgentID, requestDigest(ev.ToolName, input), "once")
+		}
+		if s.suggest != nil {
+			reply.Suggest = s.suggest.Ran(ev.AgentID, requestDigest(ev.ToolName, input))
 		}
 		if question {
 			for _, h := range s.hosts {
@@ -529,15 +552,26 @@ func (s *Server) toolUseHook(ev HookEvent, input, response any) HookReply {
 			}
 		}
 		if ev.AgentID == "" && isDispatch(ev.ToolName) {
-			return HookReply{Context: s.wf.Handback.Take(s.sessionID)}
+			reply.Context = s.wf.Handback.Take(s.sessionID)
 		}
+		return reply
 	case "PostToolUseFailure":
+		var reply HookReply
+		refused := refusedError(ev.Error)
 		if ev.AgentID != "" {
-			reply := "once"
-			if refusedError(ev.Error) {
-				reply = "reject"
+			answer := "once"
+			if refused {
+				answer = "reject"
 			}
-			s.wf.Handback.Replied(ev.AgentID, requestDigest(ev.ToolName, input), reply)
+			s.wf.Handback.Replied(ev.AgentID, requestDigest(ev.ToolName, input), answer)
+		}
+		if s.suggest != nil {
+			// An approved command that then failed was still approved.
+			if digest := requestDigest(ev.ToolName, input); refused {
+				s.suggest.Refused(ev.AgentID, digest)
+			} else {
+				reply.Suggest = s.suggest.Ran(ev.AgentID, digest)
+			}
 		}
 		if question {
 			for _, h := range s.hosts {
@@ -545,8 +579,9 @@ func (s *Server) toolUseHook(ev HookEvent, input, response any) HookReply {
 			}
 		}
 		if ev.AgentID == "" && isDispatch(ev.ToolName) {
-			return HookReply{Context: s.wf.Handback.Take(s.sessionID)}
+			reply.Context = s.wf.Handback.Take(s.sessionID)
 		}
+		return reply
 	}
 	return HookReply{}
 }
@@ -561,6 +596,12 @@ func (s *Server) correlationSession(ev HookEvent) string {
 }
 
 func isDispatch(tool string) bool { return tool == "Agent" || tool == "Task" }
+
+// fieldOf reads one field of a decoded tool input.
+func fieldOf(input any, key string) any {
+	m, _ := record(input)
+	return m[key]
+}
 
 // resourcesOf names what a refused tool call touched, for the handback notice.
 func resourcesOf(input any) []string {

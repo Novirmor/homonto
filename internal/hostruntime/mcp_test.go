@@ -149,3 +149,50 @@ func TestNotifierReportsWhatMovedOnce(t *testing.T) {
 		t.Fatalf("unreadable snapshot: %q", got)
 	}
 }
+
+func TestServerSuggestsTwiceApprovedCommandsOnly(t *testing.T) {
+	s, err := NewServer(strings.NewReader(""), &bytes.Buffer{}, Options{ConfigPath: testConfig, SessionID: "ses", Suggest: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	run := func(agent, command, outcome string) string {
+		input := json.RawMessage(`{"command":` + jsonText(command) + `}`)
+		s.Hook(HookEvent{Event: "PermissionRequest", AgentID: agent, ToolName: "Bash", ToolInput: input})
+		switch outcome {
+		case "ran":
+			return s.Hook(HookEvent{Event: "PostToolUse", AgentID: agent, ToolName: "Bash", ToolInput: input}).Suggest
+		case "refused":
+			s.Hook(HookEvent{Event: "PostToolUseFailure", AgentID: agent, ToolName: "Bash", ToolInput: input, Error: "The user doesn't want to proceed"})
+		}
+		return ""
+	}
+	if got := run("", "make check", "ran"); got != "" {
+		t.Fatalf("one approval suggested %q", got)
+	}
+	if got := run("", "make check", "ran"); got != "make check" {
+		t.Fatalf("second approval: %q", got)
+	}
+	if got := run("", "make check", "ran"); got != "" {
+		t.Fatal("a command is suggested once")
+	}
+	run("w1", "go test ./...", "ran")
+	run("w1", "go test ./...", "refused")
+	if got := run("w1", "go test ./...", "ran"); got != "" {
+		t.Fatal("a refused command must never be suggested")
+	}
+	run("w2", "npm test", "ran")
+	run("w2", "npm test", "pending")
+	s.Hook(HookEvent{Event: "SubagentStop", AgentID: "w2"})
+	if got := run("w2", "npm test", "ran"); got != "" {
+		t.Fatal("a prompt left open when the worker stopped counts as refused")
+	}
+	// Without the option nothing is counted.
+	off, _ := NewServer(strings.NewReader(""), &bytes.Buffer{}, Options{ConfigPath: testConfig, SessionID: "ses"})
+	input := json.RawMessage(`{"command":"make"}`)
+	for range 3 {
+		off.Hook(HookEvent{Event: "PermissionRequest", ToolName: "Bash", ToolInput: input})
+		if got := off.Hook(HookEvent{Event: "PostToolUse", ToolName: "Bash", ToolInput: input}).Suggest; got != "" {
+			t.Fatal("suggestions are opt-in")
+		}
+	}
+}

@@ -40,6 +40,7 @@ func absoluteConfig(path string) error {
 func runtimeMCPCmd() *cobra.Command {
 	var configPath string
 	var hosts []string
+	var suggest bool
 	c := &cobra.Command{
 		Use:   "mcp",
 		Short: "Serve the runtime as an MCP stdio server (started by Claude Code)",
@@ -55,7 +56,7 @@ func runtimeMCPCmd() *cobra.Command {
 				session = fmt.Sprintf("unbound-%d", os.Getpid())
 			}
 			srv, err := hostruntime.NewServer(cmd.InOrStdin(), cmd.OutOrStdout(), hostruntime.Options{
-				ConfigPath: configPath, Hosts: hosts, SessionID: session,
+				ConfigPath: configPath, Hosts: hosts, SessionID: session, Suggest: suggest,
 				Version: buildinfo.Resolve(Version, buildinfo.DevVersion)})
 			if err != nil {
 				return err
@@ -69,6 +70,7 @@ func runtimeMCPCmd() *cobra.Command {
 	}
 	c.Flags().StringVar(&configPath, "config", "", "absolute path of the selected homonto config")
 	c.Flags().StringArrayVar(&hosts, "host", nil, "hosting provider to serve (github); repeatable")
+	c.Flags().BoolVar(&suggest, "suggest-permissions", false, "count approved shell commands for bash_allow_add suggestions")
 	return c
 }
 
@@ -88,6 +90,9 @@ func runtimeHookCmd() *cobra.Command {
 				Relay:       hostruntime.RelaySocket,
 				AgentDirs:   agentDirs,
 				Coordinator: coordinator,
+				Suggest: func(agent, command string) string {
+					return "permission suggestion for " + agent + ":\n" + renderSuggestions([]string{command}, "[subagents."+agent+".claude]")
+				},
 			})
 		},
 	}

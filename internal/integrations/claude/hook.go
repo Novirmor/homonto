@@ -61,6 +61,9 @@ type HookDeps struct {
 	// Coordinator is the agent the runtime tools belong to; empty accepts
 	// any main-thread agent.
 	Coordinator string
+	// Suggest renders a reviewed bash_allow_add snippet for an agent's
+	// twice-approved command; nil shows none.
+	Suggest func(agent, command string) string
 }
 
 // agentPolicy finds the running agent's rendered policy. An agent homonto did
@@ -182,7 +185,15 @@ func RunHook(in io.Reader, out io.Writer, configPath string, deps HookDeps) erro
 		}
 		return writeDecision(out, policy.Action)
 	default:
-		return writeHook(out, input.Event, reply.Context, "")
+		var message string
+		if reply.Suggest != "" && deps.Suggest != nil {
+			agent := input.AgentType
+			if agent == "" {
+				agent = deps.Coordinator
+			}
+			message = deps.Suggest(agent, reply.Suggest)
+		}
+		return writeOutput(out, input.Event, reply.Context, "", message)
 	}
 }
 
@@ -240,15 +251,28 @@ func joinContext(blocks []string) string { return strings.Join(blocks, "\n\n") }
 
 // writeHook emits the hook's JSON output, or nothing when there is nothing to say.
 func writeHook(out io.Writer, event, context, deny string) error {
+	return writeOutput(out, event, context, deny, "")
+}
+
+// writeOutput emits a denial or model context, plus an optional message shown
+// to the user.
+func writeOutput(out io.Writer, event, context, deny, message string) error {
+	doc := map[string]any{}
 	specific := map[string]any{"hookEventName": event}
 	switch {
 	case deny != "":
 		specific["permissionDecision"] = "deny"
 		specific["permissionDecisionReason"] = deny
+		doc["hookSpecificOutput"] = specific
 	case context != "":
 		specific["additionalContext"] = hostruntime.Bounded(context, ContextLimit)
-	default:
+		doc["hookSpecificOutput"] = specific
+	}
+	if message != "" {
+		doc["systemMessage"] = hostruntime.Bounded(message, 4000)
+	}
+	if len(doc) == 0 {
 		return nil
 	}
-	return json.NewEncoder(out).Encode(map[string]any{"hookSpecificOutput": specific})
+	return json.NewEncoder(out).Encode(doc)
 }

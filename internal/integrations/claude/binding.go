@@ -69,7 +69,7 @@ func BindingFor(c *config.Config) Binding {
 		b.Runtime, b.Hosts = false, nil
 	}
 	b.StatusLine = b.Runtime && c.Integrations.Claude.StatusLine
-	b.Suggestions = b.PolicyHook && c.Integrations.Claude.PermissionSuggestions
+	b.Suggestions = b.Runtime && c.Integrations.Claude.PermissionSuggestions
 	return b
 }
 
@@ -152,6 +152,9 @@ func (b Binding) projectMCP() map[string]string {
 	args := []string{"runtime", "mcp", "--config", b.ConfigPath}
 	for _, h := range b.Hosts {
 		args = append(args, "--host", h)
+	}
+	if b.Suggestions {
+		args = append(args, "--suggest-permissions")
 	}
 	out["projmcp."+RuntimeServer] = structproj.MustJSON(map[string]any{"type": "stdio", "command": "homonto", "args": args})
 	return out

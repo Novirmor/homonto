@@ -449,12 +449,17 @@ func (w Workflow) FinalSkepticFor(engine string) string {
 }
 
 // SkepticFallback retains the skeptic's own settings while inheriting the
-// reviewer's model and variant when no skeptic model was specified.
+// reviewer's model and variant (or effort) when no skeptic model was
+// specified.
 func SkepticFallback(skeptic, reviewer ModelRoute) ModelRoute {
 	if skeptic.Model == "" {
 		skeptic.Model = reviewer.Model
 		if skeptic.Variant == "" {
 			skeptic.Variant = reviewer.Variant
+		}
+		// Claude Code's counterpart of variant; always empty on OpenCode.
+		if skeptic.Effort == "" {
+			skeptic.Effort = reviewer.Effort
 		}
 	}
 	return skeptic

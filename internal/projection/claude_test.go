@@ -261,3 +261,16 @@ permission_suggestions = true
 		t.Fatal("workflow_context = false must remove the runtime server")
 	}
 }
+
+func TestClaudeNoSkepticInheritsReviewerModelAndEffort(t *testing.T) {
+	root := t.TempDir()
+	cfg := writeClaudeConfig(t, root, "harnesses = [\"claude\"]\n[engines.no]\nsource = \"builtin:no\"\nscope = \"project\"\n[subagents.no-reviewer.claude]\nmodel = \"opus\"\neffort = \"high\"\n")
+	p, err := Build(context.Background(), cfg, t.TempDir(), "homonto")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := mustSubagentRenderContext(t, p)["claude"].Overrides["no-skeptic"]
+	if got.Model != "opus" || got.Effort != "high" {
+		t.Fatalf("no-skeptic = %+v", got)
+	}
+}

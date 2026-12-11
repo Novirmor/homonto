@@ -6,12 +6,11 @@ import (
 	"strings"
 	"testing"
 
-	embedded "github.com/Novirmor/homonto/catalog"
 	"gopkg.in/yaml.v3"
 )
 
 func TestWorkflowCommandsRouteTheirPrimaryAgents(t *testing.T) {
-	entries, err := fs.ReadDir(embedded.FS, "commands")
+	entries, err := fs.ReadDir(promptFS(t), "commands")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -28,7 +27,7 @@ func TestWorkflowCommandsRouteTheirPrimaryAgents(t *testing.T) {
 		default:
 			continue
 		}
-		content, err := fs.ReadFile(embedded.FS, "commands/"+command+".md")
+		content, err := fs.ReadFile(promptFS(t), "commands/"+command+".md")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -47,11 +46,11 @@ func TestEmbeddedCommandsUseSupportedOpenCodeFrontmatter(t *testing.T) {
 		"description": true, "agent": true, "model": true,
 		"variant": true, "subtask": true,
 	}
-	err := fs.WalkDir(embedded.FS, "commands", func(file string, d fs.DirEntry, err error) error {
+	err := fs.WalkDir(promptFS(t), "commands", func(file string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || path.Ext(file) != ".md" {
 			return err
 		}
-		content, err := fs.ReadFile(embedded.FS, file)
+		content, err := fs.ReadFile(promptFS(t), file)
 		if err != nil {
 			return err
 		}
@@ -72,11 +71,11 @@ func TestEmbeddedCommandsUseSupportedOpenCodeFrontmatter(t *testing.T) {
 }
 
 func TestEmbeddedSkillsHaveOpenCodeMetadata(t *testing.T) {
-	err := fs.WalkDir(embedded.FS, "skills", func(file string, d fs.DirEntry, err error) error {
+	err := fs.WalkDir(promptFS(t), "skills", func(file string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || path.Base(file) != "SKILL.md" {
 			return err
 		}
-		content, err := fs.ReadFile(embedded.FS, file)
+		content, err := fs.ReadFile(promptFS(t), file)
 		if err != nil {
 			return err
 		}
@@ -102,10 +101,10 @@ func TestEmbeddedSkillsHaveOpenCodeMetadata(t *testing.T) {
 
 func TestBypassResourcesAreDedicatedCommands(t *testing.T) {
 	for _, resource := range []string{"onto-bypass", "to-bypass"} {
-		if _, err := fs.Stat(embedded.FS, "skills/"+resource+"/SKILL.md"); err == nil {
+		if _, err := fs.Stat(promptFS(t), "skills/"+resource+"/SKILL.md"); err == nil {
 			t.Errorf("%s must not be a model-discoverable skill", resource)
 		}
-		content, err := fs.ReadFile(embedded.FS, "commands/"+resource+".md")
+		content, err := fs.ReadFile(promptFS(t), "commands/"+resource+".md")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -115,11 +114,11 @@ func TestBypassResourcesAreDedicatedCommands(t *testing.T) {
 		}
 	}
 	for _, root := range []string{"skills", "subagents"} {
-		err := fs.WalkDir(embedded.FS, root, func(path string, d fs.DirEntry, err error) error {
+		err := fs.WalkDir(promptFS(t), root, func(path string, d fs.DirEntry, err error) error {
 			if err != nil || d.IsDir() || strings.Contains(path, "bypass") {
 				return err
 			}
-			content, err := fs.ReadFile(embedded.FS, path)
+			content, err := fs.ReadFile(promptFS(t), path)
 			if err != nil {
 				return err
 			}
@@ -187,7 +186,7 @@ func TestWorkflowPromptsDefaultToAutonomousContinuation(t *testing.T) {
 		"skills/onto/SKILL.md", "skills/to/SKILL.md",
 		"subagents/homonto.md",
 	} {
-		content, err := fs.ReadFile(embedded.FS, file)
+		content, err := fs.ReadFile(promptFS(t), file)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -197,7 +196,7 @@ func TestWorkflowPromptsDefaultToAutonomousContinuation(t *testing.T) {
 		}
 	}
 
-	policy, err := fs.ReadFile(embedded.FS, "skills/homonto/references/autonomy.md")
+	policy, err := fs.ReadFile(promptFS(t), "skills/homonto/references/autonomy.md")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -220,7 +219,7 @@ func TestWorkflowPromptsDefaultToAutonomousContinuation(t *testing.T) {
 		"skills/onto-verify/SKILL.md", "skills/onto-close/SKILL.md",
 		"skills/onto-light/SKILL.md",
 	} {
-		content, err := fs.ReadFile(embedded.FS, file)
+		content, err := fs.ReadFile(promptFS(t), file)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -381,7 +380,7 @@ func TestSkepticFindingsReturnToImplementation(t *testing.T) {
 }
 
 func TestWorkflowRecoveryAndPresetTransitionsAreExecutable(t *testing.T) {
-	dispatcher, err := fs.ReadFile(embedded.FS, "skills/onto/SKILL.md")
+	dispatcher, err := fs.ReadFile(promptFS(t), "skills/onto/SKILL.md")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -391,7 +390,7 @@ func TestWorkflowRecoveryAndPresetTransitionsAreExecutable(t *testing.T) {
 		}
 	}
 	for _, file := range []string{"skills/onto-light/SKILL.md"} {
-		content, err := fs.ReadFile(embedded.FS, file)
+		content, err := fs.ReadFile(promptFS(t), file)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -402,7 +401,7 @@ func TestWorkflowRecoveryAndPresetTransitionsAreExecutable(t *testing.T) {
 			}
 		}
 	}
-	open, err := fs.ReadFile(embedded.FS, "skills/onto-open/SKILL.md")
+	open, err := fs.ReadFile(promptFS(t), "skills/onto-open/SKILL.md")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -412,7 +411,7 @@ func TestWorkflowRecoveryAndPresetTransitionsAreExecutable(t *testing.T) {
 		}
 	}
 
-	template, err := fs.ReadFile(embedded.FS, "skills/onto-verify/references/verification.md")
+	template, err := fs.ReadFile(promptFS(t), "skills/onto-verify/references/verification.md")
 	if err != nil {
 		t.Fatal(err)
 	}

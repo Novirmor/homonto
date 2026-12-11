@@ -1,0 +1,37 @@
+name = "h"
+kind = "workflow"
+version = "0.16.1"
+description = "Standalone GitHub workflow skill bundle — spike, resolve, review, continue, conflict resolution, batch review and continuation"
+
+[dependencies]
+frameworks = []
+
+[skills]
+homonto = "core/skills/homonto"
+h-spike-issue = "workflows/h/skills/h-spike-issue"
+h-resolve-issue = "workflows/h/skills/h-resolve-issue"
+h-review-pr = "workflows/h/skills/h-review-pr"
+h-continue-pr = "workflows/h/skills/h-continue-pr"
+h-resolve-conflicts = "workflows/h/skills/h-resolve-conflicts"
+h-review-batch = "workflows/h/skills/h-review-batch"
+h-continue-batch = "workflows/h/skills/h-continue-batch"
+
+[commands]
+h-spike-issue = "workflows/h/commands/h-spike-issue.md"
+h-resolve-issue = "workflows/h/commands/h-resolve-issue.md"
+h-review-pr = "workflows/h/commands/h-review-pr.md"
+h-continue-pr = "workflows/h/commands/h-continue-pr.md"
+h-resolve-conflicts = "workflows/h/commands/h-resolve-conflicts.md"
+h-review-batch = "workflows/h/commands/h-review-batch.md"
+h-continue-batch = "workflows/h/commands/h-continue-batch.md"
+
+# The coordinator is the shared homonto primary (same catalog path both
+# workflow frameworks declare; ADR 0045), so installing h, onto, or to all
+# connect the same coordinator. The two workers are read-only (ADR 0035):
+# the coordinator fetches from GitHub and hands them packets; they never
+# post, edit, or spawn. Do NOT also declare these in a top-level
+# [subagents.*] table (that collides with the framework declaration).
+[subagents]
+homonto = "core/subagents/homonto.md"
+h-spike = "workflows/h/subagents/h-spike.md"
+h-review = "workflows/h/subagents/h-review.md"

@@ -5,8 +5,6 @@ import (
 	"path"
 	"strings"
 	"testing"
-
-	embedded "github.com/Novirmor/homonto/catalog"
 )
 
 // These are embedded prompt contracts, not runtime proof of fetches or worker behavior.
@@ -185,7 +183,7 @@ func TestHReviewContextSharedReferences(t *testing.T) {
 			if resolved != "skills/h-review-pr/references/context-pack.md" {
 				t.Fatalf("reference resolves to %q, not the shared context pack", resolved)
 			}
-			content, err := fs.ReadFile(embedded.FS, resolved)
+			content, err := fs.ReadFile(promptFS(t), resolved)
 			if err != nil {
 				t.Fatal(err)
 			}

@@ -9,8 +9,8 @@ import (
 	"github.com/Novirmor/homonto/internal/adapter"
 	"github.com/Novirmor/homonto/internal/applylock"
 	"github.com/Novirmor/homonto/internal/buildinfo"
-	"github.com/Novirmor/homonto/internal/engine"
 	"github.com/Novirmor/homonto/internal/plan"
+	"github.com/Novirmor/homonto/internal/projection"
 	"github.com/spf13/cobra"
 )
 
@@ -36,9 +36,9 @@ func applyCmd() *cobra.Command {
 // runApply builds the engine and runs the plan → confirm → apply projection. An
 // optional banner runs after Build (with the engine) and before Plan, so `update`
 // can print the version transition ahead of the same flow apply uses.
-func runApply(cmd *cobra.Command, cfgPath string, yes, snapshotMode bool, banner func(*engine.Engine)) error {
+func runApply(cmd *cobra.Command, cfgPath string, yes, snapshotMode bool, banner func(*projection.Projector)) error {
 	home, _ := os.UserHomeDir()
-	e, err := engine.Build(cmd.Context(), cfgPath, home, "homonto")
+	e, err := projection.Build(cmd.Context(), cfgPath, home, "homonto")
 	if err != nil {
 		return err
 	}
@@ -62,7 +62,7 @@ func runApply(cmd *cobra.Command, cfgPath string, yes, snapshotMode bool, banner
 	if err != nil {
 		return err
 	}
-	for _, w := range append(e.OpenCodeV2Warnings(), e.Warnings...) {
+	for _, w := range append(e.IntegrationWarnings(), e.Warnings...) {
 		cmd.Println("warn:", w)
 	}
 	// A digest-only remote repin leaves the name-based symlink plan empty
@@ -170,7 +170,7 @@ func runApply(cmd *cobra.Command, cfgPath string, yes, snapshotMode bool, banner
 
 // applySets runs the engine apply, in snapshot mode when --snapshot is set
 // (ADR 0030): journaled, rollback-on-failure, undoable.
-func applySets(cmd *cobra.Command, e *engine.Engine, sets []adapter.ChangeSet, snapshotMode bool) error {
+func applySets(cmd *cobra.Command, e *projection.Projector, sets []adapter.ChangeSet, snapshotMode bool) error {
 	if snapshotMode {
 		id, err := e.ApplySnapshot(cmd.Context(), sets)
 		if err == nil {
@@ -183,7 +183,7 @@ func applySets(cmd *cobra.Command, e *engine.Engine, sets []adapter.ChangeSet, s
 
 // renderRepins formats digest-only remote repins as terraform-style change
 // lines so plan/apply surface them even though the symlink projection is empty.
-func renderRepins(repins []engine.RemoteRepin) string {
+func renderRepins(repins []projection.RemoteRepin) string {
 	var b strings.Builder
 	b.WriteString("remote:\n")
 	for _, r := range repins {

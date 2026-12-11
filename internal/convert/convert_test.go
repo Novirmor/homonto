@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Novirmor/homonto/internal/engines/to/state"
 	"github.com/Novirmor/homonto/internal/opid"
-	"github.com/Novirmor/homonto/internal/tostate"
 )
 
 func testOps() opid.Supplier {

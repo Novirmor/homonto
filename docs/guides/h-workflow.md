@@ -2,8 +2,11 @@
 
 `h` brings GitHub issues and pull requests into the coordinator: research an
 issue, resolve it into a PR, review a PR, continue a PR from its feedback,
-resolve its merge conflicts, or review a batch. It is a workflow package, not an engine — it uses an
-installed engine only when resolving an issue.
+resolve its merge conflicts, or review or continue a batch. It is a workflow
+package, not an engine — it uses an installed engine only when resolving an
+issue. `h` is GitHub-only; other issue trackers can be referenced through
+optional user-owned [project context](project-context.md) with portable skills
+([ADR 0094](../adr/0094-read-project-context-instead-of-owning-tracker-providers.md)).
 
 ## Install
 

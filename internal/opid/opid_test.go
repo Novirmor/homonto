@@ -9,7 +9,10 @@ import (
 func TestNewIDsUnique(t *testing.T) {
 	s := New()
 	seen := map[string]bool{}
-	for i := 0; i < 10000; i++ {
+	// 8-hex (32-bit) IDs have a ~1.16% birthday-paradox collision probability at
+	// 10,000 draws; 256 draws verify random non-constant generation with <0.001%
+	// false-positive collision risk.
+	for i := 0; i < 256; i++ {
 		id := s.NewID()
 		if len(id) != 8 {
 			t.Fatalf("id %q is not 8 hex chars", id)

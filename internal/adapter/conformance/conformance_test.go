@@ -24,8 +24,8 @@ import (
 	"testing"
 
 	"github.com/Novirmor/homonto/internal/adapter"
-	"github.com/Novirmor/homonto/internal/adapter/opencode"
 	"github.com/Novirmor/homonto/internal/config"
+	"github.com/Novirmor/homonto/internal/integrations/opencode"
 	"github.com/Novirmor/homonto/internal/jsonutil"
 	"github.com/Novirmor/homonto/internal/secret"
 	"github.com/Novirmor/homonto/internal/state"

@@ -111,4 +111,9 @@ numbering: [`../agents/adr.md`](../agents/adr.md).
 | [0086](0086-clean-up-at-close.md) | Clean up at close | Accepted |
 | [0087](0087-provision-dev-tools-with-mise.md) | Provision dev tools with mise | Accepted |
 | [0088](0088-module-path-matches-canonical-repository.md) | Name the Go module after the canonical repository | Accepted |
+| [0089](0089-configure-to-final-skeptic.md) | Configure final skeptic review for to | Partially superseded by 0090 |
+| [0090](0090-apply-final-skeptic-policy-to-onto-and-no.md) | Apply final skeptic policy to onto and no | Partially superseded by 0092 |
 | [0091](0091-verify-squash-pr-recovery-with-github.md) | Verify squash PR recovery with GitHub | Accepted |
+| [0092](0092-override-final-skeptic-per-engine.md) | Override final skeptic policy per engine | Accepted |
+| [0093](0093-separate-core-projection-from-development-engines.md) | Separate core projection from development engines | Accepted |
+| [0094](0094-read-project-context-instead-of-owning-tracker-providers.md) | Read project context instead of owning tracker providers | Accepted |

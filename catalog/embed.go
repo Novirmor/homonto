@@ -5,5 +5,5 @@ package catalog
 
 import "embed"
 
-//go:embed all:frameworks all:skills all:commands all:subagents all:plugins all:tooling version.txt
+//go:embed all:engines all:workflows all:skills all:commands all:core all:integrations all:tooling version.txt
 var FS embed.FS

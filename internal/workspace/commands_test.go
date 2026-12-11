@@ -15,9 +15,9 @@ import (
 
 	"github.com/Novirmor/homonto/internal/applylock"
 	"github.com/Novirmor/homonto/internal/cli"
-	"github.com/Novirmor/homonto/internal/ontocli"
-	"github.com/Novirmor/homonto/internal/ontostate"
-	"github.com/Novirmor/homonto/internal/tocli"
+	"github.com/Novirmor/homonto/internal/engines/onto/cli"
+	"github.com/Novirmor/homonto/internal/engines/onto/state"
+	"github.com/Novirmor/homonto/internal/engines/to/cli"
 	"github.com/Novirmor/homonto/internal/workspace"
 	"github.com/spf13/cobra"
 )

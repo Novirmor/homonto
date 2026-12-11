@@ -14,17 +14,17 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 FILES=(
-  catalog/skills/onto/SKILL.md
-  catalog/skills/onto-open/SKILL.md
-  catalog/skills/onto-design/SKILL.md
-  catalog/skills/onto-build/SKILL.md
-  catalog/skills/onto-verify/SKILL.md
-  catalog/skills/onto-close/SKILL.md
-  catalog/skills/onto-light/SKILL.md
-  catalog/skills/to/SKILL.md
-  catalog/skills/to-plan/SKILL.md
-  catalog/skills/to-do/SKILL.md
-  catalog/skills/to-done/SKILL.md
+  catalog/engines/onto/skills/onto/SKILL.md
+  catalog/engines/onto/skills/onto-open/SKILL.md
+  catalog/engines/onto/skills/onto-design/SKILL.md
+  catalog/engines/onto/skills/onto-build/SKILL.md
+  catalog/engines/onto/skills/onto-verify/SKILL.md
+  catalog/engines/onto/skills/onto-close/SKILL.md
+  catalog/engines/onto/skills/onto-light/SKILL.md
+  catalog/engines/to/skills/to/SKILL.md
+  catalog/engines/to/skills/to-plan/SKILL.md
+  catalog/engines/to/skills/to-do/SKILL.md
+  catalog/engines/to/skills/to-done/SKILL.md
 )
 
 # 1. The retired no-CLI / markdown-only copy (any of these substrings).

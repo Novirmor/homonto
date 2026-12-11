@@ -8,8 +8,6 @@ import (
 	"regexp"
 	"strings"
 	"testing"
-
-	embedded "github.com/Novirmor/homonto/catalog"
 )
 
 func TestStandaloneSkillsMaterializeWithoutSharedPolicy(t *testing.T) {
@@ -85,7 +83,7 @@ func TestWorkspacePromptAuditContracts(t *testing.T) {
 
 func TestWorkspaceSkillsPolicyReachability(t *testing.T) {
 	links := regexp.MustCompile(`\]\(([^)#]+\.md)(?:#[^)]*)?\)`)
-	files, err := fs.Glob(embedded.FS, "skills/*/SKILL.md")
+	files, err := fs.Glob(promptFS(t), "skills/*/SKILL.md")
 	if err != nil || len(files) == 0 {
 		t.Fatalf("skill inventory: %v (%d files)", err, len(files))
 	}
@@ -105,7 +103,7 @@ func TestWorkspaceSkillsPolicyReachability(t *testing.T) {
 						return false
 					}
 					seen[file] = true
-					content, err := fs.ReadFile(embedded.FS, file)
+					content, err := fs.ReadFile(promptFS(t), file)
 					if err != nil {
 						return false // Generated/optional references are not policy links.
 					}
@@ -226,7 +224,7 @@ func TestWorkspaceSkillsContracts(t *testing.T) {
 		}},
 	} {
 		t.Run(tc.file, func(t *testing.T) {
-			content, err := fs.ReadFile(embedded.FS, tc.file)
+			content, err := fs.ReadFile(promptFS(t), tc.file)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -256,7 +254,7 @@ func TestWorkspaceSkillsCreationBases(t *testing.T) {
 }
 
 func TestWorkspaceSkillsCoordinatorPermissions(t *testing.T) {
-	content, err := fs.ReadFile(embedded.FS, "subagents/homonto.md")
+	content, err := fs.ReadFile(promptFS(t), "subagents/homonto.md")
 	if err != nil {
 		t.Fatal(err)
 	}

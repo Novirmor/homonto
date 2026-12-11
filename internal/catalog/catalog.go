@@ -218,112 +218,130 @@ func (c *Catalog) mergeSource(src fs.FS) error {
 	// directly by an explicit [subagents.X] config entry with no framework
 	// home. The subagents/ directory is optional — fixtures/tests that don't
 	// exercise subagents need not provide one.
-	subagentEntries, err := readOptionalDir("subagents")
-	if err != nil {
-		return err
-	}
-	for _, e := range subagentEntries {
-		if e.IsDir() {
-			continue
+	for _, root := range []string{"subagents", "core/subagents"} {
+		subagentEntries, err := readOptionalDir(root)
+		if err != nil {
+			return err
 		}
-		name := strings.TrimSuffix(e.Name(), ".md")
-		if name == e.Name() {
-			continue // not a ".md" file
+		for _, e := range subagentEntries {
+			if e.IsDir() {
+				continue
+			}
+			name := strings.TrimSuffix(e.Name(), ".md")
+			if name == e.Name() {
+				continue // not a ".md" file
+			}
+			resourcePath := path.Join(root, e.Name())
+			if err := mergeCatalogResource("subagent", name, resourcePath, src, c.subagents, c.subagentFS, "sources"); err != nil {
+				return err
+			}
 		}
-		resourcePath := path.Join("subagents", e.Name())
-		if prev, ok := c.subagents[name]; ok {
-			if prev != resourcePath {
-				return fmt.Errorf("catalog: subagent %q mapped to both %q and %q", name, prev, resourcePath)
-			}
-			same, err := sameCatalogResource(c.subagentFS[name], prev, src, resourcePath)
-			if err != nil {
-				return fmt.Errorf("catalog: comparing shared subagent %q: %w", name, err)
-			}
-			if !same {
-				return fmt.Errorf("catalog: shared subagent %q has different content in multiple sources", name)
-			}
-			continue
-		}
-		c.subagents[name] = resourcePath
-		c.subagentFS[name] = src
+
 	}
 
-	dirs, err := fs.ReadDir(src, "frameworks")
-	if err != nil {
-		return fmt.Errorf("catalog: read frameworks: %w", err)
-	}
-	for _, d := range dirs {
-		if !d.IsDir() {
-			continue
-		}
-		dir := d.Name()
-		tp := path.Join("frameworks", dir, "framework.toml")
-		b, err := fs.ReadFile(src, tp)
+	// Builtin manifests are grouped by role. Keep reading the legacy
+	// frameworks directory for catalog overlays, not as public config syntax.
+	seenPackages := map[string]bool{}
+	for _, group := range []struct{ dir, kind string }{
+		{"frameworks", ""}, {"engines", "engine"}, {"workflows", "workflow"},
+	} {
+		dirs, err := readOptionalDir(group.dir)
 		if err != nil {
-			return fmt.Errorf("catalog: read %s: %w", tp, err)
-		}
-		var ft frameworkTOML
-		if err := toml.Unmarshal(b, &ft); err != nil {
-			return fmt.Errorf("catalog: parse %s: %w", tp, err)
-		}
-		// Forward-safety: refuse a manifest from a newer schema before indexing
-		// any of its resources, so an older binary never silently half-reads a
-		// newer framework manifest. Absent/0 is a legacy manifest (current).
-		if ft.ManifestSchema > CurrentManifestSchemaVersion {
-			return fmt.Errorf("catalog: framework %q manifest_schema %d is newer than this binary supports (up to %d) — upgrade homonto: %w", dir, ft.ManifestSchema, CurrentManifestSchemaVersion, schema.ErrTooNew)
-		}
-		if ft.Name != dir {
-			return fmt.Errorf("catalog: framework %q declares name %q; name must equal directory", dir, ft.Name)
-		}
-		if err := c.indexFramework(dir, src, ft); err != nil {
 			return err
+		}
+		for _, d := range dirs {
+			if !d.IsDir() {
+				continue
+			}
+			dir := d.Name()
+			tp := path.Join(group.dir, dir, "framework.toml")
+			b, err := fs.ReadFile(src, tp)
+			if err != nil {
+				return fmt.Errorf("catalog: read %s: %w", tp, err)
+			}
+			var ft frameworkTOML
+			if err := toml.Unmarshal(b, &ft); err != nil {
+				return fmt.Errorf("catalog: parse %s: %w", tp, err)
+			}
+			// Forward-safety: refuse a manifest from a newer schema before indexing
+			// any of its resources, so an older binary never silently half-reads a
+			// newer framework manifest. Absent/0 is a legacy manifest (current).
+			if ft.ManifestSchema > CurrentManifestSchemaVersion {
+				return fmt.Errorf("catalog: framework %q manifest_schema %d is newer than this binary supports (up to %d) — upgrade homonto: %w", dir, ft.ManifestSchema, CurrentManifestSchemaVersion, schema.ErrTooNew)
+			}
+			if ft.Name != dir {
+				return fmt.Errorf("catalog: framework %q declares name %q; name must equal directory", dir, ft.Name)
+			}
+			if group.kind != "" && ft.Kind != group.kind {
+				return fmt.Errorf("catalog: package %q in %s declares kind %q, want %q", dir, group.dir, ft.Kind, group.kind)
+			}
+			if _, exists := c.frameworks[dir]; seenPackages[dir] || exists {
+				return fmt.Errorf("catalog: package %q appears in multiple package directories or sources", dir)
+			}
+			seenPackages[dir] = true
+			if err := c.indexFramework(dir, src, ft); err != nil {
+				return err
+			}
 		}
 	}
 	// Loose (framework-agnostic) skills and commands: a skills/<dir> holding a
 	// SKILL.md, or a commands/<n>.md file, not already claimed by a framework is
 	// indexed by name so it installs as builtin:<name> with no framework home
-	// (mirrors loose subagents). Framework declarations take precedence.
-	skillEntries, err := readOptionalDir("skills")
-	if err != nil {
-		return err
+	// (mirrors loose subagents). Framework declarations take precedence, and
+	// conflicting duplicates across roots or overlays fail closed.
+	for _, root := range []string{"skills", "core/skills"} {
+		skillEntries, err := readOptionalDir(root)
+		if err != nil {
+			return err
+		}
+		for _, e := range skillEntries {
+			if !e.IsDir() {
+				continue
+			}
+			name := e.Name()
+			sp := path.Join(root, name)
+			if _, err := fs.Stat(src, path.Join(sp, "SKILL.md")); err != nil {
+				continue // a skill directory must hold a SKILL.md
+			}
+			if err := mergeCatalogResource("skill", name, sp, src, c.skills, c.skillFS, "sources"); err != nil {
+				return err
+			}
+		}
 	}
-	for _, e := range skillEntries {
-		if !e.IsDir() {
-			continue
-		}
-		name := e.Name()
-		if _, ok := c.skills[name]; ok {
-			continue // a framework already declares this skill
-		}
-		sp := path.Join("skills", name)
-		if _, err := fs.Stat(src, path.Join(sp, "SKILL.md")); err != nil {
-			continue // a skill directory must hold a SKILL.md
-		}
-		c.skills[name] = sp
-		c.skillFS[name] = src
-	}
-	// Bundled plugins: every plugins/<name>/ entry holding a plugin entry
-	// file (index.ts) is indexed like a skill directory — owned catalog
+
+	// Bundled plugins: every plugins/<name>/ or integrations/<harness>/plugins/<name>/
+	// entry holding an index.ts is indexed like a skill directory — owned catalog
 	// content, materialized and version-gated, but never auto-enabled.
-	pluginEntries, err := readOptionalDir("plugins")
+	pluginRoots := []string{"plugins"}
+	integrationDirs, err := readOptionalDir("integrations")
 	if err != nil {
 		return err
 	}
-	for _, e := range pluginEntries {
-		if !e.IsDir() {
-			continue
+	for _, d := range integrationDirs {
+		if d.IsDir() {
+			pluginRoots = append(pluginRoots, path.Join("integrations", d.Name(), "plugins"))
 		}
-		name := e.Name()
-		if _, ok := c.plugins[name]; ok {
-			continue // a framework or earlier source already declares it
-		}
-		sp := path.Join("plugins", name)
-		if _, err := fs.Stat(src, path.Join(sp, "index.ts")); err != nil {
-			continue // a plugin directory must hold an index.ts
-		}
-		c.plugins[name] = sp
-		c.pluginFS[name] = src
 	}
+	for _, root := range pluginRoots {
+		pluginEntries, err := readOptionalDir(root)
+		if err != nil {
+			return err
+		}
+		for _, e := range pluginEntries {
+			if !e.IsDir() {
+				continue
+			}
+			name := e.Name()
+			sp := path.Join(root, name)
+			if _, err := fs.Stat(src, path.Join(sp, "index.ts")); err != nil {
+				continue // a plugin directory must hold an index.ts
+			}
+			if err := mergeCatalogResource("plugin", name, sp, src, c.plugins, c.pluginFS, "sources"); err != nil {
+				return err
+			}
+		}
+	}
+
 	commandEntries, err := readOptionalDir("commands")
 	if err != nil {
 		return err
@@ -376,21 +394,9 @@ func (c *Catalog) indexFramework(name string, src fs.FS, ft frameworkTOML) error
 		if _, err := fs.Stat(src, sp); err != nil {
 			return fmt.Errorf("catalog: framework %q skill %q path %q missing from catalog", name, skill, sp)
 		}
-		if prev, ok := c.skills[skill]; ok {
-			if prev != sp {
-				return fmt.Errorf("catalog: skill %q mapped to both %q and %q", skill, prev, sp)
-			}
-			same, err := sameCatalogResource(c.skillFS[skill], prev, src, sp)
-			if err != nil {
-				return fmt.Errorf("catalog: comparing shared skill %q: %w", skill, err)
-			}
-			if !same {
-				return fmt.Errorf("catalog: shared skill %q has different content in multiple frameworks", skill)
-			}
-			continue
+		if err := mergeCatalogResource("skill", skill, sp, src, c.skills, c.skillFS, "frameworks"); err != nil {
+			return err
 		}
-		c.skills[skill] = sp
-		c.skillFS[skill] = src
 	}
 	for command, cp := range ft.Commands {
 		if err := validResourceName("command", command); err != nil {
@@ -399,21 +405,9 @@ func (c *Catalog) indexFramework(name string, src fs.FS, ft frameworkTOML) error
 		if _, err := fs.Stat(src, cp); err != nil {
 			return fmt.Errorf("catalog: framework %q command %q path %q missing from catalog", name, command, cp)
 		}
-		if prev, ok := c.commands[command]; ok {
-			if prev != cp {
-				return fmt.Errorf("catalog: command %q mapped to both %q and %q", command, prev, cp)
-			}
-			same, err := sameCatalogResource(c.commandFS[command], prev, src, cp)
-			if err != nil {
-				return fmt.Errorf("catalog: comparing shared command %q: %w", command, err)
-			}
-			if !same {
-				return fmt.Errorf("catalog: shared command %q has different content in multiple frameworks", command)
-			}
-			continue
+		if err := mergeCatalogResource("command", command, cp, src, c.commands, c.commandFS, "frameworks"); err != nil {
+			return err
 		}
-		c.commands[command] = cp
-		c.commandFS[command] = src
 	}
 	for subagent, sap := range ft.Subagents {
 		if err := validResourceName("subagent", subagent); err != nil {
@@ -422,21 +416,9 @@ func (c *Catalog) indexFramework(name string, src fs.FS, ft frameworkTOML) error
 		if _, err := fs.Stat(src, sap); err != nil {
 			return fmt.Errorf("catalog: framework %q subagent %q path %q missing from catalog", name, subagent, sap)
 		}
-		if prev, ok := c.subagents[subagent]; ok {
-			if prev != sap {
-				return fmt.Errorf("catalog: subagent %q mapped to both %q and %q", subagent, prev, sap)
-			}
-			same, err := sameCatalogResource(c.subagentFS[subagent], prev, src, sap)
-			if err != nil {
-				return fmt.Errorf("catalog: comparing shared subagent %q: %w", subagent, err)
-			}
-			if !same {
-				return fmt.Errorf("catalog: shared subagent %q has different content in multiple frameworks", subagent)
-			}
-			continue
+		if err := mergeCatalogResource("subagent", subagent, sap, src, c.subagents, c.subagentFS, "frameworks"); err != nil {
+			return err
 		}
-		c.subagents[subagent] = sap
-		c.subagentFS[subagent] = src
 	}
 	for plugin, pp := range ft.Plugins {
 		if err := validResourceName("plugin", plugin); err != nil {
@@ -445,21 +427,9 @@ func (c *Catalog) indexFramework(name string, src fs.FS, ft frameworkTOML) error
 		if _, err := fs.Stat(src, path.Join(pp, "index.ts")); err != nil {
 			return fmt.Errorf("catalog: framework %q plugin %q path %q missing from catalog", name, plugin, pp)
 		}
-		if prev, ok := c.plugins[plugin]; ok {
-			if prev != pp {
-				return fmt.Errorf("catalog: plugin %q mapped to both %q and %q", plugin, prev, pp)
-			}
-			same, err := sameCatalogResource(c.pluginFS[plugin], prev, src, pp)
-			if err != nil {
-				return fmt.Errorf("catalog: comparing shared plugin %q: %w", plugin, err)
-			}
-			if !same {
-				return fmt.Errorf("catalog: shared plugin %q has different content in multiple frameworks", plugin)
-			}
-			continue
+		if err := mergeCatalogResource("plugin", plugin, pp, src, c.plugins, c.pluginFS, "frameworks"); err != nil {
+			return err
 		}
-		c.plugins[plugin] = pp
-		c.pluginFS[plugin] = src
 	}
 	// Split each dependency "name@constraint" into the graph name (used for
 	// transitive resolution and cycle detection) and its version constraint
@@ -492,6 +462,27 @@ func (c *Catalog) indexFramework(name string, src fs.FS, ft frameworkTOML) error
 		Subagents:             ft.Subagents,
 		Plugins:               ft.Plugins,
 	}
+	return nil
+}
+
+// mergeCatalogResource inserts resourcePath into the shared index or verifies
+// byte-identical content when name already exists under an earlier source.
+func mergeCatalogResource(kind, name, resourcePath string, src fs.FS, paths map[string]string, fses map[string]fs.FS, scope string) error {
+	if prev, ok := paths[name]; ok {
+		if prev != resourcePath {
+			return fmt.Errorf("catalog: %s %q mapped to both %q and %q", kind, name, prev, resourcePath)
+		}
+		same, err := sameCatalogResource(fses[name], prev, src, resourcePath)
+		if err != nil {
+			return fmt.Errorf("catalog: comparing shared %s %q: %w", kind, name, err)
+		}
+		if !same {
+			return fmt.Errorf("catalog: shared %s %q has different content in multiple %s", kind, name, scope)
+		}
+		return nil
+	}
+	paths[name] = resourcePath
+	fses[name] = src
 	return nil
 }
 

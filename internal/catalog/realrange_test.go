@@ -22,14 +22,16 @@ func TestNew_CatalogShipsOnlyNativeFrameworks(t *testing.T) {
 	if _, err := New(); err != nil {
 		t.Fatalf("embedded catalog failed to load: %v", err)
 	}
-	entries, err := fs.ReadDir(embedded.FS, "frameworks")
-	if err != nil {
-		t.Fatalf("reading embedded frameworks dir: %v", err)
-	}
 	var names []string
-	for _, e := range entries {
-		if e.IsDir() {
-			names = append(names, e.Name())
+	for _, group := range []string{"engines", "workflows"} {
+		entries, err := fs.ReadDir(embedded.FS, group)
+		if err != nil {
+			t.Fatalf("reading embedded %s dir: %v", group, err)
+		}
+		for _, e := range entries {
+			if e.IsDir() {
+				names = append(names, e.Name())
+			}
 		}
 	}
 	sort.Strings(names)

@@ -6,7 +6,6 @@ import (
 	"strings"
 	"testing"
 
-	embedded "github.com/Novirmor/homonto/catalog"
 	"github.com/Novirmor/homonto/internal/agentfm"
 	"gopkg.in/yaml.v3"
 )
@@ -18,7 +17,7 @@ func TestSubagentsEmbedded(t *testing.T) {
 		"to-reviewer", "to-explorer", "to-implementer", "to-skeptic",
 	} {
 		p := "subagents/" + name + ".md"
-		if _, err := fs.Stat(embedded.FS, p); err != nil {
+		if _, err := fs.Stat(promptFS(t), p); err != nil {
 			t.Errorf("%s not embedded: %v", p, err)
 		}
 	}
@@ -27,7 +26,7 @@ func TestSubagentsEmbedded(t *testing.T) {
 	// loose subagents — the commands all route agent: homonto.
 	for _, gone := range []string{"onto", "to"} {
 		p := "subagents/" + gone + ".md"
-		if _, err := fs.Stat(embedded.FS, p); !os.IsNotExist(err) {
+		if _, err := fs.Stat(promptFS(t), p); !os.IsNotExist(err) {
 			t.Errorf("%s must not ship as a subagent (ADR 0045): %v", p, err)
 		}
 	}
@@ -40,7 +39,7 @@ func TestReadOnlySubagentsDenyBash(t *testing.T) {
 		"to-reviewer", "to-explorer", "to-skeptic",
 	} {
 		file := "subagents/" + name + ".md"
-		content, err := fs.ReadFile(embedded.FS, file)
+		content, err := fs.ReadFile(promptFS(t), file)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -75,12 +74,13 @@ func TestReadOnlySubagentsDenyBash(t *testing.T) {
 }
 
 func TestAllShippedAgentsExplicitlyAllowSupportingWebResearch(t *testing.T) {
-	files, err := fs.Glob(embedded.FS, "subagents/*.md")
+	files, err := fs.Glob(promptFS(t), "subagents/*.md")
 	if err != nil || len(files) == 0 {
 		t.Fatalf("list shipped agents: %v (%d files)", err, len(files))
 	}
+
 	for _, file := range files {
-		content, err := fs.ReadFile(embedded.FS, file)
+		content, err := fs.ReadFile(promptFS(t), file)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -107,7 +107,7 @@ func TestAllShippedAgentsExplicitlyAllowSupportingWebResearch(t *testing.T) {
 // intake boundary stated, and the tooling section's ending intact. Phrases are
 // matched whitespace-normalized so reflowing the prose does not break them.
 func TestHomontoPrimaryPromptIsComplete(t *testing.T) {
-	content, err := fs.ReadFile(embedded.FS, "subagents/homonto.md")
+	content, err := fs.ReadFile(promptFS(t), "subagents/homonto.md")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -148,7 +148,7 @@ func TestHomontoPrimaryPromptIsComplete(t *testing.T) {
 
 func TestImplementerPromptsTrustAssignedVerificationWithoutWideningWrites(t *testing.T) {
 	for _, name := range []string{"onto-implementer", "to-implementer"} {
-		content, err := fs.ReadFile(embedded.FS, "subagents/"+name+".md")
+		content, err := fs.ReadFile(promptFS(t), "subagents/"+name+".md")
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -81,6 +81,23 @@ Engines can coexist. Each **task** uses exactly one engine and keeps it on
 resume. `h` needs no engine to research issues or review PRs; resolving an
 issue needs one installed.
 
+## Component ownership
+
+homonto separates projection machinery from development methodology and harness
+adapters ([ADR 0093](../adr/0093-separate-core-projection-from-development-engines.md)):
+
+- **Core (`Projector`)** resolves packages, plans and applies managed files,
+  and owns shared coordination and workspace contracts.
+- **Engines** (`onto`, `to`, `no`) own development methods, their skills, and
+  their specialist workers.
+- **Workflows** (`h`) own concrete external processes (GitHub issues and PRs).
+- **Integrations** adapt homonto to agent harnesses (OpenCode today) and own
+  native rendering, diagnostics, and runtime plugins.
+- **Independent skills** (`grilling`, `handoff`) install without an engine or
+  workflow and can read optional user-owned [project context](project-context.md)
+  instead of a built-in tracker integration
+  ([ADR 0094](../adr/0094-read-project-context-instead-of-owning-tracker-providers.md)).
+
 ## The coordinator and its specialists
 
 The `onto`, `to`, and `h` packages all install the same primary agent,
@@ -96,7 +113,7 @@ Specialists come in two kinds:
 
 | Kind | Agents | Permissions | Concurrency |
 |---|---|---|---|
-| Read-only | explorers, reviewers, skeptics, `h-spike`, `h-review`, `no-reviewer` | no edits, no shell | many in parallel |
+| Read-only | explorers, reviewers, skeptics, `h-spike`, `h-review` | no edits, no shell | many in parallel |
 | Writers | `onto-implementer`, `to-implementer`, `no-implementer` | edits + trusted shell; no push/publish/workflow commands | one per checkout; parallel across repositories |
 
 Subagents never ask you questions. They return `Questions:` or
@@ -162,6 +179,8 @@ installs or runs them.
 | Generation | One lifetime of a change name, with its own `identity`. A name reused after archive or cleanup starts a new generation. |
 | Pending | Config edits not yet applied. |
 | Preset | onto's reduced path: `light`, with no design phase and configurable skeptics. |
+| Project context | Optional user-owned Markdown docs (`domain.md`, `issue-tracker.md`, `triage-labels.md`) referenced from `AGENTS.md` for portable skills. |
+| Projector | The core component that loads `homonto.toml`, computes diffs, and applies managed links and settings. |
 | Receipt | onto's record of how an archived change was integrated (`merge:`, `pr:`, `unchanged:`). |
 | Skeptic | A read-only agent prompted to refute a verification claim. |
 | Workflow (package) | A user-facing package such as `h`. |

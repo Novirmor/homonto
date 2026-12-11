@@ -36,7 +36,7 @@ version and must be before that harness is assigned a tier.
 homonto.toml (per-harness native tables)
       │
       ▼
-engine ──▶ registry ──▶ harness adapter ──────────────▶ native files
+projector ──▶ registry ──▶ harness adapter ──────────────▶ native files
               │          ├─ capability declaration      (config, agents,
               │          ├─ renderers: agents, commands,  commands, hooks,
               │          │   permissions, hooks/plugins   plugins)
@@ -58,12 +58,12 @@ that harness's schema and never maps them across harnesses.
 Content that is the same file on every harness is not configuration and is not
 translated: a skill is a `SKILL.md` directory on all four harnesses, so the
 adapter links or copies it to the harness's skill location as-is. How shared
-declarations such as `[mcps]`, `[skills]`, and `[commands]` select their
+declarations such as `[skills]` and `[commands]` select their
 target harnesses is an open question below.
 
 ### Harness adapter
 
-One package per harness, registered in `internal/adapter/registry`. It
+One package per harness under `internal/integrations/<harness>`, registered in `internal/adapter/registry`. It
 implements the existing `Adapter` and `Describer` interfaces on the shared
 projection control flow (ADR 0014), and adds:
 
@@ -105,7 +105,7 @@ highest tier whose requirements it meets.
 |---|---|---|
 | **Workflow** | onto (full and light), to, no, h | `skills`, `commands`, `subagents`, `agent-tool-limits`, `shell-rules`, `question-dialog`, `context-hooks`, `mcp` |
 | **Lite** | to, no, and h review-only skills | `skills`, `subagents`, `question-dialog`, `mcp`; worker limits may be instruction-only and are reported as such |
-| **Projection** | No workflows; config, MCP, skills, and agents projected | The resources it renders |
+| **Projection** | No workflows; config, skills, commands, and agents projected | The resources it renders |
 
 Full onto's guarantees (read-only skeptics and reviewers, coordinator-only
 publication and state) depend on `agent-tool-limits` and `shell-rules`, which
@@ -136,7 +136,7 @@ versions before any tier is assigned.
 ## Runtime
 
 Today the workflow runtime is the OpenCode TypeScript plugin
-(`catalog/plugins/homonto-workflow`): coordinator-only `homonto_status` and
+(`catalog/integrations/opencode/plugins/homonto-workflow`): coordinator-only `homonto_status` and
 `homonto_handoff` tools, GitHub draft/approve/publish tools, context injection
 at request and compaction, the status panel, and the worker permission
 handback (ADR 0077).
@@ -193,7 +193,7 @@ reaches that tier.
 
 ## Open questions
 
-- **Targeting shared declarations.** Do `[mcps]`, `[skills]`, and `[commands]`
+- **Targeting shared declarations.** Do `[skills]` and `[commands]`
   apply to every enabled harness, or does each name its harnesses? And how is a
   harness enabled: an explicit table, or the presence of its native tables?
 - **Scope per harness.** Project versus user scope differs (`.claude/` versus

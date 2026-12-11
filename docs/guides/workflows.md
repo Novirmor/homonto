@@ -13,7 +13,7 @@ share. Each has its own page: [onto](onto-workflow.md), [to](to-workflow.md),
 | Phases | `open → design → build → verify → close` (+ `light` preset) | `plan → do → done` | none | per skill |
 | Binary | `onto` (owns state, enforces gates) | `to` (owns state, light gates) | — | — |
 | Records | `changes/<name>/`: proposal, design, delta specs, tasks, plan, verification, evidence, notes; living `specs/`, `adr/`, `guides/` | `tasks/<name>/plan.md` | none (optional shared task bookkeeping) | none of its own |
-| Verification | evidence tokens, scenario evidence, `verify-result`, ≥2 skeptics, receipt-bound integration | real verify + ≥1 skeptic, recorded as a self-asserted `--verified` | model-chosen verification + reviewer | per engine used |
+| Verification | evidence tokens, scenario evidence, `verify-result`, ≥2 skeptics, receipt-bound integration | real verify + ≥1 skeptic, recorded as a self-asserted `--verified` | model-chosen verification + reviewer + configured final skeptics | per engine used |
 | Best for | work someone else must resume, review, or audit | fast solo/small-team work that still wants real verification | quick implementation + review with no records | issues and PRs on GitHub |
 | Cost per change | highest | low | lowest | — |
 | Escalation | preset → full onto automatically | none inside a task (start a new onto task) | none | — |
@@ -54,7 +54,7 @@ Rules behind the diagram:
 
 | Path | Fits when | Upgrades to full onto when |
 |---|---|---|
-| `onto light` | A bug fix reproduced by a failing test, or a non-bug edit (copy, config, docs, prompts, small feature); one module; ≤5 non-test files; no new capability, changed requirement, or security-sensitive surface. No skeptics. | >5 non-test files, cross-module, architecture/schema/dependency change, new public API or capability, changed requirement, or a security-sensitive surface |
+| `onto light` | A bug fix reproduced by a failing test, or a non-bug edit (copy, config, docs, prompts, small feature); one module; ≤5 non-test files; no new capability, changed requirement, or security-sensitive surface. Uses the configured final skeptic policy (default two for onto). | >5 non-test files, cross-module, architecture/schema/dependency change, new public API or capability, changed requirement, or a security-sensitive surface |
 | full `onto` | You ask for its record, or design/evidence obligations require it | never downgraded |
 | `to` | Bounded work without onto's design/spec/evidence requirements | incompatible scope → asks you; stays `to` |
 | `no` | Implementation and review without lifecycle records | incompatible scope → asks you; stays `no` |

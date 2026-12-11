@@ -147,7 +147,7 @@ func validatePackageKinds(c *Config, cl *catalog.Catalog, builtinOnly bool) erro
 			if builtinOnly && !strings.HasPrefix(r.Source, "builtin:") {
 				continue
 			}
-			catalogName, expandable := FrameworkCatalogName(name, r.Source)
+			catalogName, expandable := PackageCatalogName(name, r.Source)
 			if !expandable {
 				continue
 			}
@@ -237,8 +237,8 @@ func validateRepoTargets(c *Config) error {
 			return err
 		}
 	}
-	for _, name := range sortedResourceNames(c.Frameworks) {
-		if r := c.Frameworks[name]; r.Repo != "" {
+	for _, name := range sortedResourceNames(c.Packages) {
+		if r := c.Packages[name]; r.Repo != "" {
 			table := "workflows"
 			if _, ok := c.Engines[name]; ok {
 				table = "engines"

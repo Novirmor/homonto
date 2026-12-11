@@ -26,7 +26,7 @@ func loadedCatalog() (*catalog.Catalog, error) {
 	return catalogInst, catalogErr
 }
 
-// frameworkCatalog returns the catalog used to expand this config's frameworks:
+// PackageCatalog returns the catalog used to expand this config's packages:
 // the embedded builtin catalog overlaid with each [engines.X]
 // source="local:<path>" as a local single-framework root keyed by X (its path
 // resolved relative to the config's baseDir). When the config declares no local
@@ -34,9 +34,9 @@ func loadedCatalog() (*catalog.Catalog, error) {
 // builtin-only config expands EXACTLY as before (no per-call re-indexing, no
 // behavior change). A local framework's resources index and materialize as
 // builtin:<name>, reusing the whole projection path.
-func (c *Config) FrameworkCatalog() (*catalog.Catalog, error) {
+func (c *Config) PackageCatalog() (*catalog.Catalog, error) {
 	locals := map[string]fs.FS{}
-	for name, fw := range c.Frameworks {
+	for name, fw := range c.Packages {
 		p, ok := strings.CutPrefix(fw.Source, "local:")
 		if !ok {
 			continue
@@ -67,21 +67,21 @@ func (c *Config) FrameworkCatalog() (*catalog.Catalog, error) {
 	return cl, nil
 }
 
-// frameworkCatalogName maps a [engines.X] declaration to the catalog
+// PackageCatalogName maps a [engines.X] declaration to the catalog
 // framework name to expand, and reports whether it is expandable. A builtin:<n>
 // source expands framework n from the embedded catalog; a local:<path> or
 // remote:<url> source expands the framework keyed by the config name X
 // (frameworkCatalog indexed the local/remote root under X). Any other source is
 // not expandable (false); validation already rejected it at load, so this is
 // defensive.
-func FrameworkCatalogName(fwName, source string) (string, bool) {
+func PackageCatalogName(fwName, source string) (string, bool) {
 	if n, ok := strings.CutPrefix(source, "builtin:"); ok && n != "" {
 		return n, true
 	}
 	if strings.HasPrefix(source, "local:") {
 		return fwName, true
 	}
-	// A remote framework expands by its config-key name (FrameworkCatalog overlaid
+	// A remote framework expands by its config-key name (PackageCatalog overlaid
 	// its verified cache dir under X), exactly like a local one; its resources are
 	// tagged builtin:<name> through the same projection.
 	if remote.IsRemoteSource(source) {
@@ -135,15 +135,15 @@ func (c *Config) expandEntriesForTool(tool, kind string, base []NamedResource, e
 		explicitNames[e.Name] = true
 	}
 	// Deterministic framework iteration order for stable error messages.
-	fwNames := make([]string, 0, len(c.Frameworks))
-	for name := range c.Frameworks {
+	fwNames := make([]string, 0, len(c.Packages))
+	for name := range c.Packages {
 		fwNames = append(fwNames, name)
 	}
 	sort.Strings(fwNames)
 	var cl *catalog.Catalog
 	for _, fwName := range fwNames {
-		fwRes := c.Frameworks[fwName]
-		catName, ok := FrameworkCatalogName(fwName, fwRes.Source)
+		fwRes := c.Packages[fwName]
+		catName, ok := PackageCatalogName(fwName, fwRes.Source)
 		if !ok {
 			continue
 		}
@@ -152,7 +152,7 @@ func (c *Config) expandEntriesForTool(tool, kind string, base []NamedResource, e
 		}
 		if cl == nil {
 			var err error
-			if cl, err = c.FrameworkCatalog(); err != nil {
+			if cl, err = c.PackageCatalog(); err != nil {
 				return nil, err
 			}
 		}
@@ -287,7 +287,7 @@ func (c *Config) EnabledModelTools() []string {
 	// validated on their own where model routing actually applies. This keeps the
 	// builtin path identical while letting a skill-only local framework load
 	// without a [models] block.
-	for _, r := range c.Frameworks {
+	for _, r := range c.Packages {
 		if !strings.HasPrefix(r.Source, "builtin:") {
 			continue
 		}

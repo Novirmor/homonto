@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/Novirmor/homonto/internal/engines/to/cli"
 	"github.com/Novirmor/homonto/internal/fsutil"
-	"github.com/Novirmor/homonto/internal/tocli"
 )
 
 func main() {

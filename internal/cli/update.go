@@ -3,7 +3,7 @@ package cli
 import (
 	"github.com/Novirmor/homonto/internal/buildinfo"
 	"github.com/Novirmor/homonto/internal/config"
-	"github.com/Novirmor/homonto/internal/engine"
+	"github.com/Novirmor/homonto/internal/projection"
 	"github.com/spf13/cobra"
 )
 
@@ -24,7 +24,7 @@ func updateCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			cfgPath, _ := cmd.Flags().GetString("config")
 			yes, _ := cmd.Flags().GetBool("yes")
-			return runApply(cmd, cfgPath, yes, false, func(e *engine.Engine) {
+			return runApply(cmd, cfgPath, yes, false, func(e *projection.Projector) {
 				printVersionTransition(cmd, e)
 			})
 		},
@@ -37,7 +37,7 @@ func updateCmd() *cobra.Command {
 // changes this update will record. It reads recorded versions from state (the
 // values from the LAST apply) and the embedded versions from the catalog, so it
 // shows the exact "from → to" the projection is about to make.
-func printVersionTransition(cmd *cobra.Command, e *engine.Engine) {
+func printVersionTransition(cmd *cobra.Command, e *projection.Projector) {
 	binary := buildinfo.Resolve(Version, buildinfo.DevVersion)
 	if rec := e.State.HomontoVersionRecorded(); rec != "" && rec != binary {
 		cmd.Printf("homonto %s → %s\n", rec, binary)
@@ -45,7 +45,7 @@ func printVersionTransition(cmd *cobra.Command, e *engine.Engine) {
 		cmd.Printf("homonto %s\n", binary)
 	}
 
-	cl, err := e.Cfg.FrameworkCatalog()
+	cl, err := e.Cfg.PackageCatalog()
 	if err != nil {
 		return
 	}
@@ -59,8 +59,8 @@ func printVersionTransition(cmd *cobra.Command, e *engine.Engine) {
 		cmd.Printf("catalog: %s → %s\n", recorded, embedded)
 	}
 
-	for name, r := range e.Cfg.Frameworks {
-		catName, ok := config.FrameworkCatalogName(name, r.Source)
+	for name, r := range e.Cfg.Packages {
+		catName, ok := config.PackageCatalogName(name, r.Source)
 		if !ok {
 			continue
 		}

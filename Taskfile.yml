@@ -14,8 +14,8 @@ vars:
     sh: git describe --tags --always --dirty 2>/dev/null || echo dev
   LDFLAGS: >-
     -X github.com/Novirmor/homonto/internal/cli.Version={{.VERSION}}
-    -X github.com/Novirmor/homonto/internal/ontocli.Version={{.VERSION}}
-    -X github.com/Novirmor/homonto/internal/tocli.Version={{.VERSION}}
+    -X github.com/Novirmor/homonto/internal/engines/onto/cli.Version={{.VERSION}}
+    -X github.com/Novirmor/homonto/internal/engines/to/cli.Version={{.VERSION}}
 
 tasks:
   default:

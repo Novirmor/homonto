@@ -65,7 +65,7 @@ func TestLoad(t *testing.T) {
 	if got := c.Settings.OpenCode["model"]; got != "anthropic/claude-opus-4-8" {
 		t.Fatalf("opencode model = %v", got)
 	}
-	if got := c.Frameworks["onto"].Scope; got != "project" {
+	if got := c.Packages["onto"].Scope; got != "project" {
 		t.Fatalf("framework onto scope = %q", got)
 	}
 	if got := c.Skills["graphify"].Source; got != "builtin:handoff" {
@@ -963,7 +963,7 @@ func TestEnabledModelTools(t *testing.T) {
 		},
 		{
 			name: "framework with no targets defaults to opencode",
-			cfg: &Config{Frameworks: map[string]Resource{
+			cfg: &Config{Packages: map[string]Resource{
 				"x": {Source: "builtin:x", Scope: "project"},
 			}},
 			want: []string{"opencode"},
@@ -971,7 +971,7 @@ func TestEnabledModelTools(t *testing.T) {
 		{
 			name: "mixed frameworks+subagents+skills union (skills ignored)",
 			cfg: &Config{
-				Frameworks: map[string]Resource{
+				Packages: map[string]Resource{
 					"a": {Source: "builtin:a", Scope: "project"},
 				},
 				Subagents: map[string]Subagent{
@@ -1596,5 +1596,26 @@ func TestValidateReportsLowestOffender(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestSubagentOverridesFor_SkepticFallback(t *testing.T) {
+	cfg := &Config{
+		Subagents: map[string]Subagent{
+			"no-reviewer": {OpenCode: ModelRoute{Model: "provider/reviewer", Variant: "high"}},
+		},
+	}
+	got := cfg.SubagentOverridesFor("opencode", map[string]bool{"no-reviewer": true, "no-skeptic": true})
+	if got["no-skeptic"].Model != "provider/reviewer" || got["no-skeptic"].Variant != "high" {
+		t.Fatalf("inherited no-skeptic = %+v, want reviewer model and variant", got["no-skeptic"])
+	}
+	if _, ok := cfg.SubagentOverridesFor("opencode", map[string]bool{"no-reviewer": true})["no-skeptic"]; ok {
+		t.Fatal("synthesized no-skeptic override when not installed")
+	}
+
+	cfg.Subagents["no-skeptic"] = Subagent{OpenCode: ModelRoute{Model: "provider/skeptic", Variant: "low"}}
+	explicit := cfg.SubagentOverridesFor("opencode", map[string]bool{"no-reviewer": true, "no-skeptic": true})
+	if explicit["no-skeptic"].Model != "provider/skeptic" || explicit["no-skeptic"].Variant != "low" {
+		t.Fatalf("explicit no-skeptic overridden: %+v", explicit["no-skeptic"])
 	}
 }

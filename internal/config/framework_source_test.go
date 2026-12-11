@@ -70,10 +70,10 @@ scope = "project"
 	if err != nil {
 		t.Fatalf("onto+to rejected at load: %v", err)
 	}
-	if _, ok := cfg.Frameworks["onto"]; !ok {
+	if _, ok := cfg.Packages["onto"]; !ok {
 		t.Error("onto engine missing from loaded config")
 	}
-	if _, ok := cfg.Frameworks["to"]; !ok {
+	if _, ok := cfg.Packages["to"]; !ok {
 		t.Error("to engine missing from loaded config")
 	}
 }

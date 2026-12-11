@@ -92,7 +92,7 @@ func TestCatalogAliasUsesSourceModelAndRenamesTaskGrant(t *testing.T) {
 }
 
 func TestShippedAgentsHaveFiniteConfigurableSteps(t *testing.T) {
-	files, err := fs.Glob(embedded.FS, "subagents/*.md")
+	files, err := embedded.SubagentPaths()
 	if err != nil {
 		t.Fatal(err)
 	}

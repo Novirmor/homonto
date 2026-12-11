@@ -7,7 +7,7 @@
 2. [Getting started](getting-started.md) — scaffold, plan, apply, and run one
    change through each engine, with real output.
 3. [Concepts](concepts.md) — the mental model and a glossary.
-4. [Examples](examples.md) — 24 copy-ready configs and sessions.
+4. [Examples](examples.md) — 25 copy-ready configs and sessions.
 
 ## Configure
 
@@ -15,6 +15,7 @@
 |---|---|
 | [Configuration](configuration.md) | Every `homonto.toml` table and field |
 | [Catalog](catalog.md) | Every package, skill, command, agent, and plugin — and what it's for |
+| [Project context](project-context.md) | Optional user-owned domain, issue-tracker, and triage context for portable skills |
 | [Subagents and permissions](subagents.md) | Agent files, model blocks, permission rendering, what shipped agents may do |
 | [Secrets](secrets.md) | `${pass:…}` and `${ENV}` references |
 | [Projection and state](projection-and-state.md) | How apply writes, drift vs. pending, adoption, pruning, snapshots |

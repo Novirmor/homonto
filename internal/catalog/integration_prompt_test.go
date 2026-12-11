@@ -5,8 +5,6 @@ import (
 	"regexp"
 	"strings"
 	"testing"
-
-	embedded "github.com/Novirmor/homonto/catalog"
 )
 
 // These are prompt contracts; executable lifecycle coverage lives separately in
@@ -14,11 +12,11 @@ import (
 func TestIntegrationPromptReceiptExamples(t *testing.T) {
 	commands := regexp.MustCompile("onto complete-integration[^`\n]+")
 	prExamples := 0
-	err := fs.WalkDir(embedded.FS, "skills", func(file string, entry fs.DirEntry, err error) error {
+	err := fs.WalkDir(promptFS(t), "skills", func(file string, entry fs.DirEntry, err error) error {
 		if err != nil || entry.IsDir() || !strings.HasSuffix(file, ".md") {
 			return err
 		}
-		data, err := fs.ReadFile(embedded.FS, file)
+		data, err := fs.ReadFile(promptFS(t), file)
 		if err != nil {
 			return err
 		}

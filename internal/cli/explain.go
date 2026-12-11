@@ -7,7 +7,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/Novirmor/homonto/internal/engine"
+	"github.com/Novirmor/homonto/internal/projection"
 	"github.com/Novirmor/homonto/internal/state"
 	"github.com/spf13/cobra"
 )
@@ -62,7 +62,7 @@ type eventJSON struct {
 
 // stateFor returns the state partition an adapter label reads: the main state
 // for "opencode", the named partition for "opencode@<repo>".
-func stateFor(e *engine.Engine, tool string) *state.State {
+func stateFor(e *projection.Projector, tool string) *state.State {
 	if name, ok := strings.CutPrefix(tool, "opencode@"); ok {
 		for _, t := range e.RepoTargets {
 			if t.Name == name {
@@ -83,7 +83,7 @@ func partitionRepo(tool string) string {
 
 // buildRows joins descriptors (what is declared now) with state history (what
 // happened) and tombstones (what was removed and why).
-func buildRows(e *engine.Engine) []explainRow {
+func buildRows(e *projection.Projector) []explainRow {
 	rows := map[string]explainRow{}
 	for _, r := range e.DescribeAll() {
 		row := explainRow{
@@ -135,7 +135,7 @@ func buildRows(e *engine.Engine) []explainRow {
 	return out
 }
 
-func repoStates(e *engine.Engine) []*state.State {
+func repoStates(e *projection.Projector) []*state.State {
 	var out []*state.State
 	for _, t := range e.RepoTargets {
 		out = append(out, t.State)
@@ -208,7 +208,7 @@ func explainCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cfgPath, _ := cmd.Flags().GetString("config")
 			home, _ := os.UserHomeDir()
-			e, err := engine.Build(cmd.Context(), cfgPath, home, "homonto")
+			e, err := projection.Build(cmd.Context(), cfgPath, home, "homonto")
 			if err != nil {
 				return err
 			}

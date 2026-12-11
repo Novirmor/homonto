@@ -54,8 +54,8 @@ for target in $TARGETS; do
   goos="${target%/*}"
   goarch="${target#*/}"
   build_one homonto . github.com/Novirmor/homonto/internal/cli "$goos" "$goarch"
-  build_one onto ./cmd/onto github.com/Novirmor/homonto/internal/ontocli "$goos" "$goarch"
-  build_one to ./cmd/to github.com/Novirmor/homonto/internal/tocli "$goos" "$goarch"
+  build_one onto ./cmd/onto github.com/Novirmor/homonto/internal/engines/onto/cli "$goos" "$goarch"
+  build_one to ./cmd/to github.com/Novirmor/homonto/internal/engines/to/cli "$goos" "$goarch"
 done
 
 cd dist

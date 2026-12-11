@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Novirmor/homonto/internal/ontostate"
-	"github.com/Novirmor/homonto/internal/tostate"
+	"github.com/Novirmor/homonto/internal/engines/onto/state"
+	"github.com/Novirmor/homonto/internal/engines/to/state"
 	"github.com/Novirmor/homonto/internal/workspace"
 )
 

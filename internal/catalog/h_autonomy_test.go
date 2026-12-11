@@ -4,13 +4,11 @@ import (
 	"io/fs"
 	"strings"
 	"testing"
-
-	embedded "github.com/Novirmor/homonto/catalog"
 )
 
 func hPromptText(t *testing.T, file string) string {
 	t.Helper()
-	content, err := fs.ReadFile(embedded.FS, file)
+	content, err := fs.ReadFile(promptFS(t), file)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -35,7 +33,7 @@ func TestHSkillBundleNamingAndEntryPoints(t *testing.T) {
 	}
 	for _, name := range entries {
 		t.Run(name, func(t *testing.T) {
-			if h.Skills[name] != "skills/"+name || h.Commands[name] != "commands/"+name+".md" {
+			if h.Skills[name] != "workflows/h/skills/"+name || h.Commands[name] != "workflows/h/commands/"+name+".md" {
 				t.Errorf("entry point paths changed: skill=%q command=%q", h.Skills[name], h.Commands[name])
 			}
 			command := hPromptText(t, "commands/"+name+".md")
@@ -345,7 +343,7 @@ func TestHAutonomyNoRoutineApprovalRegressions(t *testing.T) {
 	if !strings.Contains(build, "in subagent mode, separate coordinator bookkeeping commits are complete") {
 		t.Error("onto exit checklist must accept coordinator-owned bookkeeping commits")
 	}
-	err := fs.WalkDir(embedded.FS, ".", func(file string, entry fs.DirEntry, err error) error {
+	err := fs.WalkDir(promptFS(t), ".", func(file string, entry fs.DirEntry, err error) error {
 		if err != nil || entry.IsDir() {
 			return err
 		}

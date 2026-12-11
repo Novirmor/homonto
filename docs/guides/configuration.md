@@ -51,9 +51,12 @@ subject to reserved keys and the V2 terminal schema.
 **Names** must be non-empty and not index-like (`"0"`, `"-1"`), so they can
 safely become JSON keys and file names.
 
-**Targets.** Resources accept an optional `targets` list. The only valid
-value is `"opencode"`; omitting it means every tool. `"claude"` and `"codex"`
-fail at load (support removed in v0.13.0).
+**Targets.** Resources accept an optional `targets` list of `"opencode"`
+and the experimental `"claude"`. An omitted list takes the top-level
+`harnesses` list, or OpenCode alone when `harnesses` is absent. `"codex"`
+fails at load (the pilot was removed in v0.13.0). Claude Code tables
+(`harnesses`, `[settings.claude]`, `[subagents.<name>.claude]`) are described
+in [Claude Code](claude-code.md).
 
 **Scope.** `"project"` writes into the config root (`.opencode/`,
 `opencode.jsonc`). `"user"` writes into your global OpenCode config
@@ -664,7 +667,7 @@ Scripts must read those paths, not guess sibling locations. Run checks with
 | `local:` on `[skills.*]` / `[commands.*]` | Rejected. Your own skills and commands are bring-your-own. |
 | `[models.<tool>.<tier>]` | Rejected. Model tiers were removed; use per-agent `[subagents.<name>.opencode]`. |
 | `[agents.<name>]` | Parses; folds into a copy-mode `[subagents.<name>]`. |
-| `[settings.claude]`, `[plugins.claude.*]`, `[marketplaces.claude.*]`, `[subagents.<name>.claude]` | Rejected since v0.13.0. |
+| `[plugins.claude.*]`, `[marketplaces.claude.*]` | Rejected. Claude Code plugins and marketplaces are bring-your-own. |
 
 ## A complete annotated example
 

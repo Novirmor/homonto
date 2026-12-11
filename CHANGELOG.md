@@ -5,6 +5,22 @@ release page for a tag shows only that release's notes
 ([`docs/release-notes.md`](docs/release-notes.md)) plus the generated commit
 list. Release candidates are folded into their stable release.
 
+## Unreleased
+
+- Add Claude Code as an **experimental** harness
+  ([guide](docs/guides/claude-code.md), ADR 0095). A top-level
+  `harnesses = ["opencode", "claude"]` list projects skills, commands and
+  agents into `.claude/`, `[settings.claude]` into `~/.claude/settings.json`,
+  and binds the workflow runtime: `homonto runtime mcp` serves the status,
+  handoff and GitHub draft tools, and `homonto runtime hook` enforces each
+  agent's shell rules, spawn list and record edit denies and injects
+  workflow context. Without `harnesses`, configs project to OpenCode alone
+  as before.
+
+**Upgrade:** nothing changes for OpenCode-only configs. To try Claude Code,
+add `harnesses`, run `homonto apply`, then start `claude` in the config root
+once and trust the folder.
+
 ## v0.38.0 — separate core, engines, workflows and harness integrations
 
 All three binaries are stamped v0.38.0. The embedded catalog is 0.38.0

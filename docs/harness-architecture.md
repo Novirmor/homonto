@@ -1,7 +1,11 @@
 # Harness architecture — design document
 
-Status: **architecture only, not implemented.** The decision is
-[ADR 0082](adr/0082-support-harnesses-natively-in-tiers.md). This document
+Status: **partly implemented.** The decision is
+[ADR 0082](adr/0082-support-harnesses-natively-in-tiers.md). Claude Code ships
+as an experimental adapter with its runtime in the binary
+([ADR 0095](adr/0095-support-claude-code-as-an-experimental-harness.md));
+capability declarations, tiers and capability-named doctrine are not built
+yet, and OpenCode keeps its TypeScript runtime. This document
 describes how homonto supports more than one agent harness: OpenCode today,
 then Claude Code, Codex, and Google Antigravity (`agy`). Where it says
 "verify", the capability has not been checked against a pinned harness

@@ -43,8 +43,10 @@ func decode(data []byte) (*Config, error) {
 	}
 	// Validate before normalization can trim a model's control characters away.
 	for _, name := range sortedSubagentNames(&c) {
-		if err := validateModelSpec("opencode", "subagents."+name+".opencode", c.Subagents[name].OpenCode, false); err != nil {
-			return nil, err
+		for _, tool := range harnessIDs {
+			if err := validateModelSpec(tool, "subagents."+name+"."+tool, c.Subagents[name].ModelOverrideFor(tool), false); err != nil {
+				return nil, err
+			}
 		}
 	}
 	if c.SchemaVersion < 2 {

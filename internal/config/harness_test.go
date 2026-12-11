@@ -96,3 +96,15 @@ func TestClaudeAgentsTakeAnEffort(t *testing.T) {
 		t.Fatalf("effort = %q", got)
 	}
 }
+
+func TestClaudeModelRejectsEdgeControls(t *testing.T) {
+	_, err := loadDocCfg(t, `
+harnesses = ["claude"]
+
+[subagents.no-reviewer.claude]
+model = "opus\n"
+`)
+	if err == nil || !strings.Contains(err.Error(), "subagents.no-reviewer.claude model must not contain controls") {
+		t.Fatalf("err = %v, want the control-character rejection", err)
+	}
+}

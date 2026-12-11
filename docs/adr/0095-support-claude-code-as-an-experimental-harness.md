@@ -21,9 +21,10 @@ so.
 - **Enabling.** A top-level `harnesses` list fills every omitted `targets`;
   absent means OpenCode alone, so existing configs are unchanged.
   `[settings.claude]` goes to `~/.claude/settings.json`;
-  `[subagents.<name>.claude]` takes a Claude Code model only (no variant or
-  effort). An agent without one inherits the session's model, so Claude Code
-  agents need no model routing.
+  `[subagents.<name>.claude]` takes a Claude Code model and an `effort`
+  (Claude Code's counterpart of a variant, which is rejected). An agent
+  without a model inherits the session's model, so Claude Code agents need no
+  model routing.
 - **Projection.** `internal/integrations/claude` links skills, commands and
   agents into `.claude/` (or `~/.claude/`). It renders each agent's `homonto:`
   intent as `disallowedTools`, `maxTurns` and a `homonto_policy` value holding
@@ -37,9 +38,12 @@ so.
   `tool_use_id`. `homonto runtime hook` enforces the coordinator-only tools
   and the running agent's policy, injects context at session start and
   compaction, and relays events over a private per-session Unix socket.
-- **Doctrine unchanged.** The catalog keeps naming OpenCode's tools. The
-  session-start context opens with a short map from those names to Claude
-  Code's, so OpenCode prompts do not change.
+- **Doctrine names both harnesses.** Skills, commands and agents name each
+  tool for both harnesses ("the native question tool (OpenCode's `question`,
+  Claude Code's `AskUserQuestion`)"), because workers never see injected
+  session context. A catalog test fails when a file names one harness's tool
+  without the other's. The session-start context still opens with a short
+  name map for the coordinator.
 - **OpenCode unchanged.** The OpenCode TypeScript plugin keeps its own
   implementation of the same contracts. A parity test pins the continuation
   policy and context text to the plugin byte for byte; the publication
@@ -59,8 +63,10 @@ refresh when it changed; idle toasts become a `systemMessage` on `Stop`;
 ten-item drafts become `AskUserQuestion` batches of four, each correlated
 with its own call; per-agent directory rules come from one shared scope
 computation and are enforced by the hook; the permission observer and the
-status panel become opt-in `[integrations.claude]` options (the status line
-replaces the user's own, so it is never on by default).
+status panel become opt-in `[integrations.claude]` options. The status line
+runs the user's own `~/.claude` status line first and adds homonto's row, but
+the project setting still takes the status line over, so it is never on by
+default.
 
 What remains different follows from Claude Code, within the honest-agent
 model (ADR 0021):
@@ -70,7 +76,7 @@ model (ADR 0021):
   ran before the worker stopped is handed back as refused.
 - `claude -p` cannot ask, so publication there stays pending.
 - Context accumulates in the conversation instead of being rebuilt per
-  request; the status line is one line, not a panel.
+  request; the status line is one row, not a panel.
 
 Each tool call runs one short `homonto` process for the policy hook. Claude
 Code starts project MCP servers and hooks only in a trusted folder, so the

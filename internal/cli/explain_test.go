@@ -197,3 +197,17 @@ func TestExplainStateCarriesProvenance(t *testing.T) {
 		t.Errorf("no-op apply erased provenance:\n%s", after)
 	}
 }
+
+func TestPartitionRepoCoversEveryHarness(t *testing.T) {
+	for tool, want := range map[string]string{
+		"opencode":      "",
+		"claude":        "",
+		"opencode@api":  "api",
+		"claude@api":    "api",
+		"claude@my-svc": "my-svc",
+	} {
+		if got := partitionRepo(tool); got != want {
+			t.Errorf("partitionRepo(%q) = %q, want %q", tool, got, want)
+		}
+	}
+}

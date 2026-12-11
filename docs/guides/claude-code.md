@@ -100,8 +100,8 @@ pending approval. homonto never trusts a folder for you.
 - **Coordinator-only tools.** `mcp__homonto__*` tools are denied to every
   worker and to a session running as another agent.
 - **Context.** At startup, resume, `/clear` and after compaction the hook
-  injects a short map from the doctrine's OpenCode tool names to Claude
-  Code's, the continuation policy, the workflow snapshot and the session's
+  injects a short map from OpenCode's tool names to Claude Code's, the
+  continuation policy, the workflow snapshot and the session's
   GitHub draft state. Each prompt re-injects them when they changed since,
   as OpenCode refreshes them on every request.
 - **Notifications.** When a turn ends, the hook shows the same workflow

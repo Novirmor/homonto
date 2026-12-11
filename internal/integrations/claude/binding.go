@@ -131,7 +131,7 @@ func (b Binding) projectSettings() map[string]string {
 		out["projsetting.permissions.ask"] = structproj.MustJSON(ask)
 	}
 	// The hook relay and the runtime are the harness's, never the model's.
-	out["projsetting.permissions.deny"] = structproj.MustJSON([]string{"Bash(homonto runtime:*)", "Bash(homonto -* runtime:*)"})
+	out["projsetting.permissions.deny"] = structproj.MustJSON([]string{"Bash(homonto runtime:*)"})
 	out["projsetting.enabledMcpjsonServers"] = structproj.MustJSON([]string{RuntimeServer})
 	out["projsetting.agent"] = structproj.MustJSON(b.Coordinator)
 	return out

@@ -140,10 +140,11 @@ func Build(ctx context.Context, configPath, home, contentDir string) (*Projector
 		SubagentCatalogDir: subagentCatalogDir,
 		PluginCatalogDir:   pluginCatalogDir,
 		RemoteSubagentDir:  remoteSubagentDir,
+		ConfigPath:         configPath,
 	}
 	e := &Projector{
 		Cfg:                 cfg,
-		Adapters:            adapters.Build(deps),
+		Adapters:            adapters.BuildActive(deps, activeHarness(cfg, st)),
 		State:               st,
 		StateDir:            stateDir,
 		ContentDir:          contentDir,
@@ -185,7 +186,11 @@ func Build(ctx context.Context, configPath, home, contentDir string) (*Projector
 		repoDeps := deps
 		repoDeps.ProjectRoot = cfg.RepoDirs()[name]
 		repoDeps.Repo = name
+		active := activeHarness(cfg, st)
 		for _, id := range adapters.IDs() {
+			if !active(id) {
+				continue
+			}
 			a, err := adapters.BuildOne(id, repoDeps)
 			if err != nil {
 				return nil, err
@@ -194,6 +199,14 @@ func Build(ctx context.Context, configPath, home, contentDir string) (*Projector
 		}
 	}
 	return e, nil
+}
+
+// activeHarness reports the harnesses a projection reads and writes: those the
+// config targets, plus any whose recorded state still needs pruning.
+func activeHarness(cfg *config.Config, st *state.State) func(string) bool {
+	return func(id string) bool {
+		return cfg.TargetsHarness(id) || len(st.Keys(id)) > 0
+	}
 }
 
 // CatalogDir returns the materialized builtin catalog root.

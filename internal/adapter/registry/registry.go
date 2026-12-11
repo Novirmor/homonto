@@ -10,7 +10,9 @@ import (
 	"slices"
 
 	"github.com/Novirmor/homonto/internal/adapter"
+	"github.com/Novirmor/homonto/internal/agentfm"
 	"github.com/Novirmor/homonto/internal/config"
+	"github.com/Novirmor/homonto/internal/integrations/claude"
 	"github.com/Novirmor/homonto/internal/integrations/opencode"
 )
 
@@ -26,18 +28,81 @@ type Deps struct {
 	SubagentCatalogDir string
 	PluginCatalogDir   string
 	RemoteSubagentDir  string
+	// ConfigPath is the selected homonto.toml a harness runtime binds to.
+	ConfigPath string
 }
 
-// WorkflowRuntime composes the builtin harness runtime. OpenCode is the only
-// supported harness today; core need not know its native files or binding.
+// WorkflowRuntime composes the OpenCode workflow plugin runtime. Claude Code's
+// runtime is the binary itself (`homonto runtime`), wired by its adapter's
+// project files, so it needs no catalog plugin.
 func WorkflowRuntime(cfg *config.Config, configPath, projectRoot, stateDir, pluginRoot string) adapter.Runtime {
 	return opencode.WorkflowContext{Cfg: cfg, ConfigPath: configPath, ProjectRoot: projectRoot, StateDir: stateDir, PluginCatalogRoot: pluginRoot}
 }
 
-// HarnessContext selects the native implementation of rendering and diagnostics.
-// Only OpenCode ships today; this is composition, not a public plugin API.
+// HarnessContext composes the native rendering and diagnostics of every
+// harness the config targets: OpenCode, and the experimental Claude Code
+// (ADR 0095). This is composition, not a public plugin API.
 func HarnessContext(ctx adapter.ProjectionContext) adapter.HarnessContext {
-	return opencode.ProjectionContext{ProjectionContext: ctx}
+	var parts composite
+	if ctx.Cfg == nil || ctx.Cfg.TargetsHarness(config.HarnessOpenCode) {
+		parts = append(parts, opencode.ProjectionContext{ProjectionContext: ctx})
+	}
+	if ctx.Cfg != nil && ctx.Cfg.TargetsHarness(config.HarnessClaude) {
+		parts = append(parts, claude.ProjectionContext{ProjectionContext: ctx})
+	}
+	if len(parts) == 0 {
+		parts = append(parts, opencode.ProjectionContext{ProjectionContext: ctx})
+	}
+	if len(parts) == 1 {
+		return parts[0]
+	}
+	return parts
+}
+
+// composite merges several harness contexts in harness order.
+type composite []adapter.HarnessContext
+
+func (c composite) RenderContexts(targets map[string]map[string]bool) (map[string]agentfm.RenderContext, error) {
+	out := map[string]agentfm.RenderContext{}
+	for _, h := range c {
+		got, err := h.RenderContexts(targets)
+		if err != nil {
+			return nil, err
+		}
+		for tool, ctx := range got {
+			out[tool] = ctx
+		}
+	}
+	return out, nil
+}
+
+func (c composite) collect(f func(adapter.HarnessContext) []string) []string {
+	var out []string
+	for _, h := range c {
+		out = append(out, f(h)...)
+	}
+	return out
+}
+
+func (c composite) ConfigDiagnostics() []string {
+	return c.collect(adapter.HarnessContext.ConfigDiagnostics)
+}
+
+func (c composite) ResourceDiagnostics() []string {
+	return c.collect(adapter.HarnessContext.ResourceDiagnostics)
+}
+
+func (c composite) Warnings() []string { return c.collect(adapter.HarnessContext.Warnings) }
+
+func (c composite) PluginSources() []string { return c.collect(adapter.HarnessContext.PluginSources) }
+
+func (c composite) ValidateWorkspace() error {
+	for _, h := range c {
+		if err := h.ValidateWorkspace(); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // Factory builds one adapter from the shared dependencies.
@@ -73,9 +138,18 @@ func (r *Registry) IDs() []string {
 
 // Build constructs every registered adapter from d, in registration order.
 func (r *Registry) Build(d Deps) []adapter.Adapter {
+	return r.BuildActive(d, func(string) bool { return true })
+}
+
+// BuildActive constructs the registered adapters active reports, in
+// registration order. A harness the config does not target and that holds
+// no recorded state is never read or written.
+func (r *Registry) BuildActive(d Deps, active func(id string) bool) []adapter.Adapter {
 	out := make([]adapter.Adapter, 0, len(r.order))
 	for _, id := range r.order {
-		out = append(out, r.factories[id](d))
+		if active(id) {
+			out = append(out, r.factories[id](d))
+		}
 	}
 	return out
 }
@@ -92,8 +166,8 @@ func (r *Registry) BuildOne(id string, d Deps) (adapter.Adapter, error) {
 // Builtins returns a fresh registry with the built-in adapters registered. This
 // is the single place built-in adapters are wired: adding one is one Register
 // line here. A fresh registry per call keeps it free of global mutable state.
-// OpenCode is the only adapter since v0.13.0 (Claude Code and the codex pilot
-// were removed; see the v0.13.0 entry in CHANGELOG.md).
+// OpenCode is the supported adapter; Claude Code returns as an experimental
+// one (ADR 0095).
 func Builtins() *Registry {
 	r := New()
 	r.Register("opencode", func(d Deps) adapter.Adapter {
@@ -104,6 +178,16 @@ func Builtins() *Registry {
 			WithSubagentCatalogRoot(d.SubagentCatalogDir).
 			WithPluginCatalogRoot(d.PluginCatalogDir).
 			WithRemoteSubagentRoot(d.RemoteSubagentDir).
+			WithRepo(d.Repo)
+	})
+	r.Register(config.HarnessClaude, func(d Deps) adapter.Adapter {
+		return claude.New(d.Home, d.ContentDir).
+			WithProjectRoot(d.ProjectRoot).
+			WithCatalogRoot(d.CatalogDir).
+			WithCommandCatalogRoot(d.CommandCatalogDir).
+			WithSubagentCatalogRoot(d.SubagentCatalogDir).
+			WithRemoteSubagentRoot(d.RemoteSubagentDir).
+			WithConfigPath(d.ConfigPath).
 			WithRepo(d.Repo)
 	})
 	return r

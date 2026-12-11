@@ -3,6 +3,7 @@ package cli
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 
@@ -26,7 +27,7 @@ func runtimeCmd() *cobra.Command {
 		Short:  "Workflow runtime for harness integrations (internal; experimental)",
 		Hidden: true,
 	}
-	cmd.AddCommand(runtimeMCPCmd(), runtimeHookCmd())
+	cmd.AddCommand(runtimeMCPCmd(), runtimeHookCmd(), runtimeStatusLineCmd())
 	return cmd
 }
 
@@ -99,5 +100,32 @@ func runtimeHookCmd() *cobra.Command {
 	c.Flags().StringVar(&configPath, "config", "", "absolute path of the selected homonto config")
 	c.Flags().StringVar(&coordinator, "coordinator", "", "agent the runtime tools belong to")
 	c.Flags().StringArrayVar(&agentDirs, "agents-dir", nil, "directory of rendered Claude Code agents whose homonto policies apply; repeatable")
+	return c
+}
+
+func runtimeStatusLineCmd() *cobra.Command {
+	var configPath string
+	c := &cobra.Command{
+		Use:   "statusline",
+		Short: "Print the one-line workflow status (Claude Code status line)",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			if err := absoluteConfig(configPath); err != nil {
+				return err
+			}
+			// Claude Code passes session details on stdin; the line depends
+			// only on the selected config.
+			_, _ = io.Copy(io.Discard, io.LimitReader(cmd.InOrStdin(), 1<<20))
+			var snap *hostruntime.WorkflowSnapshot
+			if b, err := json.Marshal(workflowstatus.ReadConfig(configPath)); err == nil {
+				if s, err := hostruntime.ParseSnapshot(string(b), configPath); err == nil {
+					snap = &s
+				}
+			}
+			fmt.Fprintln(cmd.OutOrStdout(), hostruntime.StatusLine(snap))
+			return nil
+		},
+	}
+	c.Flags().StringVar(&configPath, "config", "", "absolute path of the selected homonto config")
 	return c
 }

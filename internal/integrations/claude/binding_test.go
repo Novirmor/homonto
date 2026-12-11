@@ -30,3 +30,14 @@ func TestPolicyHookAloneOwnsOnlyPreToolUse(t *testing.T) {
 		t.Fatal("without a hosting workflow there is nothing to publish, so nothing asks")
 	}
 }
+
+func TestStatusLineIsOptIn(t *testing.T) {
+	base := Binding{ConfigPath: "/ws/homonto.toml", Runtime: true, Coordinator: "homonto"}
+	if _, ok := base.projectSettings()["projsetting.statusLine"]; ok {
+		t.Fatal("the status line must not replace the user's own by default")
+	}
+	base.StatusLine = true
+	if got := base.projectSettings()["projsetting.statusLine"]; !strings.Contains(got, "homonto runtime statusline --config '/ws/homonto.toml'") {
+		t.Fatalf("status line: %s", got)
+	}
+}

@@ -216,3 +216,48 @@ func TestClaudeDoctorReportsTheRuntimeServer(t *testing.T) {
 		t.Fatalf("warnings must name the experimental harness: %v", w)
 	}
 }
+
+func TestClaudeIntegrationToggles(t *testing.T) {
+	ctx := context.Background()
+	home, repo := t.TempDir(), t.TempDir()
+	cfgPath := writeClaudeConfig(t, repo, `harnesses = ["claude"]
+[engines.to]
+source = "builtin:to"
+scope = "project"
+[integrations.claude]
+status_line = true
+permission_suggestions = true
+`)
+	p, err := Build(ctx, cfgPath, home, "homonto")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := p.Apply(ctx, mustPlan(t, p)); err != nil {
+		t.Fatal(err)
+	}
+	settings := readJSONFile(t, filepath.Join(repo, ".claude", "settings.json"))
+	if line, _ := json.Marshal(settings["statusLine"]); !strings.Contains(string(line), "homonto runtime statusline") {
+		t.Fatalf("status line: %s", line)
+	}
+	server, _ := json.Marshal(readJSONFile(t, filepath.Join(repo, ".mcp.json"))["mcpServers"])
+	if !strings.Contains(string(server), "--suggest-permissions") {
+		t.Fatalf("suggestions not enabled: %s", server)
+	}
+
+	writeClaudeConfig(t, repo, "harnesses = [\"claude\"]\n[engines.to]\nsource = \"builtin:to\"\nscope = \"project\"\n[integrations.claude]\nworkflow_context = false\n")
+	p2, err := Build(ctx, cfgPath, home, "homonto")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := p2.Apply(ctx, mustPlan(t, p2)); err != nil {
+		t.Fatal(err)
+	}
+	settings = readJSONFile(t, filepath.Join(repo, ".claude", "settings.json"))
+	hooks, _ := settings["hooks"].(map[string]any)
+	if settings["agent"] != nil || settings["statusLine"] != nil || hooks["SessionStart"] != nil || hooks["PreToolUse"] == nil {
+		t.Fatalf("workflow_context = false keeps only the policy hook: %v", settings)
+	}
+	if servers, _ := readJSONFile(t, filepath.Join(repo, ".mcp.json"))["mcpServers"].(map[string]any); servers["homonto"] != nil {
+		t.Fatal("workflow_context = false must remove the runtime server")
+	}
+}

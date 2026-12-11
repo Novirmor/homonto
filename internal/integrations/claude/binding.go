@@ -140,6 +140,10 @@ func (b Binding) projectSettings() map[string]string {
 	out["projsetting.permissions.deny"] = structproj.MustJSON([]string{"Bash(homonto runtime:*)"})
 	out["projsetting.enabledMcpjsonServers"] = structproj.MustJSON([]string{RuntimeServer})
 	out["projsetting.agent"] = structproj.MustJSON(b.Coordinator)
+	if b.StatusLine {
+		out["projsetting.statusLine"] = structproj.MustJSON(map[string]any{"type": "command",
+			"command": "homonto runtime statusline --config " + shellQuote(b.ConfigPath)})
+	}
 	return out
 }
 

@@ -227,3 +227,18 @@ func TestWorkflowToolsAskThenReadAndValidate(t *testing.T) {
 		t.Fatal("handoff accepted another generation")
 	}
 }
+
+func TestStatusLineSummarizesActiveWork(t *testing.T) {
+	if got := StatusLine(nil); got != "homonto: workflow observation unavailable" {
+		t.Fatalf("unavailable: %q", got)
+	}
+	quiet := sampleSnapshot()
+	if got := StatusLine(&quiet); got != "homonto: no active work" {
+		t.Fatalf("quiet: %q", got)
+	}
+	busy := sampleSnapshot(sampleChange("a"), sampleChange("b"), sampleChange("c"), sampleChange("d"))
+	busy.Findings = []SnapshotFinding{{Workflow: "onto", Message: "m"}}
+	if got := StatusLine(&busy); got != "homonto: onto a build 1/2 · onto b build 1/2 · onto c build 1/2 · +1 more · 1 finding(s)" {
+		t.Fatalf("busy: %q", got)
+	}
+}

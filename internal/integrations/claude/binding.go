@@ -90,7 +90,7 @@ func (b Binding) HookCommand() string {
 }
 
 // PolicyMatcher names the tools whose calls the agent-policy hook judges.
-const PolicyMatcher = "Bash|Edit|Write|MultiEdit|NotebookEdit|Agent|Task|AskUserQuestion|mcp__homonto__.*"
+const PolicyMatcher = "Bash|Read|Glob|Grep|LS|Edit|Write|MultiEdit|NotebookEdit|Agent|Task|AskUserQuestion|mcp__homonto__.*"
 
 // runtimeEvents are the hook events the workflow runtime observes.
 var runtimeEvents = []string{"SessionStart", "UserPromptSubmit", "PostToolUse", "PostToolUseFailure",

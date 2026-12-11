@@ -53,14 +53,14 @@ func TestRenderClaudeCarriesEnforcedPolicy(t *testing.T) {
 		{"git push origin main", "deny"},
 		{"rm -rf /", "ask"},
 	} {
-		if got := p.Evaluate("Bash", map[string]any{"command": tc.cmd}, "/w").Action; got != tc.want {
+		if got := p.Evaluate("Bash", map[string]any{"command": tc.cmd}, "/w", "/w").Action; got != tc.want {
 			t.Errorf("%q: %q, want %q", tc.cmd, got, tc.want)
 		}
 	}
-	if d := p.Evaluate("Agent", map[string]any{"subagent_type": "general-purpose"}, "/w"); d.Action != "deny" {
+	if d := p.Evaluate("Agent", map[string]any{"subagent_type": "general-purpose"}, "/w", "/w"); d.Action != "deny" {
 		t.Errorf("spawn outside the list: %+v", d)
 	}
-	if d := p.Evaluate("Agent", map[string]any{"subagent_type": "onto-reviewer"}, "/w"); d.Action != "" {
+	if d := p.Evaluate("Agent", map[string]any{"subagent_type": "onto-reviewer"}, "/w", "/w"); d.Action != "" {
 		t.Errorf("listed spawn: %+v", d)
 	}
 }
@@ -80,7 +80,7 @@ func TestClaudePolicyEditDenies(t *testing.T) {
 		if tc.tool == "NotebookEdit" {
 			key = "notebook_path"
 		}
-		if got := p.Evaluate(tc.tool, map[string]any{key: tc.path}, "/ws/src").Action; got != tc.want {
+		if got := p.Evaluate(tc.tool, map[string]any{key: tc.path}, "/ws/src", "/ws").Action; got != tc.want {
 			t.Errorf("%s %s: %q, want %q", tc.tool, tc.path, got, tc.want)
 		}
 	}
@@ -137,5 +137,49 @@ func TestWildcardMatch(t *testing.T) {
 		if got := WildcardMatch(tc.p, tc.s); got != tc.want {
 			t.Errorf("WildcardMatch(%q, %q) = %v", tc.p, tc.s, got)
 		}
+	}
+}
+
+func TestClaudePolicyScopesExternalDirectories(t *testing.T) {
+	p := ClaudePolicy{Scoped: true, External: []string{"/repos/lib", "/ws/docs"}, ExternalDeny: []string{"/records"}, EditDeny: []string{"/ws/docs", "/records"}}
+	for _, tc := range []struct {
+		tool, key, path, want string
+	}{
+		{"Read", "file_path", "/ws/src/main.go", ""},       // inside the project
+		{"Edit", "file_path", "/ws/docs/plan.md", "deny"},  // records inside the project: read-only
+		{"Read", "file_path", "/ws/docs/plan.md", ""},      // ... but readable
+		{"Read", "file_path", "/repos/lib/x.go", ""},       // a declared repository
+		{"Grep", "path", "/home/u/.ssh", "deny"},           // anywhere else outside
+		{"Read", "file_path", "/records/tasks.md", "deny"}, // records outside the project
+		{"Glob", "path", "", ""},                           // defaults to the working directory
+		{"Write", "file_path", "../../repos/lib/y.go", ""}, // relative, resolved from cwd
+		{"WebFetch", "url", "https://example.com", ""},     // not a file tool
+	} {
+		in := map[string]any{}
+		if tc.path != "" {
+			in[tc.key] = tc.path
+		}
+		if got := p.Evaluate(tc.tool, in, "/ws/src", "/ws").Action; got != tc.want {
+			t.Errorf("%s %s: %q, want %q", tc.tool, tc.path, got, tc.want)
+		}
+	}
+	if d := (ClaudePolicy{}).Evaluate("Read", map[string]any{"file_path": "/anywhere"}, "/ws", "/ws"); d.Action != "" {
+		t.Errorf("an unscoped agent is left to Claude Code's own rules: %+v", d)
+	}
+}
+
+func TestRenderClaudeCarriesTheWorkspaceScope(t *testing.T) {
+	c := &RenderContext{
+		Overrides:                      map[string]ModelSpec{"onto-implementer": {}},
+		ExternalDirectoriesByAgent:     map[string][]string{"onto-implementer": {"/repos/lib", "/ws/docs"}},
+		ExternalDirectoryDeniesByAgent: map[string][]string{"onto-implementer": {"/ws/docs"}},
+	}
+	out, err := Render("onto-implementer", []byte(shellWorker), "claude", c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, ok, err := ClaudePolicyOf(out)
+	if err != nil || !ok || !p.Scoped || len(p.External) != 1 || p.External[0] != "/repos/lib" || len(p.ExternalDeny) != 1 {
+		t.Fatalf("scope = %+v ok=%v err=%v; a denied root must not also be allowed", p, ok, err)
 	}
 }

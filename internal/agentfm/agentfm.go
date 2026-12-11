@@ -291,7 +291,8 @@ func Render(name string, content []byte, tool string, ctx *RenderContext) ([]byt
 			extra = append(extra, "permission:", perm)
 		}
 	case "claude":
-		lines, err := renderClaude(name, h, spec, ctx, externalDirectoryDenies)
+		lines, err := renderClaude(name, h, spec, ctx, claudeDirs{
+			allow: externalDirectories, scoped: managesExternalDirectories, deny: externalDirectoryDenies})
 		if err != nil {
 			return nil, err
 		}

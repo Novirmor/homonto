@@ -25,12 +25,27 @@ type ClaudePolicy struct {
 	// EditDeny are directories the agent may not write: the coordinator's
 	// workflow records for a writer.
 	EditDeny []string `json:"editDeny,omitempty"`
+	// Scoped limits the agent outside the project to External, as OpenCode's
+	// per-agent external_directory rules do (ADR 0068).
+	Scoped   bool     `json:"scoped,omitempty"`
+	External []string `json:"external,omitempty"`
+	// ExternalDeny are directories outside the project the agent may not
+	// reach at all, even when External covers them.
+	ExternalDeny []string `json:"externalDeny,omitempty"`
 	// Spawn lists the agents it may dispatch; nil is unrestricted.
 	Spawn *[]string `json:"spawn,omitempty"`
 }
 
 func (p ClaudePolicy) empty() bool {
-	return len(p.Bash) == 0 && len(p.EditDeny) == 0 && p.Spawn == nil
+	return len(p.Bash) == 0 && len(p.EditDeny) == 0 && !p.Scoped && len(p.ExternalDeny) == 0 && p.Spawn == nil
+}
+
+// claudeDirs are an agent's directory rules: the external directories it may
+// reach (when scoped) and the record roots it may not.
+type claudeDirs struct {
+	allow  []string
+	scoped bool
+	deny   []string
 }
 
 // EncodeClaudePolicy renders a policy as the frontmatter value: base64 JSON,
@@ -65,9 +80,8 @@ const ClaudeRuntimeTools = "mcp__homonto"
 // renderClaude returns the Claude Code frontmatter lines for an intent agent:
 // its model, the tools it may never use, its turn budget, and the policy the
 // hook enforces. A primary agent is the session's main agent (project setting
-// `agent`), so it renders like any other agent. recordDenies are the absolute
-// workflow-record roots a writer may not edit.
-func renderClaude(name string, h Homonto, spec ModelSpec, ctx *RenderContext, recordDenies []string) ([]string, error) {
+// `agent`), so it renders like any other agent.
+func renderClaude(name string, h Homonto, spec ModelSpec, ctx *RenderContext, dirs claudeDirs) ([]string, error) {
 	if spec.Variant != "" || spec.Effort != "" {
 		return nil, fmt.Errorf("agentfm: agent %q: a Claude Code agent takes only a model, not a variant or effort", name)
 	}
@@ -113,7 +127,12 @@ func renderClaude(name string, h Homonto, spec ModelSpec, ctx *RenderContext, re
 		p.Bash = bashRules(h, spec.BashAllowAdd)
 	}
 	if !h.ReadOnly {
-		p.EditDeny = cleanDirs(recordDenies)
+		p.EditDeny = cleanDirs(dirs.deny)
+	}
+	p.ExternalDeny = cleanDirs(dirs.deny)
+	if dirs.scoped {
+		p.Scoped = true
+		p.External = slices.DeleteFunc(cleanDirs(dirs.allow), func(d string) bool { return slices.Contains(p.ExternalDeny, d) })
 	}
 	if h.Spawn != nil && len(*h.Spawn) > 0 {
 		spawn := slices.Clone(*h.Spawn)
@@ -140,9 +159,15 @@ type Decision struct {
 	Reason string
 }
 
+// claudeReadTools are the file tools whose path the directory scope covers
+// besides the edit tools.
+var claudeReadTools = []string{"Read", "Glob", "Grep", "LS"}
+
 // Evaluate judges one tool call against the policy. cwd resolves relative
-// paths. It never widens a deny: "" leaves the harness's own rules in charge.
-func (p ClaudePolicy) Evaluate(tool string, input map[string]any, cwd string) Decision {
+// paths; root is the project directory, inside which the external scope does
+// not apply. It never widens a deny: "" leaves the harness's own rules in
+// charge.
+func (p ClaudePolicy) Evaluate(tool string, input map[string]any, cwd, root string) Decision {
 	str := func(k string) string { v, _ := input[k].(string); return v }
 	switch tool {
 	case "Bash":
@@ -169,7 +194,8 @@ func (p ClaudePolicy) Evaluate(tool string, input map[string]any, cwd string) De
 		}
 		return Decision{}
 	}
-	if !slices.Contains(claudeEditTools, tool) {
+	edit := slices.Contains(claudeEditTools, tool)
+	if !edit && !slices.Contains(claudeReadTools, tool) {
 		return Decision{}
 	}
 	path := str("file_path")
@@ -177,18 +203,45 @@ func (p ClaudePolicy) Evaluate(tool string, input map[string]any, cwd string) De
 		path = str("notebook_path")
 	}
 	if path == "" {
-		return Decision{}
+		path = str("path")
+	}
+	if path == "" {
+		path = cwd // Glob and Grep search the working directory by default.
 	}
 	if !filepath.IsAbs(path) {
 		path = filepath.Join(cwd, path)
 	}
-	path = filepath.Clean(path)
-	for _, dir := range p.EditDeny {
-		if within(dir, path) {
-			return Decision{"deny", "homonto policy: " + dir + " holds coordinator-owned workflow records; this agent may not edit there"}
-		}
+	paths := []string{filepath.Clean(path), canonical(filepath.Clean(path))}
+	in := func(dirs []string) bool {
+		return slices.ContainsFunc(dirs, func(d string) bool {
+			return slices.ContainsFunc(paths, func(p string) bool { return within(d, p) })
+		})
+	}
+	if edit && in(p.EditDeny) {
+		return Decision{"deny", "homonto policy: this agent may not edit coordinator-owned workflow records"}
+	}
+	if root != "" && in([]string{filepath.Clean(root), canonical(filepath.Clean(root))}) {
+		return Decision{}
+	}
+	if in(p.ExternalDeny) {
+		return Decision{"deny", "homonto policy: this agent may not reach coordinator-owned workflow records outside the project"}
+	}
+	if p.Scoped && !in(p.External) {
+		return Decision{"deny", "homonto policy: this agent may reach only the declared repositories, worktrees, its skills and workflow records outside the project"}
 	}
 	return Decision{}
+}
+
+// canonical resolves symlinks in the longest existing prefix of path.
+func canonical(path string) string {
+	if resolved, err := filepath.EvalSymlinks(path); err == nil {
+		return resolved
+	}
+	parent := filepath.Dir(path)
+	if parent == path {
+		return path
+	}
+	return filepath.Join(canonical(parent), filepath.Base(path))
 }
 
 func within(dir, path string) bool {

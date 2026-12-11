@@ -39,46 +39,18 @@ func (e ProjectionContext) RenderContexts(targets map[string]map[string]bool) (m
 	for name, r := range e.Cfg.SubagentOverridesFor(Tool, installed) {
 		overrides[name] = agentfm.ModelSpec{Model: r.Model, Variant: r.Variant, Effort: r.Effort, Steps: r.Steps, BashAllowAdd: r.BashAllowAdd}
 	}
-	records := e.Cfg.Workflow.RootOrDefault()
-	if e.WorkspaceLayout.ExplicitRepos() {
-		records = e.WorkspaceLayout.WorkflowRoot
-	} else if !filepath.IsAbs(records) {
-		records = filepath.Join(e.ProjectRoot, records)
-	}
-	recordRoots := []string{records}
-	if canonical := canonicalPath(records); canonical != records {
-		recordRoots = append(recordRoots, canonical)
-	}
-	roles, err := agentfm.BuiltinRoles()
+	scope, err := baseadapter.ScopeFor(e.ProjectionContext, Tool)
 	if err != nil {
 		return nil, err
-	}
-	denies := map[string][]string{}
-	for agent, role := range roles {
-		if role.Writer {
-			denies[agent] = recordRoots
-		}
 	}
 	return map[string]agentfm.RenderContext{Tool: {
 		Names:                          names,
 		Overrides:                      overrides,
 		ShellProxy:                     e.Cfg.ResolvedTooling().ShellProxy,
-		ExternalDirectoryDeniesByAgent: denies,
+		ExternalDirectoriesByAgent:     scope.AllowByAgent,
+		ExternalDirectoryDeniesByAgent: scope.DenyByAgent,
 		Targets:                        targets[Tool],
 	}}, nil
-}
-
-// canonicalPath resolves existing ancestors so a first apply and its repeat
-// deny the same roots before the records directory exists.
-func canonicalPath(path string) string {
-	if resolved, err := filepath.EvalSymlinks(path); err == nil {
-		return resolved
-	}
-	parent := filepath.Dir(path)
-	if parent == path {
-		return path
-	}
-	return filepath.Join(canonicalPath(parent), filepath.Base(path))
 }
 
 // ConfigDiagnostics checks Claude Code's user configuration location and

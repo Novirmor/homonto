@@ -83,6 +83,15 @@ func agentPolicy(dirs []string, agent string) (agentfm.ClaudePolicy, bool, error
 	return agentfm.ClaudePolicy{}, false, nil
 }
 
+// projectDir is the project the session runs in: Claude Code's project
+// directory, or the config root.
+func projectDir(configPath string) string {
+	if dir := os.Getenv("CLAUDE_PROJECT_DIR"); filepath.IsAbs(dir) {
+		return dir
+	}
+	return filepath.Dir(configPath)
+}
+
 // coordinatorTool names the MCP tools only the coordinator may call.
 func coordinatorTool(tool string) bool { return strings.HasPrefix(tool, "mcp__homonto__") }
 
@@ -127,7 +136,7 @@ func RunHook(in io.Reader, out io.Writer, configPath string, deps HookDeps) erro
 		if ok {
 			var args map[string]any
 			_ = json.Unmarshal(input.ToolInput, &args)
-			policy = p.Evaluate(input.ToolName, args, input.Cwd)
+			policy = p.Evaluate(input.ToolName, args, input.Cwd, projectDir(configPath))
 			if policy.Action == "deny" {
 				return writeHook(out, input.Event, "", policy.Reason)
 			}

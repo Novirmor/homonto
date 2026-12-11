@@ -20,6 +20,17 @@ const maxHookInput = 16 * 1024 * 1024
 // (10,000 characters); bytes bound characters from above.
 const ContextLimit = 10000
 
+// HarnessNotice opens every injected session context on Claude Code. The
+// shared doctrine names OpenCode's tools; this maps them to Claude Code's and
+// names the gaps an experimental harness leaves (ADR 0095).
+const HarnessNotice = `## Homonto on Claude Code (experimental)
+This session runs in Claude Code. The homonto skills and agents name OpenCode's tools; use the Claude Code equivalent:
+- OpenCode's built-in ` + "`question`" + ` tool or the native question dialog: AskUserQuestion (one to four questions per call). Without it (claude -p), report the decision as pending instead of asking another way.
+- Dispatching a worker (OpenCode's task tool): the Agent tool with subagent_type set to the worker's name.
+- homonto_status, homonto_handoff, homonto_github_draft, homonto_github_status, homonto_github_publish: the same tools under the mcp__homonto__ prefix. Pass a draft's ` + "`question`" + ` value unchanged as the AskUserQuestion input; a draft holds at most four items.
+- OpenCode permission prompts: Claude Code permission prompts. homonto's hook enforces each agent's shell rules, spawn list and record edit denies.
+Workflow context is refreshed only at start, resume, /clear and compaction; call homonto_status for the current state. There is no status panel.`
+
 // HookInput is the subset of a Claude Code hook's stdin the hook reads.
 type HookInput struct {
 	SessionID    string          `json:"session_id"`
@@ -134,7 +145,8 @@ func RunHook(in io.Reader, out io.Writer, configPath string, deps HookDeps) erro
 				snap = &s
 			}
 		}
-		return writeHook(out, input.Event, joinContext(hostruntime.ContextBlocksWithin(snap, configPath, reply.Context, ContextLimit)), "")
+		blocks := hostruntime.ContextBlocksWithin(snap, configPath, reply.Context, ContextLimit-len(HarnessNotice)-2)
+		return writeHook(out, input.Event, joinContext(append([]string{HarnessNotice}, blocks...)), "")
 	case "PreToolUse":
 		if reply.Deny != "" {
 			return writeHook(out, input.Event, "", reply.Deny)

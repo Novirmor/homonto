@@ -3,6 +3,7 @@ package claude
 import (
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 
 	"github.com/Novirmor/homonto/internal/adapter"
@@ -80,13 +81,21 @@ func canonicalPath(path string) string {
 	return filepath.Join(canonicalPath(parent), filepath.Base(path))
 }
 
-// ConfigDiagnostics checks Claude Code's user configuration location.
+// ConfigDiagnostics checks Claude Code's user configuration location and
+// homonto's runtime MCP registration.
 func (e ProjectionContext) ConfigDiagnostics() []string {
+	var out []string
 	dir := filepath.Join(e.Home, ".claude")
 	if _, err := os.Stat(dir); err != nil {
-		return []string{fmt.Sprintf("warn: .claude (Claude Code) config location %s not found", dir)}
+		out = append(out, fmt.Sprintf("warn: .claude (Claude Code) config location %s not found", dir))
+	} else {
+		out = append(out, "ok: .claude (Claude Code) config location present")
 	}
-	return []string{"ok: .claude (Claude Code) config location present"}
+	if e.ProjectRoot == "" {
+		return out
+	}
+	a := New(e.Home, e.ContentDir).WithProjectRoot(e.ProjectRoot).WithConfigPath(e.ConfigPath)
+	return append(out, a.RuntimeFindings(e.Cfg, exec.LookPath)...)
 }
 
 // ResourceDiagnostics checks the configured resources against native links.

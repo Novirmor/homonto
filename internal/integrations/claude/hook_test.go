@@ -55,7 +55,7 @@ func TestClaudeHookInjectsContextAndGuardsTools(t *testing.T) {
 		t.Fatal(err)
 	}
 	ctx := got.HookSpecificOutput.AdditionalContext
-	if got.HookSpecificOutput.HookEventName != "SessionStart" || !strings.HasPrefix(ctx, hostruntime.ContinuationPolicy) ||
+	if got.HookSpecificOutput.HookEventName != "SessionStart" || !strings.HasPrefix(ctx, HarnessNotice+"\n\n"+hostruntime.ContinuationPolicy) ||
 		!strings.Contains(ctx, "## Homonto workflow context") || !strings.HasSuffix(ctx, "- worker") || len(ctx) > ContextLimit {
 		t.Fatalf("session start context: %q", ctx)
 	}

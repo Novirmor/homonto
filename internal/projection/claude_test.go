@@ -186,3 +186,33 @@ func TestClaudeRemovalPrunes(t *testing.T) {
 		t.Fatalf("OpenCode projection: %v", err)
 	}
 }
+
+func TestClaudeDoctorReportsTheRuntimeServer(t *testing.T) {
+	ctx := context.Background()
+	home, repo := t.TempDir(), t.TempDir()
+	cfgPath := writeClaudeConfig(t, repo, "harnesses = [\"claude\"]\n[engines.to]\nsource = \"builtin:to\"\nscope = \"project\"\n")
+	p, err := Build(ctx, cfgPath, home, "homonto")
+	if err != nil {
+		t.Fatal(err)
+	}
+	has := func(lines []string, want string) bool {
+		for _, l := range lines {
+			if strings.Contains(l, want) {
+				return true
+			}
+		}
+		return false
+	}
+	if diag := p.harnessContext().ConfigDiagnostics(); !has(diag, `runtime MCP server "homonto" is not registered`) {
+		t.Fatalf("doctor before apply: %v", diag)
+	}
+	if err := p.Apply(ctx, mustPlan(t, p)); err != nil {
+		t.Fatal(err)
+	}
+	if diag := p.harnessContext().ConfigDiagnostics(); !has(diag, `ok: claude: runtime MCP server "homonto" registered`) {
+		t.Fatalf("doctor after apply: %v", diag)
+	}
+	if w := p.harnessContext().Warnings(); !has(w, "experimental") {
+		t.Fatalf("warnings must name the experimental harness: %v", w)
+	}
+}

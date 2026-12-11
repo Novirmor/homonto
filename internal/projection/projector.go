@@ -1007,7 +1007,7 @@ func (e *Projector) runtime() adapter.Runtime {
 
 func (e *Projector) harnessContext() adapter.HarnessContext {
 	return registry.HarnessContext(adapter.ProjectionContext{
-		Cfg: e.Cfg, Home: e.Home, ContentDir: e.ContentDir, ProjectRoot: e.ProjectRoot,
+		Cfg: e.Cfg, Home: e.Home, ContentDir: e.ContentDir, ProjectRoot: e.ProjectRoot, ConfigPath: e.ConfigPath,
 		CatalogRoot: e.CatalogRoot, CommandCatalogRoot: e.CommandCatalogRoot,
 		SubagentCatalogRoot: e.SubagentCatalogRoot, RemoteSubagentDir: e.remoteSubagentDir(),
 		WorkspaceLayout: e.WorkspaceLayout,

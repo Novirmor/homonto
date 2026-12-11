@@ -82,8 +82,8 @@ const ClaudeRuntimeTools = "mcp__homonto"
 // hook enforces. A primary agent is the session's main agent (project setting
 // `agent`), so it renders like any other agent.
 func renderClaude(name string, h Homonto, spec ModelSpec, ctx *RenderContext, dirs claudeDirs) ([]string, error) {
-	if spec.Variant != "" || spec.Effort != "" {
-		return nil, fmt.Errorf("agentfm: agent %q: a Claude Code agent takes only a model, not a variant or effort", name)
+	if spec.Variant != "" {
+		return nil, fmt.Errorf("agentfm: agent %q: a Claude Code agent takes an effort, not a variant", name)
 	}
 	if err := prepareBash(name, &h, &spec, ctx); err != nil {
 		return nil, err
@@ -91,6 +91,9 @@ func renderClaude(name string, h Homonto, spec ModelSpec, ctx *RenderContext, di
 	var lines []string
 	if spec.Model != "" {
 		lines = append(lines, fmt.Sprintf("model: %q", spec.Model))
+	}
+	if spec.Effort != "" {
+		lines = append(lines, "effort: "+spec.Effort)
 	}
 	var denied []string
 	if h.ReadOnly {

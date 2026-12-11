@@ -583,8 +583,8 @@ model = "anthropic/claude-opus-4-8"
 		t.Fatalf("claude model = %q", got)
 	}
 	for _, tc := range []struct{ block, want string }{
-		{"variant = \"high\"", "takes only a model"},
-		{"effort = \"max\"", "takes only a model"},
+		{"variant = \"high\"", "selects reasoning effort with effort"},
+		{"effort = \"huge\"", "not a Claude Code effort level"},
 		{"model = \"anthropic/claude-opus-4-8\"", "Claude Code alias"},
 	} {
 		err := loadDoc(t, "[subagents.onto-reviewer]\nsource = \"builtin:onto-reviewer\"\ntargets = [\"claude\"]\n[subagents.onto-reviewer.claude]\n"+tc.block+"\n")

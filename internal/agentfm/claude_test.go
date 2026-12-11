@@ -119,10 +119,15 @@ func TestRenderClaudeCoordinatorKeepsRuntimeTools(t *testing.T) {
 	}
 }
 
-func TestRenderClaudeRejectsVariants(t *testing.T) {
+func TestRenderClaudeEffortNotVariant(t *testing.T) {
 	c := &RenderContext{Overrides: map[string]ModelSpec{"onto-reviewer": {Model: "opus", Variant: "high"}}}
 	if _, err := Render("onto-reviewer", []byte(readOnlyReviewer), "claude", c); err == nil {
 		t.Fatal("variant accepted for Claude Code")
+	}
+	c.Overrides["onto-reviewer"] = ModelSpec{Model: "opus", Effort: "xhigh"}
+	out, err := Render("onto-reviewer", []byte(readOnlyReviewer), "claude", c)
+	if err != nil || !strings.Contains(string(out), "\neffort: xhigh\n") {
+		t.Fatalf("effort not rendered: %v\n%s", err, out)
 	}
 }
 

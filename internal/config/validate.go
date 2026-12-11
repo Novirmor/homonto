@@ -699,8 +699,13 @@ func validateModelSpec(tool, label string, r ModelRoute, requireModel bool) erro
 			}
 		}
 	case HarnessClaude:
-		if variant != "" || effort != "" {
-			return fmt.Errorf("parse config: %s sets a variant or effort; a Claude Code agent takes only a model (an alias such as sonnet or a model id)", label)
+		if variant != "" {
+			return fmt.Errorf("parse config: %s sets variant %q; Claude Code selects reasoning effort with effort (low, medium, high, xhigh, max)", label, variant)
+		}
+		switch effort {
+		case "", "low", "medium", "high", "xhigh", "max":
+		default:
+			return fmt.Errorf("parse config: %s effort %q is not a Claude Code effort level (low, medium, high, xhigh, max)", label, effort)
 		}
 		if strings.ContainsAny(model, "/ \t#") {
 			return fmt.Errorf("parse config: %s model %q must be a Claude Code alias (sonnet, opus, haiku, inherit) or a model id such as claude-sonnet-5-5", label, model)

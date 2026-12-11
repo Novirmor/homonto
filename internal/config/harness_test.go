@@ -86,3 +86,13 @@ func TestHarnessesRejectsUnknownAndRepeated(t *testing.T) {
 		}
 	}
 }
+
+func TestClaudeAgentsTakeAnEffort(t *testing.T) {
+	c, err := loadDocCfg(t, "harnesses = [\"claude\"]\n[engines.no]\nsource = \"builtin:no\"\nscope = \"project\"\n[subagents.no-reviewer.claude]\nmodel = \"opus\"\neffort = \"max\"\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := c.Subagents["no-reviewer"].Claude.Effort; got != "max" {
+		t.Fatalf("effort = %q", got)
+	}
+}

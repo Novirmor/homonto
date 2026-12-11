@@ -1,11 +1,16 @@
 package cli
 
 import (
+	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strings"
+	"time"
 
 	"github.com/Novirmor/homonto/internal/buildinfo"
 	"github.com/Novirmor/homonto/internal/hostruntime"
@@ -113,9 +118,15 @@ func runtimeStatusLineCmd() *cobra.Command {
 			if err := absoluteConfig(configPath); err != nil {
 				return err
 			}
-			// Claude Code passes session details on stdin; the line depends
-			// only on the selected config.
-			_, _ = io.Copy(io.Discard, io.LimitReader(cmd.InOrStdin(), 1<<20))
+			// Claude Code passes session details on stdin. homonto's row
+			// depends only on the selected config; the user's own status line
+			// (a HUD, say) gets the same input and keeps its rows above.
+			input, _ := io.ReadAll(io.LimitReader(cmd.InOrStdin(), 1<<20))
+			if home, err := os.UserHomeDir(); err == nil {
+				if own := userStatusLine(cmd.Context(), home, input); own != "" {
+					fmt.Fprintln(cmd.OutOrStdout(), own)
+				}
+			}
 			var snap *hostruntime.WorkflowSnapshot
 			if b, err := json.Marshal(workflowstatus.ReadConfig(configPath)); err == nil {
 				if s, err := hostruntime.ParseSnapshot(string(b), configPath); err == nil {
@@ -128,4 +139,37 @@ func runtimeStatusLineCmd() *cobra.Command {
 	}
 	c.Flags().StringVar(&configPath, "config", "", "absolute path of the selected homonto config")
 	return c
+}
+
+// userStatusLine runs the status line command from the user's own Claude
+// Code settings with the same input and returns its output, or "" when there
+// is none. The project setting homonto owns replaces the user's, so this
+// keeps the user's rows. Failures and slow commands yield nothing.
+func userStatusLine(ctx context.Context, home string, input []byte) string {
+	data, err := os.ReadFile(filepath.Join(home, ".claude", "settings.json"))
+	if err != nil {
+		return ""
+	}
+	var settings struct {
+		StatusLine struct {
+			Type    string `json:"type"`
+			Command string `json:"command"`
+		} `json:"statusLine"`
+	}
+	if json.Unmarshal(data, &settings) != nil || settings.StatusLine.Type != "command" {
+		return ""
+	}
+	command := strings.TrimSpace(settings.StatusLine.Command)
+	if command == "" || strings.Contains(command, "homonto runtime statusline") {
+		return ""
+	}
+	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+	c := exec.CommandContext(ctx, "sh", "-c", command)
+	c.Stdin = bytes.NewReader(input)
+	out, err := c.Output()
+	if err != nil || len(out) > 64*1024 {
+		return ""
+	}
+	return strings.TrimRight(string(out), "\n")
 }

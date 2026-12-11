@@ -53,8 +53,7 @@ type draft struct {
 	invalid   bool
 	items     []*Item
 	question  questions
-	callID    string
-	requestID string
+	batches   []*batch
 	answered  bool
 }
 
@@ -232,9 +231,6 @@ func (s *Service) inputItems(args any) ([]InputItem, error) {
 	list, ok := m["items"].([]any)
 	if !ok || len(list) == 0 || len(list) > 10 {
 		return nil, errors.New("draft requires 1–10 items")
-	}
-	if len(list) > claudeMaxQuestions {
-		return nil, errors.New("draft requires 1–4 items on Claude Code (one native question per item)")
 	}
 	total := 0
 	items := make([]InputItem, 0, len(list))
@@ -439,7 +435,8 @@ func (s *Service) view(d *draft) string {
 		ExpiresAt int64      `json:"expiresAt"`
 		Items     []itemView `json:"items"`
 		Question  any        `json:"question"`
-	}{d.id, d.expiresAt, items, claudeQuestionsOf(d)}, false)
+		Batches   any        `json:"questionBatches"`
+	}{d.id, d.expiresAt, items, questionsOf(d, d.batches[0]), questionBatches(d)}, false)
 }
 
 func (s *Service) get(c Call, args any) (*draft, error) {
@@ -589,6 +586,7 @@ func (s *Service) stageItems(c Call, sess *session, d *draft, inputs []InputItem
 			},
 		})
 	}
+	d.batches = batchesOf(len(d.items))
 	if err := s.live(c, nil); err != nil {
 		return "", err
 	}
@@ -767,8 +765,8 @@ func (s *Service) currentDraft(sessionID string) (*session, *draft) {
 	return sess, s.drafts[sess.current]
 }
 
-func allPending(d *draft) bool {
-	for _, i := range d.items {
+func allPending(items []*Item) bool {
+	for _, i := range items {
 		if i.Status != "pending" {
 			return false
 		}

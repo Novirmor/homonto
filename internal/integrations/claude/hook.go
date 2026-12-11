@@ -29,7 +29,7 @@ const HarnessNotice = `## Homonto on Claude Code (experimental)
 This session runs in Claude Code. The homonto skills and agents name OpenCode's tools; use the Claude Code equivalent:
 - OpenCode's built-in ` + "`question`" + ` tool or the native question dialog: AskUserQuestion (one to four questions per call). Without it (claude -p), report the decision as pending instead of asking another way.
 - Dispatching a worker (OpenCode's task tool): the Agent tool with subagent_type set to the worker's name.
-- homonto_status, homonto_handoff, homonto_github_draft, homonto_github_status, homonto_github_publish: the same tools under the mcp__homonto__ prefix. Pass a draft's ` + "`question`" + ` value unchanged as the AskUserQuestion input; a draft holds at most four items.
+- homonto_status, homonto_handoff, homonto_github_draft, homonto_github_status, homonto_github_publish: the same tools under the mcp__homonto__ prefix. Pass each entry of a draft's questionBatches unchanged to its own AskUserQuestion call, in order (a draft above four items has several batches; the first is also its question value).
 - OpenCode permission prompts: Claude Code permission prompts. homonto's hook enforces each agent's shell rules, spawn list and record edit denies.
 Workflow context is refreshed only at start, resume, /clear and compaction; call homonto_status for the current state. There is no status panel.`
 

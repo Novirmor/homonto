@@ -179,7 +179,8 @@ type view struct {
 		Status string `json:"status"`
 		Reason string `json:"reason"`
 	} `json:"items"`
-	Question claudeQuestions `json:"question"`
+	Question claudeQuestions   `json:"question"`
+	Batches  []claudeQuestions `json:"questionBatches"`
 }
 
 func (f *fixture) args(raw string) any {
@@ -226,28 +227,44 @@ func (f *fixture) publish(c *fakeCall, d view) []string {
 	return statuses
 }
 
-// answer delivers an AskUserQuestion result for toolUseID; labels default to
-// each item's Publish option.
-func (f *fixture) answer(d view, toolUseID string, labels ...string) {
+// answerBatch delivers an AskUserQuestion result for toolUseID; labels
+// default to each item's Publish option.
+func (f *fixture) answerBatch(q claudeQuestions, toolUseID string, labels ...string) {
 	answers := map[string]any{}
-	for n, q := range d.Question.Questions {
-		label := q.Options[2].Label
+	for n, item := range q.Questions {
+		label := item.Options[2].Label
 		if n < len(labels) {
 			label = labels[n]
 		}
-		answers[q.Question] = label
+		answers[item.Question] = label
 	}
-	f.s.QuestionAnswered("s1", toolUseID, f.args(marshal(map[string]any{"questions": d.Question.Questions, "answers": answers, "annotations": map[string]any{}}, false)))
+	f.s.QuestionAnswered("s1", toolUseID, f.args(marshal(map[string]any{"questions": q.Questions, "answers": answers, "annotations": map[string]any{}}, false)))
 }
 
-// approve drives the native question flow: correlate the call, then answer.
+func (f *fixture) answer(d view, toolUseID string, labels ...string) {
+	f.answerBatch(d.Question, toolUseID, labels...)
+}
+
+// approve drives the native question flow for every batch: correlate the
+// call, then answer. labels run across batches in item order.
 func (f *fixture) approve(d view, labels ...string) {
-	f.calls++
-	id := fmt.Sprintf("toolu_%d", f.calls)
-	if err := f.s.QuestionAsked("s1", id, f.args(marshal(d.Question, false))); err != nil {
-		f.t.Fatal(err)
+	batches := d.Batches
+	if len(batches) == 0 {
+		batches = []claudeQuestions{d.Question}
 	}
-	f.answer(d, id, labels...)
+	for _, q := range batches {
+		f.calls++
+		id := fmt.Sprintf("toolu_%d", f.calls)
+		if err := f.s.QuestionAsked("s1", id, f.args(marshal(q, false))); err != nil {
+			f.t.Fatal(err)
+		}
+		var mine []string
+		if len(labels) > 0 {
+			mine = labels[:min(len(q.Questions), len(labels))]
+			labels = labels[len(mine):]
+		}
+		f.answerBatch(q, id, mine...)
+	}
 }
 
 const (
@@ -287,6 +304,7 @@ func TestDeclineReviseAndTamperedQuestionNeverPublish(t *testing.T) {
 	tampered := d
 	tampered.Question.Questions = append([]claudeQuestion(nil), d.Question.Questions...)
 	tampered.Question.Questions[0].Question = "Approve?"
+	tampered.Batches = nil
 	f.approve(tampered)
 	if got := f.publish(c, d); got[0] != "pending" {
 		t.Fatalf("a question that differs from the staged one approved the draft: %v", got)
@@ -453,8 +471,38 @@ func TestQuestionFreeTextFailureAndLimits(t *testing.T) {
 	if got := f.publish(c, d); got[0] != "declined" {
 		t.Fatalf("rejected dialog must decline: %v", got)
 	}
-	five := strings.Repeat(issueItem+",", 4) + issueItem
-	if _, err := f.s.Stage(c, f.args(`{"items":[`+five+`]}`)); err == nil || !strings.Contains(err.Error(), "1–4 items") {
-		t.Fatalf("a draft above four items: %v", err)
+	eleven := strings.Repeat(issueItem+",", 10) + issueItem
+	if _, err := f.s.Stage(c, f.args(`{"items":[`+eleven+`]}`)); err == nil || !strings.Contains(err.Error(), "1–10 items") {
+		t.Fatalf("a draft above ten items: %v", err)
+	}
+}
+
+// A draft above four items is asked in batches of at most four questions;
+// each batch approves only its own items, and only through its own call.
+func TestLargeDraftsAreAskedInBatches(t *testing.T) {
+	f := newFixture(t)
+	c := &fakeCall{session: "s1"}
+	var items []string
+	for n := 1; n <= 6; n++ {
+		items = append(items, strings.Replace(issueItem, "Findings.", fmt.Sprintf("Finding %d.", n), 1))
+	}
+	d := f.stage(c, items...)
+	if len(d.Batches) != 2 || len(d.Batches[0].Questions) != 4 || len(d.Batches[1].Questions) != 2 || d.Batches[1].Questions[0].Header != "Fake 5" {
+		t.Fatalf("batches: %+v", d.Batches)
+	}
+	// Answering the second batch through a call bound to the first does nothing.
+	if err := f.s.QuestionAsked("s1", "toolu_first", f.args(marshal(d.Batches[0], false))); err != nil {
+		t.Fatal(err)
+	}
+	f.answerBatch(d.Batches[1], "toolu_first")
+	if got := f.publish(c, d); strings.Join(got, ",") != "declined,declined,declined,declined,pending,pending" {
+		t.Fatalf("a mismatched answer must decline only its own batch: %v", got)
+	}
+	if err := f.s.QuestionAsked("s1", "toolu_second", f.args(marshal(d.Batches[1], false))); err != nil {
+		t.Fatal(err)
+	}
+	f.answerBatch(d.Batches[1], "toolu_second", d.Batches[1].Questions[0].Options[2].Label, "Revise")
+	if got := f.publish(c, d); strings.Join(got, ",") != "declined,declined,declined,declined,published,revision-requested" || len(f.p.posted) != 1 {
+		t.Fatalf("second batch: %v %v", got, f.p.posted)
 	}
 }

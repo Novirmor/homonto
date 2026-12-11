@@ -107,7 +107,7 @@ func (e ProjectionContext) ResourceDiagnostics() []string {
 func (e ProjectionContext) Warnings() []string {
 	out := []string{ExperimentalWarning}
 	if b := BindingFor(e.Cfg); len(b.Hosts) > 0 {
-		out = append(out, "Claude Code GitHub publication: a draft holds at most four items (one AskUserQuestion question each), and claude -p cannot ask, so publication there stays pending")
+		out = append(out, "Claude Code GitHub publication: claude -p has no AskUserQuestion, so publication there stays pending")
 	}
 	return out
 }

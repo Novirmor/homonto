@@ -617,7 +617,7 @@ func ToolDefinitions(p Provider) []map[string]any {
 	label := p.Label()
 	prefix := "homonto_" + p.ID() + "_"
 	idArgs := map[string]any{"draftID": map[string]any{"type": "string"}}
-	draftArgs := map[string]any{"items": map[string]any{"type": "array", "minItems": 1, "maxItems": claudeMaxQuestions, "items": map[string]any{
+	draftArgs := map[string]any{"items": map[string]any{"type": "array", "minItems": 1, "maxItems": 10, "items": map[string]any{
 		"type": "object", "additionalProperties": false,
 		"required": []string{"kind", "url", "body", "baseOID", "headOID", "reviewEvent"},
 		"properties": map[string]any{
@@ -632,7 +632,7 @@ func ToolDefinitions(p Provider) []map[string]any {
 		return map[string]any{"type": "object", "properties": props, "required": required, "additionalProperties": false}
 	}
 	return []map[string]any{
-		{"name": prefix + "draft", "description": "Stage an immutable, memory-only " + label + " batch. PR bodies gain reviewed OIDs before preview. Formal reviews support COMMENT/REQUEST_CHANGES only. Submit the returned question arguments unchanged to AskUserQuestion; approval is workflow confirmation, not human-only attestation. New batches invalidate earlier session drafts.", "inputSchema": schema(draftArgs, "items")},
+		{"name": prefix + "draft", "description": "Stage an immutable, memory-only " + label + " batch. PR bodies gain reviewed OIDs before preview. Formal reviews support COMMENT/REQUEST_CHANGES only. Submit each entry of the returned questionBatches unchanged to its own AskUserQuestion call, in order (one batch when the draft has at most four items; the first batch is also returned as question); approval is workflow confirmation, not human-only attestation. New batches invalidate earlier session drafts.", "inputSchema": schema(draftArgs, "items")},
 		{"name": prefix + "status", "description": "Read the session's draft statuses, exact full preview and native question arguments.", "inputSchema": schema(idArgs, "draftID")},
 		{"name": prefix + "publish", "description": "Publish only items approved through correlated native question events, after permission and fresh scope/actor/destination checks. Uncertain outcomes are never blindly retried.", "inputSchema": schema(idArgs, "draftID")},
 	}

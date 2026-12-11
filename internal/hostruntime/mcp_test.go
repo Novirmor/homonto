@@ -83,7 +83,7 @@ func TestServerSpeaksMCPAndRelaysHooksOverItsSocket(t *testing.T) {
 	p.send(map[string]any{"id": 2, "method": "tools/list"})
 	tools := p.next()["result"].(map[string]any)["tools"].([]any)
 	if len(tools) != 5 || tools[2].(map[string]any)["name"] != "homonto_github_draft" ||
-		tools[2].(map[string]any)["inputSchema"].(map[string]any)["properties"].(map[string]any)["items"].(map[string]any)["maxItems"] != float64(4) {
+		tools[2].(map[string]any)["inputSchema"].(map[string]any)["properties"].(map[string]any)["items"].(map[string]any)["maxItems"] != float64(10) {
 		t.Fatalf("tools: %v", tools)
 	}
 	p.send(map[string]any{"id": 3, "method": "tools/call", "params": map[string]any{"name": "homonto_handoff", "arguments": map[string]any{"workflow": "onto"}}})

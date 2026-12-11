@@ -25,9 +25,16 @@ still name its own `targets = ["claude"]`.
 
 A Claude Code agent without a `[subagents.<name>.claude]` model inherits the
 session's model. The block takes a `model` (an alias such as `sonnet`, `opus`,
-`haiku` or `inherit`, or a model id such as `claude-sonnet-5-5`), `steps`
-(rendered as `maxTurns`) and `bash_allow_add`; `variant` and `effort` are
-OpenCode-only and rejected.
+`haiku` or `inherit`, or a model id such as `claude-sonnet-5-5`), an `effort`
+(`low`, `medium`, `high`, `xhigh` or `max`; Claude Code's counterpart of
+OpenCode's `variant`, which is rejected here), `steps` (rendered as
+`maxTurns`) and `bash_allow_add`. As on OpenCode, `no-skeptic` without its
+own model inherits `no-reviewer`'s model and effort.
+
+Skills, commands and agents are the same catalog content on both harnesses,
+and their text names both harnesses' tools. Commands carry OpenCode's
+`agent: homonto` routing, which Claude Code ignores: the session itself runs
+as the coordinator, so `/onto`, `/to`, `/no` and `/h-*` reach it either way.
 
 ## What apply writes
 
@@ -61,10 +68,11 @@ permission_suggestions = false   # opt-in: bash_allow_add suggestions
 ```
 
 `workflow_context` matches `[integrations.opencode] workflow_context`.
-`status_line` projects `homonto runtime statusline`: one line naming the
+`status_line` projects `homonto runtime statusline`. It first runs the status
+line from your own `~/.claude/settings.json` (a HUD such as claude-hud) with
+the same input and prints its rows, then adds one homonto row naming the
 active changes with their phase and task counts and the health findings. It
-is opt-in because Claude Code shows a single status line and the project
-setting replaces your own. `permission_suggestions` matches OpenCode's
+is opt-in because the project setting takes the status line over. `permission_suggestions` matches OpenCode's
 `permission-observer`: after you approve the same exact shell command twice
 for one agent, never refusing it, homonto shows a reviewed
 `bash_allow_add` snippet for that agent's `[subagents.<name>.claude]` block.

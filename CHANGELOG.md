@@ -20,7 +20,13 @@ list. Release candidates are folded into their stable release.
   draft state refresh per prompt when they change, idle workflow
   notifications, ten-item publication drafts in `AskUserQuestion` batches,
   the same per-agent directory scope, and opt-in permission suggestions and
-  status line under `[integrations.claude]`.
+  status line under `[integrations.claude]`. The status line keeps your own
+  status line's rows above homonto's.
+- Claude Code agents take `effort` (`low` … `max`), Claude Code's counterpart
+  of OpenCode's `variant`.
+- Skills, agents and commands name both harnesses' tools (the native question
+  tool, worker dispatch, `.opencode/` or `.claude/` projections) instead of
+  OpenCode's alone.
 
 **Upgrade:** nothing changes for OpenCode-only configs. To try Claude Code,
 add `harnesses`, run `homonto apply`, then start `claude` in the config root

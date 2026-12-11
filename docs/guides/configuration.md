@@ -128,7 +128,8 @@ scope  = "user"                # available in every project
 Skills are **symlinked** from the materialized catalog. Changing `scope`
 relocates the link.
 
-Builtin skills you can declare on their own: `handoff`, `grilling`. Package
+Builtin skills you can declare on their own: `handoff`, `grilling` (both
+can read optional user-owned [project context](project-context.md)). Package
 skills (`onto-*`, `to-*`, `h-*`, `homonto`, `no`) come with their package;
 don't declare them individually.
 
@@ -143,7 +144,8 @@ scope  = "project"
 Same fields as skills. A command lands at `.opencode/command/<name>.md` (or
 the user-scope equivalent). Packages bring their own commands (`/onto`,
 `/to`, `/h-*`, `/no`, …); don't redeclare them. Builtin standalone commands:
-`grill`, `handoff`.
+`grill`, `handoff` (both carry the same [project context](project-context.md)
+guidance in command-only fallback).
 
 ## Subagents — `[subagents.<name>]`
 
@@ -177,8 +179,11 @@ copy-mode subagent.
 ## Agent models — `[subagents.<name>.opencode]`
 
 **Every builtin agent needs a model** — whether a package installs it or you
-declare it with a `builtin:` source. There are no defaults, tiers, or
-inheritance. `local:` and `remote:` agents are projected verbatim and may
+declare it with a `builtin:` source. The one inheritance exception is
+`no-skeptic`, which inherits `no-reviewer`'s model and variant unless given
+its own `[subagents.no-skeptic.opencode]` model
+([ADR 0090](../adr/0090-apply-final-skeptic-policy-to-onto-and-no.md)).
+`local:` and `remote:` agents are projected verbatim and may
 **not** have this block; set `model:` in their own frontmatter instead:
 
 ```text
@@ -313,10 +318,11 @@ model = "anthropic/claude-sonnet-5-5"
 model = "anthropic/claude-opus-5-5"
 ```
 
-`builtin:h` installs the `homonto` skill and coordinator, five `h-*` skills
-and commands, the `h-spike` and `h-review` workers, the workflow plugin, and
-the GitHub draft tools. It installs **no** engine. `/h-resolve-issue` needs
-one installed engine to implement with; the other `h` commands do not.
+`builtin:h` installs the `homonto` skill and coordinator, seven `h-*` skills
+and commands, and the `h-spike` and `h-review` workers; the OpenCode workflow
+plugin (`[integrations.opencode]`) supplies the GitHub draft tools alongside
+it. It installs **no** engine. `/h-resolve-issue` needs one installed engine
+to implement with; the other `h` commands do not.
 
 Builtin roles are fixed. `builtin:h` under `[engines]` fails:
 

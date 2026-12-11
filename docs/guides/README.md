@@ -7,7 +7,7 @@
 2. [Getting started](getting-started.md) — scaffold, plan, apply, and run one
    change through each engine, with real output.
 3. [Concepts](concepts.md) — the mental model and a glossary.
-4. [Examples](examples.md) — 24 copy-ready configs and sessions.
+4. [Examples](examples.md) — 25 copy-ready configs and sessions.
 
 ## Configure
 

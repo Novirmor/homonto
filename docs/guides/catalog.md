@@ -1,7 +1,7 @@
 # The catalog — every package, skill, command, and agent
 
-The catalog is the content compiled into the `homonto` binary (catalog version
-0.34.0). Declaring a package installs its whole bundle; standalone items can be
+The catalog is the content compiled into the `homonto` binary (versioned in
+`catalog/version.txt`). Declaring a package installs its whole bundle; standalone items can be
 declared individually with a `builtin:` source. This page states what each
 item is for. How the pieces work together is in [workflows](workflows.md).
 
@@ -22,9 +22,11 @@ names and paths do not depend on their source directory.
 | `no` | `[engines.no]` | `no`, `homonto` | `/no` | `no-implementer`, `no-reviewer`, `no-skeptic` | — |
 | `h` | `[workflows.h]` | `homonto`, `h-spike-issue`, `h-resolve-issue`, `h-review-pr`, `h-continue-pr`, `h-resolve-conflicts`, `h-review-batch`, `h-continue-batch` | `/h-spike-issue`, `/h-resolve-issue`, `/h-review-pr`, `/h-continue-pr`, `/h-resolve-conflicts`, `/h-review-batch`, `/h-continue-batch` | `homonto`, `h-spike`, `h-review` | — |
 
-`onto`, `to`, and `h` also install the `homonto-workflow` OpenCode plugin
-([OpenCode integration](opencode.md)). Items shared between packages
-(`homonto` skill and agent) are installed once.
+The `homonto-workflow` OpenCode plugin is owned by the OpenCode integration
+(`catalog/integrations/opencode/plugins/homonto-workflow`) and enabled by default
+via `[integrations.opencode] workflow_context` ([OpenCode integration](opencode.md)),
+rather than declared in engine or workflow manifests. Items shared between
+packages (`homonto` skill and agent) are installed once.
 
 Standalone items: skills `handoff` and `grilling`; commands `/handoff` and
 `/grill`; plugin `permission-observer`.
@@ -35,7 +37,7 @@ Standalone items: skills `handoff` and `grilling`; commands `/handoff` and
 
 | Skill | Purpose |
 |---|---|
-| `homonto` | Reference knowledge, not a dispatcher: how homonto config and projection work, how to choose between engines, and the shared policies every workflow follows. Its `references/` hold those policies: `workflow-selection.md` (which engine for new work, preset eligibility), `autonomy.md` (decide before asking, trusted shell, root bootstrap), `execution.md` (dispatch capability, parallel repositories, focused exploration, candidate-bound verification), `review-triage.md` (proportionality, finding dispositions, bounded rechecks), `workspace-policy.md` (dirty work: preserve / isolate / cleanup), `publication.md` (verified PR delivery and GitHub draft tools), `debugging.md`. Apply also generates `references/workspace.md` (exact roots) and `references/tmp.md` here. |
+| `homonto` | Reference knowledge, not a dispatcher: how homonto config and projection work, how to choose between engines, and the shared policies every workflow follows. Its `references/` hold those policies: `workflow-selection.md` (which engine for new work, preset eligibility), `autonomy.md` (decide before asking, trusted shell, root bootstrap), `execution.md` (dispatch capability, parallel repositories, focused exploration, candidate-bound verification), `review-triage.md` (proportionality, finding dispositions, bounded rechecks), `workspace-policy.md` (dirty work: preserve / isolate / cleanup), `publication.md` (verified PR delivery and GitHub draft tools), `final-skeptic.md` (configured final-skeptic counts and model checks), `debugging.md`. Apply also generates `references/workspace.md` (exact roots) and `references/tmp.md` here. |
 
 ### onto engine
 
@@ -80,7 +82,8 @@ Standalone items: skills `handoff` and `grilling`; commands `/handoff` and
 
 ### Standalone
 
-Independent skills need no engine, workflow or coordinator. For example:
+Independent skills and their slash commands need no engine, workflow or
+coordinator. For example:
 
 ```toml
 [skills.grilling]
@@ -90,15 +93,26 @@ scope = "project"
 [skills.handoff]
 source = "builtin:handoff"
 scope = "project"
+
+[commands.grill]
+source = "builtin:grill"
+scope = "project"
+
+[commands.handoff]
+source = "builtin:handoff"
+scope = "project"
 ```
 
-They use the project's existing documentation and available tools. The common
-homonto workspace policy is optional in standalone mode. Other tracker tools
-remain user-managed; installing a generic skill does not install a hosting
-workflow or a native workflow context plugin.
+They use the project's existing documentation and available tools, and the
+`/grill` and `/handoff` command-only fallbacks carry the same project-context
+guidance. The common homonto workspace policy is optional in standalone mode.
+Other tracker tools remain user-managed; installing a generic skill does not
+install a hosting workflow or a native workflow context plugin.
 
 See [project context](project-context.md) for the optional domain, issue tracker
-and triage conventions portable skills can consume.
+and triage conventions portable skills can consume, and
+[Example 25](examples.md#25-standalone-portable-skills-with-project-context)
+for a complete setup.
 
 | Skill | Purpose |
 |---|---|
@@ -167,7 +181,7 @@ Model blocks are required for every one you install ([configuration](configurati
 
 | Plugin | Installed by | Purpose |
 |---|---|---|
-| `homonto-workflow` | onto, to, h (default) | OpenCode 2 workflow context for model requests and compaction, the **Open workflow status** panel, `homonto_status` / `homonto_handoff` tools, idle notifications, and — with `h` — `homonto_github_draft` / `_status` / `_publish` draft tools. Read-only toward workflow state. |
+| `homonto-workflow` | OpenCode integration (default via `[integrations.opencode]`) | OpenCode 2 workflow context for model requests and compaction, the **Open workflow status** panel, `homonto_status` / `homonto_handoff` tools, idle notifications, and — with `h` — `homonto_github_draft` / `_status` / `_publish` draft tools. Read-only toward workflow state. |
 | `permission-observer` | `[plugins.opencode.permission-observer]` | Watches explicit shell approvals in memory and suggests an exact `bash_allow_add` entry after two approvals of the same command. |
 
 ## Inspect what is installed

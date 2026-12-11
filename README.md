@@ -45,7 +45,7 @@ Applied.
   skeptics are read-only and try to prove the result wrong. Only the
   coordinator commits, publishes, or asks you anything.
 - **Pick the rigor.** Full onto for work someone else must audit, `onto light`
-  for bounded fixes without skeptics, `to` for a fast verified loop, `no` for
+  for bounded fixes without a design phase, `to` for a fast verified loop, `no` for
   no records at all.
 
 **The foundation**
@@ -163,7 +163,9 @@ context through compaction. Every item and its purpose:
 - **Workflows** own concrete processes; `h` is the GitHub workflow.
 - **Integrations** adapt homonto to agent harnesses. OpenCode is the currently
   supported harness; native runtime plugins belong to its integration.
-- **Independent skills** (`grilling`, `handoff`) can be installed alone.
+- **Independent skills** (`grilling`, `handoff`, `/grill`, `/handoff`) can be
+  installed alone and optionally read user-owned
+  [project context](docs/guides/project-context.md).
 
 Specialized expert bundles are a future extension, not a current package
 kind. The source layout reflects these ownership boundaries without changing

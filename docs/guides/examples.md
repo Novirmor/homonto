@@ -31,6 +31,7 @@ offer.
 | 22 | [Prompts that drive the workflows](#22-prompts-that-drive-the-workflows) | slash commands |
 | 23 | [Scripting workflow state](#23-scripting-workflow-state) | JSON + `jq` |
 | 24 | [Cleaning up finished work](#24-cleaning-up-finished-work) | `onto cleanup`, name reuse |
+| 25 | [Standalone skills with project context](#25-standalone-portable-skills-with-project-context) | `grilling`, `handoff`, `AGENTS.md` |
 
 ---
 
@@ -317,7 +318,9 @@ $ homonto apply --yes && onto init && to init
 ## 8. Just `no`
 
 Implementation and review with no records and no coordinator; `/no` runs in
-your current agent.
+your current agent. `no` also installs `no-skeptic`, which inherits
+`no-reviewer`'s model and variant unless given its own
+`[subagents.no-skeptic.opencode]` block.
 
 ```toml
 [engines.no]
@@ -356,7 +359,9 @@ model = "anthropic/claude-opus-5-5"
 /h-spike-issue acme/notes#42
 /h-review-pr https://github.com/acme/notes/pull/57
 /h-continue-pr 57
+/h-resolve-conflicts acme/notes#57
 /h-review-batch https://github.com/acme/notes limit 15
+/h-continue-batch https://github.com/acme/notes limit 15
 ```
 
 ## 10. Cost-tuned models
@@ -674,8 +679,8 @@ homonto = "github:Novirmor/homonto"
 onto    = "github:Novirmor/homonto"
 
 [tools]
-homonto = { version = "0.34.0", matching_regex = "^homonto_" }
-onto    = { version = "0.34.0", matching_regex = "^onto_" }
+homonto = { version = "0.37.3", matching_regex = "^homonto_" }
+onto    = { version = "0.37.3", matching_regex = "^onto_" }
 ```
 
 ```console
@@ -738,7 +743,7 @@ From OpenCode, with the packages installed:
 /onto-light the importer drops the last row when the file has no trailing newline
 /onto-light rename "Workspace" to "Project" in the UI copy
 /to add a --dry-run flag to the sync command
-/no bump the Go toolchain to 1.26.10 and fix any vet findings
+/no bump the Go toolchain to 1.26.12 and fix any vet findings
 
 # Endpoints and pauses
 /onto add CSV export — stop after design so I can review it
@@ -807,3 +812,59 @@ homonto workflow cleanup list --json --config /work/control/homonto.toml \
 The coordinator runs the same inventory after it delivers a change and asks
 before `cleanup apply`. Full contract:
 [cleaning up terminal workflows](workflow-cleanup.md).
+
+## 25. Standalone portable skills with project context
+
+Use `grilling` and `handoff` (plus their `/grill` and `/handoff` slash
+commands) without installing an engine, workflow, coordinator, or model blocks.
+Optional domain and tracker conventions live in your own Markdown files:
+
+```toml
+# homonto.toml
+[skills.grilling]
+source = "builtin:grilling"
+scope  = "project"
+
+[skills.handoff]
+source = "builtin:handoff"
+scope  = "project"
+
+[commands.grill]
+source = "builtin:grill"
+scope  = "project"
+
+[commands.handoff]
+source = "builtin:handoff"
+scope  = "project"
+```
+
+```markdown
+<!-- AGENTS.md -->
+## Project context
+
+- Domain and terminology: docs/agents/domain.md
+- Issue tracker and ticket references: docs/agents/issue-tracker.md
+- Triage labels (when used): docs/agents/triage-labels.md
+```
+
+```markdown
+<!-- docs/agents/domain.md -->
+# Domain context
+
+Glossary and architecture decisions live in `docs/adr/`.
+
+<!-- docs/agents/issue-tracker.md -->
+# Issue tracker
+
+Tickets are Linear IDs (for example `APP-123`). Read the ticket with the
+project's configured Linear tool; do not modify ticket state from generic
+skills.
+```
+
+```text
+/grill stress-test the billing retry design against APP-123
+/handoff APP-123 — summarize open questions and next steps
+```
+
+`homonto init`, `plan`, and `apply` never generate, modify, or prune
+`AGENTS.md` or `docs/agents/*.md`. See [project context](project-context.md).

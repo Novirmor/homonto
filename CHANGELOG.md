@@ -16,6 +16,11 @@ list. Release candidates are folded into their stable release.
   agent's shell rules, spawn list and record edit denies and injects
   workflow context. Without `harnesses`, configs project to OpenCode alone
   as before.
+- Claude Code matches OpenCode's workflow features: context and GitHub
+  draft state refresh per prompt when they change, idle workflow
+  notifications, ten-item publication drafts in `AskUserQuestion` batches,
+  the same per-agent directory scope, and opt-in permission suggestions and
+  status line under `[integrations.claude]`.
 
 **Upgrade:** nothing changes for OpenCode-only configs. To try Claude Code,
 add `harnesses`, run `homonto apply`, then start `claude` in the config root

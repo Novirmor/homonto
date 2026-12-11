@@ -53,18 +53,24 @@ experimental. Before it leaves that status, OpenCode moves onto the Go core.
 The capability declarations and tiers ADR 0082 describes are also not built
 yet; the experimental label stands in for a tier.
 
-Known gaps, all within the honest-agent model (ADR 0021):
+Feature parity with OpenCode is the target. Each OpenCode behavior maps to
+the closest Claude Code mechanism: per-request context becomes a per-prompt
+refresh when it changed; idle toasts become a `systemMessage` on `Stop`;
+ten-item drafts become `AskUserQuestion` batches of four, each correlated
+with its own call; per-agent directory rules come from one shared scope
+computation and are enforced by the hook; the permission observer and the
+status panel become opt-in `[integrations.claude]` options (the status line
+replaces the user's own, so it is never on by default).
 
-- Shell rules are evaluated on the raw command. A `claude` session not
-  started in the config root carries no homonto policy or runtime.
-- Writers may read workflow records. Reads outside the project fall to Claude
-  Code's own permission rules instead of per-agent directory grants.
+What remains different follows from Claude Code, within the honest-agent
+model (ADR 0021):
+
+- Shell rules are evaluated on the raw command, as OpenCode does.
 - A worker's permission answer is not reported, so a prompt whose tool never
   ran before the worker stopped is handed back as refused.
-- A draft holds at most four items. `claude -p` cannot ask, so publication
-  there stays pending.
-- Context refreshes only at start, resume, `/clear` and compaction. There is
-  no status panel.
+- `claude -p` cannot ask, so publication there stays pending.
+- Context accumulates in the conversation instead of being rebuilt per
+  request; the status line is one line, not a panel.
 
 Each tool call runs one short `homonto` process for the policy hook. Claude
 Code starts project MCP servers and hooks only in a trusted folder, so the

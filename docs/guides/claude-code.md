@@ -45,11 +45,30 @@ settings; Claude Code merges them. In `.mcp.json` homonto owns only
 
 The runtime and hooks are installed when `onto`, `to` or `h` targets Claude
 Code. The `no` engine gets only the policy hook that enforces its agents'
-shell rules. `homonto` must be on `PATH` for Claude Code to start them;
+shell rules and directory scope. `homonto` must be on `PATH` for Claude Code to start them;
 `homonto doctor` checks both the server entry and `PATH`.
 
 Claude Code plugins and marketplaces are bring-your-own:
 `[plugins.claude]` and `[marketplaces.claude]` are rejected.
+
+## Integration options
+
+```toml
+[integrations.claude]
+workflow_context = true          # default; false keeps only the policy hook
+status_line = false              # opt-in: replaces the project's status line
+permission_suggestions = false   # opt-in: bash_allow_add suggestions
+```
+
+`workflow_context` matches `[integrations.opencode] workflow_context`.
+`status_line` projects `homonto runtime statusline`: one line naming the
+active changes with their phase and task counts and the health findings. It
+is opt-in because Claude Code shows a single status line and the project
+setting replaces your own. `permission_suggestions` matches OpenCode's
+`permission-observer`: after you approve the same exact shell command twice
+for one agent, never refusing it, homonto shows a reviewed
+`bash_allow_add` snippet for that agent's `[subagents.<name>.claude]` block.
+Nothing is written.
 
 ## Trust the config root
 
@@ -64,29 +83,44 @@ pending approval. homonto never trusts a folder for you.
   `disallowedTools` (read-only agents lose edit tools; agents without shell,
   network, dialogs or workers lose those tools; every agent but the
   coordinator loses homonto's runtime tools) and `maxTurns`.
-- **Shell rules, spawn lists, record edit denies.** These ride in each agent's
+- **Shell rules, spawn lists, directory scope.** These ride in each agent's
   `homonto_policy` value. homonto's `PreToolUse` hook evaluates them for the
-  running agent with the same last-match-wins rules OpenCode applies.
+  running agent with the same rules OpenCode renders: last-match-wins shell
+  rules, and, outside the project, only the declared repositories and
+  worktrees, installed skills and workflow records (never records for
+  writers). Writers may not edit records inside the project either.
 - **Coordinator-only tools.** `mcp__homonto__*` tools are denied to every
   worker and to a session running as another agent.
 - **Context.** At startup, resume, `/clear` and after compaction the hook
   injects a short map from the doctrine's OpenCode tool names to Claude
-  Code's, the continuation policy and the workflow snapshot. Mid-session,
-  `homonto_status` reads the snapshot.
-- **Publication.** `homonto_github_draft` returns `AskUserQuestion`
-  arguments. Only the coordinator's own call with exactly those arguments,
-  answered by you, approves an item; a pre-answered question is denied.
-  Publication also asks through Claude Code's permission prompt.
+  Code's, the continuation policy, the workflow snapshot and the session's
+  GitHub draft state. Each prompt re-injects them when they changed since,
+  as OpenCode refreshes them on every request.
+- **Notifications.** When a turn ends, the hook shows the same workflow
+  notifications OpenCode shows on idle: a change whose status, phase, tasks
+  or health moved, a change that disappeared, new health findings.
+- **Publication.** Drafts hold up to ten items, as on OpenCode.
+  `homonto_github_draft` returns `questionBatches`: `AskUserQuestion`
+  arguments of at most four questions each. Only the coordinator's own call
+  with exactly one batch's arguments, answered by you, approves that batch's
+  items; a pre-answered question is denied. Publication also asks through
+  Claude Code's permission prompt.
 - **Worker permission blocks.** A worker's prompt whose tool never ran
   before the worker stopped is handed back to the coordinator as refused.
 
-## Known gaps
+## Remaining differences
 
-- A `claude` session not started in the config root carries no homonto
-  policy or runtime.
-- Writer agents may read workflow records; reads outside the project follow
-  Claude Code's own permission rules rather than per-agent directory grants.
-- A draft holds at most four items (one question each). `claude -p` has no
-  `AskUserQuestion`, so a decision there is reported pending.
-- There is no status panel, and context refreshes only at the events above.
-- Every tool call the hook matches runs one short `homonto` process.
+These follow from Claude Code itself:
+
+- Claude Code reports a worker's permission prompt but not your answer, so a
+  prompt whose tool never ran before the worker stopped is handed back as
+  refused. OpenCode reports the answer.
+- `claude -p` has no `AskUserQuestion`, so a decision there is reported
+  pending.
+- Context is added to the conversation when it changes instead of being
+  rebuilt for every request, and the status line replaces OpenCode's
+  scrollable panel; `homonto_status` reads the full snapshot.
+- A session runs homonto's policy only when started in the config root,
+  as OpenCode loads its project plugin only there.
+- Every file, shell and dispatch call runs one short `homonto` process for
+  the policy hook.

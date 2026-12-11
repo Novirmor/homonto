@@ -294,7 +294,7 @@ func TestRender_NoHomontoBlock_Unchanged(t *testing.T) {
 // The removed adapters are gone for good: Render must reject them like any
 // other unknown tool rather than render something for them.
 func TestRender_UnknownTool(t *testing.T) {
-	for _, tool := range []string{"claude", "codex"} {
+	for _, tool := range []string{"codex", "vscode"} {
 		if _, err := Render("onto-reviewer", []byte(readOnlyReviewer), tool, ctx()); err == nil {
 			t.Errorf("Render(%s): unknown tool should error", tool)
 		}

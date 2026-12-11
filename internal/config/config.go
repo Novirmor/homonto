@@ -32,8 +32,9 @@ type Resource struct {
 	Digest string `toml:"digest"`
 }
 
-// TargetsOrAll returns the explicit targets, or every tool when none are set
-// — OpenCode, the only adapter since v0.13.0.
+// TargetsOrAll returns the explicit targets, or OpenCode when none are set.
+// Load fills omitted targets from the top-level harnesses list, so an empty
+// list here means no harness set was declared.
 func (r Resource) TargetsOrAll() []string {
 	if len(r.Targets) == 0 {
 		return []string{"opencode"}
@@ -85,13 +86,11 @@ type Subagent struct {
 	// Digest is the sha256 content pin ("sha256:<hex>") required when Source is a
 	// remote: source and unused otherwise.
 	Digest string `toml:"digest"`
-	// Claude is the post-removal detector for [subagents.<name>.claude] blocks:
-	// Claude Code support was removed in v0.13.0, so any non-empty value is
-	// rejected at load naming the subagent. OpenCode is the live per-tool
-	// model override for THIS subagent, declared as
-	// [subagents.<name>.opencode]; a declared subagent must set a non-empty
-	// model for every tool it is enabled for, and effort and variant are
-	// optional and merge field-by-field at render.
+	// Claude and OpenCode are the per-harness overrides for THIS subagent,
+	// declared as [subagents.<name>.claude] and [subagents.<name>.opencode].
+	// An OpenCode-targeted builtin agent must set a non-empty model; a Claude
+	// Code agent without one inherits the session's model (ADR 0095). Effort
+	// and variant are OpenCode-only and merge field-by-field at render.
 	Claude   ModelRoute `toml:"claude"`
 	OpenCode ModelRoute `toml:"opencode"`
 }
@@ -99,8 +98,10 @@ type Subagent struct {
 // ModelOverrideFor returns this subagent's override for tool.
 func (s Subagent) ModelOverrideFor(tool string) ModelRoute {
 	switch tool {
-	case "opencode":
+	case HarnessOpenCode:
 		return s.OpenCode
+	case HarnessClaude:
+		return s.Claude
 	}
 	return ModelRoute{}
 }
@@ -122,7 +123,7 @@ func (s Subagent) IsTuneOnly() bool {
 	if strings.TrimSpace(s.Source) != "" {
 		return false
 	}
-	return s.OpenCode.IsSet()
+	return s.OpenCode.IsSet() || s.Claude.IsSet()
 }
 
 // IsSet reports whether any override field is present — the "this block
@@ -153,8 +154,9 @@ func SubagentCatalogName(source string) (string, bool) {
 	return strings.CutPrefix(source, "builtin:")
 }
 
-// TargetsOrAll returns the explicit targets, or every tool when none are set
-// — OpenCode, the only adapter since v0.13.0.
+// TargetsOrAll returns the explicit targets, or OpenCode when none are set.
+// Load fills omitted targets from the top-level harnesses list, so an empty
+// list here means no harness set was declared.
 func (s Subagent) TargetsOrAll() []string {
 	if len(s.Targets) == 0 {
 		return []string{"opencode"}
@@ -237,10 +239,9 @@ type Plugin struct {
 // IsEnabled reports whether the plugin is enabled (default true when omitted).
 func (p Plugin) IsEnabled() bool { return p.Enabled == nil || *p.Enabled }
 
-// Plugins groups per-tool plugin declarations. Claude is the post-removal
-// detector for [plugins.claude.<name>]: Claude Code support was removed in
-// v0.13.0, so any non-empty map is rejected at load. OpenCode is the live
-// [plugins.opencode.<name>] surface.
+// Plugins groups per-tool plugin declarations. Claude detects
+// [plugins.claude.<name>] so load can reject it: Claude Code plugins are
+// bring-your-own. OpenCode is the live [plugins.opencode.<name>] surface.
 type Plugins struct {
 	Claude   map[string]Plugin `toml:"claude"`
 	OpenCode map[string]Plugin `toml:"opencode"`
@@ -248,9 +249,8 @@ type Plugins struct {
 
 // Settings groups per-tool arbitrary managed settings keys. Values are
 // projected through the structured-document contract into the tool's native
-// settings file. Claude is the post-removal detector for [settings.claude]:
-// Claude Code support was removed in v0.13.0, so any non-empty map is
-// rejected at load. OpenCode is the live [settings.opencode] surface.
+// settings file: [settings.opencode] into opencode.jsonc and the experimental
+// [settings.claude] into ~/.claude/settings.json (ADR 0095).
 type Settings struct {
 	Claude   map[string]any `toml:"claude"`
 	OpenCode map[string]any `toml:"opencode"`
@@ -304,9 +304,13 @@ type Config struct {
 	// (pre-versioning) config and retains implicit-repository semantics; a value
 	// greater than CurrentConfigSchemaVersion is rejected fail-closed at load so
 	// an older binary never silently mis-applies a newer config.
-	SchemaVersion int       `toml:"schema_version,omitempty"`
-	Workflow      Workflow  `toml:"workflow"`
-	Worktrees     Worktrees `toml:"worktrees"`
+	SchemaVersion int `toml:"schema_version,omitempty"`
+	// Harnesses names the harnesses a declaration without its own targets
+	// projects to. Absent means OpenCode alone, so existing configs are
+	// unchanged; "claude" is experimental (ADR 0095).
+	Harnesses []string  `toml:"harnesses"`
+	Workflow  Workflow  `toml:"workflow"`
+	Worktrees Worktrees `toml:"worktrees"`
 	// MCPs captures a removed [mcps.*] table so Load can reject it by name:
 	// MCP servers are bring-your-own (ADR 0085).
 	MCPs map[string]any `toml:"mcps"`
@@ -376,7 +380,9 @@ func (c *Config) WorkflowContextEnabled() bool {
 	for _, framework := range c.Packages {
 		switch framework.Source {
 		case "builtin:onto", "builtin:to", "builtin:h":
-			return true
+			if slices.Contains(framework.TargetsOrAll(), HarnessOpenCode) {
+				return true
+			}
 		}
 	}
 	return false

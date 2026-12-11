@@ -160,12 +160,12 @@ func TestLoadPluginEnabledSemantics(t *testing.T) {
 // v0.13.0, so any [plugins.claude.<name>] declaration — whatever its fields —
 // is rejected at load naming the plugin, not decoded into a surface that no
 // longer projects.
-func TestLoadRejectsRemovedClaudePlugins(t *testing.T) {
+func TestLoadRejectsClaudePlugins(t *testing.T) {
 	err := loadDoc(t, "[plugins.claude.hud]\nsource = \"hud@official\"\nenabled = true\n")
 	if err == nil {
-		t.Fatal("a [plugins.claude] declaration must be rejected at load")
+		t.Fatal("a [plugins.claude] declaration must be rejected at load: Claude Code plugins are bring-your-own")
 	}
-	for _, want := range []string{"plugins.claude.hud", "removed in v0.13.0"} {
+	for _, want := range []string{"plugins.claude.hud", "does not manage Claude Code plugins"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Fatalf("error %v does not mention %q", err, want)
 		}
@@ -479,17 +479,16 @@ func TestLoadRejectsReservedSettingKeys(t *testing.T) {
 // mcpServers / pluginConfigs / extraKnownMarketplaces keys homonto itself once
 // managed there — is rejected at load naming the key, pointing at
 // [settings.opencode] or deletion.
-func TestLoadRejectsRemovedClaudeSettings(t *testing.T) {
-	for _, key := range []string{"enabledPlugins", "mcpServers", "pluginConfigs", "extraKnownMarketplaces", "model"} {
-		err := loadDoc(t, "[settings.claude]\n"+key+" = \"x\"\n")
-		if err == nil {
-			t.Fatalf("settings.claude.%s accepted; want the removal error", key)
-		}
-		for _, want := range []string{"settings.claude." + key, "removed in v0.13.0"} {
-			if !strings.Contains(err.Error(), want) {
-				t.Fatalf("error %v does not mention %q", err, want)
-			}
-		}
+func TestLoadAcceptsClaudeSettings(t *testing.T) {
+	c, err := loadDocCfg(t, "harnesses = [\"claude\"]\n[settings.claude]\nmodel = \"sonnet\"\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Settings.Claude["model"] != "sonnet" || !c.TargetsHarness(HarnessClaude) {
+		t.Fatalf("settings.claude not live: %#v", c.Settings.Claude)
+	}
+	if err := loadDoc(t, "[settings.claude]\n\"0\" = \"x\"\n"); err == nil || !strings.Contains(err.Error(), "array index") {
+		t.Fatalf("an index-like settings.claude key must be rejected, got %v", err)
 	}
 }
 
@@ -564,11 +563,12 @@ func TestLoadRejectsUnknownResourceTargets(t *testing.T) {
 // block names a tool whose support was removed in v0.13.0. Load must reject it
 // naming the block and pointing the migration at [subagents.<name>.opencode] —
 // not silently drop a model declaration the user wrote.
-func TestLoadRejectsRemovedClaudeSubagentBlock(t *testing.T) {
-	err := loadDoc(t, `
+func TestLoadClaudeSubagentBlock(t *testing.T) {
+	c, err := loadDocCfg(t, `
 [subagents.onto-reviewer]
 source = "builtin:onto-reviewer"
 scope = "project"
+targets = ["opencode", "claude"]
 
 [subagents.onto-reviewer.claude]
 model = "opus"
@@ -576,12 +576,20 @@ model = "opus"
 [subagents.onto-reviewer.opencode]
 model = "anthropic/claude-opus-4-8"
 `)
-	if err == nil {
-		t.Fatal("a [subagents.<name>.claude] block must be rejected at load")
+	if err != nil {
+		t.Fatal(err)
 	}
-	for _, want := range []string{"subagents.onto-reviewer.claude", "removed in v0.13.0"} {
-		if !strings.Contains(err.Error(), want) {
-			t.Fatalf("error %v does not mention %q", err, want)
+	if got := c.Subagents["onto-reviewer"].ModelOverrideFor(HarnessClaude).Model; got != "opus" {
+		t.Fatalf("claude model = %q", got)
+	}
+	for _, tc := range []struct{ block, want string }{
+		{"variant = \"high\"", "takes only a model"},
+		{"effort = \"max\"", "takes only a model"},
+		{"model = \"anthropic/claude-opus-4-8\"", "Claude Code alias"},
+	} {
+		err := loadDoc(t, "[subagents.onto-reviewer]\nsource = \"builtin:onto-reviewer\"\ntargets = [\"claude\"]\n[subagents.onto-reviewer.claude]\n"+tc.block+"\n")
+		if err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Fatalf("%s: error %v, want %q", tc.block, err, tc.want)
 		}
 	}
 }
@@ -1410,7 +1418,7 @@ targets = ["opencode"]
 // declaration must fail at load naming the marketplace — including one whose
 // locator fields would have been valid before. (The per-source locator
 // validation died with the feature; the whole table is rejected wholesale.)
-func TestLoadRejectsRemovedMarketplaces(t *testing.T) {
+func TestLoadRejectsClaudeMarketplaces(t *testing.T) {
 	for _, tc := range []struct{ label, doc, name string }{
 		{"github declaration", "[marketplaces.claude.official]\nsource = \"github\"\nrepo = \"anthropics/claude-plugins\"\nauto_update = true\n", "official"},
 		{"unknown source kind", "[marketplaces.claude.weird]\nsource = \"svn\"\nrepo = \"x/y\"\n", "weird"},
@@ -1420,7 +1428,7 @@ func TestLoadRejectsRemovedMarketplaces(t *testing.T) {
 		if err == nil {
 			t.Fatalf("%s: accepted; want the removal error", tc.label)
 		}
-		for _, want := range []string{"marketplaces.claude." + tc.name, "v0.13.0"} {
+		for _, want := range []string{"marketplaces.claude." + tc.name, "does not manage Claude Code marketplaces"} {
 			if !strings.Contains(err.Error(), want) {
 				t.Fatalf("%s: error %v does not mention %q", tc.label, err, want)
 			}

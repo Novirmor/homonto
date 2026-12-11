@@ -135,6 +135,13 @@ func normalize(c *Config) {
 		r.OpenCode = trimRoute(r.OpenCode)
 		c.Subagents[name] = r
 	}
+	applyDefaultHarnesses(c)
+	for name, r := range c.Workflows {
+		c.Packages[name] = r
+	}
+	for name, r := range c.Engines {
+		c.Packages[name] = r
+	}
 }
 
 func Load(path string) (c *Config, err error) {

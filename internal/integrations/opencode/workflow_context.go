@@ -97,7 +97,7 @@ func PluginDirectoriesPresent(root string, names []string, workflowContext bool)
 			files = append(files, "continuation.ts")
 		}
 		if n == WorkflowPlugin && workflowContext {
-			files = append(files, "tui.tsx", "rpc.ts", "v2.ts", "runner.ts", "github.ts", "authorization.ts", "compat.ts")
+			files = append(files, "tui.tsx", "rpc.ts", "v2.ts", "runner.ts", "github.ts", "authorization.ts", "compat.ts", "snapshot.ts")
 		}
 		for _, file := range files {
 			fi, err := os.Lstat(filepath.Join(root, n, file))

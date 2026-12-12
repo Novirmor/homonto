@@ -61,9 +61,10 @@ type eventJSON struct {
 }
 
 // stateFor returns the state partition an adapter label reads: the main state
-// for "opencode", the named partition for "opencode@<repo>".
+// for "<tool>", the named partition for "<tool>@<repo>" (every harness's repo
+// adapter shares that repository's partition).
 func stateFor(e *projection.Projector, tool string) *state.State {
-	if name, ok := strings.CutPrefix(tool, "opencode@"); ok {
+	if name := partitionRepo(tool); name != "" {
 		for _, t := range e.RepoTargets {
 			if t.Name == name {
 				return t.State
@@ -75,10 +76,8 @@ func stateFor(e *projection.Projector, tool string) *state.State {
 
 // partitionRepo extracts the repo alias from an adapter label, "" for main.
 func partitionRepo(tool string) string {
-	if name, ok := strings.CutPrefix(tool, "opencode@"); ok {
-		return name
-	}
-	return ""
+	_, name, _ := strings.Cut(tool, "@")
+	return name
 }
 
 // buildRows joins descriptors (what is declared now) with state history (what

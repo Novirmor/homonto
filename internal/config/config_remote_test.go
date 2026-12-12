@@ -96,7 +96,6 @@ func TestRemovedToolTargetsRejected(t *testing.T) {
 		return err
 	}
 	for _, tc := range []struct{ label, doc, want string }{
-		{"subagent targets claude", "[subagents.foo]\nsource=\"builtin:architect\"\nscope=\"project\"\ntargets=[\"claude\"]\n", `targets "claude"`},
 		{"skill targets codex", "[skills.foo]\nsource=\"builtin:handoff\"\nscope=\"project\"\ntargets=[\"codex\"]\n", `targets "codex"`},
 	} {
 		err := load(tc.doc)

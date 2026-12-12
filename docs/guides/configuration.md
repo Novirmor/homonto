@@ -20,7 +20,8 @@ shell's working directory.
 | [`[subagents.<name>.opencode]`](#agent-models--subagentsnameopencode) | Each agent's model, variant, step budget, extra allowed commands |
 | [`[engines.<name>]`](#engines--enginesname) | Work-model packages: `onto`, `to`, `no` |
 | [`[workflows.<name>]`](#workflows--workflowsname) | User-facing packages: `h` |
-| [`[plugins.opencode.<name>]`](#plugins--pluginsopencodename) | OpenCode plugins |
+| [`[plugins.opencode.<name>]`](#plugins--pluginsopencodename) | OpenCode plugins, and homonto's own `homonto` and `hud` |
+| [`[plugins.claude.<name>]`](claude-code.md#homontos-plugins) | homonto's own plugins on Claude Code (experimental) |
 | [`[settings.opencode]`](#settings--settingsopencode) | OpenCode settings |
 | [`[tui.opencode]`](#terminal-settings--tuiopencode) | OpenCode terminal settings |
 | [`[integrations.opencode]`](#integrations--integrationsopencode) | The bundled workflow plugin |
@@ -51,9 +52,12 @@ subject to reserved keys and the V2 terminal schema.
 **Names** must be non-empty and not index-like (`"0"`, `"-1"`), so they can
 safely become JSON keys and file names.
 
-**Targets.** Resources accept an optional `targets` list. The only valid
-value is `"opencode"`; omitting it means every tool. `"claude"` and `"codex"`
-fail at load (support removed in v0.13.0).
+**Targets.** Resources accept an optional `targets` list of `"opencode"`
+and the experimental `"claude"`. An omitted list takes the top-level
+`harnesses` list, or OpenCode alone when `harnesses` is absent. `"codex"`
+fails at load (the pilot was removed in v0.13.0). Claude Code tables
+(`harnesses`, `[settings.claude]`, `[subagents.<name>.claude]`) are described
+in [Claude Code](claude-code.md).
 
 **Scope.** `"project"` writes into the config root (`.opencode/`,
 `opencode.jsonc`). `"user"` writes into your global OpenCode config
@@ -361,6 +365,32 @@ It watches shell permission approvals in memory and, after two explicit
 approvals of the same exact command, suggests adding it with
 `homonto permissions suggest`. It never edits config.
 
+### homonto's own plugins — `homonto` and `hud`
+
+homonto ships two plugins under the same names on every harness
+([ADR 0096](../adr/0096-declare-homontos-runtime-and-hud-as-plugins.md)).
+`source` may be left out: the declaration name is the plugin. homonto decides
+where each is installed (the config root's project files) and needs no
+marketplace.
+
+```toml
+[plugins.opencode.homonto]   # the workflow runtime; on by default with onto, to or h
+enabled = false              # turn it off
+
+[plugins.opencode.hud]       # the heads-up display: a placeholder for now
+```
+
+| Plugin | OpenCode | Claude Code |
+|---|---|---|
+| `homonto` | The `homonto-workflow` plugin: context, status panel, coordinator tools, notifications, GitHub drafts | The hooks, the `homonto` MCP server and the coordinator session ([guide](claude-code.md#homontos-plugins)) |
+| `hud` | `.opencode/plugins/homonto-hud`: palette → **Open homonto HUD** | A status line row |
+
+Declared without `enabled = false`, `homonto` also turns the runtime on with no
+workflow package, as `workflow_context = true` does. `[plugins.opencode.homonto]`
+supersedes `[integrations.opencode] workflow_context`, which keeps working;
+declaring both with different values fails at load. The HUD shows only
+`homonto hud (preview)` until it is designed.
+
 ## Settings — `[settings.opencode]`
 
 Arbitrary keys merged into the **global** OpenCode config
@@ -664,7 +694,7 @@ Scripts must read those paths, not guess sibling locations. Run checks with
 | `local:` on `[skills.*]` / `[commands.*]` | Rejected. Your own skills and commands are bring-your-own. |
 | `[models.<tool>.<tier>]` | Rejected. Model tiers were removed; use per-agent `[subagents.<name>.opencode]`. |
 | `[agents.<name>]` | Parses; folds into a copy-mode `[subagents.<name>]`. |
-| `[settings.claude]`, `[plugins.claude.*]`, `[marketplaces.claude.*]`, `[subagents.<name>.claude]` | Rejected since v0.13.0. |
+| `[plugins.claude.*]`, `[marketplaces.claude.*]` | Rejected. Claude Code plugins and marketplaces are bring-your-own. |
 
 ## A complete annotated example
 

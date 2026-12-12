@@ -26,10 +26,14 @@ type WorkflowContext struct {
 // RequiredPlugins lists native context resources that must be materialized
 // even when no package explicitly declares them.
 func (e WorkflowContext) RequiredPlugins() []string {
+	var out []string
 	if e.Cfg.WorkflowContextEnabled() {
-		return []string{WorkflowPlugin}
+		out = append(out, WorkflowPlugin)
 	}
-	return nil
+	if e.Cfg.HUDEnabled(config.HarnessOpenCode) {
+		out = append(out, HUDPlugin)
+	}
+	return out
 }
 
 // PlanCatalog captures the binding bytes and native file requirements for
@@ -97,7 +101,10 @@ func PluginDirectoriesPresent(root string, names []string, workflowContext bool)
 			files = append(files, "continuation.ts")
 		}
 		if n == WorkflowPlugin && workflowContext {
-			files = append(files, "tui.tsx", "rpc.ts", "v2.ts", "runner.ts", "github.ts", "authorization.ts", "compat.ts")
+			files = append(files, "tui.tsx", "rpc.ts", "v2.ts", "runner.ts", "github.ts", "authorization.ts", "compat.ts", "snapshot.ts")
+		}
+		if n == HUDPlugin {
+			files = append(files, "v2.ts", "tui.tsx")
 		}
 		for _, file := range files {
 			fi, err := os.Lstat(filepath.Join(root, n, file))
@@ -109,8 +116,13 @@ func PluginDirectoriesPresent(root string, names []string, workflowContext bool)
 	return true
 }
 
-// WorkflowPlugin is the bundled OpenCode workflow context plugin.
+// WorkflowPlugin is the bundled OpenCode workflow context plugin: homonto's
+// "homonto" plugin on OpenCode (ADR 0096).
 const WorkflowPlugin = "homonto-workflow"
+
+// HUDPlugin is the bundled OpenCode HUD plugin: homonto's "hud" plugin, a
+// placeholder panel for now (ADR 0096).
+const HUDPlugin = "homonto-hud"
 
 // BindingPath names the generated config binding in the materialized catalog.
 func (e WorkflowContext) BindingPath() string {
@@ -177,18 +189,25 @@ func (e WorkflowContext) Destination() string {
 	return filepath.Join(e.ProjectRoot, ".opencode", "plugins", WorkflowPlugin+"-context")
 }
 
+// HUDDestination is the HUD plugin directory link.
+func (e WorkflowContext) HUDDestination() string {
+	return filepath.Join(e.ProjectRoot, ".opencode", "plugins", HUDPlugin)
+}
+
 type workflowPluginLink struct {
 	source      string
 	destination string
 	enabled     bool
 	directory   bool
+	plugin      string // the bundled plugin a directory link must hold whole
 }
 
 func (e WorkflowContext) workflowPluginLinks() []workflowPluginLink {
 	return []workflowPluginLink{
 		{source: e.LegacySource(), destination: e.LegacyDestination(), enabled: false},
 		{source: filepath.Join(e.PluginCatalogRoot, WorkflowPlugin, "v2.ts"), destination: e.Destination() + ".ts"},
-		{source: filepath.Join(e.PluginCatalogRoot, WorkflowPlugin), destination: e.Destination(), enabled: e.Cfg.WorkflowContextEnabled(), directory: true},
+		{source: filepath.Join(e.PluginCatalogRoot, WorkflowPlugin), destination: e.Destination(), enabled: e.Cfg.WorkflowContextEnabled(), directory: true, plugin: WorkflowPlugin},
+		{source: filepath.Join(e.PluginCatalogRoot, HUDPlugin), destination: e.HUDDestination(), enabled: e.Cfg.HUDEnabled(config.HarnessOpenCode), directory: true, plugin: HUDPlugin},
 	}
 }
 
@@ -305,7 +324,7 @@ func (e WorkflowContext) ensureWorkflowPluginLink(link workflowPluginLink, dryRu
 	if (link.directory && !info.IsDir()) || (!link.directory && !info.Mode().IsRegular()) {
 		return fmt.Errorf("workflow bridge: catalog source has wrong type: %s", link.source)
 	}
-	if link.directory && !PluginDirectoriesPresent(e.PluginCatalogRoot, []string{WorkflowPlugin}, true) {
+	if link.directory && !PluginDirectoriesPresent(e.PluginCatalogRoot, []string{link.plugin}, true) {
 		return fmt.Errorf("workflow bridge: catalog source incomplete: %s", link.source)
 	}
 	if target, err := os.Readlink(dst); err == nil {

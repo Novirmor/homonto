@@ -5,6 +5,41 @@ release page for a tag shows only that release's notes
 ([`docs/release-notes.md`](docs/release-notes.md)) plus the generated commit
 list. Release candidates are folded into their stable release.
 
+## Unreleased
+
+- Add Claude Code as an **experimental** harness
+  ([guide](docs/guides/claude-code.md), ADR 0095). A top-level
+  `harnesses = ["opencode", "claude"]` list projects skills, commands and
+  agents into `.claude/`, `[settings.claude]` into `~/.claude/settings.json`,
+  and binds the workflow runtime: `homonto runtime mcp` serves the status,
+  handoff and GitHub draft tools, and `homonto runtime hook` enforces each
+  agent's shell rules, spawn list and record edit denies and injects
+  workflow context. Without `harnesses`, configs project to OpenCode alone
+  as before.
+- Claude Code matches OpenCode's workflow features: context and GitHub
+  draft state refresh per prompt when they change, idle workflow
+  notifications, ten-item publication drafts in `AskUserQuestion` batches,
+  the same per-agent directory scope, and opt-in permission suggestions and
+  status line. The status line keeps your own status line's rows above
+  homonto's.
+- homonto's own plugins have one name on every harness (ADR 0096):
+  `[plugins.<harness>.homonto]` is the workflow runtime (on by default with
+  onto, to or h) and `[plugins.<harness>.hud]` a placeholder heads-up display
+  (an OpenCode panel, a Claude Code status line row).
+  `[plugins.opencode.homonto]` supersedes `[integrations.opencode]
+  workflow_context`, which keeps working.
+- `homonto permissions suggest --harness claude` renders the snippet for the
+  `[subagents.<name>.claude]` block.
+- Claude Code agents take `effort` (`low` … `max`), Claude Code's counterpart
+  of OpenCode's `variant`.
+- Skills, agents and commands name both harnesses' tools (the native question
+  tool, worker dispatch, `.opencode/` or `.claude/` projections) instead of
+  OpenCode's alone.
+
+**Upgrade:** nothing changes for OpenCode-only configs. To try Claude Code,
+add `harnesses`, run `homonto apply`, then start `claude` in the config root
+once and trust the folder.
+
 ## v0.38.0 — separate core, engines, workflows and harness integrations
 
 All three binaries are stamped v0.38.0. The embedded catalog is 0.38.0

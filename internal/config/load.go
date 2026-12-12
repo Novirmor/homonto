@@ -43,8 +43,10 @@ func decode(data []byte) (*Config, error) {
 	}
 	// Validate before normalization can trim a model's control characters away.
 	for _, name := range sortedSubagentNames(&c) {
-		if err := validateModelSpec("opencode", "subagents."+name+".opencode", c.Subagents[name].OpenCode, false); err != nil {
-			return nil, err
+		for _, tool := range harnessIDs {
+			if err := validateModelSpec(tool, "subagents."+name+"."+tool, c.Subagents[name].ModelOverrideFor(tool), false); err != nil {
+				return nil, err
+			}
 		}
 	}
 	if c.SchemaVersion < 2 {
@@ -105,6 +107,8 @@ func normalize(c *Config) {
 	// The old [frameworks.*] table is deliberately not decoded. Keep a single
 	// effective package set for projection internals while public configuration
 	// distinguishes workflows from engines.
+	defaultOwnPluginSources(c.Plugins.OpenCode)
+	defaultOwnPluginSources(c.Plugins.Claude)
 	c.Packages = make(map[string]Resource, len(c.Workflows)+len(c.Engines))
 	for name, r := range c.Workflows {
 		c.Packages[name] = r
@@ -134,6 +138,13 @@ func normalize(c *Config) {
 		r.Claude = trimRoute(r.Claude)
 		r.OpenCode = trimRoute(r.OpenCode)
 		c.Subagents[name] = r
+	}
+	applyDefaultHarnesses(c)
+	for name, r := range c.Workflows {
+		c.Packages[name] = r
+	}
+	for name, r := range c.Engines {
+		c.Packages[name] = r
 	}
 }
 

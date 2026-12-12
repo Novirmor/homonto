@@ -117,3 +117,5 @@ numbering: [`../agents/adr.md`](../agents/adr.md).
 | [0092](0092-override-final-skeptic-per-engine.md) | Override final skeptic policy per engine | Accepted |
 | [0093](0093-separate-core-projection-from-development-engines.md) | Separate core projection from development engines | Accepted |
 | [0094](0094-read-project-context-instead-of-owning-tracker-providers.md) | Read project context instead of owning tracker providers | Accepted |
+| [0095](0095-support-claude-code-as-an-experimental-harness.md) | Support Claude Code as an experimental harness | Accepted |
+| [0096](0096-declare-homontos-runtime-and-hud-as-plugins.md) | Declare homonto's runtime and HUD as plugins on every harness | Accepted |

@@ -219,7 +219,7 @@ func TestWorkspaceSkillsContracts(t *testing.T) {
 			"Managed `to done` automatically checkpoints",
 		}},
 		{"skills/h-resolve-issue/SKILL.md", []string{
-			"Config/OpenCode may be non-Git", "never require configRoot's origin to match",
+			"The config root may be non-Git", "never require configRoot's origin to match",
 			"--dir \"<configRoot>\"", "--repo <alias> --receipt",
 		}},
 	} {

@@ -20,7 +20,7 @@ func NewRootCmd() *cobra.Command {
 	version := buildinfo.Resolve(Version, buildinfo.DevVersion)
 	root := &cobra.Command{
 		Use:           "homonto",
-		Short:         "Agent workflows for OpenCode, installed from one declarative config",
+		Short:         "Agent workflows for OpenCode and Claude Code, installed from one declarative config",
 		Version:       version,
 		SilenceUsage:  true,
 		SilenceErrors: true,
@@ -48,6 +48,6 @@ func NewRootCmd() *cobra.Command {
 	})
 	root.AddCommand(planCmd(), applyCmd(), updateCmd(), statusCmd(), doctorCmd(), initCmd(), cacheCmd(), explainCmd(), permissionsCmd(), snapshotCmd(), workflowCmd())
 	root.AddCommand(workspaceCmd(), worktreeCmd(), tmpCmd())
-	root.AddCommand(finalSkepticCmd())
+	root.AddCommand(finalSkepticCmd(), runtimeCmd())
 	return root
 }

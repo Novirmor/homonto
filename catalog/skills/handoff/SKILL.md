@@ -37,7 +37,7 @@ do not require an external-directory write.
 
 Use the harness's native question tool for every question to the user, including
 clarifications and free-form input, in standalone mode too. On OpenCode use
-OpenCode's built-in `question` tool. Always display the native dialog box.
+OpenCode's built-in `question` tool; on Claude Code use `AskUserQuestion`. Always display the native dialog box.
 If unavailable, denied or dismissed, return the handoff with
 the decision pending; do not substitute chat/shell prompts or assume consent.
 

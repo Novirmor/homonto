@@ -57,8 +57,7 @@ task only when that triage ends in a refusal or no available answer.
 
 ## Decide before asking
 
-Whenever user input is required, the coordinator uses OpenCode's built-in
-`question` tool to display a native dialog box. Every question to the user goes
+Whenever user input is required, the coordinator uses the native question tool (OpenCode's built-in `question` tool, Claude Code's `AskUserQuestion`) to display a native dialog box. Every question to the user goes
 through this tool: clarifications, free-form questions, confirmations and approval
 requests, even a single yes/no question. This applies throughout all workflows
 and direct skill entry, not only at decision gates.

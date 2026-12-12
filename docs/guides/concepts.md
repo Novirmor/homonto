@@ -24,8 +24,9 @@ OpenCode's own files, and homonto never touches them.
 - **`doctor`** checks the environment: secret backends, tool directories,
   links, declared repositories, tooling providers.
 
-OpenCode is the only target tool ("adapter"). Claude Code and Codex support
-was removed in v0.13.0; configs that name them fail to load.
+OpenCode is the supported target tool ("adapter"). Claude Code is an
+[experimental](claude-code.md) second adapter, enabled with a top-level
+`harnesses` list. Codex is not supported.
 
 ## Managed, not owned
 
@@ -164,7 +165,7 @@ installs or runs them.
 
 | Term | Meaning |
 |---|---|
-| Adapter | The code that projects into one tool. OpenCode is the only one. |
+| Adapter | The code that projects into one harness: OpenCode, or the experimental Claude Code. |
 | Adoption | Recording a hand-made, exactly matching resource into state without writing. |
 | Archive | Where a finished change's records move: `changes/archive/` or `tasks/archive/`. |
 | Candidate | The exact commit that was verified and will be delivered. |

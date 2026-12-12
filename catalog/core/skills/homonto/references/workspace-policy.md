@@ -11,7 +11,7 @@ Run `homonto workspace inspect --json` from the config root. From another cwd,
 pass `--config "<configRoot>/homonto.toml"` to every homonto workspace/worktree
 command. Inspection is read-only; it does not initialize Git or list source dirt.
 
-- `configRoot` contains `homonto.toml` and the OpenCode control plane. It may be
+- `configRoot` contains `homonto.toml` and the harness control plane. It may be
   non-Git. Without an active config, default to the host's own cwd, not a parent
   Git root; do not ask where to start or silently discover another project.
 - `workflow.root` is the records root, default `docs` relative to configRoot.
@@ -47,7 +47,7 @@ Never bootstrap a managed root first and then try to adopt the populated result.
 
 ## Dirty work: inspect, present, choose
 
-Use OpenCode's built-in `question` tool under
+Use the native question tool (OpenCode's built-in `question` tool, Claude Code's `AskUserQuestion`) under
 [the shared decision policy](autonomy.md#decide-before-asking) for every required
 dirty-work or initialization decision; ordinary chat and shell prompts are not substitutes.
 
@@ -261,7 +261,7 @@ and removal remain coordinator-owned and use the protocols above.
 
 Every new onto or to change starts from a base branch the user chose, pulled
 immediately before creation. Use the branch the request or a recorded decision
-names; otherwise ask once through the `question` tool, one question covering
+names; otherwise ask once through the native question tool, one question covering
 every selected alias (combine it with the isolation question when both are
 pending). Recommend each repo's remote default branch
 (`git symbolic-ref --short refs/remotes/origin/HEAD`), else its current branch.

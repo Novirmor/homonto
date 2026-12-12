@@ -25,20 +25,6 @@ func runErr(t *testing.T, args ...string) string {
 	return err.Error()
 }
 
-// TestPhase_FromDoRefuses verifies the only forward transition plan→do, and
-// that `phase` from do refuses (done/abandon are the only exits).
-func TestPhase_FromDoRefuses(t *testing.T) {
-	dir := setUpGatedWorkspace(t)
-	run(t, false, "new", "p", "--dir", dir)
-	run(t, false, "phase", "p", "--dir", dir)
-	out := runErr(t, "phase", "p", "--dir", dir)
-	for _, want := range []string{"already at do", "to done", "to abandon"} {
-		if !strings.Contains(out, want) {
-			t.Errorf("phase-from-do error %q missing %q", out, want)
-		}
-	}
-}
-
 // TestPhase_TerminalRefuses verifies a terminal change refuses phase. Uses
 // the wedge pattern (terminal-but-active) so loadChange finds the state
 // rather than reporting it archived.
@@ -55,31 +41,6 @@ func TestPhase_TerminalRefuses(t *testing.T) {
 	out := runErr(t, "phase", "gone", "--dir", dir)
 	if !strings.Contains(out, "terminal") {
 		t.Errorf("phase-terminal error %q missing 'terminal'", out)
-	}
-}
-
-// TestDone_FromPlanRefuses verifies done rejects a change still at plan, with
-// the actionable hint pointing at `to phase`.
-func TestDone_FromPlanRefuses(t *testing.T) {
-	dir := setUpGatedWorkspace(t)
-	run(t, false, "new", "early", "--dir", dir)
-	out := runErr(t, "done", "early", "--verified", "--dir", dir)
-	for _, want := range []string{"still at plan", "to phase"} {
-		if !strings.Contains(out, want) {
-			t.Errorf("done-from-plan error %q missing %q", out, want)
-		}
-	}
-}
-
-// TestDone_WithoutVerifiedRefuses verifies --verified is mandatory, even from
-// a valid do-phase change.
-func TestDone_WithoutVerifiedRefuses(t *testing.T) {
-	dir := setUpGatedWorkspace(t)
-	run(t, false, "new", "v", "--dir", dir)
-	run(t, false, "phase", "v", "--dir", dir)
-	out := runErr(t, "done", "v", "--dir", dir)
-	if !strings.Contains(out, "--verified is required") {
-		t.Errorf("done-without-verified error %q missing --verified-required hint", out)
 	}
 }
 
@@ -101,33 +62,6 @@ func TestAbandon_FromDoneRefuses(t *testing.T) {
 		if !strings.Contains(out, want) {
 			t.Errorf("abandon-from-done error %q missing %q", out, want)
 		}
-	}
-}
-
-// TestAbandon_FromAnyNonTerminal is the table the audit asked for: abandon is
-// the universal exit and works from every non-terminal phase.
-func TestAbandon_FromAnyNonTerminal(t *testing.T) {
-	for _, phase := range []string{tostate.PhasePlan, tostate.PhaseDo} {
-		t.Run(phase, func(t *testing.T) {
-			dir := setUpGatedWorkspace(t)
-			run(t, false, "new", "x", "--dir", dir)
-			if phase == tostate.PhaseDo {
-				run(t, false, "phase", "x", "--dir", dir)
-			}
-			run(t, false, "abandon", "x", "--dir", dir)
-
-			archived := findArchived(dir, "x")
-			if archived == "" {
-				t.Fatalf("no archive created from phase %s", phase)
-			}
-			st, err := tostate.Load(filepath.Join(archived, tostate.FileName))
-			if err != nil {
-				t.Fatalf("loading archived state: %v", err)
-			}
-			if st.Phase != tostate.PhaseAbandoned {
-				t.Errorf("abandon-from-%s state = %s, want abandoned", phase, st.Phase)
-			}
-		})
 	}
 }
 

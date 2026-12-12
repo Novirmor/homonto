@@ -4,7 +4,7 @@ A test protects a promise homonto makes. Before writing one, name the promise
 and pick its lane; a test that protects no promise is not written
 ([ADR 0098](../adr/0098-test-by-promise-in-separate-lanes.md)).
 
-**Status: steps 1–3 of the [plan](#plan) are in place.** `test/lanes.txt` assigns
+**Status: steps 1–4 of the [plan](#plan) are in place.** `test/lanes.txt` assigns
 every test file to a lane, `task test:<lane>` runs one lane (selecting a mixed
 package's tests by name), and `task lanes-check` fails when a test file is
 missing from the inventory or listed twice. Pull requests run the four
@@ -55,17 +55,27 @@ golden shows what became of it.
 
 ### engine
 
-`onto` and `to` drive changes through real git repositories. Two techniques
-replace most hand-written lifecycles:
+`onto` and `to` drive changes through real git repositories in
+`test/engine`. The test binary doubles as both CLIs, so every command runs in
+its own process.
 
-- **Interruption:** a test hook stops a command at every file or git write in
-  turn; the next command must recover the change or refuse with a clear state,
-  and no record may be lost, duplicated or half-written.
-- **Model check:** random sequences of commands run against both the engine
-  and a small model of the legal transitions; every step must agree on
-  accepted or refused and on the resulting phase.
+- **Interruption:** every durable write in workflow code goes through
+  `internal/writepoint`
+  ([ADR 0100](../adr/0100-recover-workflow-commands-from-a-crash-at-any-write.md)).
+  For each command of a scripted lifecycle, a child process stops before its
+  1st, 2nd, … write as a crash would (no deferred code runs). Status must
+  still read the records; the command is retried and the rest of the script
+  must succeed and end with the same records as an uninterrupted run, with no
+  temp file left. Commands that share a write path with an interrupted one
+  are marked `same(...)` and only run.
+- **Model check:** seeded random sequences of commands (and the user's file
+  edits) run against the engine and a small model of the legal transitions
+  in `model_test.go`; every step must agree on accepted or refused and on
+  each change's phase (and, for `to`, its archived records). The onto check
+  fails if no sequence takes every transition of both workflows.
 
-Keep a few hand-written lifecycles as readable examples, one per workflow.
+`example_test.go` walks each workflow once, end to end, as the readable
+account; it replaces the Docker lifecycle suites.
 
 ### safety
 
@@ -152,9 +162,12 @@ Each step is its own PR and leaves the suite green.
    that only repeated a golden were deleted, `homonto-expanded` left the
    Docker suites, and the other suites keep only what goes through the CLI
    (doctor, status, init, the engine binaries' gates).
-4. **Engine.** Interruption hook and model check for `onto`, then `to`; cut
-   the hand-written lifecycles to one example per workflow. The Docker suites'
-   lifecycle checks move here.
+4. **Engine (done).** `test/engine`: crash at every write of the onto (full,
+   light, abandon), `to` and conversion lifecycles, a model check per
+   engine, and one example per workflow. Fixing what it found is
+   [ADR 0100](../adr/0100-recover-workflow-commands-from-a-crash-at-any-write.md).
+   The gate and lifecycle tests the model check covers were deleted, and the
+   onto and `to` lifecycle suites left `test/docker`.
 5. **Compat.** One Go-driven Docker suite replacing `test/docker` and
    `test/e2e`, with the latest harnesses and the fake model. Only the
    release-packaging smoke stays in the gate.

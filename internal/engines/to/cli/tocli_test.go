@@ -141,58 +141,6 @@ func TestPromoteAcceptsEitherFramework(t *testing.T) {
 	}
 }
 
-func TestLifecycle_PlanDoDoneArchives(t *testing.T) {
-	dir := setUpGatedWorkspace(t)
-
-	run(t, false, "init", "--dir", dir)
-	run(t, false, "new", "my-change", "--dir", dir)
-
-	// Scaffolded: state at plan + empty plan.md.
-	st, err := tostate.Load(statePath(dir, "my-change"))
-	if err != nil || st.Phase != tostate.PhasePlan || st.Change != "my-change" {
-		t.Fatalf("state after new = %+v, err %v", st, err)
-	}
-	if _, err := os.Stat(planPath(dir, "my-change")); err != nil {
-		t.Fatalf("plan.md missing: %v", err)
-	}
-
-	// done from plan refuses; phase advances; done without --verified refuses.
-	run(t, true, "done", "my-change", "--verified", "--dir", dir)
-	run(t, false, "phase", "my-change", "--dir", dir)
-	out := run(t, true, "done", "my-change", "--dir", dir)
-	_ = out
-
-	// phase from do refuses (done is the only exit).
-	run(t, true, "phase", "my-change", "--dir", dir)
-
-	run(t, false, "done", "my-change", "--verified", "--evidence", "go test ./... passed", "--dir", dir)
-
-	// Archived under a date prefix, terminal, out of the active listing, with
-	// the asserted evidence recorded verbatim.
-	archived := filepath.Join(findArchived(dir, "my-change"), tostate.FileName)
-	st, err = tostate.Load(archived)
-	if err != nil || st.Phase != tostate.PhaseDone || !st.Verified || st.Finished == "" {
-		t.Fatalf("archived state = %+v, err %v", st, err)
-	}
-	if st.Evidence != "go test ./... passed" {
-		t.Errorf("evidence = %q, want the asserted text verbatim", st.Evidence)
-	}
-	if _, err := os.Stat(changeDir(dir, "my-change")); !os.IsNotExist(err) {
-		t.Errorf("active dir still exists after archive, stat err = %v", err)
-	}
-	if out := run(t, false, "status", "--dir", dir); !strings.Contains(out, "no active changes") {
-		t.Errorf("status after archive = %q, want no active changes", out)
-	}
-
-	// Terminal is terminal for the archived change, but its NAME is free
-	// again: date-prefixed archives let a recurring chore name be reused.
-	run(t, true, "phase", "my-change", "--dir", dir)
-	run(t, false, "new", "my-change", "--dir", dir)
-	if st, err := tostate.Load(statePath(dir, "my-change")); err != nil || st.Phase != tostate.PhasePlan {
-		t.Fatalf("reused name state = %+v, err %v", st, err)
-	}
-}
-
 func TestCustomWorkflowRootLifecycle(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, "homonto.toml"), "[workflow]\nroot=\"workflow/records\"\n[engines.to]\nsource=\"builtin:to\"\nscope=\"project\"\n")
@@ -209,18 +157,6 @@ func TestCustomWorkflowRootLifecycle(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(dir, "docs", "tasks")); !os.IsNotExist(err) {
 		t.Fatalf("default tasks root was created, stat err = %v", err)
 	}
-}
-
-func TestAbandonIsTerminalAndArchives(t *testing.T) {
-	dir := setUpGatedWorkspace(t)
-	run(t, false, "new", "dead-end", "--dir", dir)
-	run(t, false, "abandon", "dead-end", "--dir", dir)
-
-	st, err := tostate.Load(filepath.Join(findArchived(dir, "dead-end"), tostate.FileName))
-	if err != nil || st.Phase != tostate.PhaseAbandoned || st.Verified {
-		t.Fatalf("abandoned state = %+v, err %v", st, err)
-	}
-	run(t, true, "abandon", "dead-end", "--dir", dir)
 }
 
 // TestCrashConvergence_DoneCompletesInterruptedArchive simulates a crash

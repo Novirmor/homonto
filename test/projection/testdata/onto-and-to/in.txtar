@@ -1,0 +1,29 @@
+Both engines side by side (ADR 0042): each keeps its own skills, commands and
+agents; the shared homonto skill and coordinator are installed once.
+-- repo/homonto.toml --
+[engines.onto]
+source = "builtin:onto"
+scope = "project"
+
+[engines.to]
+source = "builtin:to"
+scope = "project"
+
+[subagents.homonto.opencode]
+model = "anthropic/claude-opus-5-5"
+[subagents.onto-explorer.opencode]
+model = "anthropic/claude-haiku-5-5"
+[subagents.onto-implementer.opencode]
+model = "anthropic/claude-sonnet-5-5"
+[subagents.onto-reviewer.opencode]
+model = "anthropic/claude-opus-5-5"
+[subagents.onto-skeptic.opencode]
+model = "anthropic/claude-opus-5-5"
+[subagents.to-explorer.opencode]
+model = "anthropic/claude-haiku-5-5"
+[subagents.to-implementer.opencode]
+model = "anthropic/claude-sonnet-5-5"
+[subagents.to-reviewer.opencode]
+model = "anthropic/claude-opus-5-5"
+[subagents.to-skeptic.opencode]
+model = "anthropic/claude-opus-5-5"

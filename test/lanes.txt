@@ -283,6 +283,11 @@ engine     internal/workspace/worktrees_test.go
 engine     internal/worktask/process_unix_test.go
 engine     internal/worktask/recovery_test.go
 engine     internal/worktask/task_test.go
+engine     test/engine/example_test.go
+engine     test/engine/harness_test.go
+engine     test/engine/interrupt_test.go
+engine     test/engine/model_test.go
+engine     test/engine/onto_interrupt_test.go
 unit       test/lanes/main_test.go
 projection test/projection/golden_test.go
 projection test/projection/refusal_test.go

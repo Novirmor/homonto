@@ -20,6 +20,7 @@ import (
 	"github.com/Novirmor/homonto/internal/applylock"
 	"github.com/Novirmor/homonto/internal/fsutil"
 	"github.com/Novirmor/homonto/internal/workflowroot"
+	"github.com/Novirmor/homonto/internal/writepoint"
 )
 
 const ownershipFile = ".homonto-workflow.json"
@@ -211,12 +212,12 @@ func InitManaged(l Layout) error {
 	if err := historyLayoutMarker(l, true); err != nil {
 		return err
 	}
-	if err := os.MkdirAll(l.WorkflowRoot, 0o755); err != nil {
+	if err := writepoint.MkdirAll(l.WorkflowRoot, 0o755); err != nil {
 		return err
 	}
 	// Claim the Git directory exclusively, rather than racing a second init
 	// into reinitializing and rebinding its newly created repository.
-	if err := os.Mkdir(filepath.Join(l.WorkflowRoot, ".git"), 0o755); err != nil {
+	if err := writepoint.Mkdir(filepath.Join(l.WorkflowRoot, ".git"), 0o755); err != nil {
 		return fmt.Errorf("workspace init: could not claim empty managed repository: %w", err)
 	}
 	if _, err := historyGit(l, "init", "--", l.WorkflowRoot); err != nil {
@@ -238,10 +239,10 @@ func InitManaged(l Layout) error {
 	if err != nil {
 		return err
 	}
-	if err := os.WriteFile(filepath.Join(l.WorkflowRoot, ownershipFile), append(owner, '\n'), 0o644); err != nil {
+	if err := writepoint.WriteFile(filepath.Join(l.WorkflowRoot, ownershipFile), append(owner, '\n'), 0o644); err != nil {
 		return err
 	}
-	if err := os.WriteFile(filepath.Join(l.WorkflowRoot, ".gitignore"), []byte(historyIgnore), 0o644); err != nil {
+	if err := writepoint.WriteFile(filepath.Join(l.WorkflowRoot, ".gitignore"), []byte(historyIgnore), 0o644); err != nil {
 		return err
 	}
 	paths := make(map[string]string)
@@ -427,7 +428,7 @@ func RecoverHistory(l Layout) error {
 		if err := historyIndex(l, nil); err != nil {
 			return err
 		}
-		return os.Remove(journalPath(l))
+		return writepoint.Remove(journalPath(l))
 	}
 	if err := historyIndex(l, j.GitPaths); err != nil {
 		return err
@@ -983,7 +984,7 @@ func recordHistory(l Layout, paths map[string]string, message string, intents ..
 	}
 	if len(paths) == 0 {
 		if intent != nil {
-			return os.Remove(journalPath(l))
+			return writepoint.Remove(journalPath(l))
 		}
 		return nil
 	}
@@ -1023,7 +1024,7 @@ func recordHistory(l Layout, paths map[string]string, message string, intents ..
 	}
 	if len(paths) == 0 {
 		if intent != nil {
-			return os.Remove(journalPath(l))
+			return writepoint.Remove(journalPath(l))
 		}
 		return nil
 	}
@@ -1087,6 +1088,7 @@ func finishHistory(l Layout, j historyJournal) (err error) {
 	// NUL-separated literal pathspecs handle leading dashes, glob characters,
 	// newlines and deletions without expanding a directory or shell expression.
 	if len(paths) != 0 {
+		writepoint.Before("git add", l.WorkflowRoot)
 		cmd := historyGitCommand(l, "add", "--all", "--pathspec-from-file=-", "--pathspec-file-nul")
 		cmd.Stdin = strings.NewReader(strings.Join(paths, "\x00") + "\x00")
 		if out, err := cmd.CombinedOutput(); err != nil {
@@ -1099,13 +1101,14 @@ func finishHistory(l Layout, j historyJournal) (err error) {
 	if err := verifyHistoryFiles(l, j.Paths); err != nil {
 		return err
 	}
+	writepoint.Before("git commit", l.WorkflowRoot)
 	if _, err := historyGit(l, "commit", "-m", j.Message); err != nil {
 		return err
 	}
 	if err := verifyHistoryCommit(l, j); err != nil {
 		return err
 	}
-	return os.Remove(journalPath(l))
+	return writepoint.Remove(journalPath(l))
 }
 
 func verifyHistoryCommit(l Layout, j historyJournal) error {

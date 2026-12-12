@@ -17,6 +17,7 @@ import (
 	"github.com/Novirmor/homonto/internal/config"
 	"github.com/Novirmor/homonto/internal/fsutil"
 	"github.com/Novirmor/homonto/internal/workspace"
+	"github.com/Novirmor/homonto/internal/writepoint"
 )
 
 type Checkout struct {
@@ -100,7 +101,7 @@ func (s *Store) lockFor(name string, wait time.Duration) (func(), error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err := writepoint.MkdirAll(dir, 0o755); err != nil {
 		return nil, err
 	}
 	deadline := time.Now().Add(wait)

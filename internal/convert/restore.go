@@ -10,6 +10,7 @@ import (
 	"github.com/Novirmor/homonto/internal/fsutil"
 	"github.com/Novirmor/homonto/internal/opid"
 	"github.com/Novirmor/homonto/internal/workcli"
+	"github.com/Novirmor/homonto/internal/writepoint"
 )
 
 // tryRestore converts back to the immediately-prior workflow when nothing
@@ -69,12 +70,12 @@ func tryRestore(spec directionSpec, root, wfRoot, srcDir, tgtDir, source, target
 	// Stage the restore so every intermediate state lives under one
 	// resumable directory.
 	base := stagingRoot(spec, wfRoot)
-	if err := os.MkdirAll(base, 0o755); err != nil {
+	if err := writepoint.MkdirAll(base, 0o755); err != nil {
 		return false, "", err
 	}
 	restoreID := ops.NewID()
 	stg := filepath.Join(base, restoreID)
-	if err := os.Mkdir(stg, 0o700); err != nil {
+	if err := writepoint.Mkdir(stg, 0o700); err != nil {
 		return false, "", fmt.Errorf("%s: staging restore: %w", spec.name, err)
 	}
 	m := manifest{
@@ -134,7 +135,7 @@ func finishRestore(spec directionSpec, stg string, m manifest, lin lineage, e ev
 		if _, digest, err := snapshotTree(snapshot); err != nil || digest != m.SourceDigest {
 			return "", fmt.Errorf("%s: restore source snapshot does not match its manifest; refusing to move it", spec.name)
 		}
-		if err := os.Rename(srcDir, work); err != nil {
+		if err := writepoint.Rename(srcDir, work); err != nil {
 			return "", fmt.Errorf("%s: staging the source for restore: %w", spec.name, err)
 		}
 	}
@@ -150,7 +151,7 @@ func finishRestore(spec directionSpec, stg string, m manifest, lin lineage, e ev
 	}
 
 	// The snapshot becomes the restored active bytes.
-	if err := os.MkdirAll(restored, 0o755); err != nil {
+	if err := writepoint.MkdirAll(restored, 0o755); err != nil {
 		return "", err
 	}
 	for _, holder := range []string{work, restored} {
@@ -166,7 +167,7 @@ func finishRestore(spec directionSpec, stg string, m manifest, lin lineage, e ev
 
 	// 3. The control plane follows, flat, with a restore event appended.
 	ctl := filepath.Join(restored, controlDir)
-	if err := os.MkdirAll(filepath.Join(ctl, eventsDir), 0o755); err != nil {
+	if err := writepoint.MkdirAll(filepath.Join(ctl, eventsDir), 0o755); err != nil {
 		return "", err
 	}
 	if prior := filepath.Join(work, controlDir); prior != ctl {
@@ -208,10 +209,10 @@ func finishRestore(spec directionSpec, stg string, m manifest, lin lineage, e ev
 	}
 
 	// 4. Atomic install, then the staging goes away.
-	if err := os.Rename(restored, tgt); err != nil {
+	if err := writepoint.Rename(restored, tgt); err != nil {
 		return "", fmt.Errorf("%s: installing the restored workspace: %w", spec.name, err)
 	}
-	if err := os.RemoveAll(stg); err != nil {
+	if err := writepoint.RemoveAll(stg); err != nil {
 		return "", err
 	}
 	return tgt, nil

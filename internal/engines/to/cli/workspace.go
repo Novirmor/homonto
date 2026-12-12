@@ -15,6 +15,7 @@ import (
 	"github.com/Novirmor/homonto/internal/fsutil"
 	"github.com/Novirmor/homonto/internal/workcli"
 	"github.com/Novirmor/homonto/internal/workspace"
+	"github.com/Novirmor/homonto/internal/writepoint"
 	"github.com/spf13/cobra"
 )
 
@@ -191,7 +192,7 @@ func archiveDest(root, name, finished string) (string, error) {
 	}
 	// Inspect against the real destination parent. A missing parent can mask
 	// errors such as ENAMETOOLONG until after a terminal state has been written.
-	if err := os.MkdirAll(archiveDir(root), 0o755); err != nil {
+	if err := writepoint.MkdirAll(archiveDir(root), 0o755); err != nil {
 		return "", fmt.Errorf("to: creating archive directory: %w", err)
 	}
 	base := filepath.Join(archiveDir(root), finished+"-"+name)
@@ -221,10 +222,10 @@ func archive(root, name, dest string) (string, error) {
 	if err := validateWorkflowDir(root, changeDir(root, name)); err != nil {
 		return "", err
 	}
-	if err := os.MkdirAll(archiveDir(root), 0o755); err != nil {
+	if err := writepoint.MkdirAll(archiveDir(root), 0o755); err != nil {
 		return "", fmt.Errorf("to: creating %s: %w", archiveDir(root), err)
 	}
-	if err := os.Rename(changeDir(root, name), dest); err != nil {
+	if err := writepoint.Rename(changeDir(root, name), dest); err != nil {
 		return "", fmt.Errorf("to: archiving %s: %w", name, err)
 	}
 	return dest, nil
@@ -282,7 +283,7 @@ func commandArchiveDest(ctx context.Context, root, name, finished string) (strin
 		return "", "", err
 	}
 	// As with archiveDest, expose path errors before writing terminal state.
-	if err := os.MkdirAll(archiveDir(root), 0o755); err != nil {
+	if err := writepoint.MkdirAll(archiveDir(root), 0o755); err != nil {
 		return "", "", err
 	}
 	if err := workspace.CheckArchiveTarget(ctx, changeDir(root, name), dest); err != nil {
@@ -301,10 +302,19 @@ func lock(root string) (func(), error) {
 	if err := validateWorkflowDir(root, tasksDir(root)); err != nil {
 		return nil, err
 	}
-	if err := os.MkdirAll(tasksDir(root), 0o755); err != nil {
+	if err := writepoint.MkdirAll(tasksDir(root), 0o755); err != nil {
 		return nil, fmt.Errorf("to: lock: %w", err)
 	}
-	return workcli.LockWorkspace("to", root, filepath.Join(tasksDir(root), ".to.lock"))
+	unlock, err := workcli.LockWorkspace("to", root, filepath.Join(tasksDir(root), ".to.lock"))
+	if err != nil {
+		return nil, err
+	}
+	// Remove what an interrupted atomic write left, so it is never archived.
+	if err := workcli.RemoveInterruptedWrites(tasksDir(root)); err != nil {
+		unlock()
+		return nil, fmt.Errorf("to: %w", err)
+	}
+	return unlock, nil
 }
 
 // printJSON marshals v with indentation to the command's stdout.

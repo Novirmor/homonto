@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 
 	"github.com/Novirmor/homonto/internal/workcli"
+	"github.com/Novirmor/homonto/internal/writepoint"
 	"github.com/spf13/cobra"
 )
 
@@ -78,7 +79,7 @@ func runInit(cmd *cobra.Command, root string) error {
 		_, statErr := os.Stat(path)
 		preExisted := statErr == nil
 
-		if err := os.MkdirAll(path, 0o755); err != nil {
+		if err := writepoint.MkdirAll(path, 0o755); err != nil {
 			return fmt.Errorf("onto init: creating %s: %w", path, err)
 		}
 

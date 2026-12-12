@@ -15,6 +15,7 @@ import (
 	"strings"
 
 	"github.com/Novirmor/homonto/internal/fsutil"
+	"github.com/Novirmor/homonto/internal/writepoint"
 )
 
 // SchemaVersion is the sidecar format version this binary writes. Loaders
@@ -212,7 +213,7 @@ func Save(changeDir string, sc *Sidecar) error {
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+	if err := writepoint.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
 	}
 	return fsutil.WriteControlPlane(path, data, 0o644)

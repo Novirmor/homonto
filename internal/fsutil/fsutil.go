@@ -5,9 +5,21 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
+
+	"github.com/Novirmor/homonto/internal/writepoint"
 )
+
+// tempPattern names the temp file an atomic write renames into place. A
+// process killed between the two leaves it behind.
+const tempPattern = ".homonto-*"
+
+var tempName = regexp.MustCompile(`^\.homonto-[0-9]+$`)
+
+// IsTemp reports whether name is a temp file an atomic write left behind.
+func IsTemp(name string) bool { return tempName.MatchString(name) }
 
 // WriteAtomic writes data to path via a unique temp file in the target
 // directory, fsyncing before rename so a crash never leaves a truncated
@@ -34,14 +46,15 @@ func WriteAtomic(path string, data []byte) error {
 		}
 	}
 	dir := filepath.Dir(path)
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err := writepoint.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
 	mode := os.FileMode(0o600)
 	if fi, err := os.Stat(path); err == nil {
 		mode = fi.Mode().Perm()
 	}
-	f, err := os.CreateTemp(dir, ".homonto-*")
+	writepoint.Before("create-temp", dir)
+	f, err := os.CreateTemp(dir, tempPattern)
 	if err != nil {
 		return err
 	}
@@ -62,7 +75,7 @@ func WriteAtomic(path string, data []byte) error {
 	if err := f.Close(); err != nil {
 		return err
 	}
-	if err := os.Rename(tmp, path); err != nil {
+	if err := writepoint.Rename(tmp, path); err != nil {
 		return err
 	}
 	return syncDirectory(dir)
@@ -97,10 +110,11 @@ func WriteControlPlane(path string, data []byte, mode os.FileMode) error {
 		mode = fi.Mode().Perm() // preserve an existing (possibly tightened) mode
 	}
 	dir := filepath.Dir(path)
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err := writepoint.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	f, err := os.CreateTemp(dir, ".homonto-*")
+	writepoint.Before("create-temp", dir)
+	f, err := os.CreateTemp(dir, tempPattern)
 	if err != nil {
 		return err
 	}
@@ -121,7 +135,7 @@ func WriteControlPlane(path string, data []byte, mode os.FileMode) error {
 	if err := f.Close(); err != nil {
 		return err
 	}
-	if err := os.Rename(tmp, path); err != nil {
+	if err := writepoint.Rename(tmp, path); err != nil {
 		return err
 	}
 	return syncDirectory(dir)
@@ -184,7 +198,7 @@ func WriteControlPlaneWithin(root, path string, data []byte, mode os.FileMode) e
 	if err := RequireRealParents(root, dir); err != nil {
 		return err
 	}
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err := writepoint.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
 	if err := RequireRealParents(root, dir); err != nil {
@@ -201,7 +215,7 @@ func RenameDurable(oldPath, newPath string) error {
 }
 
 func renameDurable(oldPath, newPath string, syncDir func(string) error) error {
-	if err := os.Rename(oldPath, newPath); err != nil {
+	if err := writepoint.Rename(oldPath, newPath); err != nil {
 		return err
 	}
 	destinationDir := filepath.Dir(newPath)

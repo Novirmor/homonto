@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"strings"
+
+	"github.com/Novirmor/homonto/internal/writepoint"
 )
 
 // PullResult reports a base branch after fetching its upstream.
@@ -84,6 +86,7 @@ func PullBase(l Layout, alias, branch string) (PullResult, error) {
 		if dirty != "" {
 			return r, fmt.Errorf("pull: branch %q is checked out with uncommitted changes in %s; it was not updated:\n%s", branch, checkout, dirty)
 		}
+		writepoint.Before("git merge --ff-only", checkout)
 		if _, err := pullGit(checkout, "merge", "--ff-only", "--quiet", target); err != nil {
 			return r, fmt.Errorf("pull: fast-forwarding %q in %s: %w", branch, checkout, err)
 		}

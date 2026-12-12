@@ -7,6 +7,13 @@ list. Release candidates are folded into their stable release.
 
 ## Unreleased
 
+- `onto new` and `to new` finish a creation a crash interrupted instead of
+  leaving a change directory every command refuses (ADR 0100).
+- A temp file left by an interrupted write no longer blocks onto's
+  dirty-tree gate or travels into an archive or a promoted change: each
+  engine removes them under its lock. `to promote` and `onto demote` no
+  longer lose a change's phase, or keep their staging directory, after a
+  crash and a retry.
 - **Breaking (OpenCode):** the GitHub draft tools are coordinator-only, as on
   Claude Code (ADR 0099, superseding ADR 0059). A custom agent or skill that
   published drafts itself must hand publication to the coordinator.

@@ -12,6 +12,7 @@ import (
 	"github.com/Novirmor/homonto/internal/tomlutil"
 	"github.com/Novirmor/homonto/internal/workcli"
 	"github.com/Novirmor/homonto/internal/workspace"
+	"github.com/Novirmor/homonto/internal/writepoint"
 	"github.com/pelletier/go-toml/v2"
 	"github.com/spf13/cobra"
 )
@@ -188,7 +189,7 @@ func runNewWithRepos(cmd *cobra.Command, root, name string, jsonMode bool, repos
 			return fmt.Errorf("to new: %w", err)
 		}
 	}
-	if _, err := os.Stat(changeDir(root, name)); err == nil {
+	if _, err := os.Stat(changeDir(root, name)); err == nil && !workcli.InterruptedCreate(changeDir(root, name), tostate.FileName, "plan.md") {
 		return fmt.Errorf("to new: change %q already exists at %s; resume it, or inspect terminal cleanup with `to cleanup preview %s --dir %q`", name, changeDir(root, name), name, root)
 	}
 	// Global-name uniqueness (ADR 0042): the same active name in the onto
@@ -199,15 +200,17 @@ func runNewWithRepos(cmd *cobra.Command, root, name string, jsonMode bool, repos
 		}
 	}
 
-	if err := os.MkdirAll(changeDir(root, name), 0o755); err != nil {
+	if err := writepoint.MkdirAll(changeDir(root, name), 0o755); err != nil {
 		return fmt.Errorf("to new: creating %s: %w", changeDir(root, name), err)
 	}
 
+	// The state file is written last: until it exists, the directory is an
+	// interrupted creation that a retried `to new` finishes.
+	if err := writepoint.WriteFile(planPath(root, name), []byte{}, 0o644); err != nil {
+		return fmt.Errorf("to new: creating %s: %w", planPath(root, name), err)
+	}
 	if err := tostate.Save(statePath(root, name), st); err != nil {
 		return fmt.Errorf("to new: %w", err)
-	}
-	if err := os.WriteFile(planPath(root, name), []byte{}, 0o644); err != nil {
-		return fmt.Errorf("to new: creating %s: %w", planPath(root, name), err)
 	}
 	if jsonMode {
 		return printJSON(cmd, map[string]any{

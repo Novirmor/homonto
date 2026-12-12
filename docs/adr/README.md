@@ -122,3 +122,4 @@ numbering: [`../agents/adr.md`](../agents/adr.md).
 | [0097](0097-run-opencodes-workflow-plugin-on-the-go-runtime.md) | Run OpenCode's workflow plugin on the Go runtime | Accepted |
 | [0098](0098-test-by-promise-in-separate-lanes.md) | Test by promise, in separate lanes | Accepted |
 | [0099](0099-keep-github-draft-tools-with-the-coordinator.md) | Keep the GitHub draft tools with the coordinator | Accepted |
+| [0100](0100-recover-workflow-commands-from-a-crash-at-any-write.md) | Recover workflow commands from a crash at any write | Accepted |

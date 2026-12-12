@@ -154,7 +154,7 @@ Each entry names where it is enforced. Changing a guarantee is an ADR.
 | S11 | An agent dispatches only the workers on its spawn list. | `internal/agentfm`, Claude Code hook |
 | S12 | A worker's refused permission reaches the coordinator once and is never run again by homonto. | `internal/hostruntime/handback.go` |
 | S13 | Injected context is bounded, labeled as untrusted data and grants no authorization. | `internal/hostruntime/context.go` |
-| S14 | Projection never reads, rewrites or removes your own entries: other MCP servers, plugins, settings, local settings and foreign files at link destinations. | `internal/integrations`, `internal/adapter` |
+| S14 | Projection never reads, rewrites or removes your own entries: other MCP servers, plugins, settings (your permissions and hooks beside homonto's in Claude Code's project settings, [ADR 0101](../adr/0101-merge-homontos-claude-code-project-settings-with-yours.md)), local settings and foreign files at link destinations. | `internal/integrations` (`claude/settingscodec.go`), `internal/adapter` |
 | S15 | `plan` never resolves or prints a secret; state stores only the token and a hash; a missing secret aborts apply before any write. | `internal/secret`, apply ([ADR 0002](../adr/0002-secrets-referenced-never-stored.md)) |
 | S16 | A remote source is written only after its content matches the pinned digest; any failure writes nothing. | `internal/remote` ([ADR 0013](../adr/0013-remote-source-trust-boundary.md)) |
 

@@ -5,7 +5,9 @@
 - **Amended by:** [0096](0096-declare-homontos-runtime-and-hud-as-plugins.md)
   (the runtime and HUD are `[plugins.claude.homonto]` and `[plugins.claude.hud]`);
   [0097](0097-run-opencodes-workflow-plugin-on-the-go-runtime.md) (OpenCode
-  runs on the same Go runtime, so Claude Code is no longer experimental)
+  runs on the same Go runtime, so Claude Code is no longer experimental);
+  [0101](0101-merge-homontos-claude-code-project-settings-with-yours.md)
+  (homonto's permissions and hooks merge with yours in `.claude/settings.json`)
 - **Design:** [`docs/harness-architecture.md`](../harness-architecture.md)
 
 ## Context

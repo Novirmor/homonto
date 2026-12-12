@@ -47,10 +47,12 @@ as the coordinator, so `/onto`, `/to`, `/no` and `/h-*` reach it either way.
 | `.claude/settings.json` in the config root | homonto's hooks, the coordinator's runtime-tool permissions, `enabledMcpjsonServers`, `agent` (the session runs as the `homonto` coordinator) and, with `status_line` or `hud`, `statusLine` |
 | `.mcp.json` in the config root | The `homonto` server (`homonto runtime mcp`) |
 
-homonto owns those project-settings keys and overwrites them visibly in plan.
-Put your own project rules in `.claude/settings.local.json` or your user
-settings; Claude Code merges them. In `.mcp.json` homonto owns only
-`mcpServers.homonto`; your own servers are never read, rewritten or removed.
+Your own permissions and hooks in `.claude/settings.json` stay: homonto adds
+its entries after yours and, when it removes them, takes out only its own
+([ADR 0101](../adr/0101-merge-homontos-claude-code-project-settings-with-yours.md)).
+`agent` and `statusLine` are single values and are homonto's while its runtime
+or HUD is on. In `.mcp.json` homonto owns only `mcpServers.homonto`; your own
+servers are never read, rewritten or removed.
 
 The runtime and hooks are installed when `onto`, `to` or `h` targets Claude
 Code. The `no` engine gets only the policy hook that enforces its agents'

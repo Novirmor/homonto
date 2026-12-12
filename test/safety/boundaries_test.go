@@ -106,8 +106,10 @@ func TestS14_ProjectionLeavesYourOwnEntriesAlone(t *testing.T) {
 	w := apply(t, bothHarnesses, map[string]string{
 		".mcp.json":                   `{"mcpServers":{"mine":{"command":"my-server","args":["--port","1"]}}}`,
 		".claude/settings.local.json": local,
-		"~/.claude/settings.json":     `{"enabledPlugins":{"tool@market":true},"theme":"dark"}`,
-		"opencode.jsonc":              `{"plugin":["my-plugin"]}`,
+		".claude/settings.json": `{"permissions":{"allow":["Bash(make test)"],"deny":["Read(./secrets/**)"]},` +
+			`"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"my-guard"}]}]}}`,
+		"~/.claude/settings.json": `{"enabledPlugins":{"tool@market":true},"theme":"dark"}`,
+		"opencode.jsonc":          `{"plugin":["my-plugin"]}`,
 	})
 	var mcp struct {
 		Servers map[string]map[string]any `json:"mcpServers"`
@@ -127,6 +129,16 @@ func TestS14_ProjectionLeavesYourOwnEntriesAlone(t *testing.T) {
 	}
 	if !strings.Contains(string(user), `"tool@market"`) || !strings.Contains(string(user), `"theme"`) {
 		t.Fatalf("your Claude Code user settings lost entries: %s", user)
+	}
+	// Your own project permissions and hooks stay beside homonto's (ADR 0101).
+	project := w.read(t, ".claude/settings.json")
+	for _, mine := range []string{`"Bash(make test)"`, `"Read(./secrets/**)"`, `"my-guard"`} {
+		if !strings.Contains(project, mine) {
+			t.Fatalf("your project setting %s was removed: %s", mine, project)
+		}
+	}
+	if !strings.Contains(project, "homonto runtime hook") {
+		t.Fatalf("control: homonto's hook should be installed beside yours: %s", project)
 	}
 	if !strings.Contains(w.read(t, "opencode.jsonc"), `"my-plugin"`) {
 		t.Fatalf("your OpenCode plugin was removed: %s", w.read(t, "opencode.jsonc"))

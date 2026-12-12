@@ -7,6 +7,9 @@ list. Release candidates are folded into their stable release.
 
 ## Unreleased
 
+- Claude Code: apply no longer replaces your own permissions and hooks in the
+  project's `.claude/settings.json`. homonto adds its entries after yours and
+  removes only its own (ADR 0101).
 - OpenCode 2.5's `opencode run` starts a private server unless the background
   service is already running, and homonto's tools cannot authorize there
   (`service_metadata_missing`). Start the service first

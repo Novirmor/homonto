@@ -33,14 +33,14 @@ claude:
   + projsetting.hooks.PermissionRequest = [{"hooks":[{"command":"homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'","type":"command"}]}]
   + projsetting.hooks.PostToolUse = [{"hooks":[{"command":"homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'","type":"command"}]}]
   + projsetting.hooks.PostToolUseFailure = [{"hooks":[{"command":"homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'","type":"command"}]}]
-  ~ projsetting.hooks.PreToolUse: «secret» -> [{"hooks":[{"command":"homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'","type":"command"}],"matcher":"Bash|Read|Glob|Grep|LS|Edit|Write|MultiEdit|NotebookEdit|Agent|Task|AskUserQuestion|mcp__homonto__.*"}]
+  + projsetting.hooks.PreToolUse = [{"hooks":[{"command":"homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'","type":"command"}],"matcher":"Bash|Read|Glob|Grep|LS|Edit|Write|MultiEdit|NotebookEdit|Agent|Task|AskUserQuestion|mcp__homonto__.*"}]
   + projsetting.hooks.SessionEnd = [{"hooks":[{"command":"homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'","type":"command"}]}]
   + projsetting.hooks.SessionStart = [{"hooks":[{"command":"homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'","type":"command"}]}]
   + projsetting.hooks.Stop = [{"hooks":[{"command":"homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'","type":"command"}]}]
   + projsetting.hooks.SubagentStop = [{"hooks":[{"command":"homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'","type":"command"}]}]
   + projsetting.hooks.UserPromptSubmit = [{"hooks":[{"command":"homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'","type":"command"}]}]
-  ~ projsetting.permissions.allow: «secret» -> ["mcp__homonto__homonto_status","mcp__homonto__homonto_handoff"]
-  ~ projsetting.permissions.deny: «secret» -> ["Bash(homonto runtime:*)"]
+  + projsetting.permissions.allow = ["mcp__homonto__homonto_status","mcp__homonto__homonto_handoff"]
+  + projsetting.permissions.deny = ["Bash(homonto runtime:*)"]
   + skill.homonto = $ROOT/repo/.claude/skills/homonto -> ../../.homonto/catalog/skills/homonto
   + skill.to = $ROOT/repo/.claude/skills/to -> ../../.homonto/catalog/skills/to
   + skill.to-do = $ROOT/repo/.claude/skills/to-do -> ../../.homonto/catalog/skills/to-do
@@ -52,6 +52,58 @@ claude:
   + subagent.to-implementer = $ROOT/repo/.claude/agents/to-implementer.md -> ../../.homonto/catalog/subagents/to-implementer.md
   + subagent.to-reviewer = $ROOT/repo/.claude/agents/to-reviewer.md -> ../../.homonto/catalog/subagents/to-reviewer.md
   + subagent.to-skeptic = $ROOT/repo/.claude/agents/to-skeptic.md -> ../../.homonto/catalog/subagents/to-skeptic.md
+-- plan 2 --
+opencode:
+  - command.to
+  - command.to-bypass
+  - command.to-do
+  - command.to-done
+  - command.to-no-slop
+  - command.to-plan
+  - skill.homonto
+  - skill.to
+  - skill.to-do
+  - skill.to-done
+  - skill.to-no-slop
+  - skill.to-plan
+  - subagent.homonto
+  - subagent.to-explorer
+  - subagent.to-implementer
+  - subagent.to-reviewer
+  - subagent.to-skeptic
+claude:
+  - command.to
+  - command.to-bypass
+  - command.to-do
+  - command.to-done
+  - command.to-no-slop
+  - command.to-plan
+  - projmcp.homonto
+  - projsetting.agent
+  - projsetting.enabledMcpjsonServers
+  - projsetting.hooks.PermissionDenied
+  - projsetting.hooks.PermissionRequest
+  - projsetting.hooks.PostToolUse
+  - projsetting.hooks.PostToolUseFailure
+  - projsetting.hooks.PreToolUse
+  - projsetting.hooks.SessionEnd
+  - projsetting.hooks.SessionStart
+  - projsetting.hooks.Stop
+  - projsetting.hooks.SubagentStop
+  - projsetting.hooks.UserPromptSubmit
+  - projsetting.permissions.allow
+  - projsetting.permissions.deny
+  - skill.homonto
+  - skill.to
+  - skill.to-do
+  - skill.to-done
+  - skill.to-no-slop
+  - skill.to-plan
+  - subagent.homonto
+  - subagent.to-explorer
+  - subagent.to-implementer
+  - subagent.to-reviewer
+  - subagent.to-skeptic
 -- home/.config/opencode/opencode.jsonc --
 {
 	"theme":  "tokyonight",
@@ -59,81 +111,31 @@ claude:
 	"mcp":    {"mine": {"type": "local", "command": ["mine-mcp"]}},
 	"model":  "anthropic/claude-opus-5-5"
 }
--- repo/.claude/agents/homonto.md -> ../../.homonto/catalog/subagents/homonto.claude.md --
 -- repo/.claude/agents/mine.md --
 ---
 name: mine
 description: my own agent
 ---
 mine
--- repo/.claude/agents/to-explorer.md -> ../../.homonto/catalog/subagents/to-explorer.claude.md --
--- repo/.claude/agents/to-implementer.md -> ../../.homonto/catalog/subagents/to-implementer.claude.md --
--- repo/.claude/agents/to-reviewer.md -> ../../.homonto/catalog/subagents/to-reviewer.claude.md --
--- repo/.claude/agents/to-skeptic.md -> ../../.homonto/catalog/subagents/to-skeptic.claude.md --
--- repo/.claude/commands/to-bypass.md -> ../../.homonto/catalog/commands/to-bypass.md --
--- repo/.claude/commands/to-do.md -> ../../.homonto/catalog/commands/to-do.md --
--- repo/.claude/commands/to-done.md -> ../../.homonto/catalog/commands/to-done.md --
--- repo/.claude/commands/to-no-slop.md -> ../../.homonto/catalog/commands/to-no-slop.md --
--- repo/.claude/commands/to-plan.md -> ../../.homonto/catalog/commands/to-plan.md --
--- repo/.claude/commands/to.md -> ../../.homonto/catalog/commands/to.md --
 -- repo/.claude/settings.json --
 {
 	"permissions": {
-		"allow": ["mcp__homonto__homonto_status", "mcp__homonto__homonto_handoff"],
-		"deny":  ["Bash(homonto runtime:*)"]
+		"allow": ["Bash(make test)"],
+		"deny":  ["Read(./secrets/**)"]
 	},
-	"hooks": {"PreToolUse": [{
-		"hooks": [{
-			"command": "homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'",
-			"type":    "command"
-		}],
-		"matcher": "Bash|Read|Glob|Grep|LS|Edit|Write|MultiEdit|NotebookEdit|Agent|Task|AskUserQuestion|mcp__homonto__.*"
-	}], "PermissionDenied": [{"hooks": [{
-		"command": "homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'",
-		"type":    "command"
-	}]}], "PermissionRequest": [{"hooks": [{
-		"command": "homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'",
-		"type":    "command"
-	}]}], "PostToolUse": [{"hooks": [{
-		"command": "homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'",
-		"type":    "command"
-	}]}], "PostToolUseFailure": [{"hooks": [{
-		"command": "homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'",
-		"type":    "command"
-	}]}], "SessionEnd": [{"hooks": [{
-		"command": "homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'",
-		"type":    "command"
-	}]}], "SessionStart": [{"hooks": [{
-		"command": "homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'",
-		"type":    "command"
-	}]}], "Stop": [{"hooks": [{
-		"command": "homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'",
-		"type":    "command"
-	}]}], "SubagentStop": [{"hooks": [{
-		"command": "homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'",
-		"type":    "command"
-	}]}], "UserPromptSubmit": [{"hooks": [{
-		"command": "homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'",
-		"type":    "command"
-	}]}]},
-	"env":                   {"MINE": "1"},
-	"agent":                 "homonto",
-	"enabledMcpjsonServers": ["homonto"]
+	"hooks": {"PreToolUse": [
+		{"hooks": [{"command": "my-guard", "type": "command"}], "matcher": "Bash"}
+	]},
+	"env": {"MINE": "1"}
 }
 -- repo/.claude/settings.local.json --
 {"permissions": {"allow": ["Bash(ls)"]}}
--- repo/.claude/skills/homonto -> ../../.homonto/catalog/skills/homonto --
 -- repo/.claude/skills/mine/SKILL.md --
 ---
 name: mine
 description: my own skill
 ---
 mine
--- repo/.claude/skills/to -> ../../.homonto/catalog/skills/to --
--- repo/.claude/skills/to-do -> ../../.homonto/catalog/skills/to-do --
--- repo/.claude/skills/to-done -> ../../.homonto/catalog/skills/to-done --
--- repo/.claude/skills/to-no-slop -> ../../.homonto/catalog/skills/to-no-slop --
--- repo/.claude/skills/to-plan -> ../../.homonto/catalog/skills/to-plan --
 -- repo/.homonto/catalog/commands/to-bypass.md (catalog) --
 -- repo/.homonto/catalog/commands/to-do.md (catalog) --
 -- repo/.homonto/catalog/commands/to-done.md (catalog) --
@@ -2134,115 +2136,28 @@ permission:
 }
 -- repo/.homonto/state.json (state) --
 schemaVersion 3
-claude command.to {"kind":"direct"}
-claude command.to-bypass {"kind":"direct"}
-claude command.to-do {"kind":"direct"}
-claude command.to-done {"kind":"direct"}
-claude command.to-no-slop {"kind":"direct"}
-claude command.to-plan {"kind":"direct"}
-claude projmcp.homonto {"kind":"direct"}
-claude projsetting.agent {"kind":"direct"}
-claude projsetting.enabledMcpjsonServers {"kind":"direct"}
-claude projsetting.hooks.PermissionDenied {"kind":"direct"}
-claude projsetting.hooks.PermissionRequest {"kind":"direct"}
-claude projsetting.hooks.PostToolUse {"kind":"direct"}
-claude projsetting.hooks.PostToolUseFailure {"kind":"direct"}
-claude projsetting.hooks.PreToolUse {"kind":"direct"}
-claude projsetting.hooks.SessionEnd {"kind":"direct"}
-claude projsetting.hooks.SessionStart {"kind":"direct"}
-claude projsetting.hooks.Stop {"kind":"direct"}
-claude projsetting.hooks.SubagentStop {"kind":"direct"}
-claude projsetting.hooks.UserPromptSubmit {"kind":"direct"}
-claude projsetting.permissions.allow {"kind":"direct"}
-claude projsetting.permissions.deny {"kind":"direct"}
-claude skill.homonto {"kind":"direct"}
-claude skill.to {"kind":"direct"}
-claude skill.to-do {"kind":"direct"}
-claude skill.to-done {"kind":"direct"}
-claude skill.to-no-slop {"kind":"direct"}
-claude skill.to-plan {"kind":"direct"}
-claude subagent.homonto {"kind":"direct"}
-claude subagent.to-explorer {"kind":"direct"}
-claude subagent.to-implementer {"kind":"direct"}
-claude subagent.to-reviewer {"kind":"direct"}
-claude subagent.to-skeptic {"kind":"direct"}
-opencode command.to {"kind":"framework","framework":"to","provider":"to","source":"builtin:to","scope":"project"}
-opencode command.to-bypass {"kind":"framework","framework":"to","provider":"to","source":"builtin:to-bypass","scope":"project"}
-opencode command.to-do {"kind":"framework","framework":"to","provider":"to","source":"builtin:to-do","scope":"project"}
-opencode command.to-done {"kind":"framework","framework":"to","provider":"to","source":"builtin:to-done","scope":"project"}
-opencode command.to-no-slop {"kind":"framework","framework":"to","provider":"to","source":"builtin:to-no-slop","scope":"project"}
-opencode command.to-plan {"kind":"framework","framework":"to","provider":"to","source":"builtin:to-plan","scope":"project"}
 opencode plugin.@slkiser/opencode-quota {"kind":"direct"}
 opencode setting.model {"kind":"direct"}
-opencode skill.homonto {"kind":"framework","framework":"to","provider":"to","source":"builtin:homonto","scope":"project"}
-opencode skill.to {"kind":"framework","framework":"to","provider":"to","source":"builtin:to","scope":"project"}
-opencode skill.to-do {"kind":"framework","framework":"to","provider":"to","source":"builtin:to-do","scope":"project"}
-opencode skill.to-done {"kind":"framework","framework":"to","provider":"to","source":"builtin:to-done","scope":"project"}
-opencode skill.to-no-slop {"kind":"framework","framework":"to","provider":"to","source":"builtin:to-no-slop","scope":"project"}
-opencode skill.to-plan {"kind":"framework","framework":"to","provider":"to","source":"builtin:to-plan","scope":"project"}
-opencode subagent.homonto {"kind":"framework","framework":"to","provider":"to","source":"builtin:homonto","scope":"project"}
-opencode subagent.to-explorer {"kind":"framework","framework":"to","provider":"to","source":"builtin:to-explorer","scope":"project"}
-opencode subagent.to-implementer {"kind":"framework","framework":"to","provider":"to","source":"builtin:to-implementer","scope":"project"}
-opencode subagent.to-reviewer {"kind":"framework","framework":"to","provider":"to","source":"builtin:to-reviewer","scope":"project"}
-opencode subagent.to-skeptic {"kind":"framework","framework":"to","provider":"to","source":"builtin:to-skeptic","scope":"project"}
 -- repo/.mcp.json --
 {
-	"mcpServers": {"mine": {"type": "stdio", "command": "mine-mcp"}, "homonto": {"args": [
-		"runtime",
-		"mcp",
-		"--config",
-		"$ROOT/repo/homonto.toml"
-	], "command": "homonto", "type": "stdio"}}
+	"mcpServers": {"mine": {"type": "stdio", "command": "mine-mcp"}}
 }
--- repo/.opencode/agent/homonto.md -> ../../.homonto/catalog/subagents/homonto.opencode.md --
--- repo/.opencode/agent/to-explorer.md -> ../../.homonto/catalog/subagents/to-explorer.opencode.md --
--- repo/.opencode/agent/to-implementer.md -> ../../.homonto/catalog/subagents/to-implementer.opencode.md --
--- repo/.opencode/agent/to-reviewer.md -> ../../.homonto/catalog/subagents/to-reviewer.opencode.md --
--- repo/.opencode/agent/to-skeptic.md -> ../../.homonto/catalog/subagents/to-skeptic.opencode.md --
 -- repo/.opencode/command/mine.md --
 my own command
--- repo/.opencode/command/to-bypass.md -> ../../.homonto/catalog/commands/to-bypass.md --
--- repo/.opencode/command/to-do.md -> ../../.homonto/catalog/commands/to-do.md --
--- repo/.opencode/command/to-done.md -> ../../.homonto/catalog/commands/to-done.md --
--- repo/.opencode/command/to-no-slop.md -> ../../.homonto/catalog/commands/to-no-slop.md --
--- repo/.opencode/command/to-plan.md -> ../../.homonto/catalog/commands/to-plan.md --
--- repo/.opencode/command/to.md -> ../../.homonto/catalog/commands/to.md --
--- repo/.opencode/plugins/homonto-workflow-context -> ../../.homonto/catalog/plugins/homonto-workflow --
--- repo/.opencode/skills/homonto -> ../../.homonto/catalog/skills/homonto --
 -- repo/.opencode/skills/mine/SKILL.md --
 ---
 name: mine
 description: my own skill
 ---
 mine
--- repo/.opencode/skills/to -> ../../.homonto/catalog/skills/to --
--- repo/.opencode/skills/to-do -> ../../.homonto/catalog/skills/to-do --
--- repo/.opencode/skills/to-done -> ../../.homonto/catalog/skills/to-done --
--- repo/.opencode/skills/to-no-slop -> ../../.homonto/catalog/skills/to-no-slop --
--- repo/.opencode/skills/to-plan -> ../../.homonto/catalog/skills/to-plan --
 -- repo/homonto.toml --
 harnesses = ["opencode", "claude"]
-
-[engines.to]
-source = "builtin:to"
-scope = "project"
 
 [settings.opencode]
 model = "anthropic/claude-opus-5-5"
 
 [plugins.opencode.quota]
 source = "@slkiser/opencode-quota"
-
-[subagents.homonto.opencode]
-model = "anthropic/claude-opus-5-5"
-[subagents.to-explorer.opencode]
-model = "anthropic/claude-haiku-5-5"
-[subagents.to-implementer.opencode]
-model = "anthropic/claude-sonnet-5-5"
-[subagents.to-reviewer.opencode]
-model = "anthropic/claude-opus-5-5"
-[subagents.to-skeptic.opencode]
-model = "anthropic/claude-opus-5-5"
 -- repo/opencode.jsonc --
 {
   "mcp": {"project-mine": {"type": "remote", "url": "https://mcp.example.test"}}

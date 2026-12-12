@@ -78,6 +78,15 @@ func settingDocPath(key string) string {
 	return jsonutil.EscapePath(strings.TrimPrefix(key, "setting."))
 }
 
+// codecFor is the codec of one namespace: the project settings merge
+// homonto's list entries with the user's (ADR 0101).
+func codecFor(prefix string) structproj.Codec {
+	if prefix == "projsetting." {
+		return settingsCodec{}
+	}
+	return jsoncodec.Codec{}
+}
+
 // Project keys are homonto's own fixed names; their dots are path separators.
 func projSettingDocPath(key string) string { return strings.TrimPrefix(key, "projsetting.") }
 func projMCPDocPath(key string) string {
@@ -163,9 +172,8 @@ func (a *Adapter) Plan(c *config.Config, st *state.State) (adapter.ChangeSet, er
 	if err != nil {
 		return adapter.ChangeSet{}, err
 	}
-	codec := jsoncodec.Codec{}
 	for _, ns := range spaces {
-		changes, err := structproj.Project(Tool, ns.prefix, ns.desired, ns.doc, st, codec, ns.path)
+		changes, err := structproj.Project(Tool, ns.prefix, ns.desired, ns.doc, st, codecFor(ns.prefix), ns.path)
 		if err != nil {
 			return adapter.ChangeSet{}, err
 		}
@@ -219,7 +227,6 @@ func (a *Adapter) Plan(c *config.Config, st *state.State) (adapter.ChangeSet, er
 // ObserveHashes re-hashes every recorded key still on disk.
 func (a *Adapter) ObserveHashes(st *state.State) (map[string]string, error) {
 	out := map[string]string{}
-	codec := jsoncodec.Codec{}
 	type obs struct {
 		prefix string
 		file   func() string
@@ -238,7 +245,7 @@ func (a *Adapter) ObserveHashes(st *state.State) (map[string]string, error) {
 		if err != nil {
 			return nil, err
 		}
-		got, err := structproj.Observe(Tool, o.prefix, doc, st, codec, o.path)
+		got, err := structproj.Observe(Tool, o.prefix, doc, st, codecFor(o.prefix), o.path)
 		if err != nil {
 			return nil, err
 		}
@@ -300,9 +307,8 @@ func (a *Adapter) Apply(cfg *config.Config, cs adapter.ChangeSet, res *secret.Re
 			return fmt.Errorf("claude: %s exists and is not a homonto-managed copy-mode subagent; not overwriting", op.Dst)
 		}
 	}
-	codec := jsoncodec.Codec{}
 	for _, ns := range spaces {
-		doc, changed, err := structproj.Apply(Tool, ns.prefix, baseadapter.FilterChanges(cs.Changes, ns.prefix), ns.doc, codec, res, st, ns.path)
+		doc, changed, err := structproj.Apply(Tool, ns.prefix, baseadapter.FilterChanges(cs.Changes, ns.prefix), ns.doc, codecFor(ns.prefix), res, st, ns.path)
 		if err != nil {
 			return err
 		}

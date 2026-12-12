@@ -185,6 +185,7 @@ safety     internal/hostruntime/workflow_test.go
 unit       internal/integrationrecord/record_test.go
 projection internal/integrations/claude/binding_test.go
 safety     internal/integrations/claude/hook_test.go
+unit       internal/integrations/claude/settingscodec_test.go
 projection internal/integrations/opencode/adopt_test.go
 projection internal/integrations/opencode/builtin_test.go
 projection internal/integrations/opencode/cli_snapshot_test.go

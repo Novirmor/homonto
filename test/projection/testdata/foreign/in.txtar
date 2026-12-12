@@ -1,6 +1,8 @@
 Your own content next to homonto's on both harnesses: MCP servers, plugins,
 settings, local settings, skills and commands. Each must come out unchanged
-apart from the keys homonto declares.
+apart from the keys homonto declares; in the project's Claude Code settings
+homonto's permissions and hooks join yours (ADR 0101). The second apply
+removes the engine: homonto's entries go and yours stay.
 -- repo/homonto.toml --
 harnesses = ["opencode", "claude"]
 
@@ -65,3 +67,11 @@ name: mine
 description: my own agent
 ---
 mine
+-- step2/repo/homonto.toml --
+harnesses = ["opencode", "claude"]
+
+[settings.opencode]
+model = "anthropic/claude-opus-5-5"
+
+[plugins.opencode.quota]
+source = "@slkiser/opencode-quota"

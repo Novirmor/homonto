@@ -12,7 +12,7 @@ list. Release candidates are folded into their stable release.
   removes only its own (ADR 0101).
 - OpenCode 2.5's `opencode run` starts a private server unless the background
   service is already running, and homonto's tools cannot authorize there
-  (`service_metadata_missing`). Start the service first
+  (`service_metadata_missing`). The error now says to start the service
   (`opencode service start`); the [OpenCode guide](docs/guides/opencode.md)
   explains.
 - `onto new` and `to new` finish a creation a crash interrupted instead of

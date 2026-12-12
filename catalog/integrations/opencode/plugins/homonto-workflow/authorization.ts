@@ -40,7 +40,7 @@ async function service(ctx: Context, signal: AbortSignal) {
       throw failure("service_metadata_timeout", "OpenCode service metadata read exceeded 5 seconds; check the service and restart OpenCode before retrying")
     }
     if (error && typeof error === "object" && "code" in error && error.code === "ENOENT") {
-      throw failure("service_metadata_missing", "OpenCode service metadata is missing; restart OpenCode in the selected workspace")
+      throw failure("service_metadata_missing", "OpenCode background service is not running; run `opencode service start`, then restart OpenCode in the selected workspace")
     }
     throw failure("service_metadata_unavailable", "OpenCode service metadata cannot be read; restart OpenCode in the selected workspace")
   } finally {

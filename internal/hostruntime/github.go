@@ -11,7 +11,7 @@ import (
 
 // GitHub is the github.com / GHES provider, the h workflow's transport. Every
 // call goes through `gh api --hostname`, so the coordinator never needs
-// network access. It mirrors the OpenCode plugin's github.ts.
+// network access.
 type GitHub struct{}
 
 func (GitHub) ID() string    { return "github" }

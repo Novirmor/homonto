@@ -97,11 +97,8 @@ func PluginDirectoriesPresent(root string, names []string, workflowContext bool)
 		if n == "permission-observer" {
 			files = append(files, "v2.ts")
 		}
-		if n == WorkflowPlugin {
-			files = append(files, "continuation.ts")
-		}
 		if n == WorkflowPlugin && workflowContext {
-			files = append(files, "tui.tsx", "rpc.ts", "v2.ts", "runner.ts", "github.ts", "authorization.ts", "compat.ts", "snapshot.ts")
+			files = append(files, "tui.tsx", "rpc.ts", "v2.ts", "runtime.ts", "authorization.ts", "compat.ts")
 		}
 		if n == HUDPlugin {
 			files = append(files, "v2.ts", "tui.tsx")

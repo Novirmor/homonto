@@ -1,10 +1,12 @@
-# Claude Code (experimental)
+# Claude Code
 
 homonto can project the same packages onto Claude Code as onto OpenCode, in
 Claude Code's own formats ([ADR 0095](../adr/0095-support-claude-code-as-an-experimental-harness.md)).
-Support is **experimental**: configuration, projected files and runtime
-behavior may change in any release, and `plan`, `status` and `doctor` say so.
-OpenCode remains the supported harness. Verified against Claude Code 2.1.
+Both harnesses run the same workflow runtime in the `homonto` binary
+([ADR 0097](../adr/0097-run-opencodes-workflow-plugin-on-the-go-runtime.md)):
+drafts, approvals, context and notifications behave alike, and only the way
+each harness reaches the runtime differs. OpenCode stays the default.
+Verified against Claude Code 2.1.
 
 ## Turn it on
 

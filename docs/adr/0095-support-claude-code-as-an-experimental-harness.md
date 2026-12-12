@@ -3,7 +3,9 @@
 - **Status:** Accepted
 - **Date:** 2026-12-11
 - **Amended by:** [0096](0096-declare-homontos-runtime-and-hud-as-plugins.md)
-  (the runtime and HUD are `[plugins.claude.homonto]` and `[plugins.claude.hud]`)
+  (the runtime and HUD are `[plugins.claude.homonto]` and `[plugins.claude.hud]`);
+  [0097](0097-run-opencodes-workflow-plugin-on-the-go-runtime.md) (OpenCode
+  runs on the same Go runtime, so Claude Code is no longer experimental)
 - **Design:** [`docs/harness-architecture.md`](../harness-architecture.md)
 
 ## Context

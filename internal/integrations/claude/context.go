@@ -16,10 +16,6 @@ import (
 // and health checks need.
 type ProjectionContext struct{ adapter.ProjectionContext }
 
-// ExperimentalWarning is printed by plan and status whenever a config targets
-// Claude Code.
-const ExperimentalWarning = "Claude Code support is experimental (ADR 0095): its configuration, projected files and runtime behavior may change in any release"
-
 // RenderContexts renders agents for Claude Code: installed aliases, model
 // overrides, and the workflow-record roots writers may not edit.
 func (e ProjectionContext) RenderContexts(targets map[string]map[string]bool) (map[string]agentfm.RenderContext, error) {
@@ -75,9 +71,10 @@ func (e ProjectionContext) ResourceDiagnostics() []string {
 	return baseadapter.ResourceDiagnostics(e.ProjectionContext, Tool)
 }
 
-// Warnings names what an experimental harness does not promise.
+// Warnings names what Claude Code cannot do as OpenCode does, and plugins
+// declared without effect.
 func (e ProjectionContext) Warnings() []string {
-	out := []string{ExperimentalWarning}
+	var out []string
 	b := BindingFor(e.Cfg)
 	if len(b.Hosts) > 0 {
 		out = append(out, "Claude Code GitHub publication: claude -p has no AskUserQuestion, so publication there stays pending")

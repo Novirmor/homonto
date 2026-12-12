@@ -2,10 +2,12 @@
 
 Status: **partly implemented.** The decision is
 [ADR 0082](adr/0082-support-harnesses-natively-in-tiers.md). Claude Code ships
-as an experimental adapter with its runtime in the binary
-([ADR 0095](adr/0095-support-claude-code-as-an-experimental-harness.md));
+as a second adapter
+([ADR 0095](adr/0095-support-claude-code-as-an-experimental-harness.md)), and
+both harnesses run the one workflow runtime in the binary
+([ADR 0097](adr/0097-run-opencodes-workflow-plugin-on-the-go-runtime.md));
 capability declarations, tiers and capability-named doctrine are not built
-yet, and OpenCode keeps its TypeScript runtime. This document
+yet. This document
 describes how homonto supports more than one agent harness: OpenCode today,
 then Claude Code, Codex, and Google Antigravity (`agy`). Where it says
 "verify", the capability has not been checked against a pinned harness
@@ -139,25 +141,23 @@ versions before any tier is assigned.
 
 ## Runtime
 
-Today the workflow runtime is the OpenCode TypeScript plugin
-(`catalog/integrations/opencode/plugins/homonto-workflow`): coordinator-only `homonto_status` and
-`homonto_handoff` tools, GitHub draft/approve/publish tools, context injection
-at request and compaction, the status panel, and the worker permission
-handback (ADR 0077).
+The workflow runtime lives once, in Go (`internal/hostruntime`): the
+coordinator-only `homonto_status` and `homonto_handoff` tools, the GitHub
+draft/approve/publish lifecycle, the context text and continuation policy,
+the worker permission handback (ADR 0077) and the idle notifications.
 
-Target shape:
-
-- **Runtime core in Go**, served by the `homonto` binary as an MCP server. It
-  owns the read-only status and handoff tools, the GitHub draft lifecycle, and
-  handback state. Every harness runs MCP, so this part is written once.
-- **Per-harness shim** for what MCP cannot do: injecting the continuation
-  policy and recovery snapshot at session start and compaction, turning the
-  harness's permission events into handback notices, enforcing coordinator-only
-  tool access where the harness can, and any status UI. On OpenCode the shim is
-  a slimmer version of today's plugin. On Claude Code and Codex it is hooks
-  configuration plus small hook commands that call the binary.
+- **Claude Code** reaches it as an MCP server (`homonto runtime mcp`) plus
+  hook commands (`homonto runtime hook`) that relay events over a per-session
+  socket. Claude Code has no in-process plugins, so this is its only shape.
+- **OpenCode** reaches it through its `homonto-workflow` plugin, which starts
+  one `homonto runtime opencode` process and relays tool calls, events and
+  permission requests over JSON-RPC on stdio. The plugin keeps what needs
+  OpenCode's API: the binding and workspace checks, the coordinator-only
+  rule, OpenCode's permission service and the panel. It does not use MCP
+  because OpenCode's MCP calls carry no session, and drafts are per session.
 - **Approval stays native.** Publication approval uses the harness's
-  `question-dialog`; the core never invents its own approval channel.
+  `question-dialog`; the core renders and correlates each harness's dialect
+  and never invents its own approval channel.
 
 ## Doctrine
 
@@ -183,9 +183,9 @@ refuses an engine the harness cannot run, and says why.
 Each step ships on OpenCode first; a later harness picks it up when its adapter
 reaches that tier.
 
-1. Extract the runtime core from the OpenCode plugin into the binary behind MCP,
-   keeping OpenCode behavior identical. This proves the core/shim split on the
-   harness that exists.
+1. Extract the runtime core from the OpenCode plugin into the binary, keeping
+   OpenCode behavior identical (done: ADR 0095 for Claude Code, ADR 0097 for
+   OpenCode).
 2. Make the catalog doctrine capability-named, with the generated
    `references/harness.md` for OpenCode, and capability requirements on engines.
 3. Add the capability declaration and tier reporting to the adapter contract

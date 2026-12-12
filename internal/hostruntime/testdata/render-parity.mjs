@@ -1,5 +1,5 @@
-// Prints the OpenCode plugin's rendering of each fixture so the Go test can
-// compare it with hostruntime.RenderContext and the continuation policy.
+// Prints a pre-ADR-0097 OpenCode plugin's rendering of each fixture, to
+// regenerate render-golden.json (see TestRenderContextMatchesOpenCodeGolden).
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"
 import { pathToFileURL } from "node:url"

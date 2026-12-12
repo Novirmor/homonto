@@ -7,8 +7,8 @@ import (
 )
 
 // TestBuiltins_BuildsTheHarnessAdapters verifies the built-in registry builds
-// exactly the registered built-ins in order: OpenCode, then the experimental
-// Claude Code adapter — and that no removed adapter quietly re-registers.
+// exactly the registered built-ins in order: OpenCode, then the Claude Code
+// adapter — and that no removed adapter quietly re-registers.
 func TestBuiltins_BuildsTheHarnessAdapters(t *testing.T) {
 	adapters := Builtins().Build(Deps{Home: "/home/u", ContentDir: "/repo/content"})
 	got := make([]string, len(adapters))

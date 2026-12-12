@@ -5,8 +5,7 @@ import (
 	"slices"
 )
 
-// Harness identifiers. OpenCode is the supported harness; Claude Code is an
-// experimental second harness (ADR 0095).
+// Harness identifiers (ADR 0095, ADR 0097).
 const (
 	HarnessOpenCode = "opencode"
 	HarnessClaude   = "claude"
@@ -17,11 +16,6 @@ var harnessIDs = []string{HarnessOpenCode, HarnessClaude}
 
 // HarnessIDs lists every harness a declaration can target, OpenCode first.
 func HarnessIDs() []string { return slices.Clone(harnessIDs) }
-
-// ExperimentalHarness reports whether a harness ships without the stability
-// promise of the supported one: its configuration, projected files and
-// runtime behavior may change in any release (ADR 0095).
-func ExperimentalHarness(h string) bool { return h == HarnessClaude }
 
 // DefaultHarnesses is the harness set a declaration without its own targets
 // projects to: the top-level `harnesses` list, or OpenCode alone.

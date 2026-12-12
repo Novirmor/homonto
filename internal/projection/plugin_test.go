@@ -305,7 +305,7 @@ func TestWorkflowContextMaterializesAndRepairsWithoutFrameworks(t *testing.T) {
 		if target, err := os.Readlink(dst); err != nil || target != want {
 			t.Fatalf("context link = %q, %v; want %q", target, err, want)
 		}
-		for _, file := range []string{"index.ts", "tui.tsx", "rpc.ts", "v2.ts", "runner.ts", "continuation.ts"} {
+		for _, file := range []string{"index.ts", "tui.tsx", "rpc.ts", "v2.ts", "runtime.ts", "authorization.ts", "compat.ts"} {
 			info, err := os.Lstat(filepath.Join(dst, file))
 			if err != nil || !info.Mode().IsRegular() {
 				t.Fatalf("projected %s missing or not regular: %v", file, err)
@@ -325,7 +325,7 @@ func TestWorkflowContextMaterializesAndRepairsWithoutFrameworks(t *testing.T) {
 		if after, err := os.Lstat(dst); err != nil || !os.SameFile(before, after) {
 			t.Fatalf("no-op replaced context link: %v", err)
 		}
-		for _, file := range []string{"index.ts", "tui.tsx", "rpc.ts", "v2.ts", "runner.ts", "continuation.ts", "binding.json"} {
+		for _, file := range []string{"index.ts", "tui.tsx", "rpc.ts", "v2.ts", "runtime.ts", "authorization.ts", "compat.ts", "binding.json"} {
 			path := filepath.Join(e.PluginCatalogRoot, opencode.WorkflowPlugin, file)
 			if err := os.Remove(path); err != nil {
 				t.Fatal(err)
@@ -335,7 +335,7 @@ func TestWorkflowContextMaterializesAndRepairsWithoutFrameworks(t *testing.T) {
 			}
 			apply()
 		}
-		helper := filepath.Join(e.PluginCatalogRoot, opencode.WorkflowPlugin, "runner.ts")
+		helper := filepath.Join(e.PluginCatalogRoot, opencode.WorkflowPlugin, "runtime.ts")
 		helperBytes, err := os.ReadFile(helper)
 		if err != nil {
 			t.Fatal(err)
@@ -730,54 +730,75 @@ func TestWorkflowContextRuntimeUsesMaterializedConfigBinding(t *testing.T) {
 	if out, err := exec.Command("node", "--input-type=module", "-e", "process.exit(process.features.typescript ? 0 : 1)").CombinedOutput(); err != nil {
 		t.Skipf("Node with native type stripping required (22.18+ or compatible newer release); V2 context runtime contract not run: %v\n%s", err, out)
 	}
+	// The plugin starts `homonto runtime opencode`: put this tree's homonto
+	// first on PATH.
+	bin := t.TempDir()
+	if out, err := exec.Command("go", "build", "-o", filepath.Join(bin, "homonto"), "github.com/Novirmor/homonto").CombinedOutput(); err != nil {
+		t.Fatalf("build homonto: %v\n%s", err, out)
+	}
+	path := bin + string(os.PathListSeparator) + os.Getenv("PATH")
 	for _, schema := range []int{0, 1, 2} {
 		for _, filename := range []string{"homonto.toml", "selected config.toml"} {
-			t.Run(fmt.Sprintf("schema%d/%s", schema, filename), func(t *testing.T) {
-				repo := t.TempDir()
-				configPath := filepath.Join(repo, filename)
-				pluginTestWrite(t, filepath.Join(repo, "Cargo.toml"), "[package]\nname = 'not-homonto'\n")
-				pluginTestWrite(t, filepath.Join(repo, "homonto.toml"), "invalid = [")
-				pluginTestWrite(t, configPath, fmt.Sprintf("schema_version = %d\n[integrations.opencode]\nworkflow_context = true\n", schema))
-				e, err := Build(context.Background(), configPath, t.TempDir(), "homonto")
-				if err != nil {
-					t.Fatal(err)
-				}
-				if err := e.Apply(context.Background(), mustPlan(t, e)); err != nil {
-					t.Fatal(err)
-				}
-				if schema == 2 {
-					if err := workflowroot.WriteLayoutMarker(workflowroot.LayoutMarker{SchemaVersion: 2, ConfigPath: configPath, WorkflowRoot: e.WorkspaceLayout.WorkflowRoot, GitMode: e.WorkspaceLayout.GitMode}); err != nil {
+			for _, github := range []bool{false, true} {
+				t.Run(fmt.Sprintf("schema%d/%s/github=%v", schema, filename, github), func(t *testing.T) {
+					repo := t.TempDir()
+					configPath := filepath.Join(repo, filename)
+					pluginTestWrite(t, filepath.Join(repo, "Cargo.toml"), "[package]\nname = 'not-homonto'\n")
+					pluginTestWrite(t, filepath.Join(repo, "homonto.toml"), "invalid = [")
+					pluginTestWrite(t, configPath, fmt.Sprintf("schema_version = %d\n[integrations.opencode]\nworkflow_context = true\n", schema))
+					e, err := Build(context.Background(), configPath, t.TempDir(), "homonto")
+					if err != nil {
 						t.Fatal(err)
 					}
-				}
-				pluginTestWrite(t, filepath.Join(repo, "docs/changes/one/onto-state.yaml"), "schema_version: 3\nid: id-one\nchange: one\nworkflow: full\nphase: build\n")
-				pluginTestWrite(t, filepath.Join(repo, "docs/changes/one/tasks.md"), "- [x] first\n- [ ] second\n")
-				snapshot := workflowstatus.ReadConfig(configPath)
-				if len(snapshot.Findings) != 0 || len(snapshot.Changes) != 1 {
-					t.Fatalf("backend snapshot: %+v", snapshot)
-				}
-				data, err := json.Marshal(snapshot)
-				if err != nil {
-					t.Fatal(err)
-				}
-				fixture := filepath.Join(repo, "snapshot.json")
-				pluginTestWrite(t, fixture, string(data))
-				launch := filepath.Join(repo, "source/nested")
-				if err := os.MkdirAll(launch, 0o755); err != nil {
-					t.Fatal(err)
-				}
-				script, err := filepath.Abs("../workflowstatus/testdata/context-runtime.mjs")
-				if err != nil {
-					t.Fatal(err)
-				}
-				ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-				defer cancel()
-				cmd := exec.CommandContext(ctx, "node", script, filepath.Join(e.workflowContext().Destination(), "index.ts"), configPath, fixture)
-				cmd.Dir = launch
-				if out, err := cmd.CombinedOutput(); err != nil {
-					t.Fatalf("native projected V2 context runtime contract: %v\n%s", err, out)
-				}
-			})
+					if err := e.Apply(context.Background(), mustPlan(t, e)); err != nil {
+						t.Fatal(err)
+					}
+					if schema == 2 {
+						if err := workflowroot.WriteLayoutMarker(workflowroot.LayoutMarker{SchemaVersion: 2, ConfigPath: configPath, WorkflowRoot: e.WorkspaceLayout.WorkflowRoot, GitMode: e.WorkspaceLayout.GitMode}); err != nil {
+							t.Fatal(err)
+						}
+					}
+					pluginTestWrite(t, filepath.Join(repo, "docs/changes/one/onto-state.yaml"), "schema_version: 3\nid: id-one\nchange: one\nworkflow: full\nphase: build\n")
+					pluginTestWrite(t, filepath.Join(repo, "docs/changes/one/tasks.md"), "- [x] first\n- [ ] second\n")
+					snapshot := workflowstatus.ReadConfig(configPath)
+					if len(snapshot.Findings) != 0 || len(snapshot.Changes) != 1 {
+						t.Fatalf("backend snapshot: %+v", snapshot)
+					}
+					data, err := json.Marshal(snapshot)
+					if err != nil {
+						t.Fatal(err)
+					}
+					fixture := filepath.Join(repo, "snapshot.json")
+					pluginTestWrite(t, fixture, string(data))
+					launch := filepath.Join(repo, "source/nested")
+					if err := os.MkdirAll(launch, 0o755); err != nil {
+						t.Fatal(err)
+					}
+					script, err := filepath.Abs("../workflowstatus/testdata/context-runtime.mjs")
+					if err != nil {
+						t.Fatal(err)
+					}
+					ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+					defer cancel()
+					if github {
+						var b map[string]any
+						bindingPath := e.workflowContext().BindingPath()
+						data, err := os.ReadFile(bindingPath)
+						if err != nil || json.Unmarshal(data, &b) != nil {
+							t.Fatalf("binding: %v", err)
+						}
+						b["githubEnabled"] = true
+						data, _ = json.MarshalIndent(b, "", "  ")
+						pluginTestWrite(t, bindingPath, string(data))
+					}
+					cmd := exec.CommandContext(ctx, "node", script, filepath.Join(e.workflowContext().Destination(), "index.ts"), configPath, fixture)
+					cmd.Dir = launch
+					cmd.Env = append(os.Environ(), "PATH="+path)
+					if out, err := cmd.CombinedOutput(); err != nil {
+						t.Fatalf("native projected V2 context runtime contract: %v\n%s", err, out)
+					}
+				})
+			}
 		}
 	}
 }

@@ -212,8 +212,8 @@ func TestClaudeDoctorReportsTheRuntimeServer(t *testing.T) {
 	if diag := p.harnessContext().ConfigDiagnostics(); !has(diag, `ok: claude: runtime MCP server "homonto" registered`) {
 		t.Fatalf("doctor after apply: %v", diag)
 	}
-	if w := p.harnessContext().Warnings(); !has(w, "experimental") {
-		t.Fatalf("warnings must name the experimental harness: %v", w)
+	if w := p.harnessContext().Warnings(); has(w, "experimental") {
+		t.Fatalf("Claude Code is no longer experimental (ADR 0097): %v", w)
 	}
 }
 

@@ -40,7 +40,7 @@ func WorkflowRuntime(cfg *config.Config, configPath, projectRoot, stateDir, plug
 }
 
 // HarnessContext composes the native rendering and diagnostics of every
-// harness the config targets: OpenCode, and the experimental Claude Code
+// harness the config targets: OpenCode and Claude Code
 // (ADR 0095). This is composition, not a public plugin API.
 func HarnessContext(ctx adapter.ProjectionContext) adapter.HarnessContext {
 	var parts composite
@@ -166,8 +166,7 @@ func (r *Registry) BuildOne(id string, d Deps) (adapter.Adapter, error) {
 // Builtins returns a fresh registry with the built-in adapters registered. This
 // is the single place built-in adapters are wired: adding one is one Register
 // line here. A fresh registry per call keeps it free of global mutable state.
-// OpenCode is the supported adapter; Claude Code returns as an experimental
-// one (ADR 0095).
+// OpenCode first, then Claude Code (ADR 0095).
 func Builtins() *Registry {
 	r := New()
 	r.Register("opencode", func(d Deps) adapter.Adapter {

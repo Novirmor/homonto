@@ -250,7 +250,7 @@ type Plugins struct {
 
 // Settings groups per-tool arbitrary managed settings keys. Values are
 // projected through the structured-document contract into the tool's native
-// settings file: [settings.opencode] into opencode.jsonc and the experimental
+// settings file: [settings.opencode] into opencode.jsonc and
 // [settings.claude] into ~/.claude/settings.json (ADR 0095).
 type Settings struct {
 	Claude   map[string]any `toml:"claude"`
@@ -308,7 +308,7 @@ type Config struct {
 	SchemaVersion int `toml:"schema_version,omitempty"`
 	// Harnesses names the harnesses a declaration without its own targets
 	// projects to. Absent means OpenCode alone, so existing configs are
-	// unchanged; "claude" is experimental (ADR 0095).
+	// unchanged (ADR 0095).
 	Harnesses []string  `toml:"harnesses"`
 	Workflow  Workflow  `toml:"workflow"`
 	Worktrees Worktrees `toml:"worktrees"`

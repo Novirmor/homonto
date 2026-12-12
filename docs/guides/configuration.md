@@ -21,7 +21,7 @@ shell's working directory.
 | [`[engines.<name>]`](#engines--enginesname) | Work-model packages: `onto`, `to`, `no` |
 | [`[workflows.<name>]`](#workflows--workflowsname) | User-facing packages: `h` |
 | [`[plugins.opencode.<name>]`](#plugins--pluginsopencodename) | OpenCode plugins, and homonto's own `homonto` and `hud` |
-| [`[plugins.claude.<name>]`](claude-code.md#homontos-plugins) | homonto's own plugins on Claude Code (experimental) |
+| [`[plugins.claude.<name>]`](claude-code.md#homontos-plugins) | homonto's own plugins on Claude Code |
 | [`[settings.opencode]`](#settings--settingsopencode) | OpenCode settings |
 | [`[tui.opencode]`](#terminal-settings--tuiopencode) | OpenCode terminal settings |
 | [`[integrations.opencode]`](#integrations--integrationsopencode) | The bundled workflow plugin |
@@ -53,7 +53,7 @@ subject to reserved keys and the V2 terminal schema.
 safely become JSON keys and file names.
 
 **Targets.** Resources accept an optional `targets` list of `"opencode"`
-and the experimental `"claude"`. An omitted list takes the top-level
+and `"claude"`. An omitted list takes the top-level
 `harnesses` list, or OpenCode alone when `harnesses` is absent. `"codex"`
 fails at load (the pilot was removed in v0.13.0). Claude Code tables
 (`harnesses`, `[settings.claude]`, `[subagents.<name>.claude]`) are described

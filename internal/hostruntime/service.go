@@ -61,6 +61,7 @@ type draft struct {
 // safe for concurrent use: the server serializes every call into it.
 type Service struct {
 	provider   Provider
+	dialect    Dialect
 	configPath string
 	now        func() int64 // milliseconds; the harness clock
 	sessions   map[string]*session
@@ -70,17 +71,17 @@ type Service struct {
 	disposed   bool
 }
 
-// NewService binds a provider to the selected config. now is the harness
-// clock in milliseconds.
-func NewService(p Provider, configPath string, now func() int64) (*Service, error) {
+// NewService binds a provider to the selected config for one harness's
+// question dialect. now is the harness clock in milliseconds.
+func NewService(p Provider, dialect Dialect, configPath string, now func() int64) (*Service, error) {
 	if p == nil || now == nil || !pathOK(configPath) {
 		return nil, errors.New("runner and bound absolute configPath are required")
 	}
-	return &Service{provider: p, configPath: configPath, now: now, sessions: map[string]*session{},
+	return &Service{provider: p, dialect: dialect, configPath: configPath, now: now, sessions: map[string]*session{},
 		drafts: map[string]*draft{}, requests: map[string]bool{}}, nil
 }
 
-// pathOK is the OpenCode plugin's absolute normalized path check.
+// pathOK checks an absolute, normalized path without glob or control characters.
 func pathOK(v string) bool {
 	if !filepath.IsAbs(v) || strings.ContainsAny(v, "*?") {
 		return false
@@ -430,6 +431,14 @@ func (s *Service) view(d *draft) string {
 	for n, i := range d.items {
 		items[n] = itemView{previewOf(i), i.Status, i.Receipt, i.Reason}
 	}
+	if s.dialect == DialectOpenCode {
+		return marshal(struct {
+			DraftID   string     `json:"draftID"`
+			ExpiresAt int64      `json:"expiresAt"`
+			Items     []itemView `json:"items"`
+			Question  any        `json:"question"`
+		}{d.id, d.expiresAt, items, openCodeQuestionsOf(d)}, false)
+	}
 	return marshal(struct {
 		DraftID   string     `json:"draftID"`
 		ExpiresAt int64      `json:"expiresAt"`
@@ -586,7 +595,7 @@ func (s *Service) stageItems(c Call, sess *session, d *draft, inputs []InputItem
 			},
 		})
 	}
-	d.batches = batchesOf(len(d.items))
+	d.batches = s.dialect.batchesOf(len(d.items))
 	if err := s.live(c, nil); err != nil {
 		return "", err
 	}
@@ -654,8 +663,12 @@ func (s *Service) Publish(c Call, args any) (string, error) {
 			i.Status, i.Reason = "uncertain", "publication outcome uncertain; never resend this item"
 			s.reconcile(c, x, d, i, true)
 		} else {
-			// Report only a fixed step, never raw subprocess output.
+			// Report only a classified reason or a fixed step, never raw
+			// subprocess output.
 			i.Status, i.Reason = "blocked", "Publication stopped while "+step+"; nothing sent. Resolve the blocker before creating a new draft."
+			if step == "requesting host permission" && PermissionDenied(err) {
+				i.Reason = "Host permission denied; nothing sent."
+			}
 		}
 	}
 	return s.view(d), nil
@@ -804,8 +817,7 @@ func (s *Service) Dispose() {
 	}
 }
 
-// DraftContext summarizes a session's drafts for model context, exactly as
-// the OpenCode plugin's github.context() does.
+// DraftContext summarizes a session's drafts for model context.
 func (s *Service) DraftContext(sessionID string) string {
 	s.expire()
 	if sess := s.sessions[sessionID]; s.disposed || (sess != nil && sess.deleted) {

@@ -13,7 +13,7 @@ var files = map[string]string{
 # the harness directly; homonto does not manage them.
 
 # Harnesses: declarations without their own targets go to OpenCode unless
-# this lists others. Claude Code is experimental (docs/guides/claude-code.md).
+# this lists others. Claude Code: docs/guides/claude-code.md.
 # harnesses = ["opencode", "claude"]
 
 # [engines.onto]

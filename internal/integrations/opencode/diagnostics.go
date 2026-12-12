@@ -7,6 +7,7 @@ import (
 	"sort"
 
 	"github.com/Novirmor/homonto/internal/adapter/baseadapter"
+	"github.com/Novirmor/homonto/internal/config"
 )
 
 // ConfigDiagnostics checks the native harness's configuration location.
@@ -44,6 +45,9 @@ func (e ProjectionContext) Warnings() []string {
 	var out []string
 	for _, name := range names {
 		switch name {
+		case config.PluginHomonto:
+		case config.PluginHUD:
+			out = append(out, "plugins.opencode.hud is a placeholder: its panel says so and shows nothing else yet")
 		case "permission-observer":
 			out = append(out, "OpenCode V2 permission suggestions: only two correlated explicit 'once' approvals of one exact shell command qualify; 'always' replies may be automatic and are not counted")
 		default:

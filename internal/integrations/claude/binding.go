@@ -30,6 +30,8 @@ type Binding struct {
 	StatusLine bool
 	// Suggestions offers bash_allow_add snippets for twice-approved commands.
 	Suggestions bool
+	// HUD adds the HUD plugin's row to the status line.
+	HUD bool
 }
 
 // runtimePackages are the builtin packages that install the shared
@@ -65,11 +67,15 @@ func BindingFor(c *config.Config) Binding {
 			b.Coordinator = e.Name
 		}
 	}
-	if b.Coordinator == "" || (c.Integrations.Claude.WorkflowContext != nil && !*c.Integrations.Claude.WorkflowContext) {
+	// [plugins.claude.homonto] is the runtime: on by default with a
+	// coordinator, off when declared disabled (ADR 0096).
+	plugin, declared := c.OwnPlugin(Tool, config.PluginHomonto)
+	if b.Coordinator == "" || (declared && !plugin.IsEnabled()) {
 		b.Runtime, b.Hosts = false, nil
 	}
-	b.StatusLine = b.Runtime && c.Integrations.Claude.StatusLine
-	b.Suggestions = b.Runtime && c.Integrations.Claude.PermissionSuggestions
+	b.StatusLine = b.Runtime && plugin.Option("status_line")
+	b.Suggestions = b.Runtime && plugin.Option("permission_suggestions")
+	b.HUD = c.HUDEnabled(Tool)
 	return b
 }
 
@@ -120,6 +126,9 @@ func (b Binding) coordinatorTools() (allow, ask []string) {
 // .claude/settings.json.
 func (b Binding) projectSettings() map[string]string {
 	out := map[string]string{}
+	if line := b.statusLineCommand(); line != "" {
+		out["projsetting.statusLine"] = structproj.MustJSON(map[string]any{"type": "command", "command": line})
+	}
 	if !b.PolicyHook && !b.Runtime {
 		return out
 	}
@@ -140,11 +149,24 @@ func (b Binding) projectSettings() map[string]string {
 	out["projsetting.permissions.deny"] = structproj.MustJSON([]string{"Bash(homonto runtime:*)"})
 	out["projsetting.enabledMcpjsonServers"] = structproj.MustJSON([]string{RuntimeServer})
 	out["projsetting.agent"] = structproj.MustJSON(b.Coordinator)
-	if b.StatusLine {
-		out["projsetting.statusLine"] = structproj.MustJSON(map[string]any{"type": "command",
-			"command": "homonto runtime statusline --config " + shellQuote(b.ConfigPath)})
-	}
 	return out
+}
+
+// statusLineCommand is the project status line: the user's own status line
+// followed by the workflow row (homonto plugin's status_line) and the HUD
+// row, or "" when neither is wanted.
+func (b Binding) statusLineCommand() string {
+	if !b.StatusLine && !b.HUD {
+		return ""
+	}
+	line := "homonto runtime statusline --config " + shellQuote(b.ConfigPath)
+	if b.StatusLine {
+		line += " --workflow"
+	}
+	if b.HUD {
+		line += " --hud"
+	}
+	return line
 }
 
 // projectMCP is homonto's own server entry in the config root's .mcp.json.

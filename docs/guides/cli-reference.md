@@ -164,6 +164,8 @@ The latest 10 committed journals are kept.
 Reads one exact command per line from stdin and prints a `bash_allow_add`
 snippet. Rejects patterns, shell composition, credentials, and destructive or
 privilege-escalating commands (listed as comments). Writes nothing.
+`--harness claude` targets the agent's `[subagents.<name>.claude]` block
+instead of the default `opencode` one.
 
 ```console
 $ printf 'go test ./...\nmake lint\n' | homonto permissions suggest

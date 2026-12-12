@@ -42,7 +42,7 @@ as the coordinator, so `/onto`, `/to`, `/no` and `/h-*` reach it either way.
 |---|---|
 | `.claude/skills/`, `.claude/commands/`, `.claude/agents/` (or `~/.claude/…` for `scope = "user"`) | Links to the materialized catalog; agents rendered for Claude Code |
 | `~/.claude/settings.json` | Your `[settings.claude]` keys |
-| `.claude/settings.json` in the config root | homonto's hooks, the coordinator's runtime-tool permissions, `enabledMcpjsonServers` and `agent` (the session runs as the `homonto` coordinator) |
+| `.claude/settings.json` in the config root | homonto's hooks, the coordinator's runtime-tool permissions, `enabledMcpjsonServers`, `agent` (the session runs as the `homonto` coordinator) and, with `status_line` or `hud`, `statusLine` |
 | `.mcp.json` in the config root | The `homonto` server (`homonto runtime mcp`) |
 
 homonto owns those project-settings keys and overwrites them visibly in plan.
@@ -55,28 +55,42 @@ Code. The `no` engine gets only the policy hook that enforces its agents'
 shell rules and directory scope. `homonto` must be on `PATH` for Claude Code to start them;
 `homonto doctor` checks both the server entry and `PATH`.
 
-Claude Code plugins and marketplaces are bring-your-own:
-`[plugins.claude]` and `[marketplaces.claude]` are rejected.
+`[plugins.claude]` takes only homonto's own two plugins, below. Install
+other Claude Code plugins with `claude plugin install`; homonto never reads or
+changes your `enabledPlugins`. `[marketplaces.claude]` is rejected: homonto's
+plugins need no marketplace.
 
-## Integration options
+## homonto's plugins
+
+The same two plugins as on OpenCode
+([ADR 0096](../adr/0096-declare-homontos-runtime-and-hud-as-plugins.md)),
+projected into the config root's `.claude/settings.json` and `.mcp.json`:
 
 ```toml
-[integrations.claude]
-workflow_context = true          # default; false keeps only the policy hook
-status_line = false              # opt-in: replaces the project's status line
-permission_suggestions = false   # opt-in: bash_allow_add suggestions
+[plugins.claude.homonto]   # the workflow runtime; on by default with onto, to or h
+enabled = true             # false keeps only the policy hook
+config = { status_line = false, permission_suggestions = false }
+
+[plugins.claude.hud]       # the heads-up display: a placeholder for now
 ```
 
-`workflow_context` matches `[integrations.opencode] workflow_context`.
-`status_line` projects `homonto runtime statusline`. It first runs the status
-line from your own `~/.claude/settings.json` (a HUD such as claude-hud) with
-the same input and prints its rows, then adds one homonto row naming the
-active changes with their phase and task counts and the health findings. It
-is opt-in because the project setting takes the status line over. `permission_suggestions` matches OpenCode's
-`permission-observer`: after you approve the same exact shell command twice
-for one agent, never refusing it, homonto shows a reviewed
-`bash_allow_add` snippet for that agent's `[subagents.<name>.claude]` block.
-Nothing is written.
+- `homonto` is the runtime described below: hooks, the `homonto` MCP server
+  and the coordinator session. It needs `onto`, `to` or `h` targeting Claude
+  Code; `plan` warns when it is declared without one.
+- `status_line` adds the workflow row to the status line: the active changes
+  with their phase and task counts, and the health findings.
+- `permission_suggestions` matches OpenCode's permission-observer: after you
+  approve the same exact shell command twice for one agent, never refusing
+  it, homonto shows a reviewed `bash_allow_add` snippet for that agent's
+  `[subagents.<name>.claude]` block. Nothing is written.
+- `hud` adds the row `homonto hud (preview)` to the status line, with or
+  without a workflow package.
+
+With `status_line` or `hud`, homonto projects `homonto runtime statusline`.
+It first runs the status line from your own `~/.claude/settings.json` (a HUD
+such as claude-hud) with the same input and prints its rows, then adds
+homonto's. Both are opt-in because the project setting takes the status line
+over.
 
 ## Trust the config root
 

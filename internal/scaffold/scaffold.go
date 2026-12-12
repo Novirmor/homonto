@@ -66,9 +66,10 @@ var files = map[string]string{
 # effort = "high"
 # [settings.claude]
 # model = "sonnet"
-# [integrations.claude]
-# status_line = true               # homonto's row under your own status line
-# permission_suggestions = true    # bash_allow_add snippets after two approvals
+# homonto's own plugins, the same on both harnesses:
+# [plugins.claude.homonto]         # workflow runtime (on with onto, to or h)
+# config = { status_line = true, permission_suggestions = true }
+# [plugins.claude.hud]             # heads-up display (placeholder)
 
 # The main session model is operator-controlled. homonto projects it ONLY when
 # you declare it explicitly here; otherwise the tool uses its own default.

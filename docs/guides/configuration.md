@@ -20,7 +20,8 @@ shell's working directory.
 | [`[subagents.<name>.opencode]`](#agent-models--subagentsnameopencode) | Each agent's model, variant, step budget, extra allowed commands |
 | [`[engines.<name>]`](#engines--enginesname) | Work-model packages: `onto`, `to`, `no` |
 | [`[workflows.<name>]`](#workflows--workflowsname) | User-facing packages: `h` |
-| [`[plugins.opencode.<name>]`](#plugins--pluginsopencodename) | OpenCode plugins |
+| [`[plugins.opencode.<name>]`](#plugins--pluginsopencodename) | OpenCode plugins, and homonto's own `homonto` and `hud` |
+| [`[plugins.claude.<name>]`](claude-code.md#homontos-plugins) | homonto's own plugins on Claude Code (experimental) |
 | [`[settings.opencode]`](#settings--settingsopencode) | OpenCode settings |
 | [`[tui.opencode]`](#terminal-settings--tuiopencode) | OpenCode terminal settings |
 | [`[integrations.opencode]`](#integrations--integrationsopencode) | The bundled workflow plugin |
@@ -363,6 +364,32 @@ source = "permission-observer"
 It watches shell permission approvals in memory and, after two explicit
 approvals of the same exact command, suggests adding it with
 `homonto permissions suggest`. It never edits config.
+
+### homonto's own plugins — `homonto` and `hud`
+
+homonto ships two plugins under the same names on every harness
+([ADR 0096](../adr/0096-declare-homontos-runtime-and-hud-as-plugins.md)).
+`source` may be left out: the declaration name is the plugin. homonto decides
+where each is installed (the config root's project files) and needs no
+marketplace.
+
+```toml
+[plugins.opencode.homonto]   # the workflow runtime; on by default with onto, to or h
+enabled = false              # turn it off
+
+[plugins.opencode.hud]       # the heads-up display: a placeholder for now
+```
+
+| Plugin | OpenCode | Claude Code |
+|---|---|---|
+| `homonto` | The `homonto-workflow` plugin: context, status panel, coordinator tools, notifications, GitHub drafts | The hooks, the `homonto` MCP server and the coordinator session ([guide](claude-code.md#homontos-plugins)) |
+| `hud` | `.opencode/plugins/homonto-hud`: palette → **Open homonto HUD** | A status line row |
+
+Declared without `enabled = false`, `homonto` also turns the runtime on with no
+workflow package, as `workflow_context = true` does. `[plugins.opencode.homonto]`
+supersedes `[integrations.opencode] workflow_context`, which keeps working;
+declaring both with different values fails at load. The HUD shows only
+`homonto hud (preview)` until it is designed.
 
 ## Settings — `[settings.opencode]`
 

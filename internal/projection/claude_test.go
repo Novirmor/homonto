@@ -217,16 +217,16 @@ func TestClaudeDoctorReportsTheRuntimeServer(t *testing.T) {
 	}
 }
 
-func TestClaudeIntegrationToggles(t *testing.T) {
+func TestClaudeOwnPlugins(t *testing.T) {
 	ctx := context.Background()
 	home, repo := t.TempDir(), t.TempDir()
 	cfgPath := writeClaudeConfig(t, repo, `harnesses = ["claude"]
 [engines.to]
 source = "builtin:to"
 scope = "project"
-[integrations.claude]
-status_line = true
-permission_suggestions = true
+[plugins.claude.homonto]
+config = { status_line = true, permission_suggestions = true }
+[plugins.claude.hud]
 `)
 	p, err := Build(ctx, cfgPath, home, "homonto")
 	if err != nil {
@@ -236,7 +236,8 @@ permission_suggestions = true
 		t.Fatal(err)
 	}
 	settings := readJSONFile(t, filepath.Join(repo, ".claude", "settings.json"))
-	if line, _ := json.Marshal(settings["statusLine"]); !strings.Contains(string(line), "homonto runtime statusline") {
+	if line, _ := json.Marshal(settings["statusLine"]); !strings.Contains(string(line), "homonto runtime statusline") ||
+		!strings.Contains(string(line), "--workflow") || !strings.Contains(string(line), "--hud") {
 		t.Fatalf("status line: %s", line)
 	}
 	server, _ := json.Marshal(readJSONFile(t, filepath.Join(repo, ".mcp.json"))["mcpServers"])
@@ -244,7 +245,7 @@ permission_suggestions = true
 		t.Fatalf("suggestions not enabled: %s", server)
 	}
 
-	writeClaudeConfig(t, repo, "harnesses = [\"claude\"]\n[engines.to]\nsource = \"builtin:to\"\nscope = \"project\"\n[integrations.claude]\nworkflow_context = false\n")
+	writeClaudeConfig(t, repo, "harnesses = [\"claude\"]\n[engines.to]\nsource = \"builtin:to\"\nscope = \"project\"\n[plugins.claude.homonto]\nenabled = false\n")
 	p2, err := Build(ctx, cfgPath, home, "homonto")
 	if err != nil {
 		t.Fatal(err)
@@ -255,10 +256,25 @@ permission_suggestions = true
 	settings = readJSONFile(t, filepath.Join(repo, ".claude", "settings.json"))
 	hooks, _ := settings["hooks"].(map[string]any)
 	if settings["agent"] != nil || settings["statusLine"] != nil || hooks["SessionStart"] != nil || hooks["PreToolUse"] == nil {
-		t.Fatalf("workflow_context = false keeps only the policy hook: %v", settings)
+		t.Fatalf("a disabled homonto plugin keeps only the policy hook: %v", settings)
 	}
 	if servers, _ := readJSONFile(t, filepath.Join(repo, ".mcp.json"))["mcpServers"].(map[string]any); servers["homonto"] != nil {
-		t.Fatal("workflow_context = false must remove the runtime server")
+		t.Fatal("a disabled homonto plugin must remove the runtime server")
+	}
+
+	// The HUD alone, without any package: only its status line row.
+	writeClaudeConfig(t, repo, "harnesses = [\"claude\"]\n[plugins.claude.hud]\n")
+	p3, err := Build(ctx, cfgPath, home, "homonto")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := p3.Apply(ctx, mustPlan(t, p3)); err != nil {
+		t.Fatal(err)
+	}
+	settings = readJSONFile(t, filepath.Join(repo, ".claude", "settings.json"))
+	line, _ := json.Marshal(settings["statusLine"])
+	if hooks, _ := settings["hooks"].(map[string]any); !strings.Contains(string(line), "--hud") || strings.Contains(string(line), "--workflow") || len(hooks) > 0 {
+		t.Fatalf("hud-only settings: %v", settings)
 	}
 }
 

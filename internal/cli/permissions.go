@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"fmt"
 	"io"
+	"slices"
 	"sort"
 	"strings"
 
@@ -26,16 +27,21 @@ func permissionsCmd() *cobra.Command {
 }
 
 func permissionsSuggestCmd() *cobra.Command {
+	var harness string
 	cmd := &cobra.Command{
 		Use:   "suggest",
 		Short: "Render a bash_allow_add snippet for approved commands (stdin)",
 		Long: "Reads one exact command per line from stdin, validates each against " +
 			"the additive-allow rules (no patterns, no shell composition, no " +
 			"credentials, no destructive or privilege-escalating commands), and " +
-			"prints the [subagents.<name>.opencode] bash_allow_add TOML snippet. " +
+			"prints the [subagents.<name>.<harness>] bash_allow_add TOML snippet " +
+			"(--harness opencode, the default, or claude). " +
 			"Nothing is written; the user reviews and pastes.",
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
+			if !slices.Contains(config.HarnessIDs(), harness) {
+				return fmt.Errorf("--harness %q: valid harnesses are %s", harness, strings.Join(config.HarnessIDs(), ", "))
+			}
 			cmds, err := readCommandLines(cmd.InOrStdin())
 			if err != nil {
 				return err
@@ -44,10 +50,11 @@ func permissionsSuggestCmd() *cobra.Command {
 				fmt.Fprintln(cmd.OutOrStdout(), "no commands given (stdin was empty)")
 				return nil
 			}
-			fmt.Fprint(cmd.OutOrStdout(), renderSuggestions(cmds, "[subagents.<name>.opencode]"))
+			fmt.Fprint(cmd.OutOrStdout(), renderSuggestions(cmds, "[subagents.<name>."+harness+"]"))
 			return nil
 		},
 	}
+	cmd.Flags().StringVar(&harness, "harness", config.HarnessOpenCode, "harness whose [subagents.<name>.<harness>] block the snippet targets")
 	return cmd
 }
 

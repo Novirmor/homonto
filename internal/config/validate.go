@@ -328,8 +328,11 @@ func validatePlugins(c *Config) error {
 	for _, name := range sortedPluginNames(c.Plugins.OpenCode) {
 		plugin := c.Plugins.OpenCode[name]
 		if plugin.IsEnabled() && plugin.Source == "homonto-workflow" {
-			return fmt.Errorf("parse config: plugins.opencode.%s source homonto-workflow — the OpenCode 1 workflow plugin was removed; delete the declaration and use integrations.opencode.workflow_context", name)
+			return fmt.Errorf("parse config: plugins.opencode.%s source homonto-workflow — the OpenCode 1 workflow plugin was removed; declare [plugins.opencode.homonto] instead", name)
 		}
+	}
+	if err := validateOwnOpenCodePlugins(c); err != nil {
+		return err
 	}
 	for _, tool := range []struct {
 		name string

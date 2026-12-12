@@ -1,6 +1,6 @@
 # homonto
 
-**Agent workflows for OpenCode, installed from one declarative config.**
+**Agent workflows for OpenCode and Claude Code (experimental), installed from one declarative config.**
 
 homonto gives OpenCode a coordinator agent and four workflows that take a
 change from request to a verified, integrated result: evidence-gated (`onto`),

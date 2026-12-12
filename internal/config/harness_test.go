@@ -108,3 +108,52 @@ model = "opus\n"
 		t.Fatalf("err = %v, want the control-character rejection", err)
 	}
 }
+
+func TestOwnPluginsOnBothHarnesses(t *testing.T) {
+	c, err := loadDocCfg(t, `
+harnesses = ["opencode", "claude"]
+
+[plugins.opencode.hud]
+
+[plugins.claude.homonto]
+config = { status_line = true }
+
+[plugins.claude.hud]
+enabled = false
+`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !c.HUDEnabled("opencode") || c.HUDEnabled("claude") {
+		t.Fatalf("hud: opencode %v, claude %v", c.HUDEnabled("opencode"), c.HUDEnabled("claude"))
+	}
+	p, ok := c.OwnPlugin("claude", "homonto")
+	if !ok || !p.Option("status_line") || p.Option("permission_suggestions") {
+		t.Fatalf("claude homonto plugin = %+v, %v", p, ok)
+	}
+}
+
+func TestOwnPluginRejections(t *testing.T) {
+	for doc, want := range map[string]string{
+		"[plugins.claude.homonto]\nconfig = { colour = true }\n":                                          `config key "colour" is unknown`,
+		"[plugins.claude.homonto]\nconfig = { status_line = \"yes\" }\n":                                  "must be true or false",
+		"[plugins.claude.hud]\nconfig = { status_line = true }\n":                                         "plugins.claude.hud takes no config",
+		"[plugins.claude.a]\nsource = \"hud\"\n[plugins.claude.b]\nsource = \"hud\"\n":                    `both declare "hud"`,
+		"[plugins.opencode.homonto]\nenabled = false\n[integrations.opencode]\nworkflow_context = true\n": "disagree",
+	} {
+		_, err := loadDocCfg(t, doc)
+		if err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%q: err = %v, want %q", doc, err, want)
+		}
+	}
+}
+
+func TestOwnOpenCodeHomontoPluginControlsWorkflowContext(t *testing.T) {
+	c, err := loadDocCfg(t, "[plugins.opencode.homonto]\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !c.WorkflowContextEnabled() {
+		t.Fatal("declaring [plugins.opencode.homonto] must turn workflow context on without a package")
+	}
+}

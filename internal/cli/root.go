@@ -20,7 +20,7 @@ func NewRootCmd() *cobra.Command {
 	version := buildinfo.Resolve(Version, buildinfo.DevVersion)
 	root := &cobra.Command{
 		Use:           "homonto",
-		Short:         "Agent workflows for OpenCode, installed from one declarative config",
+		Short:         "Agent workflows for OpenCode and Claude Code, installed from one declarative config",
 		Version:       version,
 		SilenceUsage:  true,
 		SilenceErrors: true,

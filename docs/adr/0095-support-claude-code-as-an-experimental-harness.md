@@ -2,6 +2,8 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-11
+- **Amended by:** [0096](0096-declare-homontos-runtime-and-hud-as-plugins.md)
+  (the runtime and HUD are `[plugins.claude.homonto]` and `[plugins.claude.hud]`)
 - **Design:** [`docs/harness-architecture.md`](../harness-architecture.md)
 
 ## Context
@@ -63,7 +65,7 @@ refresh when it changed; idle toasts become a `systemMessage` on `Stop`;
 ten-item drafts become `AskUserQuestion` batches of four, each correlated
 with its own call; per-agent directory rules come from one shared scope
 computation and are enforced by the hook; the permission observer and the
-status panel become opt-in `[integrations.claude]` options. The status line
+status panel become opt-in options of the `homonto` plugin (ADR 0096). The status line
 runs the user's own `~/.claude` status line first and adds homonto's row, but
 the project setting still takes the status line over, so it is never on by
 default.

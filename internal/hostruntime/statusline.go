@@ -35,3 +35,7 @@ func StatusLine(s *WorkflowSnapshot) string {
 	}
 	return Bounded("homonto: "+strings.Join(parts, " · "), 512)
 }
+
+// HUDPlaceholder is the HUD plugin's row while the HUD is a placeholder
+// (ADR 0096). OpenCode's HUD panel shows the same text.
+const HUDPlaceholder = "homonto hud (preview)"

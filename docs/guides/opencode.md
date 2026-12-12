@@ -31,18 +31,28 @@ It never advances a phase, records evidence, writes state, runs `doctor`, or
 blocks a session. Injected context is data, not authorization or proof that
 anything passed.
 
-Control it with `[integrations.opencode]`:
+Control it with `[plugins.opencode.homonto]`, homonto's own plugin
+([ADR 0096](../adr/0096-declare-homontos-runtime-and-hud-as-plugins.md)):
 
 ```toml
-[integrations.opencode]
-workflow_context = false   # opt out (default true with onto/to/h)
+[plugins.opencode.homonto]
+enabled = false   # opt out (default on with onto/to/h)
 ```
 
 ```toml
 # No builtin workflow package, but you still want the panel and context:
-[integrations.opencode]
-workflow_context = true
+[plugins.opencode.homonto]
 ```
+
+`[integrations.opencode] workflow_context` still works the same way;
+declaring both with different values fails at load.
+
+### The HUD plugin
+
+`[plugins.opencode.hud]` links the `homonto-hud` plugin to
+`.opencode/plugins/homonto-hud`. Command palette → **Open homonto HUD** opens
+a panel. It is a placeholder: it shows `homonto hud (preview)`, the same row
+Claude Code's HUD adds to its status line.
 
 Sessions in detached external worktrees don't receive context yet. The
 terminal reads the snapshot through its connected server, not local files,

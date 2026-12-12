@@ -156,16 +156,14 @@ func TestLoadPluginEnabledSemantics(t *testing.T) {
 	}
 }
 
-// TestLoadRejectsRemovedClaudePlugins: Claude Code support was removed in
-// v0.13.0, so any [plugins.claude.<name>] declaration — whatever its fields —
-// is rejected at load naming the plugin, not decoded into a surface that no
-// longer projects.
+// TestLoadRejectsClaudePlugins: [plugins.claude] takes only homonto's own
+// plugins (ADR 0096); any other Claude Code plugin is the user's to install.
 func TestLoadRejectsClaudePlugins(t *testing.T) {
 	err := loadDoc(t, "[plugins.claude.hud]\nsource = \"hud@official\"\nenabled = true\n")
 	if err == nil {
-		t.Fatal("a [plugins.claude] declaration must be rejected at load: Claude Code plugins are bring-your-own")
+		t.Fatal("a third-party [plugins.claude] declaration must be rejected at load")
 	}
-	for _, want := range []string{"plugins.claude.hud", "does not manage Claude Code plugins"} {
+	for _, want := range []string{"plugins.claude.hud", "manages only its own Claude Code plugins"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Fatalf("error %v does not mention %q", err, want)
 		}
@@ -191,8 +189,8 @@ func TestLoadRejectsOpenCodePluginConfig(t *testing.T) {
 // (or whitespace) cannot project anywhere, so Load must fail naming the plugin.
 func TestLoadRejectsEmptyPluginSource(t *testing.T) {
 	for _, tc := range []struct{ label, doc, name string }{
-		{"opencode missing source", "[plugins.opencode.hud]\n", "hud"},
-		{"opencode empty source", "[plugins.opencode.hud]\nsource = \"\"\n", "hud"},
+		{"opencode missing source", "[plugins.opencode.q]\n", "q"},
+		{"opencode empty source", "[plugins.opencode.q]\nsource = \"\"\n", "q"},
 		{"opencode whitespace source", "[plugins.opencode.q]\nsource = \"   \"\n", "q"},
 	} {
 		err := loadDoc(t, tc.doc)

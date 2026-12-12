@@ -78,13 +78,21 @@ func (e ProjectionContext) ResourceDiagnostics() []string {
 // Warnings names what an experimental harness does not promise.
 func (e ProjectionContext) Warnings() []string {
 	out := []string{ExperimentalWarning}
-	if b := BindingFor(e.Cfg); len(b.Hosts) > 0 {
+	b := BindingFor(e.Cfg)
+	if len(b.Hosts) > 0 {
 		out = append(out, "Claude Code GitHub publication: claude -p has no AskUserQuestion, so publication there stays pending")
+	}
+	if p, ok := e.Cfg.OwnPlugin(Tool, config.PluginHomonto); ok && p.IsEnabled() && !b.Runtime {
+		out = append(out, "plugins.claude.homonto: no onto, to or h package targets Claude Code, so the workflow runtime is not installed")
+	}
+	if e.Cfg.HUDEnabled(Tool) {
+		out = append(out, "plugins.claude.hud is a placeholder: its status line row says so and shows nothing else yet")
 	}
 	return out
 }
 
-// PluginSources is empty: Claude Code plugins are bring-your-own.
+// PluginSources is empty: homonto's own Claude Code plugins are projected as
+// settings, not materialized plugin files, and other plugins are the user's.
 func (e ProjectionContext) PluginSources() []string { return nil }
 
 // ValidateWorkspace has nothing Claude Code-specific to check.

@@ -228,8 +228,8 @@ type ModelRoute struct {
 	BashAllowAdd []string `toml:"bash_allow_add"`
 }
 
-// Plugin is one declared plugin. Source is the tool-native identifier: the
-// npm package / local plugin path placed in the opencode `plugin` array.
+// Plugin is one declared plugin. Source is homonto's own plugin name or, on
+// OpenCode, the npm package / local plugin path placed in its `plugin` array.
 type Plugin struct {
 	Source  string         `toml:"source"`
 	Enabled *bool          `toml:"enabled"` // nil == true (default enabled)
@@ -239,9 +239,10 @@ type Plugin struct {
 // IsEnabled reports whether the plugin is enabled (default true when omitted).
 func (p Plugin) IsEnabled() bool { return p.Enabled == nil || *p.Enabled }
 
-// Plugins groups per-tool plugin declarations. Claude detects
-// [plugins.claude.<name>] so load can reject it: Claude Code plugins are
-// bring-your-own. OpenCode is the live [plugins.opencode.<name>] surface.
+// Plugins groups per-tool plugin declarations. Both accept homonto's own
+// plugins, "homonto" and "hud" (ADR 0096); OpenCode also takes the user's
+// npm plugins and permission-observer, while other Claude Code plugins stay
+// the user's own.
 type Plugins struct {
 	Claude   map[string]Plugin `toml:"claude"`
 	OpenCode map[string]Plugin `toml:"opencode"`
@@ -264,21 +265,6 @@ type TUI struct {
 // framework. Nil preserves the framework's documented defaults.
 type Integrations struct {
 	OpenCode OpenCodeIntegrations `toml:"opencode"`
-	Claude   ClaudeIntegrations   `toml:"claude"`
-}
-
-// ClaudeIntegrations controls the experimental Claude Code runtime
-// integrations (ADR 0095). WorkflowContext defaults on for the builtin
-// workflow packages, like OpenCode's; the status line and permission
-// suggestions are opt-in.
-type ClaudeIntegrations struct {
-	WorkflowContext *bool `toml:"workflow_context"`
-	// StatusLine projects homonto's workflow status line into the config
-	// root's Claude Code settings, replacing any other status line there.
-	StatusLine bool `toml:"status_line"`
-	// PermissionSuggestions offers a reviewed bash_allow_add snippet after a
-	// shell command is approved twice, as OpenCode's permission-observer does.
-	PermissionSuggestions bool `toml:"permission_suggestions"`
 }
 
 // OpenCodeIntegrations controls project-local OpenCode runtime integrations.
@@ -389,6 +375,9 @@ type Config struct {
 }
 
 func (c *Config) WorkflowContextEnabled() bool {
+	if p, ok := c.OwnPlugin(HarnessOpenCode, PluginHomonto); ok {
+		return p.IsEnabled()
+	}
 	if c.Integrations.OpenCode.WorkflowContext != nil {
 		return *c.Integrations.OpenCode.WorkflowContext
 	}

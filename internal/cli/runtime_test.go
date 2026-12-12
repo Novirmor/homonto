@@ -1,10 +1,14 @@
 package cli
 
 import (
+	"bytes"
 	"context"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+
+	"github.com/Novirmor/homonto/internal/hostruntime"
 )
 
 func TestUserStatusLineKeepsTheUsersOwnRows(t *testing.T) {
@@ -32,5 +36,35 @@ func TestUserStatusLineKeepsTheUsersOwnRows(t *testing.T) {
 	write(`{"statusLine":{"type":"command","command":"exit 3"}}`)
 	if got := userStatusLine(ctx, home, nil); got != "" {
 		t.Fatalf("a failing command shows nothing: %q", got)
+	}
+}
+
+func TestStatusLineRowsFollowFlags(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	cfg := filepath.Join(t.TempDir(), "homonto.toml")
+	if err := os.WriteFile(cfg, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	run := func(flags ...string) string {
+		t.Helper()
+		cmd := runtimeStatusLineCmd()
+		var out bytes.Buffer
+		cmd.SetOut(&out)
+		cmd.SetIn(strings.NewReader("{}"))
+		cmd.SetArgs(append([]string{"--config", cfg}, flags...))
+		if err := cmd.ExecuteContext(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+		return out.String()
+	}
+	if got := run("--hud"); got != hostruntime.HUDPlaceholder+"\n" {
+		t.Fatalf("hud only: %q", got)
+	}
+	if got := run("--workflow", "--hud"); !strings.HasPrefix(got, "homonto") || !strings.HasSuffix(got, "\n"+hostruntime.HUDPlaceholder+"\n") {
+		t.Fatalf("workflow then hud: %q", got)
+	}
+	if got := run(); got != "" {
+		t.Fatalf("no rows requested: %q", got)
 	}
 }

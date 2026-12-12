@@ -233,6 +233,9 @@ func (a *Adapter) Plan(c *config.Config, st *state.State) (adapter.ChangeSet, er
 	if global {
 		for _, pl := range c.Plugins.OpenCode {
 			src := pl.Source
+			if config.IsOwnPlugin(src) {
+				continue // linked into .opencode/plugins by the workflow runtime (ADR 0096)
+			}
 			// A bare bundled plugin name projects as its materialized catalog
 			// path (owned content, ADR 0029); anything else is the user's own
 			// specifier (npm package or their own path), passed through.
@@ -313,7 +316,9 @@ func (a *Adapter) Plan(c *config.Config, st *state.State) (adapter.ChangeSet, er
 			declared["setting."+k] = true
 		}
 		for _, pl := range c.Plugins.OpenCode {
-			declared["plugin."+pl.Source] = true
+			if !config.IsOwnPlugin(pl.Source) {
+				declared["plugin."+pl.Source] = true
+			}
 		}
 	}
 	for _, entry := range a.Skills {

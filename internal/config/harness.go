@@ -39,7 +39,7 @@ func (c *Config) TargetsHarness(h string) bool {
 	if slices.Contains(c.DefaultHarnesses(), h) {
 		return true
 	}
-	if h == HarnessClaude && len(c.Settings.Claude) > 0 {
+	if h == HarnessClaude && (len(c.Settings.Claude) > 0 || len(c.Plugins.Claude) > 0) {
 		return true
 	}
 	targets := func(t []string) bool { return slices.Contains(t, h) }
@@ -104,13 +104,12 @@ func validateHarnesses(c *Config) error {
 		}
 		seen[h] = true
 	}
-	if len(c.Plugins.Claude) > 0 {
-		names := sortedPluginNames(c.Plugins.Claude)
-		return fmt.Errorf("parse config: plugins.claude.%s — homonto does not manage Claude Code plugins; enable your own in Claude Code's settings (enabledPlugins) and delete the block", names[0])
+	if err := validateClaudePlugins(c); err != nil {
+		return err
 	}
 	if len(c.Marketplaces.Claude) > 0 {
 		names := sortedMarketplaceNames(c.Marketplaces.Claude)
-		return fmt.Errorf("parse config: marketplaces.claude.%s — homonto does not manage Claude Code marketplaces; declare your own in Claude Code's settings (extraKnownMarketplaces) and delete the block", names[0])
+		return fmt.Errorf("parse config: marketplaces.claude.%s — homonto does not manage Claude Code marketplaces (its own plugins need none); declare your own in Claude Code's settings (extraKnownMarketplaces) and delete the block", names[0])
 	}
 	for _, k := range sortedKeys(c.Settings.Claude) {
 		if err := validateKey("settings.claude", k); err != nil {

@@ -1117,3 +1117,43 @@ func containsString(s, sub string) bool {
 	}
 	return false
 }
+
+func TestOpenCodeHUDPluginLinksOnlyWhenDeclared(t *testing.T) {
+	repo, home := t.TempDir(), t.TempDir()
+	configPath := filepath.Join(repo, "homonto.toml")
+	for _, enabled := range []bool{true, false, true} {
+		pluginTestWrite(t, configPath, fmt.Sprintf("[plugins.opencode.hud]\nenabled = %v\n", enabled))
+		e, err := Build(context.Background(), configPath, home, "homonto")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := e.Apply(context.Background(), mustPlan(t, e)); err != nil {
+			t.Fatal(err)
+		}
+		hud := e.workflowContext().HUDDestination()
+		if enabled {
+			source := filepath.Join(e.PluginCatalogRoot, opencode.HUDPlugin)
+			if resolved, err := filepath.EvalSymlinks(hud); err != nil || resolved != source {
+				t.Fatalf("hud link resolves to %q, %v", resolved, err)
+			}
+			if _, err := os.Stat(filepath.Join(hud, "tui.tsx")); err != nil {
+				t.Fatalf("hud panel missing: %v", err)
+			}
+		} else if _, err := os.Lstat(hud); !os.IsNotExist(err) {
+			t.Fatalf("disabled hud link survives: %v", err)
+		}
+		if _, err := os.Lstat(e.workflowContext().Destination()); !os.IsNotExist(err) {
+			t.Fatalf("the hud alone must not link the workflow plugin: %v", err)
+		}
+		if e.CatalogNeedsMaterialize() {
+			t.Fatalf("hud enabled=%v did not converge", enabled)
+		}
+		for _, cs := range mustPlan(t, e) {
+			for _, c := range cs.Changes {
+				if c.Action != "noop" {
+					t.Fatalf("hud enabled=%v: second plan changes %+v", enabled, c)
+				}
+			}
+		}
+	}
+}

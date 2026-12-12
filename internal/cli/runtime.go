@@ -110,9 +110,10 @@ func runtimeHookCmd() *cobra.Command {
 
 func runtimeStatusLineCmd() *cobra.Command {
 	var configPath string
+	var workflow, hud bool
 	c := &cobra.Command{
 		Use:   "statusline",
-		Short: "Print the one-line workflow status (Claude Code status line)",
+		Short: "Print homonto's Claude Code status line rows",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if err := absoluteConfig(configPath); err != nil {
@@ -127,17 +128,24 @@ func runtimeStatusLineCmd() *cobra.Command {
 					fmt.Fprintln(cmd.OutOrStdout(), own)
 				}
 			}
-			var snap *hostruntime.WorkflowSnapshot
-			if b, err := json.Marshal(workflowstatus.ReadConfig(configPath)); err == nil {
-				if s, err := hostruntime.ParseSnapshot(string(b), configPath); err == nil {
-					snap = &s
+			if workflow {
+				var snap *hostruntime.WorkflowSnapshot
+				if b, err := json.Marshal(workflowstatus.ReadConfig(configPath)); err == nil {
+					if s, err := hostruntime.ParseSnapshot(string(b), configPath); err == nil {
+						snap = &s
+					}
 				}
+				fmt.Fprintln(cmd.OutOrStdout(), hostruntime.StatusLine(snap))
 			}
-			fmt.Fprintln(cmd.OutOrStdout(), hostruntime.StatusLine(snap))
+			if hud {
+				fmt.Fprintln(cmd.OutOrStdout(), hostruntime.HUDPlaceholder)
+			}
 			return nil
 		},
 	}
 	c.Flags().StringVar(&configPath, "config", "", "absolute path of the selected homonto config")
+	c.Flags().BoolVar(&workflow, "workflow", false, "print the workflow row (the homonto plugin's status_line)")
+	c.Flags().BoolVar(&hud, "hud", false, "print the HUD plugin's row")
 	return c
 }
 

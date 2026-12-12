@@ -1,0 +1,26 @@
+Both harnesses with the to engine and the h workflow.
+-- repo/homonto.toml --
+harnesses = ["opencode", "claude"]
+
+[engines.to]
+source = "builtin:to"
+scope = "project"
+
+[workflows.h]
+source = "builtin:h"
+scope = "project"
+
+[subagents.homonto.opencode]
+model = "anthropic/claude-opus-5-5"
+[subagents.to-explorer.opencode]
+model = "anthropic/claude-haiku-5-5"
+[subagents.to-implementer.opencode]
+model = "anthropic/claude-sonnet-5-5"
+[subagents.to-reviewer.opencode]
+model = "anthropic/claude-opus-5-5"
+[subagents.to-skeptic.opencode]
+model = "anthropic/claude-opus-5-5"
+[subagents.h-spike.opencode]
+model = "anthropic/claude-sonnet-5-5"
+[subagents.h-review.opencode]
+model = "anthropic/claude-opus-5-5"

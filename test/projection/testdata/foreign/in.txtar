@@ -1,0 +1,67 @@
+Your own content next to homonto's on both harnesses: MCP servers, plugins,
+settings, local settings, skills and commands. Each must come out unchanged
+apart from the keys homonto declares.
+-- repo/homonto.toml --
+harnesses = ["opencode", "claude"]
+
+[engines.to]
+source = "builtin:to"
+scope = "project"
+
+[settings.opencode]
+model = "anthropic/claude-opus-5-5"
+
+[plugins.opencode.quota]
+source = "@slkiser/opencode-quota"
+
+[subagents.homonto.opencode]
+model = "anthropic/claude-opus-5-5"
+[subagents.to-explorer.opencode]
+model = "anthropic/claude-haiku-5-5"
+[subagents.to-implementer.opencode]
+model = "anthropic/claude-sonnet-5-5"
+[subagents.to-reviewer.opencode]
+model = "anthropic/claude-opus-5-5"
+[subagents.to-skeptic.opencode]
+model = "anthropic/claude-opus-5-5"
+-- home/.config/opencode/opencode.jsonc --
+{
+  // my own setup
+  "theme": "tokyonight",
+  "plugin": ["my-plugin"],
+  "mcp": {"mine": {"type": "local", "command": ["mine-mcp"]}}
+}
+-- repo/opencode.jsonc --
+{
+  "mcp": {"project-mine": {"type": "remote", "url": "https://mcp.example.test"}}
+}
+-- repo/.opencode/skills/mine/SKILL.md --
+---
+name: mine
+description: my own skill
+---
+mine
+-- repo/.opencode/command/mine.md --
+my own command
+-- repo/.claude/settings.json --
+{
+  "permissions": {"allow": ["Bash(make test)"], "deny": ["Read(./secrets/**)"]},
+  "hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [{"type": "command", "command": "my-guard"}]}]},
+  "env": {"MINE": "1"}
+}
+-- repo/.claude/settings.local.json --
+{"permissions": {"allow": ["Bash(ls)"]}}
+-- repo/.mcp.json --
+{"mcpServers": {"mine": {"type": "stdio", "command": "mine-mcp"}}}
+-- repo/.claude/skills/mine/SKILL.md --
+---
+name: mine
+description: my own skill
+---
+mine
+-- repo/.claude/agents/mine.md --
+---
+name: mine
+description: my own agent
+---
+mine

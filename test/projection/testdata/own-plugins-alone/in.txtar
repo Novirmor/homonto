@@ -1,0 +1,10 @@
+homonto's own plugins with no workflow package (ADR 0096): OpenCode gets the
+runtime and the HUD; Claude Code gets the HUD's status line.
+-- repo/homonto.toml --
+harnesses = ["opencode", "claude"]
+
+[plugins.opencode.homonto]
+
+[plugins.opencode.hud]
+
+[plugins.claude.hud]

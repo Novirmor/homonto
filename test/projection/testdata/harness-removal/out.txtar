@@ -1,0 +1,110 @@
+-- plan 1 --
+claude:
+  + command.to = $ROOT/repo/.claude/commands/to.md -> ../../.homonto/catalog/commands/to.md
+  + command.to-bypass = $ROOT/repo/.claude/commands/to-bypass.md -> ../../.homonto/catalog/commands/to-bypass.md
+  + command.to-do = $ROOT/repo/.claude/commands/to-do.md -> ../../.homonto/catalog/commands/to-do.md
+  + command.to-done = $ROOT/repo/.claude/commands/to-done.md -> ../../.homonto/catalog/commands/to-done.md
+  + command.to-no-slop = $ROOT/repo/.claude/commands/to-no-slop.md -> ../../.homonto/catalog/commands/to-no-slop.md
+  + command.to-plan = $ROOT/repo/.claude/commands/to-plan.md -> ../../.homonto/catalog/commands/to-plan.md
+  + projmcp.homonto = {"args":["runtime","mcp","--config","$ROOT/repo/homonto.toml"],"command":"homonto","type":"stdio"}
+  + projsetting.agent = "homonto"
+  + projsetting.enabledMcpjsonServers = ["homonto"]
+  + projsetting.hooks.PermissionDenied = [{"hooks":[{"command":"homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'","type":"command"}]}]
+  + projsetting.hooks.PermissionRequest = [{"hooks":[{"command":"homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'","type":"command"}]}]
+  + projsetting.hooks.PostToolUse = [{"hooks":[{"command":"homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'","type":"command"}]}]
+  + projsetting.hooks.PostToolUseFailure = [{"hooks":[{"command":"homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'","type":"command"}]}]
+  + projsetting.hooks.PreToolUse = [{"hooks":[{"command":"homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'","type":"command"}],"matcher":"Bash|Read|Glob|Grep|LS|Edit|Write|MultiEdit|NotebookEdit|Agent|Task|AskUserQuestion|mcp__homonto__.*"}]
+  + projsetting.hooks.SessionEnd = [{"hooks":[{"command":"homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'","type":"command"}]}]
+  + projsetting.hooks.SessionStart = [{"hooks":[{"command":"homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'","type":"command"}]}]
+  + projsetting.hooks.Stop = [{"hooks":[{"command":"homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'","type":"command"}]}]
+  + projsetting.hooks.SubagentStop = [{"hooks":[{"command":"homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'","type":"command"}]}]
+  + projsetting.hooks.UserPromptSubmit = [{"hooks":[{"command":"homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'","type":"command"}]}]
+  + projsetting.permissions.allow = ["mcp__homonto__homonto_status","mcp__homonto__homonto_handoff"]
+  + projsetting.permissions.deny = ["Bash(homonto runtime:*)"]
+  + skill.homonto = $ROOT/repo/.claude/skills/homonto -> ../../.homonto/catalog/skills/homonto
+  + skill.to = $ROOT/repo/.claude/skills/to -> ../../.homonto/catalog/skills/to
+  + skill.to-do = $ROOT/repo/.claude/skills/to-do -> ../../.homonto/catalog/skills/to-do
+  + skill.to-done = $ROOT/repo/.claude/skills/to-done -> ../../.homonto/catalog/skills/to-done
+  + skill.to-no-slop = $ROOT/repo/.claude/skills/to-no-slop -> ../../.homonto/catalog/skills/to-no-slop
+  + skill.to-plan = $ROOT/repo/.claude/skills/to-plan -> ../../.homonto/catalog/skills/to-plan
+  + subagent.homonto = $ROOT/repo/.claude/agents/homonto.md -> ../../.homonto/catalog/subagents/homonto.md
+  + subagent.to-explorer = $ROOT/repo/.claude/agents/to-explorer.md -> ../../.homonto/catalog/subagents/to-explorer.md
+  + subagent.to-implementer = $ROOT/repo/.claude/agents/to-implementer.md -> ../../.homonto/catalog/subagents/to-implementer.md
+  + subagent.to-reviewer = $ROOT/repo/.claude/agents/to-reviewer.md -> ../../.homonto/catalog/subagents/to-reviewer.md
+  + subagent.to-skeptic = $ROOT/repo/.claude/agents/to-skeptic.md -> ../../.homonto/catalog/subagents/to-skeptic.md
+-- plan 2 --
+opencode:
+  + skill.handoff = $ROOT/repo/.opencode/skills/handoff -> ../../.homonto/catalog/skills/handoff
+claude:
+  - command.to
+  - command.to-bypass
+  - command.to-do
+  - command.to-done
+  - command.to-no-slop
+  - command.to-plan
+  - projmcp.homonto
+  - projsetting.agent
+  - projsetting.enabledMcpjsonServers
+  - projsetting.hooks.PermissionDenied
+  - projsetting.hooks.PermissionRequest
+  - projsetting.hooks.PostToolUse
+  - projsetting.hooks.PostToolUseFailure
+  - projsetting.hooks.PreToolUse
+  - projsetting.hooks.SessionEnd
+  - projsetting.hooks.SessionStart
+  - projsetting.hooks.Stop
+  - projsetting.hooks.SubagentStop
+  - projsetting.hooks.UserPromptSubmit
+  - projsetting.permissions.allow
+  - projsetting.permissions.deny
+  - skill.homonto
+  - skill.to
+  - skill.to-do
+  - skill.to-done
+  - skill.to-no-slop
+  - skill.to-plan
+  - subagent.homonto
+  - subagent.to-explorer
+  - subagent.to-implementer
+  - subagent.to-reviewer
+  - subagent.to-skeptic
+-- repo/.claude/settings.json --
+{
+	"hooks":       {},
+	"permissions": {}
+}
+-- repo/.homonto/catalog/plugins/homonto-hud/index.ts (catalog) --
+-- repo/.homonto/catalog/plugins/homonto-hud/tui.tsx (catalog) --
+-- repo/.homonto/catalog/plugins/homonto-hud/v2.ts (catalog) --
+-- repo/.homonto/catalog/plugins/homonto-workflow/authorization.ts (catalog) --
+-- repo/.homonto/catalog/plugins/homonto-workflow/binding.json --
+{
+  "version": 1,
+  "configPath": "$ROOT/repo/homonto.toml",
+  "configRoot": "$ROOT/repo",
+  "coordinator": "homonto",
+  "githubEnabled": false
+}
+-- repo/.homonto/catalog/plugins/homonto-workflow/compat.ts (catalog) --
+-- repo/.homonto/catalog/plugins/homonto-workflow/index.ts (catalog) --
+-- repo/.homonto/catalog/plugins/homonto-workflow/rpc.ts (catalog) --
+-- repo/.homonto/catalog/plugins/homonto-workflow/runtime.ts (catalog) --
+-- repo/.homonto/catalog/plugins/homonto-workflow/tui.tsx (catalog) --
+-- repo/.homonto/catalog/plugins/homonto-workflow/v2.ts (catalog) --
+-- repo/.homonto/catalog/plugins/permission-observer/index.ts (catalog) --
+-- repo/.homonto/catalog/plugins/permission-observer/v2.ts (catalog) --
+-- repo/.homonto/catalog/skills/handoff/SKILL.md (catalog) --
+-- repo/.homonto/remote.lock.json --
+{
+  "remotes": []
+}
+-- repo/.homonto/state.json (state) --
+schemaVersion 3
+opencode skill.handoff {"kind":"direct","source":"builtin:handoff","scope":"project"}
+-- repo/.mcp.json --
+{"mcpServers": {}}
+-- repo/.opencode/skills/handoff -> ../../.homonto/catalog/skills/handoff --
+-- repo/homonto.toml --
+[skills.handoff]
+source = "builtin:handoff"
+scope = "project"

@@ -228,7 +228,6 @@ projection internal/projection/remote_test.go
 projection internal/projection/remoteframework_test.go
 projection internal/projection/scope_e2e_test.go
 projection internal/projection/snapshot_test.go
-projection internal/projection/standalone_skills_test.go
 projection internal/projection/status_test.go
 projection internal/projection/subagentrender_test.go
 projection internal/projection/tmp_test.go
@@ -285,6 +284,8 @@ engine     internal/worktask/process_unix_test.go
 engine     internal/worktask/recovery_test.go
 engine     internal/worktask/task_test.go
 unit       test/lanes/main_test.go
+projection test/projection/golden_test.go
+projection test/projection/refusal_test.go
 safety     test/safety/agents_test.go
 safety     test/safety/boundaries_test.go
 safety     test/safety/project_test.go

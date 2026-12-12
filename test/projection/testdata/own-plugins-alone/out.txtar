@@ -1,0 +1,43 @@
+-- plan 1 --
+claude:
+  + projsetting.statusLine = {"command":"homonto runtime statusline --config '$ROOT/repo/homonto.toml' --hud","type":"command"}
+-- repo/.claude/settings.json --
+{"statusLine": {
+	"command": "homonto runtime statusline --config '$ROOT/repo/homonto.toml' --hud",
+	"type":    "command"
+}}
+-- repo/.homonto/catalog/plugins/homonto-hud/index.ts (catalog) --
+-- repo/.homonto/catalog/plugins/homonto-hud/tui.tsx (catalog) --
+-- repo/.homonto/catalog/plugins/homonto-hud/v2.ts (catalog) --
+-- repo/.homonto/catalog/plugins/homonto-workflow/authorization.ts (catalog) --
+-- repo/.homonto/catalog/plugins/homonto-workflow/binding.json --
+{
+  "version": 1,
+  "configPath": "$ROOT/repo/homonto.toml",
+  "configRoot": "$ROOT/repo",
+  "coordinator": "homonto",
+  "githubEnabled": false
+}
+-- repo/.homonto/catalog/plugins/homonto-workflow/compat.ts (catalog) --
+-- repo/.homonto/catalog/plugins/homonto-workflow/index.ts (catalog) --
+-- repo/.homonto/catalog/plugins/homonto-workflow/rpc.ts (catalog) --
+-- repo/.homonto/catalog/plugins/homonto-workflow/runtime.ts (catalog) --
+-- repo/.homonto/catalog/plugins/homonto-workflow/tui.tsx (catalog) --
+-- repo/.homonto/catalog/plugins/homonto-workflow/v2.ts (catalog) --
+-- repo/.homonto/remote.lock.json --
+{
+  "remotes": []
+}
+-- repo/.homonto/state.json (state) --
+schemaVersion 3
+claude projsetting.statusLine {"kind":"direct"}
+-- repo/.opencode/plugins/homonto-hud -> ../../.homonto/catalog/plugins/homonto-hud --
+-- repo/.opencode/plugins/homonto-workflow-context -> ../../.homonto/catalog/plugins/homonto-workflow --
+-- repo/homonto.toml --
+harnesses = ["opencode", "claude"]
+
+[plugins.opencode.homonto]
+
+[plugins.opencode.hud]
+
+[plugins.claude.hud]

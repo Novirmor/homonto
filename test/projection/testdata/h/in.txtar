@@ -1,0 +1,13 @@
+The h workflow alone installs its coordinator, read-only workers, skills and
+commands, and no engine.
+-- repo/homonto.toml --
+[workflows.h]
+source = "builtin:h"
+scope = "project"
+
+[subagents.homonto.opencode]
+model = "anthropic/claude-opus-5-5"
+[subagents.h-spike.opencode]
+model = "anthropic/claude-sonnet-5-5"
+[subagents.h-review.opencode]
+model = "anthropic/claude-opus-5-5"

@@ -1,0 +1,15 @@
+Loose skills without a package install no coordinator, workflow plugin or
+runtime; removing them leaves your own project context alone.
+-- repo/homonto.toml --
+[skills.handoff]
+source = "builtin:handoff"
+scope = "project"
+
+[skills.grilling]
+source = "builtin:grilling"
+scope = "project"
+-- repo/AGENTS.md --
+Project context: docs/agents/issue-tracker.md
+-- repo/docs/agents/issue-tracker.md --
+Tickets live under tickets/ as Markdown files.
+-- step2/repo/homonto.toml --

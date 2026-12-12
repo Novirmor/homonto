@@ -1,0 +1,12 @@
+Claude Code leaves the harness list: its recorded state keeps the adapter
+active so the second apply prunes everything homonto wrote there.
+-- repo/homonto.toml --
+harnesses = ["claude"]
+
+[engines.to]
+source = "builtin:to"
+scope = "project"
+-- step2/repo/homonto.toml --
+[skills.handoff]
+source = "builtin:handoff"
+scope = "project"

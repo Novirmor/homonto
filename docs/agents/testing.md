@@ -4,7 +4,7 @@ A test protects a promise homonto makes. Before writing one, name the promise
 and pick its lane; a test that protects no promise is not written
 ([ADR 0098](../adr/0098-test-by-promise-in-separate-lanes.md)).
 
-**Status: steps 1 and 2 of the [plan](#plan) are in place.** `test/lanes.txt` assigns
+**Status: steps 1–3 of the [plan](#plan) are in place.** `test/lanes.txt` assigns
 every test file to a lane, `task test:<lane>` runs one lane (selecting a mixed
 package's tests by name), and `task lanes-check` fails when a test file is
 missing from the inventory or listed twice. Pull requests run the four
@@ -34,15 +34,24 @@ handling (`fsutil`, `link`, `state`). Write table tests. Calls `t.Parallel`.
 
 ### projection
 
-Config in, native files or a refusal out. One test per scenario applies a
-config to a temporary project and home and compares the whole result (both
-harnesses' files, state, plan output) to a golden tree in
-`test/projection/testdata/<scenario>/`. `go test ./test/projection -update`
-rewrites the trees; review the diff like code. Each scenario also re-applies
-and expects no changes. Refusals are a table of config → error kind (not
-message text). Foreign content — your own MCP servers, plugins, settings and
-files at link destinations — is part of the input tree and must come out
-unchanged.
+Config in, native files or a refusal out. `test/projection` runs each scenario
+in `testdata/<scenario>/in.txtar` (the config at `repo/homonto.toml`, your own
+files beside it, and `stepN/` files written before the Nth apply) and compares
+the whole result to `testdata/<scenario>/out.txtar`: the rendered plan of each
+apply, then every file and link under the project, its siblings and home.
+`go test ./test/projection -update` rewrites the trees; review the diff like
+code. Generated config, state keys and agent frontmatter are recorded in full
+(Claude Code's `homonto_policy` decoded); catalog prose and plugin code are
+listed by path only, so a wording change never moves a golden. A link that
+resolves to nothing is marked `(dangling)`. After every apply a second plan
+must have nothing to do.
+
+Refusals are a table of config → kind (`build`, `plan`, or `skip` when one
+harness is left unwritten and apply exits non-zero), not message text. A
+config that fails to build or plan writes nothing; a skipped harness leaves
+your files unchanged. Foreign content — your own MCP servers, plugins,
+settings and files at link destinations — is part of the input tree, and the
+golden shows what became of it.
 
 ### engine
 
@@ -136,9 +145,13 @@ Each step is its own PR and leaves the suite green.
    names an unknown one. Older tests that only repeated these were deleted;
    the rest of the safety-lane files in `internal/` test finer mechanics and
    stay.
-3. **Projection.** Golden trees for the main scenarios (OpenCode only, Claude
-   Code only, both, each package, own plugins, foreign content); delete the
-   assertions they cover. The Docker suites' projection checks move here.
+3. **Projection (done).** `test/projection` holds golden trees for OpenCode
+   only, Claude Code only, both, each package (`onto`, `to`, `no`, `h`, loose
+   skills), homonto's own plugins, foreign content, sibling repositories, a
+   scope change and a harness removal, plus the refusal table. The Go tests
+   that only repeated a golden were deleted, `homonto-expanded` left the
+   Docker suites, and the other suites keep only what goes through the CLI
+   (doctor, status, init, the engine binaries' gates).
 4. **Engine.** Interruption hook and model check for `onto`, then `to`; cut
    the hand-written lifecycles to one example per workflow. The Docker suites'
    lifecycle checks move here.

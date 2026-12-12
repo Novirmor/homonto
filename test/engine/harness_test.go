@@ -18,6 +18,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Novirmor/homonto/internal/cli"
 	ontocli "github.com/Novirmor/homonto/internal/engines/onto/cli"
 	tocli "github.com/Novirmor/homonto/internal/engines/to/cli"
 	"github.com/Novirmor/homonto/internal/fsutil"
@@ -41,6 +42,17 @@ func TestMain(m *testing.M) {
 }
 
 func child(engine string) int {
+	if engine == "homonto" {
+		var args []string
+		if err := json.Unmarshal([]byte(os.Getenv(childArgs)), &args); err != nil {
+			fmt.Fprintln(os.Stderr, "engine lane child:", err)
+			return 2
+		}
+		stop, _ := strconv.Atoi(os.Getenv(childStop))
+		_ = fsutil.UseRealWorkingDirectory()
+		writepoint.Arm(stop)
+		return cli.Execute(args)
+	}
 	var args []string
 	if err := json.Unmarshal([]byte(os.Getenv(childArgs)), &args); err != nil {
 		fmt.Fprintln(os.Stderr, "engine lane child:", err)
@@ -68,15 +80,17 @@ func rootCmd(engine string) *cobra.Command {
 	return tocli.NewRootCmd()
 }
 
-// workspace is a git repository with an engine declared and installed.
+// workspace is a git repository with an engine declared and installed, and
+// a home of its own so nothing a command writes there reaches the user's.
 type workspace struct {
 	t    *testing.T
 	root string
+	home string
 }
 
 func newWorkspace(t *testing.T, engines ...string) *workspace {
 	t.Helper()
-	w := &workspace{t: t, root: t.TempDir()}
+	w := &workspace{t: t, root: t.TempDir(), home: t.TempDir()}
 	var config strings.Builder
 	for _, e := range engines {
 		fmt.Fprintf(&config, "[engines.%s]\nsource = \"builtin:%s\"\nscope = \"project\"\n\n", e, e)
@@ -104,7 +118,7 @@ func (w *workspace) git(args ...string) string {
 	w.t.Helper()
 	cmd := exec.Command("git", append([]string{"-c", "user.name=lane", "-c", "user.email=lane@example.test", "-c", "commit.gpgsign=false"}, args...)...)
 	cmd.Dir = w.root
-	cmd.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL="+os.DevNull, "GIT_CONFIG_NOSYSTEM=1")
+	cmd.Env = append(isolated(w.home), "GIT_CONFIG_GLOBAL="+os.DevNull, "GIT_CONFIG_NOSYSTEM=1")
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		w.t.Fatalf("git %v: %v\n%s", args, err, out)
@@ -119,7 +133,7 @@ func (w *workspace) run(engine string, stop int, args ...string) (int, string) {
 	encoded, _ := json.Marshal(args)
 	cmd := exec.Command(os.Args[0])
 	cmd.Dir = w.root
-	cmd.Env = append(os.Environ(), childEnv+"="+engine, childArgs+"="+string(encoded), childStop+"="+strconv.Itoa(stop),
+	cmd.Env = append(isolated(w.home), childEnv+"="+engine, childArgs+"="+string(encoded), childStop+"="+strconv.Itoa(stop),
 		"GIT_CONFIG_GLOBAL="+os.DevNull, "GIT_CONFIG_NOSYSTEM=1",
 		"GIT_AUTHOR_NAME=lane", "GIT_AUTHOR_EMAIL=lane@example.test", "GIT_COMMITTER_NAME=lane", "GIT_COMMITTER_EMAIL=lane@example.test")
 	out, err := cmd.CombinedOutput()
@@ -130,6 +144,19 @@ func (w *workspace) run(engine string, stop int, args ...string) (int, string) {
 		w.t.Fatal(err)
 	}
 	return code, string(out)
+}
+
+// isolated is the environment with HOME and the XDG directories in home.
+func isolated(home string) []string {
+	var env []string
+	for _, kv := range os.Environ() {
+		if !strings.HasPrefix(kv, "HOME=") && !strings.HasPrefix(kv, "XDG_") {
+			env = append(env, kv)
+		}
+	}
+	return append(env, "HOME="+home,
+		"XDG_CONFIG_HOME="+filepath.Join(home, ".config"), "XDG_DATA_HOME="+filepath.Join(home, ".local", "share"),
+		"XDG_CACHE_HOME="+filepath.Join(home, ".cache"), "XDG_STATE_HOME="+filepath.Join(home, ".local", "state"))
 }
 
 // step is one command of a script, or something the user does in between.

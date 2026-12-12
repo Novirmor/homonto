@@ -4,7 +4,7 @@ A test protects a promise homonto makes. Before writing one, name the promise
 and pick its lane; a test that protects no promise is not written
 ([ADR 0098](../adr/0098-test-by-promise-in-separate-lanes.md)).
 
-**Status: steps 1–4 of the [plan](#plan) are in place.** `test/lanes.txt` assigns
+**Status: steps 1–5 of the [plan](#plan) are in place.** `test/lanes.txt` assigns
 every test file to a lane, `task test:<lane>` runs one lane (selecting a mixed
 package's tests by name), and `task lanes-check` fails when a test file is
 missing from the inventory or listed twice. Pull requests run the four
@@ -88,13 +88,23 @@ guarantee has no test or a test names an unknown guarantee.
 
 ### compat
 
-Builds `homonto` and runs it with the **latest** OpenCode and Claude Code in
-Docker against a local fake model server. Checks that each harness loads the
-projection and the runtime: skills, commands and agents are listed; the
-OpenCode plugin and its runtime start; Claude Code's hooks fire and its MCP
-server connects; context reaches the model; a scripted tool call runs and a
-draft question correlates. Run it before a release and after touching
-`internal/integrations`, `internal/hostruntime` or the OpenCode plugins.
+`task test:compat` (`scripts/compat.sh`) builds an image with the **latest**
+OpenCode and Claude Code (refetched daily) and runs `test/compat` (build tag
+`compat`) in it; on a machine that has both harnesses,
+`go test -tags compat ./test/compat` runs the same tests directly. Each test
+builds `homonto`, `onto` and `to`, applies a real config into an isolated
+home, and runs the harness against `fakemodel_test.go`, a scripted Anthropic
+Messages API that both harnesses reach through their own settings
+(`ANTHROPIC_BASE_URL`; OpenCode's anthropic provider `baseURL`). No account
+or real model is used. The tests check that each harness lists the projected
+skills, commands and agents; that OpenCode's plugin and Go runtime start and
+Claude Code's hooks fire and MCP server connects; that the workflow context
+reaches the model; that a scripted `homonto_status` call runs; and that a
+worker is never offered the runtime tools. A native question cannot be
+answered headless, so the draft approval stays a by-hand step of the
+[release checklist](../release-checklist.md). Run it before a release and
+after touching `internal/integrations`, `internal/hostruntime` or the
+OpenCode plugins; the run logs the harness versions it checked.
 
 ### evals
 
@@ -168,9 +178,10 @@ Each step is its own PR and leaves the suite green.
    [ADR 0100](../adr/0100-recover-workflow-commands-from-a-crash-at-any-write.md).
    The gate and lifecycle tests the model check covers were deleted, and the
    onto and `to` lifecycle suites left `test/docker`.
-5. **Compat.** One Go-driven Docker suite replacing `test/docker` and
-   `test/e2e`, with the latest harnesses and the fake model. Only the
-   release-packaging smoke stays in the gate.
+5. **Compat (done).** `test/compat` with the latest harnesses and the fake
+   model replaces `test/e2e` and every Docker suite but the release-packaging
+   smoke; their other checks moved into the projection and engine lanes
+   (the schema-2 workspace walk-through is an engine example).
 6. **Evals.** The runner and the first scenarios; delete each phrase check as
    an eval covers its rule.
 7. **Later:** automate compat and evals.

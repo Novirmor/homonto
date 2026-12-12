@@ -1,6 +1,6 @@
-# Triple-binary end-to-end image: builds the real homonto, onto, and to binaries
-# and runs diagnosable suites against a throwaway $HOME inside the container,
-# so the host system is never touched. Built and run by scripts/docker-test.sh
+# Release-packaging image: builds the real homonto, onto, and to binaries and
+# runs the release-packaging smoke against a throwaway $HOME inside the
+# container, so the host system is never touched. Built and run by scripts/docker-test.sh
 # (and CI). The release-packaging suite cross-compiles every target, so the image
 # carries zip (windows archives) and git (onto's worktree checks).
 FROM golang:1.26.12-bookworm

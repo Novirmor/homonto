@@ -37,7 +37,7 @@ In order: `gofmt -l`, `go mod tidy -diff`, `go vet`, `golangci-lint`,
 binaries, a CLI plan smoke, the agent-docs reference check, the tool-pin
 check, the workflow-skills shell-out check, the OpenCode permission-telemetry contract (needs Node 24),
 the installer's mocked-network tests, `govulncheck`, and the triple-binary
-Docker E2E suites, including a release-packaging smoke.
+the release-packaging smoke in Docker.
 
 Because CI on `main` runs this exact script, a green local gate is real
 evidence about it — one of the few places where that inference is sound.

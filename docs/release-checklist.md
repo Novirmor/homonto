@@ -25,25 +25,30 @@ In order, it runs: gofmt, `go mod tidy -diff`, vet, golangci-lint, build,
 tests, tests under `-race`, version-stamp smoke for all three binaries, a CLI
 plan smoke, the doc-reference check, the skill shell-out check, the OpenCode
 permission-telemetry contract, the installer's mocked-network tests,
-govulncheck, and the Docker E2E suites. The suites
-(`test/docker/run-all.sh`) run against a disposable `$HOME`, so the host is
-never touched:
-
-| Suite | Proves |
-|---|---|
-| `homonto-core` | `apply`, `status`, `doctor` and `init` against a real `os.UserHomeDir()` in a throwaway home |
-| `multi-repo` | `status` attributes drift to the declared repository it is in |
-| `workspace-layout` | Schema-2 control, records, sources, and execution roots through the real CLIs |
-| `h-surface` | An applied standalone h is rejected by the engine binaries' gates |
-| `release-packaging` | The real release build: 18 archives, `SHA256SUMS`, extraction, stamped versions, a smoke of an *extracted* binary |
-| `v015-surface` | explain and provenance, links surviving a repo move, evidence and trace, promote, permission suggestions, snapshot undo |
+govulncheck, and the release-packaging smoke in Docker
+(`test/docker/release-packaging.sh`): the real release build, 18 archives,
+`SHA256SUMS`, extraction, stamped versions and a smoke of an *extracted*
+binary, against a disposable `$HOME`. Everything else the Docker suites used
+to check runs in the projection and engine lanes on every pull request.
 
 ## 2. Live host checks
 
-The gate never boots a real OpenCode 2 host or publishes to GitHub. When a
-release changes the workflow plugin, the GitHub draft tools, permission
-projection, or the V1 → V2 migration path, run these before choosing the tag
-commit, and keep the evidence:
+The gate never boots a real harness or publishes to GitHub. Before every
+release, run the compat lane and keep its output, which names the harness
+versions it checked:
+
+```sh
+task test:compat
+```
+
+It runs the latest OpenCode and Claude Code in Docker against a scripted
+fake model: each must list the projected skills, commands and agents, start
+homonto's runtime, deliver the workflow context, run `homonto_status`, and
+keep the runtime tools from a worker. It cannot answer a native question, so
+the draft approval below stays by hand. When a release changes the workflow
+plugin, the GitHub draft tools, permission projection, or the V1 → V2
+migration path, also run these before choosing the tag commit, and keep the
+evidence:
 
 1. **OpenCode 2 host.** With a disposable home and config and the OpenCode
    version the [OpenCode integration guide](guides/opencode.md) names, check
@@ -75,9 +80,10 @@ it. That approval covers one tag, never later ones.
 > [README › Contributing](../README.md#contributing)). It carries no
 > `homonto.toml` and no projected `.opencode/` content, so there is
 > deliberately no "does the repo dogfood cleanly" check, and a stale
-> `.homonto/` in a working copy is not a release blocker. The Docker suites
-> verify all three binaries in a clean environment instead, which is stronger
-> evidence than a developer machine with years of accumulated state.
+> `.homonto/` in a working copy is not a release blocker. The lanes and the
+> compat lane verify all three binaries in clean environments instead, which
+> is stronger evidence than a developer machine with years of accumulated
+> state.
 
 ## 3. Release notes
 

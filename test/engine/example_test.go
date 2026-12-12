@@ -199,7 +199,7 @@ func TestToExample(t *testing.T) {
 
 	// A change scoped to a declared repository cannot finish while that
 	// repository has uncommitted work.
-	svc := &workspace{t: t, root: t.TempDir()}
+	svc := &workspace{t: t, root: t.TempDir(), home: w.home}
 	svc.write("tracked", "baseline\n")
 	svc.git("init", "-q", "-b", "main")
 	svc.commit("init")
@@ -233,5 +233,18 @@ func TestToExample(t *testing.T) {
 	w.ok("to", "doctor")
 	if out := strings.TrimSpace(w.ok("to", "status", "--json")); out != "[]" {
 		t.Fatalf("nothing is active after every change finished: %s", out)
+	}
+}
+
+// The h workflow installs no engine: onto and to refuse to start on it.
+func TestEnginesNeedTheirOwnDeclaration(t *testing.T) {
+	t.Parallel()
+	w := newWorkspace(t)
+	w.write("homonto.toml", "[workflows.h]\nsource = \"builtin:h\"\nscope = \"project\"\n")
+	w.write(".homonto/catalog/skills/h-review-pr/SKILL.md", "installed\n")
+	w.refuses("onto", "init")
+	w.refuses("to", "init")
+	if w.exists("docs") {
+		t.Fatal("a refused init created records")
 	}
 }

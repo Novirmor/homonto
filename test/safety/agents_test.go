@@ -188,9 +188,9 @@ func TestS7_WorkersCannotCallRuntimeTools(t *testing.T) {
 func TestS7_ASessionRunningAsAnotherAgentCannotCallRuntimeTools(t *testing.T) {
 	t.Parallel()
 	w := projectAgents(t)
-	// Claude Code: a main session started as another agent. (On OpenCode
-	// your own agents may use the GitHub draft tools, ADR 0059; the plugin
-	// keeps homonto_status and homonto_handoff for the coordinator.)
+	// Claude Code: a main session started as another agent. OpenCode's
+	// plugin refuses other agents itself (ADR 0099); the plugin test in
+	// internal/projection drives that path in Node.
 	for _, tool := range runtimeTools {
 		if got := decide(t, w, "general-purpose", false, "mcp__homonto__"+tool, map[string]any{}); got != "deny" {
 			t.Errorf("session as general-purpose: %s is %q, want deny", tool, got)

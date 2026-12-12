@@ -5,30 +5,16 @@ package compat
 import (
 	"encoding/json"
 	"fmt"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 )
 
-// trust marks the repository as trusted, as the user does on first start;
-// until then Claude Code keeps the project's MCP server pending.
-func (h *harness) trust() {
-	h.t.Helper()
-	data, _ := json.Marshal(map[string]any{"projects": map[string]any{
-		h.repo: map[string]any{"hasTrustDialogAccepted": true, "hasCompletedProjectOnboarding": true},
-	}})
-	if err := os.WriteFile(filepath.Join(h.home, ".claude.json"), data, 0o600); err != nil {
-		h.t.Fatal(err)
-	}
-}
-
 func TestClaudeCodeLoadsTheProjectionAndRuntime(t *testing.T) {
 	const tool = "mcp__homonto__homonto_status"
 	h := setup(t, "claude", statusCall(tool))
-	h.trust()
+	h.Trust()
 
-	out := h.must("claude", "-p", "COMPAT: report the workflow status", "--output-format", "stream-json", "--verbose")
+	out := h.Must("claude", "-p", "COMPAT: report the workflow status", "--output-format", "stream-json", "--verbose")
 	var init struct {
 		Agents        []string `json:"agents"`
 		Skills        []string `json:"skills"`
@@ -94,8 +80,8 @@ func TestClaudeCodeKeepsTheRuntimeToolsFromWorkers(t *testing.T) {
 		}
 		return answer{text: "ok"}
 	})
-	h.trust()
-	out := h.must("claude", "-p", "COMPAT: dispatch a worker", "--output-format", "stream-json", "--verbose")
+	h.Trust()
+	out := h.Must("claude", "-p", "COMPAT: dispatch a worker", "--output-format", "stream-json", "--verbose")
 	var workers int
 	h.model.mu.Lock()
 	requests := append([]map[string]any(nil), h.model.requests...)

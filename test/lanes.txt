@@ -284,6 +284,9 @@ engine     internal/worktask/process_unix_test.go
 engine     internal/worktask/recovery_test.go
 engine     internal/worktask/task_test.go
 engine     test/engine/example_test.go
+evals      test/evals/checks_test.go
+evals      test/evals/evals_test.go
+evals      test/evals/scenarios_test.go
 compat     test/compat/claude_test.go
 compat     test/compat/compat_test.go
 compat     test/compat/fakemodel_test.go

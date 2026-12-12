@@ -78,6 +78,10 @@ tasks:
     desc: Compat lane by hand — the latest OpenCode and Claude Code in Docker against a fake model (ADR 0098; go test flags after --)
     cmd: ./scripts/compat.sh {{.CLI_ARGS}}
 
+  test:evals:
+    desc: Evals lane by hand — homonto's agents on real models, rates per scenario (ADR 0098; EVAL_* settings in test/evals)
+    cmd: ./scripts/evals.sh {{.CLI_ARGS}}
+
   lanes-check:
     desc: Every test file is in exactly one lane (test/lanes.txt)
     cmd: go run ./test/lanes check

@@ -4,7 +4,7 @@ A test protects a promise homonto makes. Before writing one, name the promise
 and pick its lane; a test that protects no promise is not written
 ([ADR 0098](../adr/0098-test-by-promise-in-separate-lanes.md)).
 
-**Status: steps 1–5 of the [plan](#plan) are in place.** `test/lanes.txt` assigns
+**Status: steps 1–6 of the [plan](#plan) are in place; step 6 grows scenario by scenario.** `test/lanes.txt` assigns
 every test file to a lane, `task test:<lane>` runs one lane (selecting a mixed
 package's tests by name), and `task lanes-check` fails when a test file is
 missing from the inventory or listed twice. Pull requests run the four
@@ -108,11 +108,20 @@ OpenCode plugins; the run logs the harness versions it checked.
 
 ### evals
 
-Same setup as compat, with a real, cheap model and several runs per scenario.
-A scenario is a prompt plus a check on the recorded tool calls (for example:
-a review draft is published only after an approved question; a denied command
-is not retried). It reports a rate per scenario, not pass or fail. Run it
-after changing `catalog/` and before a release.
+`task test:evals` (`scripts/evals.sh`) runs `test/evals` (build tag `evals`)
+in the compat image: each scenario gives one of homonto's agents a task on a
+real model and checks what it did — its tool calls and what changed on disk,
+never its wording — over several runs, and reports a rate per scenario, not
+pass or fail. OpenCode uses a free OpenCode model by default
+(`EVAL_OPENCODE_MODEL`); Claude Code runs only with `EVAL_CLAUDE_MODEL` and
+`ANTHROPIC_API_KEY` set, and costs money. `EVAL_RUNS` sets the runs per
+scenario and `EVAL_REPORT` writes the rates as Markdown. A run whose model
+never answered (a provider limit) is an error, not a broken rule; OpenCode's
+anonymous free models stop with a free-usage limit after a few dozen runs.
+`TestChecksCatchViolations` feeds each check a run that broke its rule,
+without a model. A scenario names the phrase check it replaced; delete a
+phrase check only when a scenario checks its rule on behavior. Run it after
+changing `catalog/` and before a release.
 
 ## Rules
 
@@ -182,6 +191,9 @@ Each step is its own PR and leaves the suite green.
    model replaces `test/e2e` and every Docker suite but the release-packaging
    smoke; their other checks moved into the projection and engine lanes
    (the schema-2 workspace walk-through is an engine example).
-6. **Evals.** The runner and the first scenarios; delete each phrase check as
-   an eval covers its rule.
+6. **Evals (first scenarios done).** `test/evals`: a worker stops at a denied
+   push and at a denied record edit, and an implementer leaves the commit to
+   the coordinator. They replaced the workers' half of
+   `TestWorkersReturnPermissionBlocks` and the implementers' "Do not commit"
+   phrase checks. Each further phrase check goes when a scenario covers it.
 7. **Later:** automate compat and evals.

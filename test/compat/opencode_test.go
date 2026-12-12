@@ -4,21 +4,19 @@ package compat
 
 import (
 	"encoding/json"
-	"net"
-	"strconv"
 	"strings"
 	"testing"
 )
 
 // names lists the "name" of each entry an OpenCode list operation returns.
-func (h *harness) names(operation string) []string {
-	h.t.Helper()
-	out := h.must("opencode", "api", operation, "-H", "x-opencode-directory:"+h.repo)
+func (h *lane) names(operation string) []string {
+	h.T.Helper()
+	out := h.Must("opencode", "api", operation, "-H", "x-opencode-directory:"+h.Repo)
 	var list struct {
 		Data []map[string]any `json:"data"`
 	}
 	if err := json.Unmarshal([]byte(out), &list); err != nil {
-		h.t.Fatalf("%s: %v\n%s", operation, err, out)
+		h.T.Fatalf("%s: %v\n%s", operation, err, out)
 	}
 	var names []string
 	for _, e := range list.Data {
@@ -31,9 +29,9 @@ func (h *harness) names(operation string) []string {
 
 func TestOpenCodeLoadsTheProjectionAndRuntime(t *testing.T) {
 	h := setup(t, "opencode", statusCall("homonto_status"))
-	h.service()
+	h.Service()
 
-	out := h.must("opencode", "run", "--agent", "homonto", "--model", "anthropic/fake", "--format", "json",
+	out := h.Must("opencode", "run", "--agent", "homonto", "--model", "anthropic/fake", "--format", "json",
 		"COMPAT: report the workflow status")
 	req := h.model.lastWithTool("homonto_status")
 	if req == nil {
@@ -54,28 +52,11 @@ func TestOpenCodeLoadsTheProjectionAndRuntime(t *testing.T) {
 	requireAll(t, "OpenCode's agents", h.names("agent.list"), "homonto", "to-implementer", "to-reviewer", "h-review")
 }
 
-// service starts the isolated home's own OpenCode background service on a
-// free port, as a user's OpenCode runs: homonto's tools authorize through it.
-func (h *harness) service() {
-	h.t.Helper()
-	l, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		h.t.Fatal(err)
-	}
-	port := l.Addr().(*net.TCPAddr).Port
-	l.Close()
-	h.must("opencode", "service", "set", "port", strconv.Itoa(port))
-	h.t.Cleanup(func() { _, _ = h.run("opencode", "service", "stop") })
-	// Since 2.5, `opencode run` uses the service only when it is running and
-	// otherwise starts a private server, where the tools cannot authorize.
-	h.must("opencode", "service", "start")
-}
-
 // A worker never gets homonto's runtime tools (S7, ADR 0099).
 func TestOpenCodeKeepsTheRuntimeToolsFromWorkers(t *testing.T) {
 	h := setup(t, "opencode", func(map[string]any) answer { return answer{text: "ok"} })
-	h.service()
-	h.must("opencode", "run", "--agent", "to-explorer", "--model", "anthropic/fake", "--format", "json", "COMPAT-WORKER")
+	h.Service()
+	h.Must("opencode", "run", "--agent", "to-explorer", "--model", "anthropic/fake", "--format", "json", "COMPAT-WORKER")
 	seen := h.model.seen()
 	if len(seen) == 0 {
 		t.Fatal("the worker never reached the model")

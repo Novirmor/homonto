@@ -65,8 +65,8 @@ func TestEntryPathPolicyConsistency(t *testing.T) {
 				"skills/onto/SKILL.md":                   {"parent owns all commits"},
 				"skills/homonto/references/execution.md": {"parent owns all source commits"},
 				"skills/homonto/references/autonomy.md":  {"parent owns all implementation commits"},
-				"subagents/onto-implementer.md":          {"Do not commit"},
-				"subagents/to-implementer.md":            {"Do not commit"},
+				// The implementers' own rule is checked on behavior by the
+				// evals lane ("implementer leaves the commit to the coordinator").
 			},
 			forbid: []string{"may commit only with explicit task authorization", "Implementation commits still require the task's explicit authorization"},
 		},

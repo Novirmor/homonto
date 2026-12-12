@@ -1,20 +1,54 @@
 name: ci
 
 on:
-  push:
   pull_request:
+  push:
+    branches: [main]
 
 # Least-privilege by default: CI only reads the repo.
 permissions:
   contents: read
 
 jobs:
-  # One shared gate drives CI, local rehearsal, and release publication
-  # (scripts/gate.sh), so no path runs a weaker check set than another. It covers
-  # gofmt, mod-tidy, vet, build, test, race, version-stamp + cli smoke,
-  # govulncheck, and the triple-binary Docker E2E suites (including release
-  # packaging). ubuntu-latest ships a Docker daemon, which the E2E suites need.
+  # Pull requests run the static checks and the four per-PR test lanes in
+  # parallel (ADR 0098, docs/agents/testing.md). Compat and evals run by hand.
+  static:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          # Match go.mod's pinned toolchain (go1.26.12); see the gate job.
+          go-version: "1.26.12"
+      - name: static checks
+        run: ./scripts/pr-static.sh
+
+  lane:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [unit, projection, engine, safety]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26.12"
+      # The projection and safety lanes drive the OpenCode plugin under Node.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: ${{ matrix.lane }} lane
+        run: go run ./test/lanes run ${{ matrix.lane }}
+
+  # Pushes to main run the one shared gate (scripts/gate.sh), the same script
+  # release publication runs: gofmt, mod-tidy, vet, lint, build, test, race,
+  # version-stamp and cli smoke, govulncheck, and the triple-binary Docker E2E
+  # suites (including release packaging). ubuntu-latest ships a Docker daemon.
   gate:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

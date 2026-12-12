@@ -4,9 +4,13 @@ A test protects a promise homonto makes. Before writing one, name the promise
 and pick its lane; a test that protects no promise is not written
 ([ADR 0098](../adr/0098-test-by-promise-in-separate-lanes.md)).
 
-**Status: target.** The lanes, tasks and `test/` packages below do not exist
-yet; step 1 of the [plan](#plan) creates them. Until a test moves, it stays
-where it is, and the rules and the safety list already apply to new tests.
+**Status: step 1 of the [plan](#plan) is in place.** `test/lanes.txt` assigns
+every test file to a lane, `task test:<lane>` runs one lane (selecting a mixed
+package's tests by name), and `task lanes-check` fails when a test file is
+missing from the inventory or listed twice. Pull requests run the four
+per-PR lanes; the full gate runs on `main`. The `test/<lane>` packages below
+appear as tests move there (steps 2–5); until then a test stays where it is.
+Add every new test file to `test/lanes.txt`.
 
 ## The lanes
 
@@ -120,11 +124,10 @@ Each entry names where it is enforced. Changing a guarantee is an ADR.
 
 Each step is its own PR and leaves the suite green.
 
-1. **Lanes and inventory.** Add the `test/` packages, the tasks and a lane
-   inventory (`test/lanes.txt`) that assigns every existing test file to a
-   lane, marks phrase checks for retirement, and lists overlapping tests to
-   delete. CI runs the four PR lanes in parallel; `scripts/gate.sh` moves to
-   pushes on `main` and releases.
+1. **Lanes and inventory (done).** `test/lanes.txt` assigns every test file
+   to a lane and marks the 19 phrase-check files; `test/lanes` checks it and
+   runs a lane; CI runs `scripts/pr-static.sh` and the four PR lanes in
+   parallel on pull requests and `scripts/gate.sh` on pushes to `main`.
 2. **Safety.** Move and rewrite the existing safety tests per guarantee, fill
    the gaps, and add the guarantee-to-test check.
 3. **Projection.** Golden trees for the main scenarios (OpenCode only, Claude

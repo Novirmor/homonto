@@ -55,8 +55,28 @@ tasks:
     cmd: go mod tidy
 
   test:
-    desc: Unit tests (extra args after --, e.g. task test -- -run TestX ./internal/cli)
+    desc: All tests, every lane (extra args after --, e.g. task test -- -run TestX ./internal/cli)
     cmd: go test {{if .CLI_ARGS}}{{.CLI_ARGS}}{{else}}./...{{end}}
+
+  test:unit:
+    desc: Unit lane (ADR 0098; extra go test flags after --)
+    cmd: go run ./test/lanes run unit {{.CLI_ARGS}}
+
+  test:projection:
+    desc: Projection lane (ADR 0098; extra go test flags after --)
+    cmd: go run ./test/lanes run projection {{.CLI_ARGS}}
+
+  test:engine:
+    desc: Engine lane (ADR 0098; extra go test flags after --)
+    cmd: go run ./test/lanes run engine {{.CLI_ARGS}}
+
+  test:safety:
+    desc: Safety lane (ADR 0098; extra go test flags after --)
+    cmd: go run ./test/lanes run safety {{.CLI_ARGS}}
+
+  lanes-check:
+    desc: Every test file is in exactly one lane (test/lanes.txt)
+    cmd: go run ./test/lanes check
 
   race:
     desc: Unit tests under the race detector
@@ -91,6 +111,7 @@ tasks:
       - task: lint
       - task: docs-check
       - task: pins-check
+      - task: lanes-check
       - task: test
 
   docs-check:

@@ -224,11 +224,12 @@ var (
 	hashRE   = regexp.MustCompile(`\b[0-9a-f]{40}\b|\b[0-9a-f]{64}\b`)
 	opRE     = regexp.MustCompile(`\b[0-9a-f]{8}\b`)
 	timeRE   = regexp.MustCompile(`\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})`)
+	dateRE   = regexp.MustCompile(`\b\d{4}-\d{2}-\d{2}\b`)
 	tempName = regexp.MustCompile(`^\.homonto-\d+$`)
 )
 
 // records renders the workflow records under the workspace: every file and
-// its content, ids normalized. Lock claims and temp files from an
+// its content, ids and dates normalized (a run may cross midnight). Lock claims and temp files from an
 // interrupted atomic write are left out; they are not records.
 func (w *workspace) records() string {
 	w.t.Helper()
@@ -262,9 +263,11 @@ func (w *workspace) records() string {
 		data = bytes.ReplaceAll(data, []byte(w.root), []byte("$ROOT"))
 		data = hashRE.ReplaceAll(data, []byte("<sha>"))
 		data = timeRE.ReplaceAll(data, []byte("<time>"))
+		data = dateRE.ReplaceAll(data, []byte("<date>"))
 		data = opRE.ReplaceAll(data, []byte("<op>"))
 		rel, _ := filepath.Rel(w.root, path)
 		rel = opRE.ReplaceAllString(filepath.ToSlash(rel), "<op>")
+		rel = dateRE.ReplaceAllString(rel, "<date>")
 		sections = append(sections, fmt.Sprintf("-- %s --\n%s", rel, data))
 	}
 	sort.Strings(sections)

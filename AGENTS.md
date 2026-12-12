@@ -49,7 +49,8 @@ golangci-lint. Pre-commit hooks are in `.pre-commit-config.yaml`
 
 ## Verification
 
-Add or update focused tests for any behavior change. Run the narrowest command
+Add or update focused tests for any behavior change, in the lane of the
+promise they protect ([`docs/agents/testing.md`](docs/agents/testing.md)). Run the narrowest command
 that actually proves the change (`task test-changed` is a good default; run
 `task check` before pushing), and report its real result — including failures,
 skips, and what you did not run.

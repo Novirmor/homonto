@@ -22,7 +22,6 @@ type Binding = { version: 1; configPath: string; configRoot: string; coordinator
 // other outcome, including an unreadable snapshot.
 const UNAVAILABLE = "Workflow observation unavailable; completion is not established. The homonto runtime did not answer; check that homonto is on PATH and run homonto doctor. No stale workflow context was reused."
 const CONTEXT_UNAVAILABLE = "## Homonto workflow context\n" + UNAVAILABLE
-const WORKFLOW_TOOLS = ["homonto_status", "homonto_handoff"]
 
 const object = (value: unknown): value is Record<string, any> => !!value && typeof value === "object" && !Array.isArray(value)
 const text = (value: unknown): value is string => typeof value === "string" && value.length > 0
@@ -298,8 +297,9 @@ export default {
 
     // run checks the invocation, lets the runtime execute the tool and checks
     // the invocation again before releasing the result.
+    // Every runtime tool belongs to the coordinator (ADR 0099).
     async function run(name: string, input: unknown, call: Invocation) {
-      if (WORKFLOW_TOOLS.includes(name)) requireCoordinator(toolContext(call), binding)
+      requireCoordinator(toolContext(call), binding)
       await permitted(call)
       if (calls.has(call.id)) throw new Error("[duplicate_call_id] tool invocation ID is already running")
       calls.set(call.id, call)

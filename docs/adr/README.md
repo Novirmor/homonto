@@ -81,7 +81,7 @@ numbering: [`../agents/adr.md`](../agents/adr.md).
 | [0056](0056-allow-coordinator-local-git-operations.md) | Allow coordinator local Git operations | Partially superseded by 0070 |
 | [0057](0057-allow-coordinator-rtk-commands.md) | Allow coordinator RTK commands | Partially superseded by 0070 |
 | [0058](0058-bind-migration-recovery-to-durable-payloads.md) | Bind migration recovery to durable payloads | Accepted |
-| [0059](0059-authorize-github-drafts-by-session-and-approval.md) | Authorize GitHub drafts by session and approval | Accepted |
+| [0059](0059-authorize-github-drafts-by-session-and-approval.md) | Authorize GitHub drafts by session and approval | Superseded by 0099 |
 | [0060](0060-raise-github-draft-runtime-capacities.md) | Raise GitHub draft runtime capacities | Accepted |
 | [0061](0061-return-skeptic-findings-to-implementation.md) | Return skeptic findings to implementation | Accepted |
 | [0062](0062-ask-once-before-unselected-workflow-creation.md) | Ask once before creating an unselected workflow change | Accepted |
@@ -121,3 +121,4 @@ numbering: [`../agents/adr.md`](../agents/adr.md).
 | [0096](0096-declare-homontos-runtime-and-hud-as-plugins.md) | Declare homonto's runtime and HUD as plugins on every harness | Accepted |
 | [0097](0097-run-opencodes-workflow-plugin-on-the-go-runtime.md) | Run OpenCode's workflow plugin on the Go runtime | Accepted |
 | [0098](0098-test-by-promise-in-separate-lanes.md) | Test by promise, in separate lanes | Accepted |
+| [0099](0099-keep-github-draft-tools-with-the-coordinator.md) | Keep the GitHub draft tools with the coordinator | Accepted |

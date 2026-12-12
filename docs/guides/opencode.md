@@ -100,8 +100,9 @@ or a model-supplied "approved" flag, never counts.
 Limits: ≤10 items per batch, 8 KiB per body, 32 KiB per batch, 15-minute
 lifetime, lost on restart. Restaging invalidates earlier approvals. Uncertain
 sends are reconciled rather than resent. Headless clients without native
-questions cannot approve. The tools don't push or create PRs. Shipped worker
-agents are denied them.
+questions cannot approve. The tools don't push or create PRs. Only the
+coordinator may call them ([ADR 0099](../adr/0099-keep-github-draft-tools-with-the-coordinator.md)):
+shipped workers are denied them, and the plugin refuses any other agent.
 
 On OpenCode 2 the tools also require a bound local service and verify its
 identity; if it can't be found they fail closed. `homonto plan` warns:

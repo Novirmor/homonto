@@ -291,65 +291,6 @@ func TestApprovalGatesPublication(t *testing.T) {
 	}
 }
 
-func TestDeclineReviseAndTamperedQuestionNeverPublish(t *testing.T) {
-	f := newFixture(t)
-	c := &fakeCall{session: "s1"}
-	d := f.stage(c, issueItem, changeItem)
-	f.approve(d, "Decline", "Revise")
-	if got := f.publish(c, d); strings.Join(got, ",") != "declined,revision-requested" || len(f.p.posted) != 0 {
-		t.Fatalf("statuses %v posted %v", got, f.p.posted)
-	}
-
-	d = f.stage(c, issueItem)
-	tampered := d
-	tampered.Question.Questions = append([]claudeQuestion(nil), d.Question.Questions...)
-	tampered.Question.Questions[0].Question = "Approve?"
-	tampered.Batches = nil
-	f.approve(tampered)
-	if got := f.publish(c, d); got[0] != "pending" {
-		t.Fatalf("a question that differs from the staged one approved the draft: %v", got)
-	}
-}
-
-func TestExpiryAndInvalidation(t *testing.T) {
-	f := newFixture(t)
-	c := &fakeCall{session: "s1"}
-	d := f.stage(c, issueItem)
-	f.approve(d)
-	f.clock += ttl.Milliseconds()
-	if got := f.publish(c, d); got[0] != "expired" || len(f.p.posted) != 0 {
-		t.Fatalf("expired approval published: %v", got)
-	}
-
-	f.clock += 1
-	first := f.stage(c, issueItem)
-	f.approve(first)
-	second := f.stage(c, changeItem)
-	if got := f.publish(c, first); got[0] != "invalidated" || len(f.p.posted) != 0 {
-		t.Fatalf("a newer draft must invalidate the earlier one: %v", got)
-	}
-	_ = second
-}
-
-func TestStaleDestinationBlocksPublication(t *testing.T) {
-	for name, mutate := range map[string]func(*fakeProvider){
-		"head moved":    func(p *fakeProvider) { p.head = strings.Repeat("2", 40) },
-		"closed":        func(p *fakeProvider) { p.state = "closed" },
-		"actor changed": func(p *fakeProvider) { p.actor = "someone-else" },
-	} {
-		t.Run(name, func(t *testing.T) {
-			f := newFixture(t)
-			c := &fakeCall{session: "s1"}
-			d := f.stage(c, changeItem)
-			f.approve(d)
-			mutate(f.p)
-			if got := f.publish(c, d); got[0] != "stale" || len(f.p.posted) != 0 {
-				t.Fatalf("stale destination published: %v", got)
-			}
-		})
-	}
-}
-
 func TestUncertainSendIsReconciledNeverResent(t *testing.T) {
 	t.Run("lost response is found", func(t *testing.T) {
 		f := newFixture(t)

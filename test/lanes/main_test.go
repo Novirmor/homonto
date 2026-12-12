@@ -36,3 +36,25 @@ func TestReadInventoryRefusesUnknownLanesAndFlags(t *testing.T) {
 		}
 	}
 }
+
+func TestCheckGuaranteesNeedsATestPerGuarantee(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	guidePath := filepath.Join(dir, "guide.md")
+	write := func(path, body string) {
+		t.Helper()
+		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(guidePath, "| ID | Guarantee |\n|---|---|\n| S1 | one |\n| S2 | two |\n")
+	write(filepath.Join(dir, "a_test.go"), "package s\nfunc TestS1_Attack(t *testing.T) {}\nfunc TestS3_Unknown(t *testing.T) {}\n")
+	_, err := checkGuarantees(guidePath, dir)
+	if err == nil || !strings.Contains(err.Error(), "S2 has no TestS2_ test") || !strings.Contains(err.Error(), "attacks S3") {
+		t.Fatalf("check missed an untested or unknown guarantee: %v", err)
+	}
+	write(filepath.Join(dir, "a_test.go"), "package s\nfunc TestS1_Attack(t *testing.T) {}\nfunc TestS2_Attack(t *testing.T) {}\n")
+	if n, err := checkGuarantees(guidePath, dir); err != nil || n != 2 {
+		t.Fatalf("complete coverage refused: %d, %v", n, err)
+	}
+}

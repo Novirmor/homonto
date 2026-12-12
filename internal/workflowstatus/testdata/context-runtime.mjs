@@ -188,7 +188,9 @@ try {
   assert.equal(instance.notifications[0].variant, "info")
 
   if (binding.githubEnabled) {
-    await assert.rejects(() => execute(instance, "homonto_github_draft", { items: [] }, "build"), /draft requires 1–10 items/)
+    // The GitHub draft tools are the coordinator's too (ADR 0099).
+    await assert.rejects(() => execute(instance, "homonto_github_draft", { items: [] }, "build"), /\[wrong_agent\]/)
+    await assert.rejects(() => execute(instance, "homonto_github_draft", { items: [] }, binding.coordinator), /draft requires 1–10 items/)
     const drafts = (await inject(instance)).at(-1)
     assert.equal(drafts, '{"drafts":[]}')
   }

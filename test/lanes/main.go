@@ -24,7 +24,12 @@ import (
 	"sync"
 )
 
-const inventory = "test/lanes.txt"
+const (
+	inventory = "test/lanes.txt"
+	// guide lists the numbered safety guarantees; test/safety attacks them.
+	guide     = "docs/agents/testing.md"
+	safetyDir = "test/safety"
+)
 
 var lanes = []string{"unit", "projection", "engine", "safety", "compat", "evals"}
 
@@ -54,7 +59,11 @@ func main() {
 	}
 	switch os.Args[1] {
 	case "check":
-		fmt.Printf("lanes: %d test files, each in one lane\n", len(entries))
+		n, err := checkGuarantees(guide, safetyDir)
+		if err != nil {
+			fail(err)
+		}
+		fmt.Printf("lanes: %d test files, each in one lane; %d safety guarantees, each attacked by a test\n", len(entries), n)
 	case "run":
 		if len(os.Args) < 3 || !slices.Contains(lanes, os.Args[2]) {
 			fail(fmt.Errorf("run needs a lane: %s", strings.Join(lanes, ", ")))
@@ -226,4 +235,55 @@ func run(entries []entry, lane string, flags []string) error {
 		return fmt.Errorf("%s lane: %d go test call(s) failed", lane, failed)
 	}
 	return nil
+}
+
+var (
+	guaranteeRow = regexp.MustCompile(`(?m)^\| S(\d+) \|`)
+	safetyTest   = regexp.MustCompile(`(?m)^func TestS(\d+)_\w+\(`)
+)
+
+// checkGuarantees requires every guarantee in the guide to have a test in
+// dir named TestS<n>_..., and every such test to name a listed guarantee. It
+// returns the number of guarantees.
+func checkGuarantees(guidePath, dir string) (int, error) {
+	doc, err := os.ReadFile(guidePath)
+	if err != nil {
+		return 0, err
+	}
+	listed := map[string]bool{}
+	for _, m := range guaranteeRow.FindAllSubmatch(doc, -1) {
+		listed[string(m[1])] = true
+	}
+	if len(listed) == 0 {
+		return 0, fmt.Errorf("%s lists no safety guarantees", guidePath)
+	}
+	files, err := filepath.Glob(filepath.Join(dir, "*_test.go"))
+	if err != nil {
+		return 0, err
+	}
+	tested := map[string]bool{}
+	var problems []string
+	for _, f := range files {
+		src, err := os.ReadFile(f)
+		if err != nil {
+			return 0, err
+		}
+		for _, m := range safetyTest.FindAllSubmatch(src, -1) {
+			id := string(m[1])
+			tested[id] = true
+			if !listed[id] {
+				problems = append(problems, fmt.Sprintf("%s: a test attacks S%s, which %s does not list", f, id, guidePath))
+			}
+		}
+	}
+	for id := range listed {
+		if !tested[id] {
+			problems = append(problems, fmt.Sprintf("S%s has no TestS%s_ test in %s", id, id, dir))
+		}
+	}
+	if len(problems) > 0 {
+		sort.Strings(problems)
+		return 0, errors.New(strings.Join(problems, "\n  "))
+	}
+	return len(listed), nil
 }

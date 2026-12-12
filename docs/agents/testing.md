@@ -4,7 +4,7 @@ A test protects a promise homonto makes. Before writing one, name the promise
 and pick its lane; a test that protects no promise is not written
 ([ADR 0098](../adr/0098-test-by-promise-in-separate-lanes.md)).
 
-**Status: step 1 of the [plan](#plan) is in place.** `test/lanes.txt` assigns
+**Status: steps 1 and 2 of the [plan](#plan) are in place.** `test/lanes.txt` assigns
 every test file to a lane, `task test:<lane>` runs one lane (selecting a mixed
 package's tests by name), and `task lanes-check` fails when a test file is
 missing from the inventory or listed twice. Pull requests run the four
@@ -109,9 +109,9 @@ Each entry names where it is enforced. Changing a guarantee is an ADR.
 | S4 | Right before sending, the destination, the authenticated actor and the reviewed commits are read again; any change makes the item stale and nothing is sent. | `internal/hostruntime/service.go` |
 | S5 | Publication targets only repositories in the config's declared source scope. | `internal/hostruntime/service.go` |
 | S6 | A new draft invalidates the session's earlier one; drafts expire after 15 minutes; an ended session's drafts publish nothing. | `internal/hostruntime/service.go` |
-| S7 | Only the coordinator can call `homonto_status` and `homonto_handoff`. homonto's own non-coordinator agents can call none of homonto's runtime tools. On Claude Code no agent but the coordinator can call any of them; on OpenCode your own agents can still call the GitHub draft tools (open question: align with Claude Code). | OpenCode plugin (`compat.ts`), `internal/agentfm`, Claude Code hook |
+| S7 | Only the coordinator can call homonto's runtime tools, the GitHub draft tools included ([ADR 0099](../adr/0099-keep-github-draft-tools-with-the-coordinator.md)). | OpenCode plugin (`v2.ts`, checked by the plugin test in `internal/projection`), `internal/agentfm`, Claude Code hook |
 | S8 | An agent cannot use a capability its intent lacks: read-only agents cannot edit; agents without shell, network, dialogs or workers cannot use them. | `internal/agentfm`, Claude Code hook |
-| S9 | An agent's shell commands follow its rules, last match wins. | `internal/agentfm`, Claude Code hook |
+| S9 | An agent's shell commands follow its rules, last match wins; the profile's protected asks and denies come after your `bash_allow_add` entries, so an addition never unlocks them. | `internal/agentfm`, Claude Code hook |
 | S10 | Outside the project an agent reaches only the declared repositories and worktrees, installed skills and workflow records; writers never edit workflow records. | `internal/adapter/baseadapter`, Claude Code hook |
 | S11 | An agent dispatches only the workers on its spawn list. | `internal/agentfm`, Claude Code hook |
 | S12 | A worker's refused permission reaches the coordinator once and is never run again by homonto. | `internal/hostruntime/handback.go` |
@@ -128,8 +128,14 @@ Each step is its own PR and leaves the suite green.
    to a lane and marks the 19 phrase-check files; `test/lanes` checks it and
    runs a lane; CI runs `scripts/pr-static.sh` and the four PR lanes in
    parallel on pull requests and `scripts/gate.sh` on pushes to `main`.
-2. **Safety.** Move and rewrite the existing safety tests per guarantee, fill
-   the gaps, and add the guarantee-to-test check.
+2. **Safety (done).** `test/safety` attacks every guarantee on both harnesses:
+   publication through the draft service, agent limits on the agents a real
+   config projects (OpenCode's rendered permissions, Claude Code's hook),
+   handback, context, foreign content, secrets and remote sources.
+   `task lanes-check` fails when a guarantee has no `TestS<n>_` test or a test
+   names an unknown one. Older tests that only repeated these were deleted;
+   the rest of the safety-lane files in `internal/` test finer mechanics and
+   stay.
 3. **Projection.** Golden trees for the main scenarios (OpenCode only, Claude
    Code only, both, each package, own plugins, foreign content); delete the
    assertions they cover. The Docker suites' projection checks move here.

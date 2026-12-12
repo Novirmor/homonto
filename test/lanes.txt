@@ -285,3 +285,7 @@ engine     internal/worktask/process_unix_test.go
 engine     internal/worktask/recovery_test.go
 engine     internal/worktask/task_test.go
 unit       test/lanes/main_test.go
+safety     test/safety/agents_test.go
+safety     test/safety/boundaries_test.go
+safety     test/safety/project_test.go
+safety     test/safety/publication_test.go

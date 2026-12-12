@@ -2,7 +2,6 @@ package hostruntime
 
 import (
 	"encoding/json"
-	"fmt"
 	"testing"
 )
 
@@ -85,23 +84,6 @@ func (o *openCodeFixture) status() string {
 	return v.Items[0].Status
 }
 
-func TestOpenCodeQuestionApprovesOnlyTheCorrelatedAnswer(t *testing.T) {
-	o := newOpenCodeFixture(t)
-	if o.questions()[0].(map[string]any)["multiple"] != false {
-		t.Fatalf("question: %v", o.question)
-	}
-	// A permission reply with the question's id is not an answer.
-	o.s.OpenCodeEvent("permission.replied", map[string]any{"sessionID": "ses", "requestID": "que_1", "reply": "always"})
-	o.asked(nil)
-	if o.status() != "pending" {
-		t.Fatal("asked is not answered")
-	}
-	o.replied(o.label(2))
-	if got := o.status(); got != "approved" {
-		t.Fatalf("status: %s", got)
-	}
-}
-
 func TestOpenCodeQuestionAnswersMapToStatuses(t *testing.T) {
 	for label, want := range map[string]string{"Decline": "declined", "Revise": "revision-requested", "unrecognized": "declined"} {
 		o := newOpenCodeFixture(t)
@@ -172,17 +154,5 @@ func TestOpenCodeFormApprovesOnlyItsOwnForm(t *testing.T) {
 	o.s.OpenCodeEvent("form.cancelled", map[string]any{"id": "frm_1", "sessionID": "ses"})
 	if got := o.status(); got != "declined" {
 		t.Fatalf("cancelled form: %s", got)
-	}
-}
-
-func TestOpenCodeSessionDeletionInvalidatesDrafts(t *testing.T) {
-	o := newOpenCodeFixture(t)
-	o.s.OpenCodeEvent("session.deleted", map[string]any{"info": map[string]any{"id": "ses"}})
-	_, err := o.s.Status(o.call, o.args(`{"draftID":"`+o.draftID+`"}`))
-	if err == nil || fmt.Sprint(err)[:17] != "[session_deleted]" {
-		t.Fatalf("status after deletion: %v", err)
-	}
-	if got := o.s.DraftContext("ses"); got != "Fake drafts: disposed" {
-		t.Fatalf("draft context: %s", got)
 	}
 }

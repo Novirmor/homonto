@@ -10,32 +10,37 @@ Routine work does not need the full gate. `task` lists every task.
 | Scope | Command |
 |---|---|
 | One package | `go test ./internal/<pkg>/...` |
+| One lane ([testing.md](testing.md)) | `task test:unit`, `task test:projection`, `task test:engine`, `task test:safety` |
+| What a pull request runs | `./scripts/pr-static.sh` and the four lanes |
 | Packages with Go changes vs `main` (committed, uncommitted, untracked) | `task test-changed` (`task test-changed BASE=<ref>` to compare elsewhere) |
 | Tests CodeGraph links to your changes | `task affected` (lists them; [codegraph.md](codegraph.md)) |
 | Concurrency-sensitive | add `-race`, or `task race` |
 | Compile-wide effect | `task vet` and `task lint` |
 | Tool pin bump | `task pins-check` |
 | Formatting | `gofmt -l .` (empty output means clean), `task fmt` to fix |
-| Before pushing | `task check`: gofmt, vet, lint, doc references, all tests |
+| Before pushing | `task check`: gofmt, vet, lint, doc references, tool pins, lane inventory, all tests |
 | Everything, pre-tag | `task gate` (`./scripts/gate.sh`) |
 
 ## The full gate
 
-`./scripts/gate.sh` is the single gate shared by local rehearsal, CI
-(`.github/workflows/ci.yml`), and release publication
-(`.github/workflows/release.yml`), so no path runs a weaker check set than
-another. It needs a Go toolchain **and a running Docker daemon**, and it takes
-a while — do not reach for it to check a one-package edit.
+`./scripts/gate.sh` is the single gate shared by local rehearsal, CI on pushes
+to `main` (`.github/workflows/ci.yml`), and release publication
+(`.github/workflows/release.yml`). Pull requests run the faster static checks
+and test lanes instead ([ADR 0098](../adr/0098-test-by-promise-in-separate-lanes.md)),
+so a regression only the gate catches (race, Docker suites, govulncheck)
+shows up on `main`. The gate needs a Go toolchain **and a running Docker
+daemon**, and it takes a while — do not reach for it to check a one-package
+edit.
 
 In order: `gofmt -l`, `go mod tidy -diff`, `go vet`, `golangci-lint`,
-`go build`, `go test`, `go test -race`, version-stamp smoke for all three
+`go build`, the lane inventory check, `go test`, `go test -race`, version-stamp smoke for all three
 binaries, a CLI plan smoke, the agent-docs reference check, the tool-pin
 check, the workflow-skills shell-out check, the OpenCode permission-telemetry contract (needs Node 24),
 the installer's mocked-network tests, `govulncheck`, and the triple-binary
 Docker E2E suites, including a release-packaging smoke.
 
-Because CI runs this exact script, a green local gate is real evidence about
-CI — one of the few places where that inference is sound.
+Because CI on `main` runs this exact script, a green local gate is real
+evidence about it — one of the few places where that inference is sound.
 
 ## Traps
 

@@ -171,6 +171,13 @@ the V2 replacement. Upgrade OpenCode first, then run `homonto plan` and
 `homonto apply`. `homonto apply` removes a stale
 `.opencode/plugins/homonto-workflow.ts` link it owns.
 
+homonto's tools authorize each call through OpenCode's background service.
+Since OpenCode 2.5, `opencode run` uses that service only when it is already
+running and otherwise starts a private server; there, and with
+`--standalone`, the tools fail with `service_metadata_missing`. Start the
+service first (`opencode service start`), as the interactive client does.
+The compat lane (`task test:compat`) checks the latest release this way.
+
 Generated permission paths follow V2 rules: paths inside the launch
 directory are relative to it, external ones absolute. V1's Git-root-relative
 base isn't emitted (it would deny unrelated paths in nested layouts).

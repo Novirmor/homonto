@@ -7,6 +7,11 @@ list. Release candidates are folded into their stable release.
 
 ## Unreleased
 
+- OpenCode 2.5's `opencode run` starts a private server unless the background
+  service is already running, and homonto's tools cannot authorize there
+  (`service_metadata_missing`). Start the service first
+  (`opencode service start`); the [OpenCode guide](docs/guides/opencode.md)
+  explains.
 - `onto new` and `to new` finish a creation a crash interrupted instead of
   leaving a change directory every command refuses (ADR 0100).
 - A temp file left by an interrupted write no longer blocks onto's

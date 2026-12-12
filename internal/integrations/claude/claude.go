@@ -1,4 +1,4 @@
-// Package claude is the experimental Claude Code harness integration
+// Package claude is the Claude Code harness integration
 // (ADR 0095): native projection of skills, commands and agents into
 // `.claude/`, user settings into ~/.claude/settings.json, and the workflow
 // runtime — hooks, permission rules and the homonto MCP server — into the

@@ -21,7 +21,7 @@
 | [Projection and state](projection-and-state.md) | How apply writes, drift vs. pending, adoption, pruning, snapshots |
 | [Remote sources](remote-sources.md) | Pinned, verified `remote:` installs |
 | [OpenCode integration](opencode.md) | Workflow plugin, status panel, GitHub draft tools, terminal settings, supported version |
-| [Claude Code (experimental)](claude-code.md) | Enabling the second harness, what apply writes, trust, guarantees and known gaps |
+| [Claude Code](claude-code.md) | Enabling the second harness, what apply writes, trust, guarantees and known gaps |
 
 ## Work
 

@@ -129,23 +129,23 @@ func TestNotifierReportsWhatMovedOnce(t *testing.T) {
 	change := SnapshotChange{Identity: "i1", Status: "active", Path: "p", Workflow: "to", Name: "fix", Phase: "do", TasksCompleted: 1, TasksTotal: 3, Pending: []string{"done"}}
 	done := SnapshotChange{Identity: "i0", Status: "completed", Path: "p", Workflow: "to", Name: "old", Phase: "done", Pending: []string{}}
 	snap := WorkflowSnapshot{ConfigPath: testConfig, Changes: []SnapshotChange{change, done}, Findings: []SnapshotFinding{}}
-	if got := n.Observe(&snap); len(got) != 1 || got[0] != "to: fix is active at do; 1/3 tasks; pending: done" {
+	if got := Lines(n.Observe(&snap)); len(got) != 1 || got[0] != "to: fix is active at do; 1/3 tasks; pending: done" {
 		t.Fatalf("first observation: %q", got)
 	}
-	if got := n.Observe(&snap); len(got) != 0 {
+	if got := Lines(n.Observe(&snap)); len(got) != 0 {
 		t.Fatalf("nothing moved: %q", got)
 	}
 	snap.Changes[0].TasksCompleted = 2
 	snap.Findings = []SnapshotFinding{{Workflow: "to", Change: "fix", Message: "m"}}
-	got := n.Observe(&snap)
+	got := Lines(n.Observe(&snap))
 	if len(got) != 2 || got[0] != "error: to: fix is active at do; 2/3 tasks; pending: done" || got[1] != "error: Workflow health: 1 finding(s)" {
 		t.Fatalf("progress with a finding: %q", got)
 	}
 	snap.Changes = snap.Changes[1:]
-	if got := n.Observe(&snap); len(got) != 1 || !strings.Contains(got[0], "fix is no longer observable") {
+	if got := Lines(n.Observe(&snap)); len(got) != 1 || !strings.Contains(got[0], "fix is no longer observable") {
 		t.Fatalf("vanished change: %q", got)
 	}
-	if got := n.Observe(nil); len(got) != 1 || !strings.Contains(got[0], "unavailable") {
+	if got := Lines(n.Observe(nil)); len(got) != 1 || !strings.Contains(got[0], "unavailable") {
 		t.Fatalf("unreadable snapshot: %q", got)
 	}
 }

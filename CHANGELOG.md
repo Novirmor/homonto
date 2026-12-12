@@ -7,7 +7,15 @@ list. Release candidates are folded into their stable release.
 
 ## Unreleased
 
-- Add Claude Code as an **experimental** harness
+- OpenCode's `homonto-workflow` plugin now runs on the same Go workflow
+  runtime as Claude Code (ADR 0097): it starts one `homonto runtime opencode`
+  process and relays tool calls, events and permission requests to it. GitHub
+  drafts, approval correlation, context, panel text and idle notifications
+  exist once, in Go; the plugin keeps OpenCode's own checks. Tools, outputs
+  and the panel are unchanged. `homonto` must be on `PATH` inside OpenCode, as
+  it already was for snapshots. With one runtime, Claude Code is no longer
+  experimental.
+- Add Claude Code as a second harness
   ([guide](docs/guides/claude-code.md), ADR 0095). A top-level
   `harnesses = ["opencode", "claude"]` list projects skills, commands and
   agents into `.claude/`, `[settings.claude]` into `~/.claude/settings.json`,

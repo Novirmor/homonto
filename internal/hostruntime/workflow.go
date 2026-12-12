@@ -161,8 +161,7 @@ func (w *WorkflowService) Handoff(c Call, args any) (string, error) {
 	return Bounded(raw, toolLimit), nil
 }
 
-// Bounded truncates text to limit UTF-8 bytes, ending with a marker, exactly
-// as the OpenCode plugin's bounded() does.
+// Bounded truncates text to limit UTF-8 bytes, ending with a marker.
 func Bounded(s string, limit int) string {
 	if len(s) <= limit {
 		return s

@@ -1,3 +1,9 @@
+// OpenCode's side of homonto's workflow runtime (ADR 0097). The runtime itself
+// — drafts and their approval, worker handback, context, panel text and idle
+// notifications — runs in `homonto runtime opencode` (runtime.ts). This plugin
+// keeps what needs OpenCode: the binding and workspace checks, the
+// coordinator-only rule, OpenCode's permission service, its events, and the
+// panel.
 import type { Plugin } from "@opencode/plugin/promise/plugin"
 import type { SessionContext } from "@opencode/plugin/promise/session"
 import type { ToolContext as Invocation } from "@opencode/plugin/promise/tool"
@@ -5,15 +11,23 @@ import { randomUUID } from "node:crypto"
 import { lstat, readFile, realpath } from "node:fs/promises"
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path"
 import { fileURLToPath } from "node:url"
-import { createRunner } from "./runner.ts"
 import { WorkflowPanelRPC } from "./rpc.ts"
 import { createAuthorization } from "./authorization.ts"
-import { createGithubDrafts } from "./github.ts"
-import { requireCoordinator, requireLiveContext, strictArgs } from "./compat.ts"
-import { CONTINUATION_POLICY, CONTEXT_SNAPSHOT_LIMIT, HANDBACK_LIMIT, createHandback } from "./continuation.ts"
-import { absolute, bounded, object, parseSnapshot, render, terminal, text, type Change, type Snapshot } from "./snapshot.ts"
+import { requireCoordinator, requireLiveContext } from "./compat.ts"
+import { createRuntime, type AskRequest, type Notice } from "./runtime.ts"
 
 type Binding = { version: 1; configPath: string; configRoot: string; coordinator: string; githubEnabled: boolean }
+
+// Shown when the runtime itself cannot be reached; the runtime words every
+// other outcome, including an unreadable snapshot.
+const UNAVAILABLE = "Workflow observation unavailable; completion is not established. The homonto runtime did not answer; check that homonto is on PATH and run homonto doctor. No stale workflow context was reused."
+const CONTEXT_UNAVAILABLE = "## Homonto workflow context\n" + UNAVAILABLE
+const WORKFLOW_TOOLS = ["homonto_status", "homonto_handoff"]
+
+const object = (value: unknown): value is Record<string, any> => !!value && typeof value === "object" && !Array.isArray(value)
+const text = (value: unknown): value is string => typeof value === "string" && value.length > 0
+const absolute = (value: unknown): value is string => typeof value === "string" && isAbsolute(value) && resolve(value) === value
+
 function within(root: string, directory: string) {
   const path = relative(root, directory)
   return path !== ".." && !path.startsWith(".." + sep) && !isAbsolute(path)
@@ -43,6 +57,27 @@ async function selectedBinding(signal?: AbortSignal): Promise<Binding> {
     githubEnabled: binding.githubEnabled === true }
 }
 
+// deadline races work against a timer and the plugin's lifetime.
+async function deadline<T>(work: (signal: AbortSignal) => Promise<T>, ms: number, parents: AbortSignal[]): Promise<T> {
+  const controller = new AbortController()
+  const signal = AbortSignal.any([controller.signal, ...parents])
+  const timer = setTimeout(() => controller.abort(), ms)
+  timer.unref?.()
+  let interrupt!: () => void
+  const interrupted = new Promise<never>((_resolve, reject) => {
+    interrupt = () => reject(new Error("workflow request interrupted"))
+    signal.addEventListener("abort", interrupt, { once: true })
+  })
+  try {
+    signal.throwIfAborted()
+    return await Promise.race([work(signal), interrupted])
+  } finally {
+    clearTimeout(timer)
+    signal.removeEventListener("abort", interrupt)
+    controller.abort()
+  }
+}
+
 export default {
   id: "homonto-workflow-context",
   async setup(ctx) {
@@ -50,20 +85,26 @@ export default {
     const root = await realpath(binding.configRoot)
     const identity = randomUUID()
     if (!within(root, await realpath(ctx.location.directory))) throw new Error("workflow context loaded outside its bound workspace")
-    const processes = createRunner(() => binding.configRoot)
     const lifetime = new AbortController()
-    const requests = new Set<AbortController>()
     const registrations: { dispose(): Promise<void> }[] = []
+    const calls = new Map<string, Invocation>()
+    const children = new Set<string>()
     let disposed = false
-    let flight: Promise<Snapshot> | undefined
-    let previous = new Map<string, Change>()
-    let previousFindings = ""
-    let initialized = false
     const authorization = createAuthorization(ctx, identity)
-    const github = binding.githubEnabled ? createGithubDrafts({
-      configPath: binding.configPath, run: processes.at(() => binding.configRoot),
-    }) : undefined
-    const handback = createHandback()
+
+    const runtime = createRuntime({
+      argv: ["homonto", "runtime", "opencode", "--config", binding.configPath, ...(binding.githubEnabled ? ["--host", "github"] : [])],
+      cwd: binding.configRoot,
+      ask: async (request: AskRequest) => {
+        const call = object(request) ? calls.get(request.callID) : undefined
+        if (!call || call.sessionID !== request.sessionID || !text(request.permission) || !Array.isArray(request.patterns) ||
+            !object(request.metadata)) {
+          throw Object.assign(new Error("[permission_context_unavailable] permission request has no live tool invocation"), { code: "permission_context_unavailable" })
+        }
+        await toolContext(call).ask({ permission: request.permission, patterns: request.patterns, metadata: request.metadata })
+      },
+      progress: (callID, stage) => { const call = calls.get(callID); if (call) progress(call, stage) },
+    })
 
     async function checkBinding(signal: AbortSignal) {
       const current = await selectedBinding(signal)
@@ -73,22 +114,22 @@ export default {
       }
     }
 
-    function snapshot() {
-      flight ??= processes.run(["homonto", "workflow", "snapshot", "--json", "--config", binding.configPath],
-        { signal: lifetime.signal, timeout: 1000 }).then((raw) => parseSnapshot(raw, binding)).finally(() => { flight = undefined })
-      return flight
+    // inScope reports whether a session belongs to this project and workspace.
+    async function inScope(sessionID: string, signal: AbortSignal) {
+      const session = await ctx.session.get({ sessionID }, { signal })
+      if (signal.aborted || disposed) return false
+      return session.id === sessionID && session.projectID === ctx.location.project.id &&
+        within(root, await realpath(session.location.directory))
     }
 
     const dispose = () => {
       if (disposed) return
       disposed = true
       lifetime.abort()
-      processes.dispose()
+      runtime.dispose()
       authorization.dispose()
-      github?.dispose()
-      handback.clear()
-      for (const controller of requests) controller.abort()
-      requests.clear()
+      calls.clear()
+      children.clear()
       for (const registration of registrations) {
         try { void registration.dispose().catch(() => {}) } catch {}
       }
@@ -100,155 +141,86 @@ export default {
         throw new Error("workflow panel request refused")
       }
       const sessionID = input.sessionID
-      const controller = new AbortController()
-      requests.add(controller)
-      const signal = controller.signal
-      let interrupt!: () => void
-      const interrupted = new Promise<never>((_resolve, reject) => {
-        interrupt = () => reject(new Error("workflow panel request interrupted"))
-        signal.addEventListener("abort", interrupt, { once: true })
-      })
-      const timer = setTimeout(() => controller.abort(), 1500)
-      timer.unref?.()
-      context.signal.addEventListener("abort", interrupt, { once: true })
-      if (context.signal.aborted) controller.abort()
-      const inScope = async () => {
-        const session = await ctx.session.get({ sessionID }, { signal })
-        if (signal.aborted || context.signal.aborted || disposed || session.id !== sessionID ||
-            session.projectID !== ctx.location.project.id ||
-            !within(root, await realpath(session.location.directory)) || signal.aborted ||
-            context.signal.aborted || disposed) throw new Error("workflow panel session out of scope")
-      }
-      const work = async () => {
-        await inScope()
-        await checkBinding(signal)
-        if (signal.aborted || context.signal.aborted || disposed) throw new Error("workflow panel request interrupted")
-        let next: Snapshot
-        try {
-          next = await snapshot()
-        } catch {
-          await checkBinding(signal)
-          await inScope()
-          if (signal.aborted || context.signal.aborted || disposed) throw new Error("workflow panel request interrupted")
-          return { text: "Workflow observation unavailable; completion is not established. Inspect the selected config and run homonto workflow snapshot --json --config <selected-config>. No stale workflow status was reused." }
-        }
-        await checkBinding(signal)
-        await inScope()
-        if (signal.aborted || context.signal.aborted || disposed) throw new Error("workflow panel request interrupted")
-        const status = render(next, binding)
-        return { text: bounded(next.changes.some((c) => !terminal(c))
-          ? status ?? ""
-          : ["No active workflow work observed; missing records do not establish completion.", status].filter(Boolean).join("\n"), 16384) }
-      }
       try {
-        return await Promise.race([work(), interrupted])
+        return await deadline(async (signal) => {
+          const checked = async () => {
+            if (!await inScope(sessionID, signal)) throw new Error("workflow panel session out of scope")
+            await checkBinding(signal)
+          }
+          await checked()
+          let result: any
+          try { result = await runtime.request("panel", { sessionID }) } catch { result = { text: UNAVAILABLE } }
+          await checked()
+          if (!object(result) || typeof result.text !== "string") throw new Error("invalid panel text")
+          return { text: result.text }
+        }, 1500, [context.signal, lifetime.signal])
       } catch {
         throw new Error("workflow panel request refused")
-      } finally {
-        clearTimeout(timer)
-        signal.removeEventListener("abort", interrupt)
-        context.signal.removeEventListener("abort", interrupt)
-        controller.abort()
-        requests.delete(controller)
       }
     }
 
     const inject = async (event: SessionContext) => {
       if (disposed) return
-      const controller = new AbortController()
-      requests.add(controller)
-      const signal = controller.signal
-      let interrupt!: () => void
-      const interrupted = new Promise<never>((_resolve, reject) => {
-        interrupt = () => reject(new Error("workflow context interrupted"))
-        signal.addEventListener("abort", interrupt, { once: true })
-      })
-      const timer = setTimeout(() => controller.abort(), 1500)
-      timer.unref?.()
-      const unavailable = "## Homonto workflow context\nWorkflow observation unavailable; completion is not established. Inspect the selected config and run homonto workflow snapshot --json --config <selected-config>. No stale workflow context was reused."
-      const inScope = async () => {
-        const session = await ctx.session.get({ sessionID: event.sessionID }, { signal })
-        if (signal.aborted || disposed) return false
-        return session.id === event.sessionID && session.projectID === ctx.location.project.id &&
-          within(root, await realpath(session.location.directory))
-      }
-      const work = async () => {
-        if (!await inScope()) return
-        await checkBinding(signal)
-        if (signal.aborted || disposed) return
-        // A failed snapshot must not hide an independently observed refusal.
-        // Revalidate scope and binding before releasing either kind of context.
-        let next: Snapshot | undefined
-        try { next = await snapshot() } catch {}
-        await checkBinding(signal)
-        if (signal.aborted || disposed || !await inScope()) return
-        return { text: next ? render(next, binding) : unavailable, unavailable: !next }
-      }
+      let blocks: string[]
       try {
-        const result = await Promise.race([work(), interrupted])
-        if (!disposed && !signal.aborted && result) {
-          const blocked = handback.take(event.sessionID)
-          if (!result.unavailable) event.system.push({ type: "text", text: CONTINUATION_POLICY })
-          if (result.text) event.system.push({ type: "text", text: bounded(result.text, CONTEXT_SNAPSHOT_LIMIT - (blocked ? HANDBACK_LIMIT : 0)) })
-          if (blocked) event.system.push({ type: "text", text: blocked })
-        }
-        if (!disposed && !signal.aborted && github) event.system.push({ type: "text", text: github.context(event.sessionID) })
+        blocks = await deadline(async (signal) => {
+          if (!await inScope(event.sessionID, signal)) return []
+          await checkBinding(signal)
+          const result = await runtime.request("context", { sessionID: event.sessionID })
+          await checkBinding(signal)
+          if (!await inScope(event.sessionID, signal)) return []
+          if (!object(result) || !Array.isArray(result.blocks) || !result.blocks.every(text)) throw new Error("invalid context")
+          return result.blocks as string[]
+        }, 1500, [lifetime.signal])
       } catch {
-        if (!disposed) event.system.push({ type: "text", text: unavailable })
-      } finally {
-        clearTimeout(timer)
-        signal.removeEventListener("abort", interrupt)
-        controller.abort()
-        requests.delete(controller)
+        blocks = disposed ? [] : [CONTEXT_UNAVAILABLE]
       }
+      if (disposed) return
+      for (const block of blocks) event.system.push({ type: "text", text: block })
     }
 
     const agentName = (agent: unknown) => text(agent) ? agent : object(agent) && text(agent.name) ? agent.name
       : object(agent) && text(agent.id) ? agent.id : undefined
 
+    function child(sessionID: string, parentID: string, agent: unknown) {
+      if (!sessionID || !parentID || sessionID === parentID || children.size >= 4096) return
+      children.add(sessionID)
+      runtime.notify("event", { type: "session.child", data: { sessionID, parentID, agent: agentName(agent) ?? "" } })
+    }
+
     // Creation events are not replayed after reload. Resolve a resumed worker
     // on demand, with a deadline so an unavailable host cannot stall the stream.
     async function recoverChild(sessionID: string) {
-      if (handback.hasSession(sessionID)) return
-      const controller = new AbortController()
-      const signal = AbortSignal.any([controller.signal, lifetime.signal])
-      const timer = setTimeout(() => controller.abort(), 1000)
-      timer.unref?.()
-      let interrupt!: () => void
-      const interrupted = new Promise<never>((_resolve, reject) => {
-        interrupt = () => reject(new Error("worker lookup interrupted"))
-        signal.addEventListener("abort", interrupt, { once: true })
-      })
+      if (children.has(sessionID)) return
       try {
-        signal.throwIfAborted()
-        const session = await Promise.race([ctx.session.get({ sessionID }, { signal }), interrupted])
-        if (disposed || signal.aborted || session.id !== sessionID || session.projectID !== ctx.location.project.id ||
-            !text(session.parentID)) return
-        handback.session(sessionID, session.parentID, agentName(session.agent))
-      } catch {} finally {
-        clearTimeout(timer)
-        signal.removeEventListener("abort", interrupt)
-        controller.abort()
-      }
+        const session = await deadline((signal) => ctx.session.get({ sessionID }, { signal }), 1000, [lifetime.signal])
+        if (disposed || session.id !== sessionID || session.projectID !== ctx.location.project.id || !text(session.parentID)) return
+        child(sessionID, session.parentID, session.agent)
+      } catch {}
     }
 
-    // Only child sessions' rejected prompts are kept. Await discovery before
-    // correlating asked/replied events so replies cannot overtake a lookup.
-    async function observeHandback(event: { type: string; data?: unknown }) {
-      const data = event.data
+    const forwarded = new Set(["permission.replied", "session.deleted", "server.instance.disposed", "question.asked",
+      "question.replied", "question.rejected", "form.created", "form.replied", "form.cancelled"])
+
+    // Await discovery before forwarding a worker's permission request so a
+    // reply cannot overtake its lookup.
+    async function observe(event: { type: string; data?: unknown; properties?: unknown }) {
+      const data = event.data ?? event.properties
       if (!object(data)) return
-      if (event.type === "session.created" && text(data.sessionID) && text(data.parentID) &&
-          (data.projectID === undefined || data.projectID === ctx.location.project.id)) {
-        handback.session(data.sessionID, data.parentID, agentName(data.agent))
-      } else if (event.type === "permission.asked" && text(data.sessionID) && text(data.id) && text(data.action) &&
-          Array.isArray(data.resources)) {
+      if (event.type === "session.created") {
+        if (text(data.sessionID) && text(data.parentID) && (data.projectID === undefined || data.projectID === ctx.location.project.id)) {
+          child(data.sessionID, data.parentID, data.agent)
+        }
+      } else if (event.type === "permission.asked") {
+        if (!text(data.sessionID)) return
         await recoverChild(data.sessionID)
-        if (!disposed) handback.asked(data.sessionID, data.id, data.action, data.resources.filter(text))
-      } else if (event.type === "permission.replied" && text(data.sessionID) && text(data.requestID) && text(data.reply)) {
-        handback.replied(data.sessionID, data.requestID, data.reply)
-      } else if (event.type === "session.deleted") {
-        const id = object(data.info) ? data.info.id : data.sessionID
-        if (text(id)) handback.deleted(id)
+        if (!disposed) runtime.notify("event", { type: event.type, data })
+      } else if (forwarded.has(event.type)) {
+        if (event.type === "session.deleted") {
+          const id = object(data.info) ? data.info.id : data.sessionID
+          if (text(id)) children.delete(id)
+        }
+        runtime.notify("event", { type: event.type, data })
       }
     }
 
@@ -324,69 +296,35 @@ export default {
       }
     }
 
-    const readTool = async (call: Invocation, name: string) => {
-      requireCoordinator(toolContext(call), binding)
+    // run checks the invocation, lets the runtime execute the tool and checks
+    // the invocation again before releasing the result.
+    async function run(name: string, input: unknown, call: Invocation) {
+      if (WORKFLOW_TOOLS.includes(name)) requireCoordinator(toolContext(call), binding)
       await permitted(call)
-      await toolContext(call).ask({ permission: "homonto_read", patterns: [binding.configPath], metadata: { tool: name } })
-    }
-
-    const githubTool = async (name: keyof NonNullable<typeof github>["tools"], input: unknown,
-      call: Invocation) => {
-      if (!github) throw new Error("GitHub tools are unavailable")
-      await permitted(call)
-      const result = await github.tools[name].execute(input, toolContext(call))
-      await permitted(call)
-      return result
+      if (calls.has(call.id)) throw new Error("[duplicate_call_id] tool invocation ID is already running")
+      calls.set(call.id, call)
+      try {
+        const content = await runtime.tool(call.sessionID, call.id, name, input, AbortSignal.any([call.signal, lifetime.signal]))
+        await permitted(call)
+        return { content }
+      } finally {
+        calls.delete(call.id)
+      }
     }
 
     try {
+      const tools = await runtime.tools()
       registrations.push(await ctx.session.hook("context", inject))
       registrations.push(await ctx.session.hook("compaction", inject))
       registrations.push(await ctx.tool.transform(editor => {
-        editor.add({ name: "homonto_status", description: "Read the selected workflow snapshot. Coordinator only; no arguments.",
-          options: { codemode: false },
-          input: { type: "object", properties: {}, additionalProperties: false },
-          execute: async (input, call) => {
-            strictArgs(input, [])
-            await readTool(call, "homonto_status")
-            const next = await snapshot()
-            await permitted(call)
-            return { content: bounded(JSON.stringify(next), 16384) }
-          } })
-        editor.add({ name: "homonto_handoff", description: "Read exact-generation recovery artifacts. Coordinator only.",
-          options: { codemode: false },
-          input: { type: "object", properties: { workflow: { type: "string", enum: ["onto", "to"] }, change: { type: "string" }, identity: { type: "string" } },
-            required: ["workflow", "change", "identity"], additionalProperties: false },
-          execute: async (input, call) => {
-            const args = strictArgs(input, ["workflow", "change", "identity"])
-            if ((args.workflow !== "onto" && args.workflow !== "to") || typeof args.change !== "string" ||
-                !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(args.change) || args.change === "archive" ||
-                typeof args.identity !== "string" || !args.identity || Buffer.byteLength(args.identity) > 1024 ||
-                /[\p{Cc}/\\]/u.test(args.identity)) throw new Error("invalid workflow selection")
-            await readTool(call, "homonto_handoff")
-            const raw = await processes.run(["homonto", "workflow", "handoff", "--workflow", args.workflow,
-              "--change", args.change, "--identity", args.identity, "--json", "--config", binding.configPath], { signal: call.signal })
-            const result: unknown = JSON.parse(raw)
-            if (!object(result) || result.schemaVersion !== 1 || result.configPath !== binding.configPath ||
-                result.configRoot !== binding.configRoot || !object(result.change) || result.change.workflow !== args.workflow ||
-                result.change.name !== args.change || result.change.identity !== args.identity) throw new Error("invalid workflow handoff contract")
-            await permitted(call)
-            return { content: bounded(raw, 16384) }
-          } })
-        if (!github) return
-        for (const name of ["homonto_github_draft", "homonto_github_status", "homonto_github_publish"] as const) {
-          const definition = github.tools[name]
-          editor.add({ name, description: definition.description, options: { codemode: false },
-            input: { type: "object", properties: definition.args, required: Object.keys(definition.args), additionalProperties: false },
-            execute: async (input, call) => {
-              const result = await githubTool(name, input, call)
-              return { content: result }
-            } })
+        for (const definition of tools) {
+          editor.add({ name: definition.name, description: definition.description, options: { codemode: false },
+            input: definition.inputSchema, execute: (input, call) => run(definition.name, input, call) })
         }
       }))
-      if (github) {
+      if (binding.githubEnabled) {
         registrations.push(await ctx.tool.hook("execute.before", (event) => {
-          github.before({ tool: event.tool, sessionID: event.sessionID, callID: event.id }, { args: event.input })
+          if (event.tool === "question") runtime.notify("before", { tool: event.tool, sessionID: event.sessionID, callID: event.id, args: event.input })
         }))
       }
       const rpc = await ctx.rpc.register(WorkflowPanelRPC, {
@@ -399,37 +337,21 @@ export default {
         try {
           for await (const event of subscriber) {
             if (disposed) return
-            if (github) github.event({ event })
-            await observeHandback(event)
+            await observe(event)
             if (event.type !== "session.idle" || !object(event.data) || typeof event.data.sessionID !== "string") continue
             const sessionID = event.data.sessionID
+            let notices: Notice[]
             try {
               await validateSession(sessionID, lifetime.signal)
-              const next = await snapshot()
-              if (disposed) return
-              const changes = new Map(next.changes.map(c => [`${c.workflow}\u0000${c.identity}`, c]))
-              for (const [id, c] of changes) {
-                const before = previous.get(id)
-                if (!initialized && terminal(c)) continue
-                if (JSON.stringify(before) === JSON.stringify(c)) continue
-                const unhealthy = c.verifyResult === "fail" || next.findings.some(f => f.workflow === c.workflow && (!f.change || f.change === c.name))
-                const message = bounded(`${c.workflow}: ${c.name} is ${c.status} at ${c.phase}; ${c.tasksCompleted}/${c.tasksTotal} tasks; pending: ${c.pending.join(", ")}`, 1000)
-                await rpc.events.emit("updated", { sessionID, message, variant: unhealthy ? "error" : c.status === "completed" && !c.pending.length ? "success" : c.status === "abandoned" ? "warning" : "info" })
-              }
-              for (const [id, c] of previous) {
-                if (!changes.has(id) && !terminal(c)) await rpc.events.emit("updated", {
-                  sessionID, message: bounded(`${c.workflow}: ${c.name} is no longer observable; completion is not established`, 1000), variant: "warning",
-                })
-              }
-              const findings = JSON.stringify(next.findings)
-              if (findings !== previousFindings && next.findings.length) await rpc.events.emit("updated", {
-                sessionID, message: `Workflow health: ${next.findings.length} finding(s)`, variant: "error",
-              })
-              if (!disposed) { previous = changes; previousFindings = findings; initialized = true }
+              const result = await runtime.request("idle", { sessionID })
+              if (!object(result) || !Array.isArray(result.notices)) throw new Error("invalid notices")
+              notices = result.notices
             } catch {
-              if (!disposed) await rpc.events.emit("updated", {
-                sessionID, message: "Workflow observation unavailable; completion is not established", variant: "error",
-              }).catch(() => {})
+              notices = [{ message: "Workflow observation unavailable; completion is not established", variant: "error" }]
+            }
+            for (const notice of notices) {
+              if (disposed) return
+              await rpc.events.emit("updated", { sessionID, message: notice.message, variant: notice.variant }).catch(() => {})
             }
           }
         } catch {}

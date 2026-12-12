@@ -5,6 +5,19 @@ import (
 	"slices"
 )
 
+// Dialect is a harness's native question tool: the shape a draft's approval
+// question takes and the events that correlate its answer.
+type Dialect int
+
+const (
+	// DialectClaude is Claude Code's AskUserQuestion: at most four questions
+	// per call, answers keyed by question text in PostToolUse.
+	DialectClaude Dialect = iota
+	// DialectOpenCode is OpenCode's question tool: one call for the whole
+	// draft, answered through question or form events.
+	DialectOpenCode
+)
+
 // AskUserQuestion, Claude Code's native question dialog, takes one to four
 // questions per call. A draft of up to ten items is asked in batches of at
 // most four, one call each; every batch is correlated with its own call.
@@ -21,18 +34,25 @@ type claudeQuestions struct {
 	Questions []claudeQuestion `json:"questions"`
 }
 
-// batch is one AskUserQuestion call covering items [start, end).
+// batch is one question call covering items [start, end). toolUseID is the
+// correlated call; requestID is OpenCode's question or form request.
 type batch struct {
 	start, end int
 	toolUseID  string
+	requestID  string
 	answered   bool
 }
 
-// batchesOf splits a draft's items into question batches.
-func batchesOf(n int) []*batch {
+// batchesOf splits a draft's items into question batches: one per call of
+// the dialect's question tool.
+func (d Dialect) batchesOf(n int) []*batch {
+	size := claudeMaxQuestions
+	if d == DialectOpenCode {
+		size = n
+	}
 	var out []*batch
-	for start := 0; start < n; start += claudeMaxQuestions {
-		out = append(out, &batch{start: start, end: min(start+claudeMaxQuestions, n)})
+	for start := 0; start < n; start += size {
+		out = append(out, &batch{start: start, end: min(start+size, n)})
 	}
 	return out
 }

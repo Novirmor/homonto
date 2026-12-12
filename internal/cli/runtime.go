@@ -23,17 +23,49 @@ import (
 // its hooks report.
 const claudeSessionEnv = "CLAUDE_CODE_SESSION_ID"
 
-// runtimeCmd serves the workflow runtime to the experimental Claude Code
-// integration (ADR 0095). Claude Code starts these commands from the projected
-// .mcp.json and hooks; they are not meant to be run by hand.
+// runtimeCmd serves the workflow runtime to the harness integrations
+// (ADR 0095, ADR 0097). Claude Code starts these commands from the projected
+// .mcp.json and hooks, OpenCode's homonto-workflow plugin starts the relay;
+// they are not meant to be run by hand.
 func runtimeCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:    "runtime",
-		Short:  "Workflow runtime for harness integrations (internal; experimental)",
+		Short:  "Workflow runtime for harness integrations (internal)",
 		Hidden: true,
 	}
-	cmd.AddCommand(runtimeMCPCmd(), runtimeHookCmd(), runtimeStatusLineCmd())
+	cmd.AddCommand(runtimeMCPCmd(), runtimeOpenCodeCmd(), runtimeHookCmd(), runtimeStatusLineCmd())
 	return cmd
+}
+
+// snapshotJSON is `homonto workflow snapshot --json` read in process.
+func snapshotJSON(path string) (string, error) {
+	b, err := json.Marshal(workflowstatus.ReadConfig(path))
+	return string(b), err
+}
+
+func runtimeOpenCodeCmd() *cobra.Command {
+	var configPath string
+	var hosts []string
+	c := &cobra.Command{
+		Use:   "opencode",
+		Short: "Serve the runtime to OpenCode's workflow plugin over stdio (started by the plugin)",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			if err := absoluteConfig(configPath); err != nil {
+				return err
+			}
+			relay, err := hostruntime.NewOpenCodeRelay(cmd.InOrStdin(), cmd.OutOrStdout(), hostruntime.RelayOptions{
+				ConfigPath: configPath, Hosts: hosts, Version: buildinfo.Resolve(Version, buildinfo.DevVersion),
+				Snapshot: func() (string, error) { return snapshotJSON(configPath) }})
+			if err != nil {
+				return err
+			}
+			return relay.Serve()
+		},
+	}
+	c.Flags().StringVar(&configPath, "config", "", "absolute path of the selected homonto config")
+	c.Flags().StringArrayVar(&hosts, "host", nil, "hosting provider to serve (github); repeatable")
+	return c
 }
 
 func absoluteConfig(path string) error {
@@ -89,10 +121,7 @@ func runtimeHookCmd() *cobra.Command {
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return claude.RunHook(cmd.InOrStdin(), cmd.OutOrStdout(), configPath, claude.HookDeps{
-				Snapshot: func(path string) (string, error) {
-					b, err := json.Marshal(workflowstatus.ReadConfig(path))
-					return string(b), err
-				},
+				Snapshot:    snapshotJSON,
 				Relay:       hostruntime.RelaySocket,
 				AgentDirs:   agentDirs,
 				Coordinator: coordinator,

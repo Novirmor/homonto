@@ -17,6 +17,14 @@ Its `index.ts` is the server entrypoint and `tui.tsx` the terminal one. It
 finds the config through its own binding metadata, so starting OpenCode in a
 subdirectory still uses the right `homonto.toml`.
 
+The plugin is a thin relay
+([ADR 0097](../adr/0097-run-opencodes-workflow-plugin-on-the-go-runtime.md)):
+it starts one `homonto runtime opencode` process, the same workflow runtime
+Claude Code uses, and forwards tool calls and OpenCode events to it. The
+runtime asks the plugin back for each OpenCode permission. `homonto` must be
+on `PATH` inside OpenCode; if the process stops, the next request starts it
+again, and drafts staged before that are gone.
+
 What it provides — all **read-only** toward workflow state:
 
 | Feature | What you see |

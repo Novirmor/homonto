@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Novirmor/homonto/internal/hostruntime"
 	"gopkg.in/yaml.v3"
 )
 
@@ -288,10 +289,13 @@ func TestContinuationFinalResponseCheck(t *testing.T) {
 	for _, file := range []string{
 		"subagents/homonto.md",
 		"skills/homonto/references/autonomy.md",
-		"plugins/homonto-workflow/continuation.ts",
+		"runtime continuation policy",
 	} {
 		t.Run(file, func(t *testing.T) {
-			text := hPromptText(t, file)
+			text := runtimePolicy()
+			if file != "runtime continuation policy" {
+				text = hPromptText(t, file)
+			}
 			for _, want := range []string{
 				"Before ending", "next authorized, in-scope action", "anticipated budget pressure",
 			} {
@@ -303,10 +307,12 @@ func TestContinuationFinalResponseCheck(t *testing.T) {
 	}
 }
 
+// runtimePolicy is the continuation policy every harness's runtime injects.
+func runtimePolicy() string { return strings.Join(strings.Fields(hostruntime.ContinuationPolicy), " ") }
+
 func TestContinuationRuntimePolicyBoundaries(t *testing.T) {
-	text := hPromptText(t, "plugins/homonto-workflow/continuation.ts")
+	text := runtimePolicy()
 	for _, want := range []string{
-		"export const CONTINUATION_POLICY",
 		"progress summary", "subagent report", "compaction",
 		"explicit pause", "permission denial", "bounded permitted recovery",
 		"Delegated workers", "research-only", "plan-only", "does not select",
@@ -316,7 +322,7 @@ func TestContinuationRuntimePolicyBoundaries(t *testing.T) {
 		}
 	}
 	for _, prohibited := range []string{
-		"session.prompt", "promptAsync", "session.abort", "Bun.spawn", "child_process",
+		"session.prompt", "promptAsync", "session.abort",
 	} {
 		if strings.Contains(text, prohibited) {
 			t.Errorf("static continuation policy must not introduce %q", prohibited)

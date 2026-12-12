@@ -1,6 +1,6 @@
 # homonto
 
-**Agent workflows for OpenCode and Claude Code (experimental), installed from one declarative config.**
+**Agent workflows for OpenCode and Claude Code, installed from one declarative config.**
 
 homonto gives OpenCode a coordinator agent and four workflows that take a
 change from request to a verified, integrated result: evidence-gated (`onto`),
@@ -221,9 +221,9 @@ Everything else: [docs index](docs/guides/README.md).
 
 ## Scope and limits
 
-- **OpenCode is the supported harness.** Claude Code is
-  [experimental](docs/guides/claude-code.md): opt in with `harnesses`, and
-  expect it to change between releases. Codex is not supported.
+- **OpenCode and Claude Code.** OpenCode is the default; opt in to
+  [Claude Code](docs/guides/claude-code.md) with `harnesses`. Codex is not
+  supported.
 - **OpenCode 2 only.** OpenCode 1 configuration and plugins are not
   supported. See [OpenCode integration](docs/guides/opencode.md#opencode-version).
 - Applies that rewrite `opencode.jsonc` drop its comments.

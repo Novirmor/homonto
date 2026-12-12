@@ -24,8 +24,8 @@ const ContextLimit = 10000
 
 // HarnessNotice opens every injected session context on Claude Code. The
 // shared doctrine names OpenCode's tools; this maps them to Claude Code's and
-// names the gaps an experimental harness leaves (ADR 0095).
-const HarnessNotice = `## Homonto on Claude Code (experimental)
+// names what Claude Code does differently (ADR 0095).
+const HarnessNotice = `## Homonto on Claude Code
 This session runs in Claude Code. The homonto skills and agents name OpenCode's tools; use the Claude Code equivalent:
 - OpenCode's built-in ` + "`question`" + ` tool or the native question dialog: AskUserQuestion (one to four questions per call). Without it (claude -p), report the decision as pending instead of asking another way.
 - Dispatching a worker (OpenCode's task tool): the Agent tool with subagent_type set to the worker's name.

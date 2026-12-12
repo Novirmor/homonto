@@ -2,7 +2,7 @@
 //
 // An agent declares its intent once, tool-neutrally, in a `homonto:` frontmatter
 // block, and Render() emits the tool's native dialect: OpenCode, or the
-// experimental Claude Code renderer (claude.go):
+// Claude Code renderer (claude.go):
 //
 //	---
 //	name: onto-reviewer

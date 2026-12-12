@@ -1,6 +1,7 @@
 package hostruntime
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -26,16 +27,12 @@ func sampleChange(name string) SnapshotChange {
 		Phase: "build", TasksCompleted: 1, TasksTotal: 2, Pending: []string{"verify"}}
 }
 
-// The OpenCode plugin renders context in TypeScript for synchronous
-// injection; Claude Code's hooks render it in Go. Both must produce identical
-// text.
-func TestRenderContextMatchesOpenCodePlugin(t *testing.T) {
-	if _, err := exec.LookPath("node"); err != nil {
-		t.Skip("node not installed")
-	}
-	if out, err := exec.Command("node", "--input-type=module", "-e", "process.exit(process.features.typescript ? 0 : 1)").CombinedOutput(); err != nil {
-		t.Skipf("node lacks TypeScript type stripping: %v %s", err, out)
-	}
+// The context text, continuation policy and truncation are pinned to what
+// OpenCode's TypeScript plugin rendered before it moved onto this core
+// (ADR 0097): testdata/render-golden.json holds that plugin's output for these
+// fixtures. Regenerate it only from a plugin that still has snapshot.ts and
+// continuation.ts, with HOMONTO_RENDER_ORACLE=<plugin dir>.
+func TestRenderContextMatchesOpenCodeGolden(t *testing.T) {
 	long := sampleChange("long")
 	long.Pending = []string{strings.Repeat("p", 4000)}
 	foreign := sampleChange("x")
@@ -51,43 +48,59 @@ func TestRenderContextMatchesOpenCodePlugin(t *testing.T) {
 			{Workflow: "to", Message: "m3"}, {Workflow: "to", Message: strings.Repeat("é", 900)}}},
 	}
 	bounded := [][2]any{{"short", 100}, {strings.Repeat("ü", 200), 100}, {strings.Repeat("a", 500), 80}}
-	fixtures, _ := json.Marshal(map[string]any{"configPath": testConfig, "snapshots": snapshots, "bounded": bounded})
-	path := filepath.Join(t.TempDir(), "fixtures.json")
-	if err := os.WriteFile(path, fixtures, 0o644); err != nil {
-		t.Fatal(err)
-	}
-	plugin, _ := filepath.Abs("../../catalog/integrations/opencode/plugins/homonto-workflow")
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-	out, err := exec.CommandContext(ctx, "node", "testdata/render-parity.mjs", plugin, path).Output()
-	if err != nil {
-		var exit *exec.ExitError
-		if errors.As(err, &exit) {
-			t.Fatalf("node: %v\n%s", err, exit.Stderr)
+	golden := filepath.Join("testdata", "render-golden.json")
+	if oracle := os.Getenv("HOMONTO_RENDER_ORACLE"); oracle != "" {
+		fixtures, _ := json.Marshal(map[string]any{"configPath": testConfig, "snapshots": snapshots, "bounded": bounded})
+		path := filepath.Join(t.TempDir(), "fixtures.json")
+		if err := os.WriteFile(path, fixtures, 0o644); err != nil {
+			t.Fatal(err)
 		}
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		out, err := exec.CommandContext(ctx, "node", "testdata/render-parity.mjs", oracle, path).Output()
+		if err != nil {
+			var exit *exec.ExitError
+			if errors.As(err, &exit) {
+				t.Fatalf("node: %v\n%s", err, exit.Stderr)
+			}
+			t.Fatal(err)
+		}
+		var pretty bytes.Buffer
+		if err := json.Indent(&pretty, out, "", "  "); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(golden, append(pretty.Bytes(), '\n'), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	data, err := os.ReadFile(golden)
+	if err != nil {
 		t.Fatal(err)
 	}
-	var shim struct {
+	var want struct {
 		Policy        string   `json:"policy"`
 		SnapshotLimit int      `json:"snapshotLimit"`
 		HandbackLimit int      `json:"handbackLimit"`
 		Renders       []string `json:"renders"`
 		Bounded       []string `json:"bounded"`
 	}
-	if err := json.Unmarshal(out, &shim); err != nil {
+	if err := json.Unmarshal(data, &want); err != nil {
 		t.Fatal(err)
 	}
-	if shim.Policy != ContinuationPolicy || shim.SnapshotLimit != ContextSnapshotLimit || shim.HandbackLimit != HandbackLimit {
-		t.Fatalf("continuation policy or limits drifted from continuation.ts")
+	if want.Policy != ContinuationPolicy || want.SnapshotLimit != ContextSnapshotLimit || want.HandbackLimit != HandbackLimit {
+		t.Fatalf("continuation policy or limits drifted from the OpenCode plugin's")
+	}
+	if len(want.Renders) != len(snapshots) || len(want.Bounded) != len(bounded) {
+		t.Fatalf("golden file covers other fixtures; regenerate it")
 	}
 	for i, s := range snapshots {
-		if got := RenderContext(s, testConfig); got != shim.Renders[i] {
-			t.Errorf("render %d differs\n go: %q\n ts: %q", i, got, shim.Renders[i])
+		if got := RenderContext(s, testConfig); got != want.Renders[i] {
+			t.Errorf("render %d differs\n got: %q\nwant: %q", i, got, want.Renders[i])
 		}
 	}
 	for i, b := range bounded {
-		if got := Bounded(b[0].(string), b[1].(int)); got != shim.Bounded[i] {
-			t.Errorf("bounded %d differs\n go: %q\n ts: %q", i, got, shim.Bounded[i])
+		if got := Bounded(b[0].(string), b[1].(int)); got != want.Bounded[i] {
+			t.Errorf("bounded %d differs\n got: %q\nwant: %q", i, got, want.Bounded[i])
 		}
 	}
 }

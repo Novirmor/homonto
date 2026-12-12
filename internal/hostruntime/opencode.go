@@ -1,0 +1,542 @@
+package hostruntime
+
+import (
+	"bufio"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+)
+
+// RelayProtocol is the version of the OpenCode relay protocol. The plugin
+// refuses a runtime that speaks another.
+const RelayProtocol = 1
+
+// PanelUnavailable replaces the panel text when the snapshot cannot be read.
+const PanelUnavailable = "Workflow observation unavailable; completion is not established. Inspect the selected config and run homonto workflow snapshot --json --config <selected-config>. No stale workflow status was reused."
+
+// panelIdle opens the panel when no generation is active.
+const panelIdle = "No active workflow work observed; missing records do not establish completion."
+
+// OpenCodeRelay serves the workflow core to OpenCode's homonto-workflow
+// plugin (ADR 0097). The plugin starts one relay per plugin instance and
+// speaks JSON-RPC 2.0 with it, one message per line, in both directions:
+//
+//   - plugin to relay: initialize, tool, context, panel and idle requests;
+//     cancel, before and event notifications.
+//   - relay to plugin: ask requests (an OpenCode permission for a running
+//     tool call) and progress notifications.
+//
+// Every request names its OpenCode session, so one relay serves every
+// session of its OpenCode instance. OpenCode's own checks — the binding, the
+// session's workspace, the coordinator-only rule and the permission service —
+// run in the plugin before a request arrives.
+type OpenCodeRelay struct {
+	in      *bufio.Reader
+	out     io.Writer
+	writeMu sync.Mutex
+	version string
+
+	configPath string
+	snapshot   func() (string, error)
+	// run executes one command for a call; `homonto` is this binary.
+	run    func(ctx context.Context, argv []string, stdin *string, timeout time.Duration) (string, error)
+	wf     *WorkflowService
+	hosts  []*Service
+	notify Notifier
+
+	// mu serializes the core. A tool call releases it while it waits on a
+	// command or a permission answer, as the plugin's event loop interleaved
+	// with an awaiting tool call before.
+	mu       sync.Mutex
+	calls    map[string]*relayCall
+	disposed bool
+
+	pmu     sync.Mutex
+	closed  bool
+	nextID  int
+	pending map[string]chan relayResponse
+}
+
+// RelayOptions bind a relay.
+type RelayOptions struct {
+	ConfigPath string
+	Hosts      []string
+	Version    string
+	// Snapshot returns `homonto workflow snapshot --json` for the config.
+	Snapshot func() (string, error)
+}
+
+type relayMessage struct {
+	JSONRPC string          `json:"jsonrpc"`
+	ID      json.RawMessage `json:"id,omitempty"`
+	Method  string          `json:"method,omitempty"`
+	Params  json.RawMessage `json:"params,omitempty"`
+	Result  json.RawMessage `json:"result,omitempty"`
+	Error   *relayError     `json:"error,omitempty"`
+}
+
+type relayError struct {
+	Code    int    `json:"code"`
+	Message string `json:"message"`
+	Data    *struct {
+		Code string `json:"code"`
+	} `json:"data,omitempty"`
+}
+
+type relayResponse struct {
+	result json.RawMessage
+	err    *relayError
+}
+
+// NewOpenCodeRelay binds the workflow core and the named hosting providers
+// with OpenCode's question dialect.
+func NewOpenCodeRelay(in io.Reader, out io.Writer, o RelayOptions) (*OpenCodeRelay, error) {
+	wf, err := NewWorkflowService(o.ConfigPath)
+	if err != nil {
+		return nil, err
+	}
+	if o.Snapshot == nil {
+		return nil, errors.New("a snapshot reader is required")
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		return nil, err
+	}
+	r := &OpenCodeRelay{in: bufio.NewReaderSize(in, 64*1024), out: out, version: o.Version, configPath: o.ConfigPath,
+		snapshot: o.Snapshot, wf: wf, calls: map[string]*relayCall{}, pending: map[string]chan relayResponse{}}
+	r.run = func(ctx context.Context, argv []string, stdin *string, timeout time.Duration) (string, error) {
+		return runCommand(ctx, exe, filepath.Dir(o.ConfigPath), argv, stdin, timeout)
+	}
+	now := func() int64 { return time.Now().UnixMilli() }
+	seen := map[string]bool{}
+	for _, h := range o.Hosts {
+		p, ok := Providers[h]
+		if !ok || seen[h] {
+			return nil, fmt.Errorf("unknown or repeated hosting provider %q", h)
+		}
+		seen[h] = true
+		svc, err := NewService(p, DialectOpenCode, o.ConfigPath, now)
+		if err != nil {
+			return nil, err
+		}
+		r.hosts = append(r.hosts, svc)
+	}
+	return r, nil
+}
+
+func (r *OpenCodeRelay) write(v any) {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return
+	}
+	r.writeMu.Lock()
+	defer r.writeMu.Unlock()
+	_, _ = r.out.Write(append(b, '\n'))
+}
+
+func (r *OpenCodeRelay) respond(id json.RawMessage, result any) {
+	r.write(map[string]any{"jsonrpc": "2.0", "id": id, "result": result})
+}
+
+func (r *OpenCodeRelay) fail(id json.RawMessage, code int, msg string) {
+	r.write(map[string]any{"jsonrpc": "2.0", "id": id, "error": rpcError{Code: code, Message: msg}})
+}
+
+// Tools lists every tool the relay serves, with OpenCode's descriptions.
+func (r *OpenCodeRelay) Tools() []map[string]any {
+	tools := WorkflowToolDefinitions()
+	for _, h := range r.hosts {
+		tools = append(tools, ToolDefinitionsFor(h.provider, DialectOpenCode)...)
+	}
+	return tools
+}
+
+func (r *OpenCodeRelay) handler(name string) func(Call, any) (string, error) {
+	if run := r.wf.Tool(name); run != nil {
+		return run
+	}
+	for _, h := range r.hosts {
+		if run := h.Tool(name); run != nil {
+			return run
+		}
+	}
+	return nil
+}
+
+// Serve runs until the plugin closes stdin.
+func (r *OpenCodeRelay) Serve() error {
+	var wg sync.WaitGroup
+	defer wg.Wait()
+	for {
+		line, err := readLine(r.in)
+		if errors.Is(err, io.EOF) {
+			r.dispose()
+			return nil
+		}
+		if err != nil {
+			r.dispose()
+			return err
+		}
+		if len(strings.TrimSpace(string(line))) == 0 {
+			continue
+		}
+		var m relayMessage
+		if err := json.Unmarshal(line, &m); err != nil || m.JSONRPC != "2.0" {
+			r.fail(json.RawMessage("null"), -32700, "parse error")
+			continue
+		}
+		if m.Method == "" {
+			r.settle(m)
+			continue
+		}
+		switch m.Method {
+		case "tool", "context", "panel", "idle":
+			// Requests that read the snapshot or wait on the plugin run
+			// beside the loop, so events keep flowing meanwhile.
+			wg.Add(1)
+			go func(m relayMessage) { defer wg.Done(); r.request(m) }(m)
+		default:
+			r.request(m)
+		}
+	}
+}
+
+// settle hands a response to the request waiting on it.
+func (r *OpenCodeRelay) settle(m relayMessage) {
+	r.pmu.Lock()
+	ch := r.pending[string(m.ID)]
+	delete(r.pending, string(m.ID))
+	r.pmu.Unlock()
+	if ch != nil {
+		ch <- relayResponse{m.Result, m.Error}
+	}
+}
+
+func (r *OpenCodeRelay) request(m relayMessage) {
+	notification := len(m.ID) == 0
+	result, err := r.dispatch(m.Method, m.Params)
+	if notification {
+		return
+	}
+	if err != nil {
+		r.fail(m.ID, -32000, err.Error())
+		return
+	}
+	r.respond(m.ID, result)
+}
+
+func (r *OpenCodeRelay) dispatch(method string, raw json.RawMessage) (any, error) {
+	var p struct {
+		SessionID string          `json:"sessionID"`
+		CallID    string          `json:"callID"`
+		Name      string          `json:"name"`
+		Tool      string          `json:"tool"`
+		Type      string          `json:"type"`
+		Args      json.RawMessage `json:"args"`
+		Data      json.RawMessage `json:"data"`
+	}
+	if len(raw) > 0 && json.Unmarshal(raw, &p) != nil {
+		return nil, errors.New("invalid parameters")
+	}
+	switch method {
+	case "initialize":
+		return map[string]any{"protocol": RelayProtocol, "version": r.version, "tools": r.Tools()}, nil
+	case "tool":
+		return r.tool(p.SessionID, p.CallID, p.Name, p.Args)
+	case "cancel":
+		r.cancel(p.CallID)
+	case "context":
+		return map[string]any{"blocks": r.Context(p.SessionID)}, nil
+	case "panel":
+		return map[string]any{"text": r.Panel()}, nil
+	case "idle":
+		return map[string]any{"notices": r.Idle()}, nil
+	case "before":
+		r.before(p.Tool, p.SessionID, p.CallID, p.Args)
+	case "event":
+		data, _ := decode(string(p.Data))
+		fields, _ := record(data)
+		r.Event(p.Type, fields)
+	case "ping":
+		return map[string]any{}, nil
+	default:
+		return nil, errors.New("method not found")
+	}
+	return nil, nil
+}
+
+// --- requests ---------------------------------------------------------------
+
+func validID(v string) bool { return v != "" && len(v) <= 256 }
+
+func (r *OpenCodeRelay) tool(sessionID, callID, name string, rawArgs json.RawMessage) (any, error) {
+	if !validID(sessionID) || !validID(callID) {
+		return nil, errors.New("[missing_call_id] tool invocation session or ID is missing or invalid")
+	}
+	run := r.handler(name)
+	if run == nil {
+		return nil, errors.New("unknown tool")
+	}
+	var args any
+	if len(rawArgs) > 0 && string(rawArgs) != "null" {
+		v, err := decode(string(rawArgs))
+		if err != nil {
+			return nil, errors.New("invalid tool arguments")
+		}
+		args = v
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	c := &relayCall{r: r, sessionID: sessionID, callID: callID, ctx: ctx, cancel: cancel}
+	r.mu.Lock()
+	if r.disposed || r.calls[callID] != nil {
+		r.mu.Unlock()
+		cancel()
+		return nil, errors.New("[invocation_cancelled] runtime disposed or call already running; start a new invocation")
+	}
+	r.calls[callID] = c
+	out, err := run(c, args)
+	delete(r.calls, callID)
+	r.mu.Unlock()
+	cancel()
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"content": out}, nil
+}
+
+func (r *OpenCodeRelay) cancel(callID string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if c := r.calls[callID]; c != nil {
+		c.cancel()
+	}
+}
+
+func (r *OpenCodeRelay) readSnapshot() *WorkflowSnapshot {
+	raw, err := r.snapshot()
+	if err != nil {
+		return nil
+	}
+	s, err := ParseSnapshot(raw, r.configPath)
+	if err != nil {
+		return nil
+	}
+	return &s
+}
+
+// Context is what one model request adds to a session's system prompt: the
+// continuation policy (only when the snapshot was observed), the snapshot or
+// the unavailable notice, a pending worker handback notice and each host's
+// draft state.
+func (r *OpenCodeRelay) Context(sessionID string) []string {
+	snap := r.readSnapshot()
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	blocked := r.wf.Handback.Take(sessionID)
+	room := ContextSnapshotLimit
+	if blocked != "" {
+		room -= HandbackLimit
+	}
+	out := contextBlocks(snap, r.configPath, blocked, room)
+	for _, h := range r.hosts {
+		out = append(out, h.DraftContext(sessionID))
+	}
+	return out
+}
+
+// Panel is the workflow panel's text.
+func (r *OpenCodeRelay) Panel() string {
+	snap := r.readSnapshot()
+	if snap == nil {
+		return PanelUnavailable
+	}
+	status := RenderContext(*snap, r.configPath)
+	if slices.ContainsFunc(snap.Changes, func(c SnapshotChange) bool { return !c.Terminal() }) {
+		return Bounded(status, ContextLimit)
+	}
+	lines := []string{panelIdle}
+	if status != "" {
+		lines = append(lines, status)
+	}
+	return Bounded(strings.Join(lines, "\n"), ContextLimit)
+}
+
+// Idle returns the notifications for a session that went idle.
+func (r *OpenCodeRelay) Idle() []Notice {
+	snap := r.readSnapshot()
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	notices := r.notify.Observe(snap)
+	if notices == nil {
+		notices = []Notice{}
+	}
+	return notices
+}
+
+// --- events -----------------------------------------------------------------
+
+// before correlates the coordinator's question call with its draft.
+func (r *OpenCodeRelay) before(tool, sessionID, callID string, rawArgs json.RawMessage) {
+	if tool != "question" {
+		return
+	}
+	args, err := decode(string(rawArgs))
+	if err != nil {
+		return
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for _, h := range r.hosts {
+		h.QuestionBefore(sessionID, callID, args)
+	}
+}
+
+// Event applies one OpenCode event. "session.child" is the plugin's
+// normalized report of a worker session in this project, from its creation
+// event or a lookup after a reload.
+func (r *OpenCodeRelay) Event(kind string, data map[string]any) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	str := func(k string) string { v, _ := text(data[k]); return v }
+	switch kind {
+	case "session.child":
+		r.wf.Handback.Session(str("sessionID"), str("parentID"), str("agent"))
+		return
+	case "permission.asked":
+		list, _ := data["resources"].([]any)
+		var resources []string
+		for _, v := range list {
+			if s, ok := text(v); ok && s != "" {
+				resources = append(resources, s)
+			}
+		}
+		if str("action") != "" {
+			r.wf.Handback.Asked(str("sessionID"), str("id"), str("action"), resources)
+		}
+		return
+	case "permission.replied":
+		if str("reply") != "" {
+			r.wf.Handback.Replied(str("sessionID"), str("requestID"), str("reply"))
+		}
+		return
+	case "session.deleted":
+		id := str("sessionID")
+		if info, ok := record(data["info"]); ok {
+			id, _ = text(info["id"])
+		}
+		if id != "" {
+			r.wf.Handback.Deleted(id)
+			for _, c := range r.calls {
+				if c.sessionID == id {
+					c.cancel()
+				}
+			}
+		}
+	}
+	for _, h := range r.hosts {
+		h.OpenCodeEvent(kind, data)
+	}
+}
+
+func (r *OpenCodeRelay) dispose() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.disposed = true
+	for _, c := range r.calls {
+		c.cancel()
+	}
+	for _, h := range r.hosts {
+		h.Dispose()
+	}
+	r.wf.Handback.Clear()
+	r.pmu.Lock()
+	r.closed = true
+	for id, ch := range r.pending {
+		close(ch)
+		delete(r.pending, id)
+	}
+	r.pmu.Unlock()
+}
+
+// --- calls back into the plugin ------------------------------------------------
+
+// ask sends a request to the plugin and waits for its answer or ctx.
+func (r *OpenCodeRelay) ask(ctx context.Context, method string, params any) (json.RawMessage, error) {
+	r.pmu.Lock()
+	if r.closed {
+		r.pmu.Unlock()
+		return nil, errCancelled
+	}
+	r.nextID++
+	id, _ := json.Marshal(r.nextID)
+	ch := make(chan relayResponse, 1)
+	r.pending[string(id)] = ch
+	r.pmu.Unlock()
+	r.write(map[string]any{"jsonrpc": "2.0", "id": json.RawMessage(id), "method": method, "params": params})
+	select {
+	case res, ok := <-ch:
+		if !ok {
+			return nil, errCancelled
+		}
+		if res.err != nil {
+			e := &AskError{Message: res.err.Message}
+			if res.err.Data != nil {
+				e.Code = res.err.Data.Code
+			}
+			return nil, e
+		}
+		return res.result, nil
+	case <-ctx.Done():
+		r.pmu.Lock()
+		delete(r.pending, string(id))
+		r.pmu.Unlock()
+		return nil, errCancelled
+	}
+}
+
+// relayCall is one OpenCode tool invocation. It runs with the relay's core
+// lock held and releases it while it waits.
+type relayCall struct {
+	r         *OpenCodeRelay
+	sessionID string
+	callID    string
+	ctx       context.Context
+	cancel    context.CancelFunc
+}
+
+func (c *relayCall) SessionID() string { return c.sessionID }
+
+func (c *relayCall) Err() error {
+	if c.ctx.Err() != nil {
+		return errCancelled
+	}
+	return nil
+}
+
+func (c *relayCall) Run(argv []string, stdin *string, timeout time.Duration) (string, error) {
+	c.r.mu.Unlock()
+	defer c.r.mu.Lock()
+	return c.r.run(c.ctx, argv, stdin, timeout)
+}
+
+// Ask has the plugin request an OpenCode permission for this call and waits
+// for the answer.
+func (c *relayCall) Ask(permission string, patterns []string, metadata map[string]any) error {
+	c.r.mu.Unlock()
+	defer c.r.mu.Lock()
+	_, err := c.r.ask(c.ctx, "ask", map[string]any{"sessionID": c.sessionID, "callID": c.callID,
+		"permission": permission, "patterns": patterns, "metadata": metadata})
+	return err
+}
+
+func (c *relayCall) Progress(stage string) {
+	c.r.write(map[string]any{"jsonrpc": "2.0", "method": "progress", "params": map[string]any{"callID": c.callID, "stage": stage}})
+}

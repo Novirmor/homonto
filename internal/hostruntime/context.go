@@ -11,8 +11,8 @@ import (
 )
 
 // ContinuationPolicy is injected at session start and after compaction on
-// every harness with a workflow runtime (ADR 0064). The OpenCode plugin keeps
-// a byte-identical copy (continuation.ts); a parity test pins the two.
+// every harness with a workflow runtime (ADR 0064). A golden test pins it to
+// the text OpenCode injected before ADR 0097.
 const ContinuationPolicy = `## Homonto execution continuity
 Before ending an execution request, compare the user's requested endpoint with actual results and unfinished work. If a next authorized, in-scope action is executable, perform it in the same invocation instead of returning a progress summary or a promise to continue.
 A plan, subagent report, passing test, phase boundary, or evidence refresh is a checkpoint, not completion. After a subagent returns, inspect its result and continue your assigned work. After compaction, recover the current assignment and continue; anticipated budget pressure alone is not a blocker.
@@ -169,8 +169,7 @@ func jsonText(v any) string {
 }
 
 // RenderContext renders a snapshot as untrusted, read-only model context, or
-// "" when there is nothing to report. It is the Go twin of the OpenCode
-// plugin's render() and is pinned to it by a parity test.
+// "" when there is nothing to report, for every harness.
 func RenderContext(s WorkflowSnapshot, configPath string) string {
 	var active []SnapshotChange
 	for _, c := range s.Changes {

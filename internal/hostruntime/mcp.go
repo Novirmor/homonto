@@ -114,7 +114,7 @@ func NewServer(in io.Reader, out io.Writer, o Options) (*Server, error) {
 			return nil, fmt.Errorf("unknown or repeated hosting provider %q", h)
 		}
 		seen[h] = true
-		svc, err := NewService(p, o.ConfigPath, s.now)
+		svc, err := NewService(p, DialectClaude, o.ConfigPath, s.now)
 		if err != nil {
 			return nil, err
 		}
@@ -145,7 +145,7 @@ func (s *Server) fail(id json.RawMessage, code int, msg string) {
 func (s *Server) Tools() []map[string]any {
 	tools := WorkflowToolDefinitions()
 	for _, h := range s.hosts {
-		tools = append(tools, ToolDefinitions(h.provider)...)
+		tools = append(tools, ToolDefinitionsFor(h.provider, DialectClaude)...)
 	}
 	return tools
 }
@@ -290,7 +290,7 @@ func (c *serverCall) Ask(string, []string, map[string]any) error { return c.Err(
 
 func (c *serverCall) Progress(string) {}
 
-// Output limits match the OpenCode plugin's runner.
+// Output limits for one command.
 const (
 	directStdoutLimit = 4 * 1024 * 1024
 	directStderrLimit = 64 * 1024
@@ -311,20 +311,27 @@ func (l *limited) Write(p []byte) (int, error) {
 }
 
 func (c *serverCall) Run(argv []string, stdin *string, timeout time.Duration) (string, error) {
+	return runCommand(c.ctx, c.s.exe, filepath.Dir(c.s.configPath), argv, stdin, timeout)
+}
+
+// runCommand runs one host or workspace command in dir for an invocation
+// whose context is parent: `homonto` is this binary, output is bounded, and
+// stderr is reported only in the error.
+func runCommand(parent context.Context, exe, dir string, argv []string, stdin *string, timeout time.Duration) (string, error) {
 	if len(argv) == 0 {
 		return "", errors.New("empty command")
 	}
-	if err := c.Err(); err != nil {
+	if parent.Err() != nil {
 		return "", errors.New("process aborted or disposed")
 	}
-	ctx, cancel := context.WithTimeout(c.ctx, timeout)
+	ctx, cancel := context.WithTimeout(parent, timeout)
 	defer cancel()
 	name := argv[0]
 	if name == "homonto" {
-		name = c.s.exe
+		name = exe
 	}
 	cmd := exec.CommandContext(ctx, name, argv[1:]...)
-	cmd.Dir = filepath.Dir(c.s.configPath)
+	cmd.Dir = dir
 	if stdin != nil {
 		cmd.Stdin = strings.NewReader(*stdin)
 	}
@@ -497,7 +504,7 @@ func (s *Server) Hook(ev HookEvent) HookReply {
 					snap = &parsed
 				}
 			}
-			return HookReply{Notice: s.notify.Observe(snap)}
+			return HookReply{Notice: Lines(s.notify.Observe(snap))}
 		}
 	case "SessionEnd":
 		for _, h := range s.hosts {
@@ -653,8 +660,9 @@ func readLine(r *bufio.Reader) ([]byte, error) {
 	}
 }
 
-// ToolDefinitions are the MCP tool descriptors for one provider.
-func ToolDefinitions(p Provider) []map[string]any {
+// ToolDefinitionsFor are one provider's tool descriptors, described for the
+// harness's question dialect.
+func ToolDefinitionsFor(p Provider, dialect Dialect) []map[string]any {
 	label := p.Label()
 	prefix := "homonto_" + p.ID() + "_"
 	idArgs := map[string]any{"draftID": map[string]any{"type": "string"}}
@@ -672,8 +680,12 @@ func ToolDefinitions(p Provider) []map[string]any {
 	schema := func(props map[string]any, required ...string) map[string]any {
 		return map[string]any{"type": "object", "properties": props, "required": required, "additionalProperties": false}
 	}
+	submit := "Submit each entry of the returned questionBatches unchanged to its own AskUserQuestion call, in order (one batch when the draft has at most four items; the first batch is also returned as question)"
+	if dialect == DialectOpenCode {
+		submit = "Submit the returned question arguments unchanged to native question"
+	}
 	return []map[string]any{
-		{"name": prefix + "draft", "description": "Stage an immutable, memory-only " + label + " batch. PR bodies gain reviewed OIDs before preview. Formal reviews support COMMENT/REQUEST_CHANGES only. Submit each entry of the returned questionBatches unchanged to its own AskUserQuestion call, in order (one batch when the draft has at most four items; the first batch is also returned as question); approval is workflow confirmation, not human-only attestation. New batches invalidate earlier session drafts.", "inputSchema": schema(draftArgs, "items")},
+		{"name": prefix + "draft", "description": "Stage an immutable, memory-only " + label + " batch. PR bodies gain reviewed OIDs before preview. Formal reviews support COMMENT/REQUEST_CHANGES only. " + submit + "; approval is workflow confirmation, not human-only attestation. New batches invalidate earlier session drafts.", "inputSchema": schema(draftArgs, "items")},
 		{"name": prefix + "status", "description": "Read the session's draft statuses, exact full preview and native question arguments.", "inputSchema": schema(idArgs, "draftID")},
 		{"name": prefix + "publish", "description": "Publish only items approved through correlated native question events, after permission and fresh scope/actor/destination checks. Uncertain outcomes are never blindly retried.", "inputSchema": schema(idArgs, "draftID")},
 	}

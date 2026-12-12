@@ -165,7 +165,7 @@ type fixture struct {
 
 func newFixture(t *testing.T) *fixture {
 	f := &fixture{t: t, p: &fakeProvider{head: fakeOID, state: "open", actor: "me"}, clock: 1_700_000_000_000}
-	s, err := NewService(f.p, "/ws/homonto.toml", func() int64 { return f.clock })
+	s, err := NewService(f.p, DialectClaude, "/ws/homonto.toml", func() int64 { return f.clock })
 	if err != nil {
 		t.Fatal(err)
 	}

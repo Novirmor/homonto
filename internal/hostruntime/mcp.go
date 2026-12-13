@@ -211,15 +211,40 @@ func (s *Server) Serve(listener net.Listener) error {
 		case m.Method == "tools/list":
 			s.respond(m.ID, map[string]any{"tools": s.Tools()})
 		case m.Method == "tools/call":
-			wg.Add(1)
-			go func(m message) { defer wg.Done(); s.toolCall(m) }(m)
+			if run := s.prepareTool(m); run != nil {
+				wg.Go(run)
+			}
 		case m.Method != "":
 			s.fail(m.ID, -32601, "method not found")
 		}
 	}
 }
 
-func (s *Server) toolCall(m message) {
+// Register on the reader goroutine: the very next line can cancel this call
+// before the worker gets a chance to run.
+func (s *Server) prepareTool(m message) func() {
+	id := string(m.ID)
+	s.cmu.Lock()
+	if s.cancels[id] != nil {
+		s.cmu.Unlock()
+		s.fail(m.ID, -32600, "duplicate request id")
+		return nil
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	s.cancels[id] = cancel
+	s.cmu.Unlock()
+	return func() {
+		defer func() {
+			s.cmu.Lock()
+			delete(s.cancels, id)
+			s.cmu.Unlock()
+			cancel()
+		}()
+		s.toolCall(ctx, m)
+	}
+}
+
+func (s *Server) toolCall(ctx context.Context, m message) {
 	var p struct {
 		Name      string          `json:"name"`
 		Arguments json.RawMessage `json:"arguments"`
@@ -242,18 +267,13 @@ func (s *Server) toolCall(m message) {
 		s.fail(m.ID, -32602, "unknown tool")
 		return
 	}
-	ctx, cancel := context.WithCancel(context.Background())
-	s.cmu.Lock()
-	s.cancels[string(m.ID)] = cancel
-	s.cmu.Unlock()
-	defer func() {
-		s.cmu.Lock()
-		delete(s.cancels, string(m.ID))
-		s.cmu.Unlock()
-		cancel()
-	}()
 	s.mu.Lock()
-	out, err := run(&serverCall{s: s, ctx: ctx}, args)
+	call := &serverCall{s: s, ctx: ctx}
+	var out string
+	err := call.Err()
+	if err == nil {
+		out, err = run(call, args)
+	}
 	s.mu.Unlock()
 	if err != nil {
 		s.respond(m.ID, map[string]any{"content": []any{map[string]any{"type": "text", "text": err.Error()}}, "isError": true})
@@ -263,6 +283,11 @@ func (s *Server) toolCall(m message) {
 }
 
 func (s *Server) dispose() {
+	s.cmu.Lock()
+	for _, cancel := range s.cancels {
+		cancel()
+	}
+	s.cmu.Unlock()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for _, h := range s.hosts {

@@ -296,6 +296,24 @@ func TestRelayClassifiesADeniedPublicationPermission(t *testing.T) {
 	}
 }
 
+func TestRelayCancelsQueuedCall(t *testing.T) {
+	t.Parallel()
+	p := newRelayPeer(t, func() (string, error) { return activeSnapshot(), nil }, nil)
+	args := json.RawMessage(`{"sessionID":"s","callID":"c","name":"homonto_status","args":{}}`)
+	run, err := p.r.prepareTool(args)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p.notify("cancel", map[string]any{"callID": "c"})
+	p.request("ping", nil) // reader has processed the cancellation
+	if _, err := run(); !errors.Is(err, errCancelled) {
+		t.Fatalf("queued call: %v", err)
+	}
+	if len(p.r.calls) != 0 {
+		t.Fatal("cancelled call still registered")
+	}
+}
+
 func TestRelayKeepsServingWhileAToolWaitsForPermission(t *testing.T) {
 	p := newRelayPeer(t, func() (string, error) { return activeSnapshot(), nil }, &fakeProvider{head: fakeOID, state: "open", actor: "me"})
 	id := p.call("tool", map[string]any{"sessionID": "ses", "callID": "call-status", "name": "homonto_status", "args": map[string]any{}})

@@ -35,6 +35,32 @@ func (p *peer) next() map[string]any {
 	return m
 }
 
+func TestServerCancelsQueuedCall(t *testing.T) {
+	t.Parallel()
+	in, send := io.Pipe()
+	recv, out := io.Pipe()
+	s, err := NewServer(in, out, Options{ConfigPath: testConfig, SessionID: "ses"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	go func() { _ = s.Serve(nil); _ = out.Close() }()
+	defer send.Close()
+	defer recv.Close()
+	p := peer{t, send, bufio.NewScanner(recv)}
+	// Hold the core until the reader has processed the cancellation.
+	s.mu.Lock()
+	p.send(map[string]any{"method": "tools/call", "id": 1, "params": map[string]any{"name": "homonto_status"}})
+	p.send(map[string]any{"method": "notifications/cancelled", "params": map[string]any{"requestId": 1}})
+	p.send(map[string]any{"method": "ping", "id": 2})
+	pong := p.next()
+	s.mu.Unlock()
+	got := p.next()
+	if pong["id"] != float64(2) || got["id"] != float64(1) ||
+		got["result"].(map[string]any)["content"].([]any)[0].(map[string]any)["text"] != errCancelled.Error() {
+		t.Fatalf("queued request was not cancelled: %v, %v", pong, got)
+	}
+}
+
 func TestServerHandsBackWorkerRefusals(t *testing.T) {
 	s, err := NewServer(strings.NewReader(""), &bytes.Buffer{}, Options{ConfigPath: testConfig, SessionID: "ses"})
 	if err != nil {

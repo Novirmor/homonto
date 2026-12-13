@@ -198,7 +198,17 @@ func (r *OpenCodeRelay) Serve() error {
 			continue
 		}
 		switch m.Method {
-		case "tool", "context", "panel", "idle":
+		case "tool":
+			run, err := r.prepareTool(m.Params)
+			if err != nil {
+				r.reply(m, nil, err)
+				continue
+			}
+			wg.Go(func() {
+				result, err := run()
+				r.reply(m, result, err)
+			})
+		case "context", "panel", "idle":
 			// Requests that read the snapshot or wait on the plugin run
 			// beside the loop, so events keep flowing meanwhile.
 			wg.Add(1)
@@ -221,9 +231,12 @@ func (r *OpenCodeRelay) settle(m relayMessage) {
 }
 
 func (r *OpenCodeRelay) request(m relayMessage) {
-	notification := len(m.ID) == 0
 	result, err := r.dispatch(m.Method, m.Params)
-	if notification {
+	r.reply(m, result, err)
+}
+
+func (r *OpenCodeRelay) reply(m relayMessage, result any, err error) {
+	if len(m.ID) == 0 {
 		return
 	}
 	if err != nil {
@@ -237,7 +250,6 @@ func (r *OpenCodeRelay) dispatch(method string, raw json.RawMessage) (any, error
 	var p struct {
 		SessionID string          `json:"sessionID"`
 		CallID    string          `json:"callID"`
-		Name      string          `json:"name"`
 		Tool      string          `json:"tool"`
 		Type      string          `json:"type"`
 		Args      json.RawMessage `json:"args"`
@@ -249,8 +261,6 @@ func (r *OpenCodeRelay) dispatch(method string, raw json.RawMessage) (any, error
 	switch method {
 	case "initialize":
 		return map[string]any{"protocol": RelayProtocol, "version": r.version, "tools": r.Tools()}, nil
-	case "tool":
-		return r.tool(p.SessionID, p.CallID, p.Name, p.Args)
 	case "cancel":
 		r.cancel(p.CallID)
 	case "context":
@@ -277,39 +287,53 @@ func (r *OpenCodeRelay) dispatch(method string, raw json.RawMessage) (any, error
 
 func validID(v string) bool { return v != "" && len(v) <= 256 }
 
-func (r *OpenCodeRelay) tool(sessionID, callID, name string, rawArgs json.RawMessage) (any, error) {
-	if !validID(sessionID) || !validID(callID) {
+// Reserve the call before reading another message. Both cancel and session
+// deletion must see queued calls as well as running ones.
+func (r *OpenCodeRelay) prepareTool(raw json.RawMessage) (func() (any, error), error) {
+	var p struct {
+		SessionID string          `json:"sessionID"`
+		CallID    string          `json:"callID"`
+		Name      string          `json:"name"`
+		Args      json.RawMessage `json:"args"`
+	}
+	if json.Unmarshal(raw, &p) != nil || !validID(p.SessionID) || !validID(p.CallID) {
 		return nil, errors.New("[missing_call_id] tool invocation session or ID is missing or invalid")
 	}
-	run := r.handler(name)
+	run := r.handler(p.Name)
 	if run == nil {
 		return nil, errors.New("unknown tool")
 	}
 	var args any
-	if len(rawArgs) > 0 && string(rawArgs) != "null" {
-		v, err := decode(string(rawArgs))
+	if len(p.Args) > 0 && string(p.Args) != "null" {
+		v, err := decode(string(p.Args))
 		if err != nil {
 			return nil, errors.New("invalid tool arguments")
 		}
 		args = v
 	}
 	ctx, cancel := context.WithCancel(context.Background())
-	c := &relayCall{r: r, sessionID: sessionID, callID: callID, ctx: ctx, cancel: cancel}
+	c := &relayCall{r: r, sessionID: p.SessionID, callID: p.CallID, ctx: ctx, cancel: cancel}
 	r.mu.Lock()
-	if r.disposed || r.calls[callID] != nil {
-		r.mu.Unlock()
+	defer r.mu.Unlock()
+	if r.disposed || r.calls[p.CallID] != nil {
 		cancel()
 		return nil, errors.New("[invocation_cancelled] runtime disposed or call already running; start a new invocation")
 	}
-	r.calls[callID] = c
-	out, err := run(c, args)
-	delete(r.calls, callID)
-	r.mu.Unlock()
-	cancel()
-	if err != nil {
-		return nil, err
-	}
-	return map[string]any{"content": out}, nil
+	r.calls[p.CallID] = c
+	return func() (any, error) {
+		r.mu.Lock()
+		defer r.mu.Unlock()
+		defer delete(r.calls, p.CallID)
+		defer cancel()
+		if err := c.Err(); err != nil {
+			return nil, err
+		}
+		out, err := run(c, args)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"content": out}, nil
+	}, nil
 }
 
 func (r *OpenCodeRelay) cancel(callID string) {

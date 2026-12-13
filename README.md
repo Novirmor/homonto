@@ -177,6 +177,8 @@ You can also install `/handoff` and `/grill` independently. See the
 - **Independent skills** (`grilling`, `handoff`, `/grill`, `/handoff`) can be
   installed alone and optionally read user-owned
   [project context](docs/guides/project-context.md).
+- **Domain experts** (planned) provide specialist analysis and review.
+  [Experts do not define the flow of work](docs/adr/0106-keep-domain-experts-advisory.md).
 
 ### How the workflows run
 

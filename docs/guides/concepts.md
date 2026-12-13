@@ -79,7 +79,7 @@ sense together. Declaring one installs all of it. Packages come in two roles:
 | **Engine** | `[engines.<name>]` | `onto`, `to`, `no` | A work model for implementing changes. `onto` and `to` also have a binary that owns lifecycle state. |
 | **Workflow** | `[workflows.<name>]` | `h` | User-facing coordination that uses engines, e.g. GitHub issue and PR work. |
 
-Engines can coexist. Each **task** uses exactly one engine and keeps it on
+Engines can coexist. Each **implementation task** uses one engine and keeps it on
 resume. `h` needs no engine to research issues or review PRs; resolving an
 issue needs one installed.
 
@@ -99,6 +99,10 @@ adapters ([ADR 0093](../adr/0093-separate-core-projection-from-development-engin
   workflow and can read optional user-owned [project context](project-context.md)
   instead of a built-in tracker integration
   ([ADR 0094](../adr/0094-read-project-context-instead-of-owning-tracker-providers.md)).
+- **Domain experts** (planned) apply a skill to
+  [project facts and evidence](project-context.md#project-context-skill-or-expert).
+  They advise or review. They do not choose an engine, define phases, or
+  replace required checks ([ADR 0106](../adr/0106-keep-domain-experts-advisory.md)).
 
 ## The coordinator and its specialists
 

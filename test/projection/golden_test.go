@@ -32,6 +32,9 @@ import (
 var update = flag.Bool("update", false, "rewrite the golden trees")
 
 func TestScenarios(t *testing.T) {
+	// The OpenCode CLI honors an absolute XDG_CONFIG_HOME even when Build
+	// receives a different home. Set this once, before parallel subtests.
+	t.Setenv("XDG_CONFIG_HOME", "")
 	entries, err := os.ReadDir("testdata")
 	if err != nil {
 		t.Fatal(err)

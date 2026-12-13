@@ -55,6 +55,7 @@ model = "a/b"
 // TestRefusals: each config is refused with its kind. A config that does not
 // load or plan writes nothing; a skipped harness leaves your files unchanged.
 func TestRefusals(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", "")
 	for name, c := range map[string]struct {
 		config string
 		files  []txtarFile

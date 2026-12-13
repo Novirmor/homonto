@@ -69,6 +69,16 @@ func TestRefusals(t *testing.T) {
 		"removed bridge":          {config: "[integrations.opencode]\nworkflow_bridge = true\n", want: atBuild},
 		"claude marketplace":      {config: "harnesses = [\"claude\"]\n[marketplaces.claude.x]\nsource = \"x\"\n", want: atBuild},
 		"opencode agent no model": {config: "[engines.to]\nsource = \"builtin:to\"\nscope = \"project\"\n", want: atBuild},
+		"existing Claude project agent": {
+			config: "harnesses = [\"claude\"]\n[engines.to]\nsource = \"builtin:to\"\nscope = \"project\"\n",
+			files:  []txtarFile{{name: "repo/.claude/settings.json", data: []byte(`{"agent":"mine"}`)}},
+			want:   atSkip,
+		},
+		"existing Claude project status line": {
+			config: "harnesses = [\"claude\"]\n[plugins.claude.hud]\n",
+			files:  []txtarFile{{name: "repo/.claude/settings.json", data: []byte(`{"statusLine":{"type":"command","command":"mine"}}`)}},
+			want:   atSkip,
+		},
 		"real file at a skill link": {
 			config: "[skills.handoff]\nsource = \"builtin:handoff\"\nscope = \"project\"\n",
 			files:  []txtarFile{{name: "repo/.opencode/skills/handoff", data: []byte("mine\n")}},

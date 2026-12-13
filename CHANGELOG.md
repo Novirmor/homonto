@@ -8,8 +8,8 @@ list. Release candidates are folded into their stable release.
 ## Unreleased
 
 - Claude Code: apply preserves project permissions and hooks, including user
-  denials of homonto tools. Conflicting project agents and status lines stop
-  the plan instead of being overwritten (ADR 0102).
+  denials of homonto tools. The plan skips Claude Code on conflicting project
+  agents or status lines instead of overwriting them (ADR 0102).
 - OpenCode 2.5's `opencode run` starts a private server unless the background
   service is already running, and homonto's tools cannot authorize there
   (`service_metadata_missing`). The error now says to start the service

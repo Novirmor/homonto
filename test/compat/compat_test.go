@@ -45,7 +45,7 @@ func setup(t *testing.T, name string, reply func(map[string]any) answer) *lane {
 	config.WriteString("[workflows.h]\nsource = \"builtin:h\"\nscope = \"project\"\n\n")
 	if name == "opencode" {
 		fmt.Fprintf(&config, "[settings.opencode]\nmodel = \"anthropic/fake\"\n"+
-			"provider = { anthropic = { options = { baseURL = %q, apiKey = \"sk-compat-fake\" }, models = { fake = { name = \"fake\" } } } }\n\n", model.URL+"/v1")
+			"providers = { anthropic = { settings = { baseURL = %q, apiKey = \"sk-compat-fake\" }, models = { fake = { name = \"fake\" } } } }\n\n", model.URL+"/v1")
 		for _, a := range agents {
 			fmt.Fprintf(&config, "[subagents.%s.opencode]\nmodel = \"anthropic/fake\"\n", a)
 		}

@@ -19,17 +19,8 @@
 //	---
 //	<prompt body>
 //
-// The model an agent renders as comes from the config's explicit
-// [subagents.<name>.opencode] block — there are no roles or tiers, and an agent
-// with no such block (and thus no model) is a load-time error, not a silent
-// default.
-//
-// OpenCode's `permission:` map carries explicit rules; omitted capabilities
-// stay at the tool's default. `network` renders allow/deny for web fetch/search.
-// read_only/bash/spawn:[] render fully; `dialogs` renders as
-// `question: allow|deny`; a named spawn list renders as task globs; `steps`
-// renders as `steps:`. Every non-homonto frontmatter line except `mode:` is
-// preserved verbatim (`mode:` is re-emitted from `primary`).
+// OpenCode requires an explicit model and uses ordered permissions. Claude
+// Code can inherit the session model and uses tool lists and a policy hook.
 package agentfm
 
 import (
@@ -136,12 +127,7 @@ func ValidateInstalledName(name string, content []byte) error {
 	return nil
 }
 
-// ProjectsFor reports whether content is projected for tool at all. It is
-// false only where Render deliberately emits nothing — and since v0.13.0
-// (OpenCode the only adapter) no such case remains: every agent, primary
-// included, renders. Callers use it to tell "deliberately not projected here"
-// apart from "should be here and is missing", so a by-design absence is never
-// reported as a fixable finding.
+// ProjectsFor reports whether the harness renders this agent.
 func ProjectsFor(content []byte, tool string) (bool, error) {
 	// Projection is decided by the neutral block alone (primary vs not), never by
 	// the model spec, so an empty context is the right question to ask here.
@@ -152,7 +138,7 @@ func ProjectsFor(content []byte, tool string) (bool, error) {
 	return rendered != nil, nil
 }
 
-// Render returns content rewritten for tool ("opencode"), or nil bytes when
+// Render returns content rewritten for the harness, or nil bytes when
 // the agent must NOT be projected for that tool. Content with no frontmatter
 // or no `homonto:` block is returned unchanged.
 func Render(name string, content []byte, tool string, ctx *RenderContext) ([]byte, error) {
@@ -258,15 +244,12 @@ func Render(name string, content []byte, tool string, ctx *RenderContext) ([]byt
 			mode = "primary"
 		}
 		extra = append(extra, "mode: "+mode)
-		// OpenCode keeps the base model ID and selected variant separate. The
-		// provider defines the available variants (medium, high, xhigh, …).
-		// There is no separate effort concept: an `effort:` value is rejected
-		// at load, not silently dropped here.
 		if spec.Model != "" {
-			extra = append(extra, fmt.Sprintf("model: %q", spec.Model))
+			model := spec.Model
 			if spec.Variant != "" {
-				extra = append(extra, fmt.Sprintf("variant: %q", spec.Variant))
+				model += "#" + spec.Variant
 			}
+			extra = append(extra, fmt.Sprintf("model: %q", model))
 		}
 		if h.Steps > 0 {
 			extra = append(extra, fmt.Sprintf("steps: %d", h.Steps))
@@ -278,17 +261,16 @@ func Render(name string, content []byte, tool string, ctx *RenderContext) ([]byt
 		if err != nil {
 			return nil, err
 		}
-		if perm := opencodePermission(h, spec.BashAllowAdd, externalDirectories, externalDirectoryDenies, editDirectoryDenies, managesExternalDirectories); perm != "" {
-			if role, builtin := roles[name]; builtin {
-				action := "deny"
-				if role.Coordinator && !h.ReadOnly && (h.Bash == nil || *h.Bash) {
-					action = "allow"
-				}
-				for _, tool := range []string{"homonto_status", "homonto_handoff", "homonto_read", "homonto_github_draft", "homonto_github_status", "homonto_github_publish", "homonto_github_read"} {
-					perm += "\n  " + tool + ": " + action
-				}
+		extra = append(extra, "permissions:")
+		extra = append(extra, opencodePermissions(h, spec.BashAllowAdd, externalDirectories, externalDirectoryDenies, editDirectoryDenies, managesExternalDirectories)...)
+		if role, builtin := roles[name]; builtin {
+			effect := "deny"
+			if role.Coordinator && !h.ReadOnly && (h.Bash == nil || *h.Bash) {
+				effect = "allow"
 			}
-			extra = append(extra, "permission:", perm)
+			for _, tool := range []string{"homonto_status", "homonto_handoff", "homonto_read", "homonto_github_draft", "homonto_github_status", "homonto_github_publish", "homonto_github_read"} {
+				extra = append(extra, openCodeRule(tool, "*", effect))
+			}
 		}
 	case "claude":
 		lines, err := renderClaude(name, h, spec, ctx, claudeDirs{
@@ -434,32 +416,36 @@ var bashCompositionGuards = []string{
 	"*;*", "*&&*", "*||*", "*|*", "*$(*", "*`*", "*>*", "*<*", "*\n*",
 }
 
-// opencodePermission renders the OpenCode `permission:` block body (indented
-// lines) for the neutral intent, including the delegation topology as task globs.
-func opencodePermission(h Homonto, additions, externalDirectories, externalDirectoryDenies, editDirectoryDenies []string, managesExternalDirectories bool) string {
+func openCodeRule(action, resource, effect string) string {
+	return fmt.Sprintf(`  - {action: %s, resource: %q, effect: %s}`, action, resource, effect)
+}
+
+// OpenCode 2 takes an ordered list. The last matching rule wins.
+func opencodePermissions(h Homonto, additions, externalDirectories, externalDirectoryDenies, editDirectoryDenies []string, managesExternalDirectories bool) []string {
 	var lines []string
+	add := func(action, resource, effect string) {
+		lines = append(lines, openCodeRule(action, resource, effect))
+	}
 	if h.ReadOnly {
-		lines = append(lines, "  edit: deny")
+		add("edit", "*", "deny")
 	} else if len(editDirectoryDenies) > 0 {
 		// Add only record denies; preserve inherited edit asks and restrictions.
-		lines = append(lines, "  edit:")
 		dirs := append([]string(nil), editDirectoryDenies...)
 		sort.Strings(dirs)
 		seen := map[string]bool{}
 		for _, dir := range dirs {
 			pattern := filepath.ToSlash(filepath.Join(filepath.Clean(dir), "**"))
 			if !seen[pattern] {
-				lines = append(lines, fmt.Sprintf("    %q: deny", pattern))
+				add("edit", pattern, "deny")
 				seen[pattern] = true
 			}
 		}
 	}
 	if h.Bash != nil && !*h.Bash {
-		lines = append(lines, "  bash: deny")
+		add("shell", "*", "deny")
 	} else if rules := bashRules(h, additions); rules != nil {
-		lines = append(lines, "  bash:")
 		for _, r := range rules {
-			lines = append(lines, fmt.Sprintf("    %q: %s", r.Pattern, r.Action))
+			add("shell", r.Pattern, r.Action)
 		}
 	}
 	if h.Network != nil {
@@ -467,13 +453,13 @@ func opencodePermission(h Homonto, additions, externalDirectories, externalDirec
 		if *h.Network {
 			action = "allow"
 		}
-		lines = append(lines, "  webfetch: "+action, "  websearch: "+action)
+		add("webfetch", "*", action)
+		add("websearch", "*", action)
 	}
 	if managesExternalDirectories {
-		lines = append(lines, "  external_directory:")
 		// Agent rules override inherited global permissions. Deny everything
 		// outside the declared paths before re-allowing those trusted roots.
-		lines = append(lines, `    "*": deny`)
+		add("external_directory", "*", "deny")
 		dirs := append([]string(nil), externalDirectories...)
 		sort.Strings(dirs)
 		seen := map[string]bool{}
@@ -487,7 +473,7 @@ func opencodePermission(h Homonto, additions, externalDirectories, externalDirec
 				continue
 			}
 			seen[pattern] = true
-			lines = append(lines, fmt.Sprintf("    %q: allow", pattern))
+			add("external_directory", pattern, "allow")
 		}
 		patterns := make([]string, 0, len(denied))
 		for pattern := range denied {
@@ -495,7 +481,7 @@ func opencodePermission(h Homonto, additions, externalDirectories, externalDirec
 		}
 		sort.Strings(patterns)
 		for _, pattern := range patterns {
-			lines = append(lines, fmt.Sprintf("    %q: deny", pattern))
+			add("external_directory", pattern, "deny")
 		}
 	}
 	// dialogs is enforced both ways: an agent whose protocol is "return a
@@ -503,21 +489,17 @@ func opencodePermission(h Homonto, additions, externalDirectories, externalDirec
 	// omitting the line would leave OpenCode's default (available) in place
 	// and the intent silently unenforced.
 	if h.Dialogs {
-		lines = append(lines, "  question: allow")
+		add("question", "*", "allow")
 	} else {
-		lines = append(lines, "  question: deny")
+		add("question", "*", "deny")
 	}
 	if h.Spawn != nil {
-		if len(*h.Spawn) == 0 {
-			lines = append(lines, "  task: deny")
-		} else {
-			lines = append(lines, "  task:", `    "*": deny`)
-			for _, a := range *h.Spawn {
-				lines = append(lines, fmt.Sprintf("    %q: allow", a))
-			}
+		add("subagent", "*", "deny")
+		for _, a := range *h.Spawn {
+			add("subagent", a, "allow")
 		}
 	}
-	return strings.Join(lines, "\n")
+	return lines
 }
 
 // split separates content into its frontmatter lines and the remaining body.

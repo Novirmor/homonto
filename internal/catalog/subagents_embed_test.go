@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/Novirmor/homonto/internal/agentfm"
-	"gopkg.in/yaml.v3"
+	"github.com/Novirmor/homonto/test/ocpolicy"
 )
 
 func TestSubagentsEmbedded(t *testing.T) {
@@ -58,14 +58,9 @@ func TestReadOnlySubagentsDenyBash(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			var rendered struct {
-				Permission map[string]any `yaml:"permission"`
-			}
-			if err := yaml.Unmarshal([]byte(strings.SplitN(string(out), "---\n", 3)[1]), &rendered); err != nil {
-				t.Fatal(err)
-			}
-			for _, tool := range []string{"bash", "edit", "task", "question"} {
-				if rendered.Permission[tool] != "deny" {
+			perms := ocpolicy.Parse(t, out)
+			for _, tool := range []string{"shell", "edit", "subagent", "question"} {
+				if perms[tool].Exact("*") != "deny" {
 					t.Errorf("%s proxy=%q %s must remain denied", name, proxy, tool)
 				}
 			}

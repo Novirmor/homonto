@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"gopkg.in/yaml.v3"
+	"github.com/Novirmor/homonto/test/ocpolicy"
 )
 
 func TestSourceOnlyWorkerDeniesNestedWorkflowRecords(t *testing.T) {
@@ -15,23 +15,16 @@ func TestSourceOnlyWorkerDeniesNestedWorkflowRecords(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	text := string(out)
-	allow, deny := strings.Index(text, `"/source/**": allow`), strings.LastIndex(text, `"/source/records/**": deny`)
-	if allow < 0 || deny < allow || strings.Count(text, `"/source/records/**"`) != 2 {
+	p := ocpolicy.Parse(t, out)
+	dirs := p["external_directory"]
+	if dirs.Match("/source/file") != "allow" || dirs.Match("/source/records/file") != "deny" || strings.Count(string(out), `"/source/records/**"`) != 2 {
 		t.Fatalf("workflow denial must follow source allow, without duplicate YAML keys:\n%s", out)
 	}
-	fm, _, _ := split(out)
-	var rendered struct {
-		Permission map[string]any `yaml:"permission"`
-	}
-	if err := yaml.Unmarshal(fm, &rendered); err != nil {
-		t.Fatal(err)
-	}
-	edit, ok := rendered.Permission["edit"].(map[string]any)
-	if !ok || edit["*"] != nil || edit["/source/records/**"] != "deny" {
+	edit := p["edit"]
+	if edit.Exact("*") != "" || edit.Exact("/source/records/**") != "deny" {
 		t.Fatalf("native edits must deny records inside the host workspace: %#v", edit)
 	}
-	if !strings.Contains(text, `"/worktrees/a/**": allow`) || strings.Contains(text, `"/worktrees/**": allow`) {
+	if dirs.Match("/worktrees/a/file") != "allow" || dirs.Match("/worktrees/b/file") != "deny" {
 		t.Fatalf("worktree access must remain per alias:\n%s", out)
 	}
 	readOnly := "---\nhomonto:\n  read_only: true\n  bash: false\n---\nbody\n"
@@ -39,12 +32,13 @@ func TestSourceOnlyWorkerDeniesNestedWorkflowRecords(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"  edit: deny", "  bash: deny"} {
-		if !strings.Contains(string(out), want) {
+	p = ocpolicy.Parse(t, out)
+	for _, want := range []string{"edit", "shell"} {
+		if p[want].Exact("*") != "deny" {
 			t.Errorf("missing %s:\n%s", want, out)
 		}
 	}
-	if !strings.Contains(string(out), `"/source/**": allow`) || !strings.Contains(string(out), `"/source/records/**": deny`) {
+	if p["external_directory"].Exact("/source/**") != "allow" || p["external_directory"].Exact("/source/records/**") != "deny" {
 		t.Fatalf("read-only worker lost declared source access or record denial:\n%s", out)
 	}
 }

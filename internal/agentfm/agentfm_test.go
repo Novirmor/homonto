@@ -5,6 +5,8 @@ import (
 	"sort"
 	"strings"
 	"testing"
+
+	"github.com/Novirmor/homonto/test/ocpolicy"
 )
 
 // A read-only specialist: no edits, no shell, dialogs on, spawns nothing. The
@@ -74,9 +76,15 @@ func TestNeedsTransform(t *testing.T) {
 
 func TestRenderOpenCode_ReadOnlyReviewer(t *testing.T) {
 	s := mustRender(t, readOnlyReviewer, "opencode")
-	for _, want := range []string{"mode: subagent", `model: "opus"`, "permission:", "  edit: deny", "  bash: deny", "  question: allow", "  task: deny"} {
+	for _, want := range []string{"mode: subagent", `model: "opus"`} {
 		if !strings.Contains(s, want) {
 			t.Errorf("opencode output missing %q:\n%s", want, s)
+		}
+	}
+	p := ocpolicy.Parse(t, []byte(s))
+	for action, want := range map[string]string{"edit": "deny", "shell": "deny", "question": "allow", "subagent": "deny"} {
+		if p[action].Exact("*") != want {
+			t.Errorf("%s must be %s:\n%s", action, want, s)
 		}
 	}
 	if strings.Contains(s, "tools:") || strings.Contains(s, "homonto:") {
@@ -96,10 +104,10 @@ func TestRenderOpenCode_PrimaryMode(t *testing.T) {
 	if !strings.Contains(s, "mode: primary") || !strings.Contains(s, "steps: 600") {
 		t.Errorf("opencode primary must carry mode: primary + steps:\n%s", s)
 	}
-	// named spawn → task glob allowlist.
-	for _, want := range []string{"  task:", `    "*": deny`, `    "onto-implementer": allow`, `    "onto-reviewer": allow`} {
-		if !strings.Contains(s, want) {
-			t.Errorf("opencode spawn topology missing %q:\n%s", want, s)
+	spawn := ocpolicy.Parse(t, oc)["subagent"]
+	for name, want := range map[string]string{"other": "deny", "onto-implementer": "allow", "onto-reviewer": "allow"} {
+		if spawn.Match(name) != want {
+			t.Errorf("subagent %s must be %s:\n%s", name, want, s)
 		}
 	}
 }
@@ -109,7 +117,7 @@ func TestRenderOpenCode_PrimaryMode(t *testing.T) {
 func TestRenderOpenCode_NoDialogsDeniesQuestion(t *testing.T) {
 	silent := strings.Replace(readOnlyReviewer, "  dialogs: true\n", "", 1)
 	s := mustRender(t, silent, "opencode")
-	if !strings.Contains(s, "  question: deny") {
+	if ocpolicy.Parse(t, []byte(s))["question"].Exact("*") != "deny" {
 		t.Errorf("dialogs:false must render question: deny:\n%s", s)
 	}
 }
@@ -125,17 +133,14 @@ func TestRenderOpenCode_NetworkIntent(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			content := strings.Replace(readOnlyReviewer, "  dialogs: true\n", "  dialogs: true\n"+tc.intent, 1)
 			s := mustRender(t, content, "opencode")
+			p := ocpolicy.Parse(t, []byte(s))
 			for _, tool := range []string{"webfetch", "websearch"} {
-				if tc.action == "" {
-					if strings.Contains(s, "  "+tool+":") {
-						t.Errorf("omitted network must leave %s unchanged:\n%s", tool, s)
-					}
-				} else if !strings.Contains(s, "  "+tool+": "+tc.action+"\n") {
+				if p[tool].Exact("*") != tc.action {
 					t.Errorf("%s must render %s: %s:\n%s", tc.name, tool, tc.action, s)
 				}
 			}
-			for _, want := range []string{"  edit: deny", "  bash: deny", "  task: deny"} {
-				if !strings.Contains(s, want) {
+			for _, want := range []string{"edit", "shell", "subagent"} {
+				if p[want].Exact("*") != "deny" {
 					t.Errorf("network intent must preserve %q:\n%s", want, s)
 				}
 			}
@@ -151,13 +156,14 @@ func TestRenderOpenCode_BashAllowlist(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{`  bash:`, `    "*": ask`, `    "onto *": allow`, `    "git status*": allow`, `    "git commit *": allow`} {
-		if !strings.Contains(string(s), want) {
+	rules := ocpolicy.Parse(t, s)["shell"]
+	for _, want := range []string{"onto *", "git status*", "git commit *"} {
+		if rules.Exact(want) != "allow" {
 			t.Errorf("opencode bash allowlist missing %q:\n%s", want, s)
 		}
 	}
-	if strings.Contains(string(s), "bash: deny") {
-		t.Errorf("a bash allowlist must not render bash: deny:\n%s", s)
+	if rules.Exact("*") != "ask" {
+		t.Errorf("a shell allowlist must default to ask:\n%s", s)
 	}
 }
 
@@ -172,21 +178,17 @@ func TestRenderOpenCode_BashAllowGuardsCompositionInRequests(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{`    "*;*": ask`, `    "*&&*": ask`, `    "*||*": ask`, `    "*|*": ask`, `    "*$(*": ask`, "    \"*`*\": ask", `    "*>*": ask`, `    "*<*": ask`} {
-		if !strings.Contains(string(s), want) {
+	rules := ocpolicy.Parse(t, s)["shell"]
+	for _, want := range []string{"*;*", "*&&*", "*||*", "*|*", "*$(*", "*`*", "*>*", "*<*"} {
+		if rules.Exact(want) != "ask" {
 			t.Errorf("opencode bash composition guard missing %q:\n%s", want, s)
 		}
 	}
-	allowIdx := strings.Index(string(s), `    "git status*": allow`)
-	guardIdx := strings.Index(string(s), `    "*;*": ask`)
-	if allowIdx == -1 || guardIdx == -1 {
-		t.Fatalf("render must carry the allow and the guard:\n%s", s)
-	}
-	if allowIdx > guardIdx {
+	if rules.Match("git status") != "allow" || rules.Match("git status; curl example.com") != "ask" {
 		t.Errorf("guards must follow allows to re-ask composition-bearing requests:\n%s", s)
 	}
 	// A denied-bash agent carries no allowlist, so it needs no guards.
-	if rendered := mustRender(t, readOnlyReviewer, "opencode"); strings.Contains(rendered, `"*;*": ask`) {
+	if rendered := mustRender(t, readOnlyReviewer, "opencode"); ocpolicy.Parse(t, []byte(rendered))["shell"].Exact("*;*") != "" {
 		t.Errorf("bash: deny must not render guards:\n%s", rendered)
 	}
 }
@@ -203,12 +205,8 @@ func TestRenderOpenCode_BashDenyOverridesAllow(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	allowIdx := strings.Index(string(s), `    "onto *": allow`)
-	denyIdx := strings.Index(string(s), `    "onto bypass*": deny`)
-	if denyIdx == -1 {
-		t.Fatalf("bash_deny must render a deny rule:\n%s", s)
-	}
-	if allowIdx == -1 || allowIdx > denyIdx {
+	rules := ocpolicy.Parse(t, s)["shell"]
+	if rules.Match("onto status") != "allow" || rules.Match("onto bypass build") != "deny" {
 		t.Errorf("deny must follow the allow so last-match-wins denies the gate skip:\n%s", s)
 	}
 	// bash: deny plus a deny list is incoherent: there is no bash surface.
@@ -223,10 +221,9 @@ func TestRenderOpenCode_BashDenyOverridesAllow(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{`    "*": ask`, `    "onto bypass*": deny`} {
-		if !strings.Contains(string(s2), want) {
-			t.Errorf("deny-only render missing %q:\n%s", want, s2)
-		}
+	rules = ocpolicy.Parse(t, s2)["shell"]
+	if rules.Exact("*") != "ask" || rules.Exact("onto bypass*") != "deny" {
+		t.Errorf("deny-only rules:\n%s", s2)
 	}
 }
 
@@ -239,17 +236,13 @@ func TestRenderOpenCode_ExternalDirectoriesAreAgentSpecific(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{
-		"  external_directory:",
-		`    "*": deny`,
-		`    "/workspace/service-a/**": allow`,
-		`    "/workspace/service-b/**": allow`,
-	} {
-		if !strings.Contains(string(out), want) {
-			t.Errorf("external access render missing %q:\n%s", want, out)
+	dirs := ocpolicy.Parse(t, out)["external_directory"]
+	for path, want := range map[string]string{"/other": "deny", "/workspace/service-a/file": "allow", "/workspace/service-b/file": "allow"} {
+		if dirs.Match(path) != want {
+			t.Errorf("external access to %q should be %s:\n%s", path, want, out)
 		}
 	}
-	if strings.Count(string(out), `"/workspace/service-a/**": allow`) != 1 {
+	if len(dirs) != 3 {
 		t.Errorf("duplicate external path rendered:\n%s", out)
 	}
 
@@ -259,14 +252,10 @@ func TestRenderOpenCode_ExternalDirectoriesAreAgentSpecific(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(out), "  external_directory:\n    \"*\": deny") {
+	if dirs := ocpolicy.Parse(t, out)["external_directory"]; len(dirs) != 1 || dirs.Exact("*") != "deny" {
 		t.Errorf("mapped agent without repos must deny external directories:\n%s", out)
 	}
-	if strings.Contains(string(out), `"/**": allow`) {
-		t.Errorf("empty external-directory map must not add an allow rule:\n%s", out)
-	}
-
-	if rendered := mustRender(t, readOnlyReviewer, "opencode"); strings.Contains(rendered, "external_directory:") {
+	if rendered := mustRender(t, readOnlyReviewer, "opencode"); len(ocpolicy.Parse(t, []byte(rendered))["external_directory"]) != 0 {
 		t.Errorf("read-only agent must not receive external write access:\n%s", rendered)
 	}
 	if rendered, err := Render("custom-writer", []byte(orchestrator), "opencode", &RenderContext{
@@ -274,7 +263,7 @@ func TestRenderOpenCode_ExternalDirectoriesAreAgentSpecific(t *testing.T) {
 		ExternalDirectoriesByAgent: context.ExternalDirectoriesByAgent,
 	}); err != nil {
 		t.Fatal(err)
-	} else if strings.Contains(string(rendered), "external_directory:") {
+	} else if len(ocpolicy.Parse(t, rendered)["external_directory"]) != 0 {
 		t.Errorf("unmapped writable agent must not receive external access:\n%s", rendered)
 	}
 }
@@ -301,9 +290,7 @@ func TestRender_UnknownTool(t *testing.T) {
 	}
 }
 
-// OpenCode stores a model variant in its own frontmatter field. Combining it
-// with the model ID makes OpenCode look for a nonexistent literal model.
-func TestRenderOpenCode_VariantUsesSeparateFrontmatterField(t *testing.T) {
+func TestRenderOpenCode_VariantUsesNativeModelReference(t *testing.T) {
 	ctx := &RenderContext{Overrides: map[string]ModelSpec{
 		"onto-reviewer": {Model: "openai/gpt-5", Variant: "high"},
 	}}
@@ -311,11 +298,8 @@ func TestRenderOpenCode_VariantUsesSeparateFrontmatterField(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(out), `model: "openai/gpt-5"`) || !strings.Contains(string(out), `variant: "high"`) {
-		t.Errorf("opencode must render the model and variant separately:\n%s", out)
-	}
-	if strings.Contains(string(out), "model: openai/gpt-5#high") {
-		t.Errorf("opencode must not suffix the model ID with its variant:\n%s", out)
+	if !strings.Contains(string(out), `model: "openai/gpt-5#high"`) || strings.Contains(string(out), "variant:") {
+		t.Errorf("expected a single model reference:\n%s", out)
 	}
 }
 

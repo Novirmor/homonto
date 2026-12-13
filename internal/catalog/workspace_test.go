@@ -26,8 +26,8 @@ func TestRenderWorkspaceResolvedLayout(t *testing.T) {
 		"onto status --dir '/work/config home'", "to status --dir '/work/config home'",
 		"Pass that working directory explicitly", "do not select it", "create/list",
 		"Native edit denies cover workflow paths reported by the host",
-		"OpenCode v1.18.29 omits a move destination", "cannot be guaranteed blocked",
-		"Coordinator ownership remains binding", "Routine scripts remain trusted execution, not a sandbox",
+		"Implementers must not edit or move files into workflow records",
+		"Routine scripts remain trusted execution, not a sandbox",
 	} {
 		if !strings.Contains(string(body), want) {
 			t.Errorf("reference missing %q:\n%s", want, body)

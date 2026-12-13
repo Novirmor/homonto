@@ -279,23 +279,17 @@ func TestFrameworkAgentsAllowDeclaredRepoDirectories(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			want := fmt.Sprintf("    %q: allow", filepath.ToSlash(filepath.Join(sibling, "**")))
+			want := filepath.ToSlash(filepath.Join(sibling, "**"))
 			for _, agentName := range tc.agents {
-				data, err := os.ReadFile(filepath.Join(e.SubagentDir(), agentName+".opencode.md"))
-				if err != nil {
-					t.Fatal(err)
-				}
-				if !strings.Contains(string(data), "external_directory:") || !strings.Contains(string(data), want) {
-					t.Errorf("%s missing declared-repo access %q:\n%s", agentName, want, data)
+				p := projectedPermissions(t, filepath.Join(e.SubagentDir(), agentName+".opencode.md"))
+				if p["external_directory"].Exact(want) != "allow" {
+					t.Errorf("%s missing declared-repo access %q", agentName, want)
 				}
 			}
 			for _, agentName := range tc.untrusted {
-				data, err := os.ReadFile(filepath.Join(e.SubagentDir(), agentName+".opencode.md"))
-				if err != nil {
-					t.Fatal(err)
-				}
-				if !strings.Contains(string(data), want) || !strings.Contains(string(data), "  edit: deny") || !strings.Contains(string(data), "  bash: deny") {
-					t.Errorf("%s must read declared repositories while denying edits and shell:\n%s", agentName, data)
+				p := projectedPermissions(t, filepath.Join(e.SubagentDir(), agentName+".opencode.md"))
+				if p["external_directory"].Exact(want) != "allow" || p["edit"].Exact("*") != "deny" || p["shell"].Exact("*") != "deny" {
+					t.Errorf("%s must read declared repositories while denying edits and shell", agentName)
 				}
 			}
 		})
@@ -396,7 +390,7 @@ func TestApplyRerendersSubagentPatternsWhenShellProxyChanges(t *testing.T) {
 			}
 			for _, prefix := range []string{"", "rtk ", "rtk proxy "} {
 				for _, pattern := range []string{"./scripts/task-check.sh"} {
-					want := fmt.Sprintf("    %q: allow", prefix+pattern)
+					want := fmt.Sprintf("resource: %q, effect: allow", prefix+pattern)
 					if prefix == "rtk " || (prefix != "" && resolved != "rtk") {
 						if strings.Contains(text, want) {
 							t.Errorf("%s must only proxy unknown executable %s", agent, pattern)
@@ -414,7 +408,7 @@ func TestApplyRerendersSubagentPatternsWhenShellProxyChanges(t *testing.T) {
 					action = "deny"
 				}
 				for _, pattern := range protected {
-					want := fmt.Sprintf("    %q: %s", prefix+pattern, action)
+					want := fmt.Sprintf("resource: %q, effect: %s", prefix+pattern, action)
 					if !strings.Contains(text, want) {
 						t.Errorf("%s missing %s", agent, want)
 					}
@@ -424,18 +418,18 @@ func TestApplyRerendersSubagentPatternsWhenShellProxyChanges(t *testing.T) {
 					patterns = append(patterns, "git reset *", "git worktree remove*")
 				}
 				for _, pattern := range patterns {
-					want := fmt.Sprintf("    %q: ask", prefix+pattern)
+					want := fmt.Sprintf("resource: %q, effect: ask", prefix+pattern)
 					if !strings.Contains(text, want) {
 						t.Errorf("%s missing protected exception %s with proxy %q", agent, want, proxy)
 					}
 				}
 			}
-			for _, want := range []string{`"*": allow`} {
+			for _, want := range []string{`action: shell, resource: "*", effect: allow`} {
 				if !strings.Contains(text, want) {
 					t.Errorf("%s missing %s", agent, want)
 				}
 			}
-			for _, forbidden := range []string{`"*;*": ask`, `"*&&*": ask`, `"gh *": deny`, `"git branch *": deny`, `"git checkout *": deny`} {
+			for _, forbidden := range []string{`"*;*", effect: ask`, `"*&&*", effect: ask`, `"gh *", effect: deny`, `"git branch *", effect: deny`, `"git checkout *", effect: deny`} {
 				if strings.Contains(text, forbidden) {
 					t.Errorf("%s unexpectedly grants %s", agent, forbidden)
 				}

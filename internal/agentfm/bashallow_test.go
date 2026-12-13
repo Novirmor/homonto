@@ -2,11 +2,11 @@ package agentfm
 
 import (
 	"fmt"
-	"regexp"
 	"strings"
 	"testing"
 
 	embedded "github.com/Novirmor/homonto/catalog"
+	"github.com/Novirmor/homonto/test/ocpolicy"
 	"gopkg.in/yaml.v3"
 )
 
@@ -82,34 +82,16 @@ func TestRenderOpenCode_RTKCustomRuleBoundaries(t *testing.T) {
 				t.Fatal(err)
 			}
 			fm, _, _ := split(out)
-			// Decode nested maps, not just Nodes: duplicate YAML keys must fail.
-			var decoded map[string]any
-			if err := yaml.Unmarshal(fm, &decoded); err != nil {
-				t.Fatalf("permission map is not valid YAML: %v\n%s", err, fm)
-			}
-			var ordered struct {
-				Permission map[string]yaml.Node `yaml:"permission"`
-			}
-			if err := yaml.Unmarshal(fm, &ordered); err != nil {
-				t.Fatal(err)
-			}
-			bash := ordered.Permission["bash"]
+			bash := ocpolicy.Parse(t, out)["shell"]
 			for request, want := range tc.requests {
-				got := ""
-				for i := 0; i < len(bash.Content); i += 2 {
-					expr := strings.ReplaceAll(regexp.QuoteMeta(bash.Content[i].Value), `\*`, ".*")
-					expr = strings.ReplaceAll(expr, `\?`, ".")
-					if regexp.MustCompile("(?s)^" + expr + "$").MatchString(request) {
-						got = bash.Content[i+1].Value
-					}
-				}
+				got := bash.Match(request)
 				if got != want {
 					t.Errorf("request %q = %s, want %s", request, got, want)
 				}
 			}
 			previous := -1
 			for _, pattern := range tc.lastPatterns {
-				index := strings.Index(string(fm), fmt.Sprintf("    %q:", pattern))
+				index := strings.Index(string(fm), fmt.Sprintf("resource: %q,", pattern))
 				if index <= previous {
 					t.Errorf("rule %q missing or not at its last-occurrence position:\n%s", pattern, fm)
 				}
@@ -133,17 +115,17 @@ func TestRenderOpenCode_BashAllowAdd(t *testing.T) {
 		t.Fatal(err)
 	}
 	out := string(s)
-	for _, want := range []string{`    "*": ask`, `    "onto *": allow`, `    "git status*": allow`, `    "go test ./...": allow`} {
+	for _, want := range []string{`"*", effect: ask`, `"onto *", effect: allow`, `"git status*", effect: allow`, `"go test ./...", effect: allow`} {
 		if !strings.Contains(out, want) {
 			t.Errorf("render missing %q:\n%s", want, out)
 		}
 	}
 	// Deduplication: "git status*" appears exactly once as an allow.
-	if strings.Count(out, `"git status*": allow`) != 1 {
+	if strings.Count(out, `"git status*", effect: allow`) != 1 {
 		t.Errorf("addition not deduplicated against the base:\n%s", out)
 	}
 	// The deny-ask ordering: "*": ask must precede every allow.
-	askIdx := strings.Index(out, `"*": ask`)
+	askIdx := strings.Index(out, `"*", effect: ask`)
 	for _, a := range []string{`"onto *"`, `"go test ./..."`} {
 		if allowIdx := strings.Index(out, a); allowIdx < askIdx {
 			t.Errorf("%s allowed before \"*\": ask:\n%s", a, out)
@@ -195,62 +177,22 @@ func TestShippedWorkspaceExecutionRenderedPatterns(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				fm, _, _ := split(out)
-				var decoded map[string]any
-				if err := yaml.Unmarshal(fm, &decoded); err != nil {
-					t.Fatalf("permission map must have no duplicate YAML keys: %v", err)
-				}
-				var rendered struct {
-					Permission map[string]yaml.Node `yaml:"permission"`
-				}
-				if err := yaml.Unmarshal(fm, &rendered); err != nil {
-					t.Fatal(err)
-				}
-				bash := rendered.Permission["bash"]
+				rendered := ocpolicy.Parse(t, out)
+				bash := rendered["shell"]
 				for _, tool := range []string{"homonto_status", "homonto_handoff", "homonto_read", "homonto_github_draft", "homonto_github_status", "homonto_github_publish", "homonto_github_read"} {
 					want := "deny"
 					if name == "homonto" {
 						want = "allow"
 					}
-					if got := rendered.Permission[tool].Value; got != want {
+					if got := rendered[tool].Exact("*"); got != want {
 						t.Errorf("%s permission = %s, want %s", tool, got, want)
 					}
 				}
-				if bash.Kind != yaml.MappingNode {
-					t.Fatal("writable agent must render an ordered bash permission map")
-				}
-				if bash.Content[0].Value != "*" || bash.Content[1].Value != "allow" {
+				if len(bash) == 0 || bash[0].Resource != "*" || bash[0].Effect != "allow" {
 					t.Fatal("trusted writable agents must default to allow")
 				}
-				// Glob-match one supplied permission request (including slashes
-				// and newlines); the LAST matching rule wins. No shell parsing here.
-				compiled := map[string]*regexp.Regexp{}
-				action := func(request string) string {
-					result := ""
-					for i := 0; i < len(bash.Content); i += 2 {
-						pattern := bash.Content[i].Value
-						rule := bash.Content[i+1].Value
-						re := compiled[pattern]
-						if re == nil {
-							expr := strings.ReplaceAll(regexp.QuoteMeta(pattern), `\*`, ".*")
-							expr = strings.ReplaceAll(expr, `\?`, ".")
-							re = regexp.MustCompile("(?s)^" + expr + "$")
-							compiled[pattern] = re
-						}
-						if re.MatchString(request) {
-							result = rule
-						}
-					}
-					return result
-				}
 				if name == "homonto" {
-					found := false
-					for i := 0; i < len(bash.Content); i += 2 {
-						if bash.Content[i].Value == "rtk *" && bash.Content[i+1].Value == "allow" {
-							found = true
-							break
-						}
-					}
+					found := bash.Exact("rtk *") == "allow"
 					if shellProxy == "rtk" && !found {
 						t.Fatal("coordinator must explicitly allow all RTK commands when RTK is configured")
 					}
@@ -260,11 +202,11 @@ func TestShippedWorkspaceExecutionRenderedPatterns(t *testing.T) {
 				}
 				check := func(command, want string) {
 					t.Helper()
-					if got := action(command); got != want {
+					if got := bash.Match(command); got != want {
 						t.Errorf("%q = %s, want %s", command, got, want)
 					}
 					for _, prefix := range []string{"rtk ", "rtk proxy "} {
-						if got := action(prefix + command); got != want {
+						if got := bash.Match(prefix + command); got != want {
 							t.Errorf("request %q = %s, want %s", prefix+command, got, want)
 						}
 					}
@@ -317,8 +259,7 @@ func TestShippedWorkspaceExecutionRenderedPatterns(t *testing.T) {
 						check(prefix+suffix, "allow")
 					}
 				}
-				// Explicit parsed-request fixtures based on OpenCode 1.18.29's
-				// shell.ts collect behavior. We supply the segments, not a parser.
+				// Supply individual scanner requests, not a shell parser.
 				publication := "allow"
 				if name != "homonto" {
 					publication = "deny"
@@ -344,7 +285,7 @@ func TestShippedWorkspaceExecutionRenderedPatterns(t *testing.T) {
 						want := tc.want
 						got := "allow"
 						for _, request := range tc.requests {
-							result := action(prefix + request)
+							result := bash.Match(prefix + request)
 							if result == "deny" {
 								got = "deny"
 								break
@@ -483,8 +424,8 @@ func TestShippedWorkspaceExecutionRenderedPatterns(t *testing.T) {
 					for _, command := range []string{"onto", "to", "homonto", "onto set verify-result task pass", "to phase task done", "homonto apply", "gh pr create", "gh pr comment 42", "gh api graphql"} {
 						check(command, "deny")
 					}
-					for _, tool := range []string{"task", "question"} {
-						if rendered.Permission[tool].Value != "deny" {
+					for _, tool := range []string{"subagent", "question"} {
+						if rendered[tool].Exact("*") != "deny" {
 							t.Errorf("implementer %s must remain denied", tool)
 						}
 					}
@@ -495,14 +436,7 @@ func TestShippedWorkspaceExecutionRenderedPatterns(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				fm, _, _ = split(out)
-				if err := yaml.Unmarshal(fm, &decoded); err != nil {
-					t.Fatalf("permission additions produced duplicate YAML keys: %v", err)
-				}
-				if err := yaml.Unmarshal(fm, &rendered); err != nil {
-					t.Fatal(err)
-				}
-				bash = rendered.Permission["bash"]
+				bash = ocpolicy.Parse(t, out)["shell"]
 				check("./scripts/task-check.sh", "allow")
 				check("go test ./... && curl example.com", "allow")
 				check("onto bypass build", bypass)
@@ -525,16 +459,10 @@ func TestShippedReadOnlyWorkersKeepCoordinatorToolsDenied(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			fm, _, _ := split(out)
-			var header struct {
-				Permission map[string]string `yaml:"permission"`
-			}
-			if err := yaml.Unmarshal(fm, &header); err != nil {
-				t.Fatal(err)
-			}
-			for _, action := range []string{"bash", "edit", "question", "task", "homonto_status", "homonto_handoff", "homonto_read", "homonto_github_draft", "homonto_github_status", "homonto_github_publish", "homonto_github_read"} {
-				if header.Permission[action] != "deny" {
-					t.Errorf("%s must deny %s; got %q", name, action, header.Permission[action])
+			perms := ocpolicy.Parse(t, out)
+			for _, action := range []string{"shell", "edit", "question", "subagent", "homonto_status", "homonto_handoff", "homonto_read", "homonto_github_draft", "homonto_github_status", "homonto_github_publish", "homonto_github_read"} {
+				if got := perms[action].Exact("*"); got != "deny" {
+					t.Errorf("%s must deny %s; got %q", name, action, got)
 				}
 			}
 		})

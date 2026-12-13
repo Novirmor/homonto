@@ -605,494 +605,491 @@ description: Implement the assigned change and run the verification the task war
 mode: subagent
 model: "anthropic/claude-sonnet-5-5"
 steps: 300
-permission:
-  edit:
-    "$ROOT/repo/docs/**": deny
-    "docs/**": deny
-  bash:
-    "*": allow
-    "rm -r*": ask
-    "rm -R*": ask
-    "rm -f*": ask
-    "rm --recursive*": ask
-    "rm --force*": ask
-    "rm * -r*": ask
-    "rm * -R*": ask
-    "rm * -f*": ask
-    "rm * --recursive*": ask
-    "rm * --force*": ask
-    "sudo": ask
-    "sudo *": ask
-    "doas": ask
-    "doas *": ask
-    "dd": ask
-    "dd *": ask
-    "mkfs": ask
-    "mkfs *": ask
-    "mkfs.*": ask
-    "git reset": ask
-    "git reset *": ask
-    "git clean": ask
-    "git clean *": ask
-    "git rebase": ask
-    "git rebase *": ask
-    "git -* reset": ask
-    "git -* reset *": ask
-    "git -* clean": ask
-    "git -* clean *": ask
-    "git -* rebase": ask
-    "git -* rebase *": ask
-    "git commit --amend*": ask
-    "git commit * --amend*": ask
-    "git -* commit --amend*": ask
-    "git -* commit * --amend*": ask
-    "git checkout -- *": ask
-    "git checkout * -- *": ask
-    "git checkout -f*": ask
-    "git checkout * -f*": ask
-    "git checkout --force*": ask
-    "git checkout * --force*": ask
-    "git checkout .": ask
-    "git checkout . *": ask
-    "git checkout ./*": ask
-    "git checkout --ours*": ask
-    "git checkout --theirs*": ask
-    "git -* checkout -- *": ask
-    "git -* checkout * -- *": ask
-    "git -* checkout -f*": ask
-    "git -* checkout * -f*": ask
-    "git -* checkout --force*": ask
-    "git -* checkout * --force*": ask
-    "git -* checkout .": ask
-    "git -* checkout . *": ask
-    "git -* checkout ./*": ask
-    "git -* checkout --ours*": ask
-    "git -* checkout --theirs*": ask
-    "git restore": ask
-    "git restore *": ask
-    "git -* restore": ask
-    "git -* restore *": ask
-    "git branch -d*": ask
-    "git branch -D*": ask
-    "git branch --delete*": ask
-    "git branch * -d*": ask
-    "git branch * -D*": ask
-    "git branch * --delete*": ask
-    "git -* branch -d*": ask
-    "git -* branch -D*": ask
-    "git -* branch --delete*": ask
-    "git worktree remove*": ask
-    "git worktree prune*": ask
-    "git -* worktree remove*": ask
-    "git -* worktree prune*": ask
-    "rtk rm -r*": ask
-    "rtk proxy rm -r*": ask
-    "rtk rm -R*": ask
-    "rtk proxy rm -R*": ask
-    "rtk rm -f*": ask
-    "rtk proxy rm -f*": ask
-    "rtk rm --recursive*": ask
-    "rtk proxy rm --recursive*": ask
-    "rtk rm --force*": ask
-    "rtk proxy rm --force*": ask
-    "rtk rm * -r*": ask
-    "rtk proxy rm * -r*": ask
-    "rtk rm * -R*": ask
-    "rtk proxy rm * -R*": ask
-    "rtk rm * -f*": ask
-    "rtk proxy rm * -f*": ask
-    "rtk rm * --recursive*": ask
-    "rtk proxy rm * --recursive*": ask
-    "rtk rm * --force*": ask
-    "rtk proxy rm * --force*": ask
-    "rtk sudo": ask
-    "rtk proxy sudo": ask
-    "rtk sudo *": ask
-    "rtk proxy sudo *": ask
-    "rtk doas": ask
-    "rtk proxy doas": ask
-    "rtk doas *": ask
-    "rtk proxy doas *": ask
-    "rtk dd": ask
-    "rtk proxy dd": ask
-    "rtk dd *": ask
-    "rtk proxy dd *": ask
-    "rtk mkfs": ask
-    "rtk proxy mkfs": ask
-    "rtk mkfs *": ask
-    "rtk proxy mkfs *": ask
-    "rtk mkfs.*": ask
-    "rtk proxy mkfs.*": ask
-    "rtk git reset": ask
-    "rtk proxy git reset": ask
-    "rtk git reset *": ask
-    "rtk proxy git reset *": ask
-    "rtk git clean": ask
-    "rtk proxy git clean": ask
-    "rtk git clean *": ask
-    "rtk proxy git clean *": ask
-    "rtk git rebase": ask
-    "rtk proxy git rebase": ask
-    "rtk git rebase *": ask
-    "rtk proxy git rebase *": ask
-    "rtk git -* reset": ask
-    "rtk proxy git -* reset": ask
-    "rtk git -* reset *": ask
-    "rtk proxy git -* reset *": ask
-    "rtk git -* clean": ask
-    "rtk proxy git -* clean": ask
-    "rtk git -* clean *": ask
-    "rtk proxy git -* clean *": ask
-    "rtk git -* rebase": ask
-    "rtk proxy git -* rebase": ask
-    "rtk git -* rebase *": ask
-    "rtk proxy git -* rebase *": ask
-    "rtk git commit --amend*": ask
-    "rtk proxy git commit --amend*": ask
-    "rtk git commit * --amend*": ask
-    "rtk proxy git commit * --amend*": ask
-    "rtk git -* commit --amend*": ask
-    "rtk proxy git -* commit --amend*": ask
-    "rtk git -* commit * --amend*": ask
-    "rtk proxy git -* commit * --amend*": ask
-    "rtk git checkout -- *": ask
-    "rtk proxy git checkout -- *": ask
-    "rtk git checkout * -- *": ask
-    "rtk proxy git checkout * -- *": ask
-    "rtk git checkout -f*": ask
-    "rtk proxy git checkout -f*": ask
-    "rtk git checkout * -f*": ask
-    "rtk proxy git checkout * -f*": ask
-    "rtk git checkout --force*": ask
-    "rtk proxy git checkout --force*": ask
-    "rtk git checkout * --force*": ask
-    "rtk proxy git checkout * --force*": ask
-    "rtk git checkout .": ask
-    "rtk proxy git checkout .": ask
-    "rtk git checkout . *": ask
-    "rtk proxy git checkout . *": ask
-    "rtk git checkout ./*": ask
-    "rtk proxy git checkout ./*": ask
-    "rtk git checkout --ours*": ask
-    "rtk proxy git checkout --ours*": ask
-    "rtk git checkout --theirs*": ask
-    "rtk proxy git checkout --theirs*": ask
-    "rtk git -* checkout -- *": ask
-    "rtk proxy git -* checkout -- *": ask
-    "rtk git -* checkout * -- *": ask
-    "rtk proxy git -* checkout * -- *": ask
-    "rtk git -* checkout -f*": ask
-    "rtk proxy git -* checkout -f*": ask
-    "rtk git -* checkout * -f*": ask
-    "rtk proxy git -* checkout * -f*": ask
-    "rtk git -* checkout --force*": ask
-    "rtk proxy git -* checkout --force*": ask
-    "rtk git -* checkout * --force*": ask
-    "rtk proxy git -* checkout * --force*": ask
-    "rtk git -* checkout .": ask
-    "rtk proxy git -* checkout .": ask
-    "rtk git -* checkout . *": ask
-    "rtk proxy git -* checkout . *": ask
-    "rtk git -* checkout ./*": ask
-    "rtk proxy git -* checkout ./*": ask
-    "rtk git -* checkout --ours*": ask
-    "rtk proxy git -* checkout --ours*": ask
-    "rtk git -* checkout --theirs*": ask
-    "rtk proxy git -* checkout --theirs*": ask
-    "rtk git restore": ask
-    "rtk proxy git restore": ask
-    "rtk git restore *": ask
-    "rtk proxy git restore *": ask
-    "rtk git -* restore": ask
-    "rtk proxy git -* restore": ask
-    "rtk git -* restore *": ask
-    "rtk proxy git -* restore *": ask
-    "rtk git branch -d*": ask
-    "rtk proxy git branch -d*": ask
-    "rtk git branch -D*": ask
-    "rtk proxy git branch -D*": ask
-    "rtk git branch --delete*": ask
-    "rtk proxy git branch --delete*": ask
-    "rtk git branch * -d*": ask
-    "rtk proxy git branch * -d*": ask
-    "rtk git branch * -D*": ask
-    "rtk proxy git branch * -D*": ask
-    "rtk git branch * --delete*": ask
-    "rtk proxy git branch * --delete*": ask
-    "rtk git -* branch -d*": ask
-    "rtk proxy git -* branch -d*": ask
-    "rtk git -* branch -D*": ask
-    "rtk proxy git -* branch -D*": ask
-    "rtk git -* branch --delete*": ask
-    "rtk proxy git -* branch --delete*": ask
-    "rtk git worktree remove*": ask
-    "rtk proxy git worktree remove*": ask
-    "rtk git worktree prune*": ask
-    "rtk proxy git worktree prune*": ask
-    "rtk git -* worktree remove*": ask
-    "rtk proxy git -* worktree remove*": ask
-    "rtk git -* worktree prune*": ask
-    "rtk proxy git -* worktree prune*": ask
-    "onto": deny
-    "onto *": deny
-    "to": deny
-    "to *": deny
-    "homonto": deny
-    "homonto *": deny
-    "git push": deny
-    "git push *": deny
-    "git -* push": deny
-    "git -* push *": deny
-    "gh api*": deny
-    "gh -* api*": deny
-    "gh pr comment*": deny
-    "gh pr create*": deny
-    "gh pr review*": deny
-    "gh pr merge*": deny
-    "gh pr edit*": deny
-    "gh pr close*": deny
-    "gh pr reopen*": deny
-    "gh pr ready*": deny
-    "gh pr lock*": deny
-    "gh pr unlock*": deny
-    "gh -* pr comment*": deny
-    "gh -* pr create*": deny
-    "gh -* pr review*": deny
-    "gh -* pr merge*": deny
-    "gh -* pr edit*": deny
-    "gh -* pr close*": deny
-    "gh -* pr reopen*": deny
-    "gh -* pr ready*": deny
-    "gh -* pr lock*": deny
-    "gh -* pr unlock*": deny
-    "gh issue comment*": deny
-    "gh issue create*": deny
-    "gh issue edit*": deny
-    "gh issue close*": deny
-    "gh issue reopen*": deny
-    "gh issue delete*": deny
-    "gh issue transfer*": deny
-    "gh issue lock*": deny
-    "gh issue unlock*": deny
-    "gh -* issue comment*": deny
-    "gh -* issue create*": deny
-    "gh -* issue edit*": deny
-    "gh -* issue close*": deny
-    "gh -* issue reopen*": deny
-    "gh -* issue delete*": deny
-    "gh -* issue transfer*": deny
-    "gh -* issue lock*": deny
-    "gh -* issue unlock*": deny
-    "gh release create*": deny
-    "gh release edit*": deny
-    "gh release delete*": deny
-    "gh release upload*": deny
-    "gh -* release create*": deny
-    "gh -* release edit*": deny
-    "gh -* release delete*": deny
-    "gh -* release upload*": deny
-    "gh run rerun*": deny
-    "gh run cancel*": deny
-    "gh run delete*": deny
-    "gh workflow run*": deny
-    "gh workflow enable*": deny
-    "gh workflow disable*": deny
-    "gh -* run rerun*": deny
-    "gh -* run cancel*": deny
-    "gh -* run delete*": deny
-    "gh -* workflow run*": deny
-    "gh -* workflow enable*": deny
-    "gh -* workflow disable*": deny
-    "gh repo create*": deny
-    "gh repo delete*": deny
-    "gh repo edit*": deny
-    "gh repo archive*": deny
-    "gh repo rename*": deny
-    "gh -* repo create*": deny
-    "gh -* repo delete*": deny
-    "gh -* repo edit*": deny
-    "gh -* repo archive*": deny
-    "gh -* repo rename*": deny
-    "rtk onto": deny
-    "rtk proxy onto": deny
-    "rtk onto *": deny
-    "rtk proxy onto *": deny
-    "rtk to": deny
-    "rtk proxy to": deny
-    "rtk to *": deny
-    "rtk proxy to *": deny
-    "rtk homonto": deny
-    "rtk proxy homonto": deny
-    "rtk homonto *": deny
-    "rtk proxy homonto *": deny
-    "rtk git push": deny
-    "rtk proxy git push": deny
-    "rtk git push *": deny
-    "rtk proxy git push *": deny
-    "rtk git -* push": deny
-    "rtk proxy git -* push": deny
-    "rtk git -* push *": deny
-    "rtk proxy git -* push *": deny
-    "rtk gh api*": deny
-    "rtk proxy gh api*": deny
-    "rtk gh -* api*": deny
-    "rtk proxy gh -* api*": deny
-    "rtk gh pr comment*": deny
-    "rtk proxy gh pr comment*": deny
-    "rtk gh pr create*": deny
-    "rtk proxy gh pr create*": deny
-    "rtk gh pr review*": deny
-    "rtk proxy gh pr review*": deny
-    "rtk gh pr merge*": deny
-    "rtk proxy gh pr merge*": deny
-    "rtk gh pr edit*": deny
-    "rtk proxy gh pr edit*": deny
-    "rtk gh pr close*": deny
-    "rtk proxy gh pr close*": deny
-    "rtk gh pr reopen*": deny
-    "rtk proxy gh pr reopen*": deny
-    "rtk gh pr ready*": deny
-    "rtk proxy gh pr ready*": deny
-    "rtk gh pr lock*": deny
-    "rtk proxy gh pr lock*": deny
-    "rtk gh pr unlock*": deny
-    "rtk proxy gh pr unlock*": deny
-    "rtk gh -* pr comment*": deny
-    "rtk proxy gh -* pr comment*": deny
-    "rtk gh -* pr create*": deny
-    "rtk proxy gh -* pr create*": deny
-    "rtk gh -* pr review*": deny
-    "rtk proxy gh -* pr review*": deny
-    "rtk gh -* pr merge*": deny
-    "rtk proxy gh -* pr merge*": deny
-    "rtk gh -* pr edit*": deny
-    "rtk proxy gh -* pr edit*": deny
-    "rtk gh -* pr close*": deny
-    "rtk proxy gh -* pr close*": deny
-    "rtk gh -* pr reopen*": deny
-    "rtk proxy gh -* pr reopen*": deny
-    "rtk gh -* pr ready*": deny
-    "rtk proxy gh -* pr ready*": deny
-    "rtk gh -* pr lock*": deny
-    "rtk proxy gh -* pr lock*": deny
-    "rtk gh -* pr unlock*": deny
-    "rtk proxy gh -* pr unlock*": deny
-    "rtk gh issue comment*": deny
-    "rtk proxy gh issue comment*": deny
-    "rtk gh issue create*": deny
-    "rtk proxy gh issue create*": deny
-    "rtk gh issue edit*": deny
-    "rtk proxy gh issue edit*": deny
-    "rtk gh issue close*": deny
-    "rtk proxy gh issue close*": deny
-    "rtk gh issue reopen*": deny
-    "rtk proxy gh issue reopen*": deny
-    "rtk gh issue delete*": deny
-    "rtk proxy gh issue delete*": deny
-    "rtk gh issue transfer*": deny
-    "rtk proxy gh issue transfer*": deny
-    "rtk gh issue lock*": deny
-    "rtk proxy gh issue lock*": deny
-    "rtk gh issue unlock*": deny
-    "rtk proxy gh issue unlock*": deny
-    "rtk gh -* issue comment*": deny
-    "rtk proxy gh -* issue comment*": deny
-    "rtk gh -* issue create*": deny
-    "rtk proxy gh -* issue create*": deny
-    "rtk gh -* issue edit*": deny
-    "rtk proxy gh -* issue edit*": deny
-    "rtk gh -* issue close*": deny
-    "rtk proxy gh -* issue close*": deny
-    "rtk gh -* issue reopen*": deny
-    "rtk proxy gh -* issue reopen*": deny
-    "rtk gh -* issue delete*": deny
-    "rtk proxy gh -* issue delete*": deny
-    "rtk gh -* issue transfer*": deny
-    "rtk proxy gh -* issue transfer*": deny
-    "rtk gh -* issue lock*": deny
-    "rtk proxy gh -* issue lock*": deny
-    "rtk gh -* issue unlock*": deny
-    "rtk proxy gh -* issue unlock*": deny
-    "rtk gh release create*": deny
-    "rtk proxy gh release create*": deny
-    "rtk gh release edit*": deny
-    "rtk proxy gh release edit*": deny
-    "rtk gh release delete*": deny
-    "rtk proxy gh release delete*": deny
-    "rtk gh release upload*": deny
-    "rtk proxy gh release upload*": deny
-    "rtk gh -* release create*": deny
-    "rtk proxy gh -* release create*": deny
-    "rtk gh -* release edit*": deny
-    "rtk proxy gh -* release edit*": deny
-    "rtk gh -* release delete*": deny
-    "rtk proxy gh -* release delete*": deny
-    "rtk gh -* release upload*": deny
-    "rtk proxy gh -* release upload*": deny
-    "rtk gh run rerun*": deny
-    "rtk proxy gh run rerun*": deny
-    "rtk gh run cancel*": deny
-    "rtk proxy gh run cancel*": deny
-    "rtk gh run delete*": deny
-    "rtk proxy gh run delete*": deny
-    "rtk gh workflow run*": deny
-    "rtk proxy gh workflow run*": deny
-    "rtk gh workflow enable*": deny
-    "rtk proxy gh workflow enable*": deny
-    "rtk gh workflow disable*": deny
-    "rtk proxy gh workflow disable*": deny
-    "rtk gh -* run rerun*": deny
-    "rtk proxy gh -* run rerun*": deny
-    "rtk gh -* run cancel*": deny
-    "rtk proxy gh -* run cancel*": deny
-    "rtk gh -* run delete*": deny
-    "rtk proxy gh -* run delete*": deny
-    "rtk gh -* workflow run*": deny
-    "rtk proxy gh -* workflow run*": deny
-    "rtk gh -* workflow enable*": deny
-    "rtk proxy gh -* workflow enable*": deny
-    "rtk gh -* workflow disable*": deny
-    "rtk proxy gh -* workflow disable*": deny
-    "rtk gh repo create*": deny
-    "rtk proxy gh repo create*": deny
-    "rtk gh repo delete*": deny
-    "rtk proxy gh repo delete*": deny
-    "rtk gh repo edit*": deny
-    "rtk proxy gh repo edit*": deny
-    "rtk gh repo archive*": deny
-    "rtk proxy gh repo archive*": deny
-    "rtk gh repo rename*": deny
-    "rtk proxy gh repo rename*": deny
-    "rtk gh -* repo create*": deny
-    "rtk proxy gh -* repo create*": deny
-    "rtk gh -* repo delete*": deny
-    "rtk proxy gh -* repo delete*": deny
-    "rtk gh -* repo edit*": deny
-    "rtk proxy gh -* repo edit*": deny
-    "rtk gh -* repo archive*": deny
-    "rtk proxy gh -* repo archive*": deny
-    "rtk gh -* repo rename*": deny
-    "rtk proxy gh -* repo rename*": deny
-  webfetch: allow
-  websearch: allow
-  external_directory:
-    "*": deny
-    "$ROOT/repo/.homonto/catalog/skills/grilling/**": allow
-    "$ROOT/repo/.homonto/catalog/skills/homonto/**": allow
-    "$ROOT/repo/.homonto/catalog/skills/no/**": allow
-    "$ROOT/repo/.opencode/skills/grilling/**": allow
-    "$ROOT/repo/.opencode/skills/homonto/**": allow
-    "$ROOT/repo/.opencode/skills/no/**": allow
-    "$ROOT/repo/docs/**": deny
-  question: deny
-  task: deny
-  homonto_status: deny
-  homonto_handoff: deny
-  homonto_read: deny
-  homonto_github_draft: deny
-  homonto_github_status: deny
-  homonto_github_publish: deny
-  homonto_github_read: deny
+permissions:
+  - {action: edit, resource: "$ROOT/repo/docs/**", effect: deny}
+  - {action: edit, resource: "docs/**", effect: deny}
+  - {action: shell, resource: "*", effect: allow}
+  - {action: shell, resource: "rm -r*", effect: ask}
+  - {action: shell, resource: "rm -R*", effect: ask}
+  - {action: shell, resource: "rm -f*", effect: ask}
+  - {action: shell, resource: "rm --recursive*", effect: ask}
+  - {action: shell, resource: "rm --force*", effect: ask}
+  - {action: shell, resource: "rm * -r*", effect: ask}
+  - {action: shell, resource: "rm * -R*", effect: ask}
+  - {action: shell, resource: "rm * -f*", effect: ask}
+  - {action: shell, resource: "rm * --recursive*", effect: ask}
+  - {action: shell, resource: "rm * --force*", effect: ask}
+  - {action: shell, resource: "sudo", effect: ask}
+  - {action: shell, resource: "sudo *", effect: ask}
+  - {action: shell, resource: "doas", effect: ask}
+  - {action: shell, resource: "doas *", effect: ask}
+  - {action: shell, resource: "dd", effect: ask}
+  - {action: shell, resource: "dd *", effect: ask}
+  - {action: shell, resource: "mkfs", effect: ask}
+  - {action: shell, resource: "mkfs *", effect: ask}
+  - {action: shell, resource: "mkfs.*", effect: ask}
+  - {action: shell, resource: "git reset", effect: ask}
+  - {action: shell, resource: "git reset *", effect: ask}
+  - {action: shell, resource: "git clean", effect: ask}
+  - {action: shell, resource: "git clean *", effect: ask}
+  - {action: shell, resource: "git rebase", effect: ask}
+  - {action: shell, resource: "git rebase *", effect: ask}
+  - {action: shell, resource: "git -* reset", effect: ask}
+  - {action: shell, resource: "git -* reset *", effect: ask}
+  - {action: shell, resource: "git -* clean", effect: ask}
+  - {action: shell, resource: "git -* clean *", effect: ask}
+  - {action: shell, resource: "git -* rebase", effect: ask}
+  - {action: shell, resource: "git -* rebase *", effect: ask}
+  - {action: shell, resource: "git commit --amend*", effect: ask}
+  - {action: shell, resource: "git commit * --amend*", effect: ask}
+  - {action: shell, resource: "git -* commit --amend*", effect: ask}
+  - {action: shell, resource: "git -* commit * --amend*", effect: ask}
+  - {action: shell, resource: "git checkout -- *", effect: ask}
+  - {action: shell, resource: "git checkout * -- *", effect: ask}
+  - {action: shell, resource: "git checkout -f*", effect: ask}
+  - {action: shell, resource: "git checkout * -f*", effect: ask}
+  - {action: shell, resource: "git checkout --force*", effect: ask}
+  - {action: shell, resource: "git checkout * --force*", effect: ask}
+  - {action: shell, resource: "git checkout .", effect: ask}
+  - {action: shell, resource: "git checkout . *", effect: ask}
+  - {action: shell, resource: "git checkout ./*", effect: ask}
+  - {action: shell, resource: "git checkout --ours*", effect: ask}
+  - {action: shell, resource: "git checkout --theirs*", effect: ask}
+  - {action: shell, resource: "git -* checkout -- *", effect: ask}
+  - {action: shell, resource: "git -* checkout * -- *", effect: ask}
+  - {action: shell, resource: "git -* checkout -f*", effect: ask}
+  - {action: shell, resource: "git -* checkout * -f*", effect: ask}
+  - {action: shell, resource: "git -* checkout --force*", effect: ask}
+  - {action: shell, resource: "git -* checkout * --force*", effect: ask}
+  - {action: shell, resource: "git -* checkout .", effect: ask}
+  - {action: shell, resource: "git -* checkout . *", effect: ask}
+  - {action: shell, resource: "git -* checkout ./*", effect: ask}
+  - {action: shell, resource: "git -* checkout --ours*", effect: ask}
+  - {action: shell, resource: "git -* checkout --theirs*", effect: ask}
+  - {action: shell, resource: "git restore", effect: ask}
+  - {action: shell, resource: "git restore *", effect: ask}
+  - {action: shell, resource: "git -* restore", effect: ask}
+  - {action: shell, resource: "git -* restore *", effect: ask}
+  - {action: shell, resource: "git branch -d*", effect: ask}
+  - {action: shell, resource: "git branch -D*", effect: ask}
+  - {action: shell, resource: "git branch --delete*", effect: ask}
+  - {action: shell, resource: "git branch * -d*", effect: ask}
+  - {action: shell, resource: "git branch * -D*", effect: ask}
+  - {action: shell, resource: "git branch * --delete*", effect: ask}
+  - {action: shell, resource: "git -* branch -d*", effect: ask}
+  - {action: shell, resource: "git -* branch -D*", effect: ask}
+  - {action: shell, resource: "git -* branch --delete*", effect: ask}
+  - {action: shell, resource: "git worktree remove*", effect: ask}
+  - {action: shell, resource: "git worktree prune*", effect: ask}
+  - {action: shell, resource: "git -* worktree remove*", effect: ask}
+  - {action: shell, resource: "git -* worktree prune*", effect: ask}
+  - {action: shell, resource: "rtk rm -r*", effect: ask}
+  - {action: shell, resource: "rtk proxy rm -r*", effect: ask}
+  - {action: shell, resource: "rtk rm -R*", effect: ask}
+  - {action: shell, resource: "rtk proxy rm -R*", effect: ask}
+  - {action: shell, resource: "rtk rm -f*", effect: ask}
+  - {action: shell, resource: "rtk proxy rm -f*", effect: ask}
+  - {action: shell, resource: "rtk rm --recursive*", effect: ask}
+  - {action: shell, resource: "rtk proxy rm --recursive*", effect: ask}
+  - {action: shell, resource: "rtk rm --force*", effect: ask}
+  - {action: shell, resource: "rtk proxy rm --force*", effect: ask}
+  - {action: shell, resource: "rtk rm * -r*", effect: ask}
+  - {action: shell, resource: "rtk proxy rm * -r*", effect: ask}
+  - {action: shell, resource: "rtk rm * -R*", effect: ask}
+  - {action: shell, resource: "rtk proxy rm * -R*", effect: ask}
+  - {action: shell, resource: "rtk rm * -f*", effect: ask}
+  - {action: shell, resource: "rtk proxy rm * -f*", effect: ask}
+  - {action: shell, resource: "rtk rm * --recursive*", effect: ask}
+  - {action: shell, resource: "rtk proxy rm * --recursive*", effect: ask}
+  - {action: shell, resource: "rtk rm * --force*", effect: ask}
+  - {action: shell, resource: "rtk proxy rm * --force*", effect: ask}
+  - {action: shell, resource: "rtk sudo", effect: ask}
+  - {action: shell, resource: "rtk proxy sudo", effect: ask}
+  - {action: shell, resource: "rtk sudo *", effect: ask}
+  - {action: shell, resource: "rtk proxy sudo *", effect: ask}
+  - {action: shell, resource: "rtk doas", effect: ask}
+  - {action: shell, resource: "rtk proxy doas", effect: ask}
+  - {action: shell, resource: "rtk doas *", effect: ask}
+  - {action: shell, resource: "rtk proxy doas *", effect: ask}
+  - {action: shell, resource: "rtk dd", effect: ask}
+  - {action: shell, resource: "rtk proxy dd", effect: ask}
+  - {action: shell, resource: "rtk dd *", effect: ask}
+  - {action: shell, resource: "rtk proxy dd *", effect: ask}
+  - {action: shell, resource: "rtk mkfs", effect: ask}
+  - {action: shell, resource: "rtk proxy mkfs", effect: ask}
+  - {action: shell, resource: "rtk mkfs *", effect: ask}
+  - {action: shell, resource: "rtk proxy mkfs *", effect: ask}
+  - {action: shell, resource: "rtk mkfs.*", effect: ask}
+  - {action: shell, resource: "rtk proxy mkfs.*", effect: ask}
+  - {action: shell, resource: "rtk git reset", effect: ask}
+  - {action: shell, resource: "rtk proxy git reset", effect: ask}
+  - {action: shell, resource: "rtk git reset *", effect: ask}
+  - {action: shell, resource: "rtk proxy git reset *", effect: ask}
+  - {action: shell, resource: "rtk git clean", effect: ask}
+  - {action: shell, resource: "rtk proxy git clean", effect: ask}
+  - {action: shell, resource: "rtk git clean *", effect: ask}
+  - {action: shell, resource: "rtk proxy git clean *", effect: ask}
+  - {action: shell, resource: "rtk git rebase", effect: ask}
+  - {action: shell, resource: "rtk proxy git rebase", effect: ask}
+  - {action: shell, resource: "rtk git rebase *", effect: ask}
+  - {action: shell, resource: "rtk proxy git rebase *", effect: ask}
+  - {action: shell, resource: "rtk git -* reset", effect: ask}
+  - {action: shell, resource: "rtk proxy git -* reset", effect: ask}
+  - {action: shell, resource: "rtk git -* reset *", effect: ask}
+  - {action: shell, resource: "rtk proxy git -* reset *", effect: ask}
+  - {action: shell, resource: "rtk git -* clean", effect: ask}
+  - {action: shell, resource: "rtk proxy git -* clean", effect: ask}
+  - {action: shell, resource: "rtk git -* clean *", effect: ask}
+  - {action: shell, resource: "rtk proxy git -* clean *", effect: ask}
+  - {action: shell, resource: "rtk git -* rebase", effect: ask}
+  - {action: shell, resource: "rtk proxy git -* rebase", effect: ask}
+  - {action: shell, resource: "rtk git -* rebase *", effect: ask}
+  - {action: shell, resource: "rtk proxy git -* rebase *", effect: ask}
+  - {action: shell, resource: "rtk git commit --amend*", effect: ask}
+  - {action: shell, resource: "rtk proxy git commit --amend*", effect: ask}
+  - {action: shell, resource: "rtk git commit * --amend*", effect: ask}
+  - {action: shell, resource: "rtk proxy git commit * --amend*", effect: ask}
+  - {action: shell, resource: "rtk git -* commit --amend*", effect: ask}
+  - {action: shell, resource: "rtk proxy git -* commit --amend*", effect: ask}
+  - {action: shell, resource: "rtk git -* commit * --amend*", effect: ask}
+  - {action: shell, resource: "rtk proxy git -* commit * --amend*", effect: ask}
+  - {action: shell, resource: "rtk git checkout -- *", effect: ask}
+  - {action: shell, resource: "rtk proxy git checkout -- *", effect: ask}
+  - {action: shell, resource: "rtk git checkout * -- *", effect: ask}
+  - {action: shell, resource: "rtk proxy git checkout * -- *", effect: ask}
+  - {action: shell, resource: "rtk git checkout -f*", effect: ask}
+  - {action: shell, resource: "rtk proxy git checkout -f*", effect: ask}
+  - {action: shell, resource: "rtk git checkout * -f*", effect: ask}
+  - {action: shell, resource: "rtk proxy git checkout * -f*", effect: ask}
+  - {action: shell, resource: "rtk git checkout --force*", effect: ask}
+  - {action: shell, resource: "rtk proxy git checkout --force*", effect: ask}
+  - {action: shell, resource: "rtk git checkout * --force*", effect: ask}
+  - {action: shell, resource: "rtk proxy git checkout * --force*", effect: ask}
+  - {action: shell, resource: "rtk git checkout .", effect: ask}
+  - {action: shell, resource: "rtk proxy git checkout .", effect: ask}
+  - {action: shell, resource: "rtk git checkout . *", effect: ask}
+  - {action: shell, resource: "rtk proxy git checkout . *", effect: ask}
+  - {action: shell, resource: "rtk git checkout ./*", effect: ask}
+  - {action: shell, resource: "rtk proxy git checkout ./*", effect: ask}
+  - {action: shell, resource: "rtk git checkout --ours*", effect: ask}
+  - {action: shell, resource: "rtk proxy git checkout --ours*", effect: ask}
+  - {action: shell, resource: "rtk git checkout --theirs*", effect: ask}
+  - {action: shell, resource: "rtk proxy git checkout --theirs*", effect: ask}
+  - {action: shell, resource: "rtk git -* checkout -- *", effect: ask}
+  - {action: shell, resource: "rtk proxy git -* checkout -- *", effect: ask}
+  - {action: shell, resource: "rtk git -* checkout * -- *", effect: ask}
+  - {action: shell, resource: "rtk proxy git -* checkout * -- *", effect: ask}
+  - {action: shell, resource: "rtk git -* checkout -f*", effect: ask}
+  - {action: shell, resource: "rtk proxy git -* checkout -f*", effect: ask}
+  - {action: shell, resource: "rtk git -* checkout * -f*", effect: ask}
+  - {action: shell, resource: "rtk proxy git -* checkout * -f*", effect: ask}
+  - {action: shell, resource: "rtk git -* checkout --force*", effect: ask}
+  - {action: shell, resource: "rtk proxy git -* checkout --force*", effect: ask}
+  - {action: shell, resource: "rtk git -* checkout * --force*", effect: ask}
+  - {action: shell, resource: "rtk proxy git -* checkout * --force*", effect: ask}
+  - {action: shell, resource: "rtk git -* checkout .", effect: ask}
+  - {action: shell, resource: "rtk proxy git -* checkout .", effect: ask}
+  - {action: shell, resource: "rtk git -* checkout . *", effect: ask}
+  - {action: shell, resource: "rtk proxy git -* checkout . *", effect: ask}
+  - {action: shell, resource: "rtk git -* checkout ./*", effect: ask}
+  - {action: shell, resource: "rtk proxy git -* checkout ./*", effect: ask}
+  - {action: shell, resource: "rtk git -* checkout --ours*", effect: ask}
+  - {action: shell, resource: "rtk proxy git -* checkout --ours*", effect: ask}
+  - {action: shell, resource: "rtk git -* checkout --theirs*", effect: ask}
+  - {action: shell, resource: "rtk proxy git -* checkout --theirs*", effect: ask}
+  - {action: shell, resource: "rtk git restore", effect: ask}
+  - {action: shell, resource: "rtk proxy git restore", effect: ask}
+  - {action: shell, resource: "rtk git restore *", effect: ask}
+  - {action: shell, resource: "rtk proxy git restore *", effect: ask}
+  - {action: shell, resource: "rtk git -* restore", effect: ask}
+  - {action: shell, resource: "rtk proxy git -* restore", effect: ask}
+  - {action: shell, resource: "rtk git -* restore *", effect: ask}
+  - {action: shell, resource: "rtk proxy git -* restore *", effect: ask}
+  - {action: shell, resource: "rtk git branch -d*", effect: ask}
+  - {action: shell, resource: "rtk proxy git branch -d*", effect: ask}
+  - {action: shell, resource: "rtk git branch -D*", effect: ask}
+  - {action: shell, resource: "rtk proxy git branch -D*", effect: ask}
+  - {action: shell, resource: "rtk git branch --delete*", effect: ask}
+  - {action: shell, resource: "rtk proxy git branch --delete*", effect: ask}
+  - {action: shell, resource: "rtk git branch * -d*", effect: ask}
+  - {action: shell, resource: "rtk proxy git branch * -d*", effect: ask}
+  - {action: shell, resource: "rtk git branch * -D*", effect: ask}
+  - {action: shell, resource: "rtk proxy git branch * -D*", effect: ask}
+  - {action: shell, resource: "rtk git branch * --delete*", effect: ask}
+  - {action: shell, resource: "rtk proxy git branch * --delete*", effect: ask}
+  - {action: shell, resource: "rtk git -* branch -d*", effect: ask}
+  - {action: shell, resource: "rtk proxy git -* branch -d*", effect: ask}
+  - {action: shell, resource: "rtk git -* branch -D*", effect: ask}
+  - {action: shell, resource: "rtk proxy git -* branch -D*", effect: ask}
+  - {action: shell, resource: "rtk git -* branch --delete*", effect: ask}
+  - {action: shell, resource: "rtk proxy git -* branch --delete*", effect: ask}
+  - {action: shell, resource: "rtk git worktree remove*", effect: ask}
+  - {action: shell, resource: "rtk proxy git worktree remove*", effect: ask}
+  - {action: shell, resource: "rtk git worktree prune*", effect: ask}
+  - {action: shell, resource: "rtk proxy git worktree prune*", effect: ask}
+  - {action: shell, resource: "rtk git -* worktree remove*", effect: ask}
+  - {action: shell, resource: "rtk proxy git -* worktree remove*", effect: ask}
+  - {action: shell, resource: "rtk git -* worktree prune*", effect: ask}
+  - {action: shell, resource: "rtk proxy git -* worktree prune*", effect: ask}
+  - {action: shell, resource: "onto", effect: deny}
+  - {action: shell, resource: "onto *", effect: deny}
+  - {action: shell, resource: "to", effect: deny}
+  - {action: shell, resource: "to *", effect: deny}
+  - {action: shell, resource: "homonto", effect: deny}
+  - {action: shell, resource: "homonto *", effect: deny}
+  - {action: shell, resource: "git push", effect: deny}
+  - {action: shell, resource: "git push *", effect: deny}
+  - {action: shell, resource: "git -* push", effect: deny}
+  - {action: shell, resource: "git -* push *", effect: deny}
+  - {action: shell, resource: "gh api*", effect: deny}
+  - {action: shell, resource: "gh -* api*", effect: deny}
+  - {action: shell, resource: "gh pr comment*", effect: deny}
+  - {action: shell, resource: "gh pr create*", effect: deny}
+  - {action: shell, resource: "gh pr review*", effect: deny}
+  - {action: shell, resource: "gh pr merge*", effect: deny}
+  - {action: shell, resource: "gh pr edit*", effect: deny}
+  - {action: shell, resource: "gh pr close*", effect: deny}
+  - {action: shell, resource: "gh pr reopen*", effect: deny}
+  - {action: shell, resource: "gh pr ready*", effect: deny}
+  - {action: shell, resource: "gh pr lock*", effect: deny}
+  - {action: shell, resource: "gh pr unlock*", effect: deny}
+  - {action: shell, resource: "gh -* pr comment*", effect: deny}
+  - {action: shell, resource: "gh -* pr create*", effect: deny}
+  - {action: shell, resource: "gh -* pr review*", effect: deny}
+  - {action: shell, resource: "gh -* pr merge*", effect: deny}
+  - {action: shell, resource: "gh -* pr edit*", effect: deny}
+  - {action: shell, resource: "gh -* pr close*", effect: deny}
+  - {action: shell, resource: "gh -* pr reopen*", effect: deny}
+  - {action: shell, resource: "gh -* pr ready*", effect: deny}
+  - {action: shell, resource: "gh -* pr lock*", effect: deny}
+  - {action: shell, resource: "gh -* pr unlock*", effect: deny}
+  - {action: shell, resource: "gh issue comment*", effect: deny}
+  - {action: shell, resource: "gh issue create*", effect: deny}
+  - {action: shell, resource: "gh issue edit*", effect: deny}
+  - {action: shell, resource: "gh issue close*", effect: deny}
+  - {action: shell, resource: "gh issue reopen*", effect: deny}
+  - {action: shell, resource: "gh issue delete*", effect: deny}
+  - {action: shell, resource: "gh issue transfer*", effect: deny}
+  - {action: shell, resource: "gh issue lock*", effect: deny}
+  - {action: shell, resource: "gh issue unlock*", effect: deny}
+  - {action: shell, resource: "gh -* issue comment*", effect: deny}
+  - {action: shell, resource: "gh -* issue create*", effect: deny}
+  - {action: shell, resource: "gh -* issue edit*", effect: deny}
+  - {action: shell, resource: "gh -* issue close*", effect: deny}
+  - {action: shell, resource: "gh -* issue reopen*", effect: deny}
+  - {action: shell, resource: "gh -* issue delete*", effect: deny}
+  - {action: shell, resource: "gh -* issue transfer*", effect: deny}
+  - {action: shell, resource: "gh -* issue lock*", effect: deny}
+  - {action: shell, resource: "gh -* issue unlock*", effect: deny}
+  - {action: shell, resource: "gh release create*", effect: deny}
+  - {action: shell, resource: "gh release edit*", effect: deny}
+  - {action: shell, resource: "gh release delete*", effect: deny}
+  - {action: shell, resource: "gh release upload*", effect: deny}
+  - {action: shell, resource: "gh -* release create*", effect: deny}
+  - {action: shell, resource: "gh -* release edit*", effect: deny}
+  - {action: shell, resource: "gh -* release delete*", effect: deny}
+  - {action: shell, resource: "gh -* release upload*", effect: deny}
+  - {action: shell, resource: "gh run rerun*", effect: deny}
+  - {action: shell, resource: "gh run cancel*", effect: deny}
+  - {action: shell, resource: "gh run delete*", effect: deny}
+  - {action: shell, resource: "gh workflow run*", effect: deny}
+  - {action: shell, resource: "gh workflow enable*", effect: deny}
+  - {action: shell, resource: "gh workflow disable*", effect: deny}
+  - {action: shell, resource: "gh -* run rerun*", effect: deny}
+  - {action: shell, resource: "gh -* run cancel*", effect: deny}
+  - {action: shell, resource: "gh -* run delete*", effect: deny}
+  - {action: shell, resource: "gh -* workflow run*", effect: deny}
+  - {action: shell, resource: "gh -* workflow enable*", effect: deny}
+  - {action: shell, resource: "gh -* workflow disable*", effect: deny}
+  - {action: shell, resource: "gh repo create*", effect: deny}
+  - {action: shell, resource: "gh repo delete*", effect: deny}
+  - {action: shell, resource: "gh repo edit*", effect: deny}
+  - {action: shell, resource: "gh repo archive*", effect: deny}
+  - {action: shell, resource: "gh repo rename*", effect: deny}
+  - {action: shell, resource: "gh -* repo create*", effect: deny}
+  - {action: shell, resource: "gh -* repo delete*", effect: deny}
+  - {action: shell, resource: "gh -* repo edit*", effect: deny}
+  - {action: shell, resource: "gh -* repo archive*", effect: deny}
+  - {action: shell, resource: "gh -* repo rename*", effect: deny}
+  - {action: shell, resource: "rtk onto", effect: deny}
+  - {action: shell, resource: "rtk proxy onto", effect: deny}
+  - {action: shell, resource: "rtk onto *", effect: deny}
+  - {action: shell, resource: "rtk proxy onto *", effect: deny}
+  - {action: shell, resource: "rtk to", effect: deny}
+  - {action: shell, resource: "rtk proxy to", effect: deny}
+  - {action: shell, resource: "rtk to *", effect: deny}
+  - {action: shell, resource: "rtk proxy to *", effect: deny}
+  - {action: shell, resource: "rtk homonto", effect: deny}
+  - {action: shell, resource: "rtk proxy homonto", effect: deny}
+  - {action: shell, resource: "rtk homonto *", effect: deny}
+  - {action: shell, resource: "rtk proxy homonto *", effect: deny}
+  - {action: shell, resource: "rtk git push", effect: deny}
+  - {action: shell, resource: "rtk proxy git push", effect: deny}
+  - {action: shell, resource: "rtk git push *", effect: deny}
+  - {action: shell, resource: "rtk proxy git push *", effect: deny}
+  - {action: shell, resource: "rtk git -* push", effect: deny}
+  - {action: shell, resource: "rtk proxy git -* push", effect: deny}
+  - {action: shell, resource: "rtk git -* push *", effect: deny}
+  - {action: shell, resource: "rtk proxy git -* push *", effect: deny}
+  - {action: shell, resource: "rtk gh api*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh api*", effect: deny}
+  - {action: shell, resource: "rtk gh -* api*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh -* api*", effect: deny}
+  - {action: shell, resource: "rtk gh pr comment*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh pr comment*", effect: deny}
+  - {action: shell, resource: "rtk gh pr create*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh pr create*", effect: deny}
+  - {action: shell, resource: "rtk gh pr review*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh pr review*", effect: deny}
+  - {action: shell, resource: "rtk gh pr merge*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh pr merge*", effect: deny}
+  - {action: shell, resource: "rtk gh pr edit*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh pr edit*", effect: deny}
+  - {action: shell, resource: "rtk gh pr close*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh pr close*", effect: deny}
+  - {action: shell, resource: "rtk gh pr reopen*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh pr reopen*", effect: deny}
+  - {action: shell, resource: "rtk gh pr ready*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh pr ready*", effect: deny}
+  - {action: shell, resource: "rtk gh pr lock*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh pr lock*", effect: deny}
+  - {action: shell, resource: "rtk gh pr unlock*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh pr unlock*", effect: deny}
+  - {action: shell, resource: "rtk gh -* pr comment*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh -* pr comment*", effect: deny}
+  - {action: shell, resource: "rtk gh -* pr create*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh -* pr create*", effect: deny}
+  - {action: shell, resource: "rtk gh -* pr review*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh -* pr review*", effect: deny}
+  - {action: shell, resource: "rtk gh -* pr merge*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh -* pr merge*", effect: deny}
+  - {action: shell, resource: "rtk gh -* pr edit*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh -* pr edit*", effect: deny}
+  - {action: shell, resource: "rtk gh -* pr close*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh -* pr close*", effect: deny}
+  - {action: shell, resource: "rtk gh -* pr reopen*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh -* pr reopen*", effect: deny}
+  - {action: shell, resource: "rtk gh -* pr ready*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh -* pr ready*", effect: deny}
+  - {action: shell, resource: "rtk gh -* pr lock*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh -* pr lock*", effect: deny}
+  - {action: shell, resource: "rtk gh -* pr unlock*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh -* pr unlock*", effect: deny}
+  - {action: shell, resource: "rtk gh issue comment*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh issue comment*", effect: deny}
+  - {action: shell, resource: "rtk gh issue create*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh issue create*", effect: deny}
+  - {action: shell, resource: "rtk gh issue edit*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh issue edit*", effect: deny}
+  - {action: shell, resource: "rtk gh issue close*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh issue close*", effect: deny}
+  - {action: shell, resource: "rtk gh issue reopen*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh issue reopen*", effect: deny}
+  - {action: shell, resource: "rtk gh issue delete*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh issue delete*", effect: deny}
+  - {action: shell, resource: "rtk gh issue transfer*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh issue transfer*", effect: deny}
+  - {action: shell, resource: "rtk gh issue lock*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh issue lock*", effect: deny}
+  - {action: shell, resource: "rtk gh issue unlock*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh issue unlock*", effect: deny}
+  - {action: shell, resource: "rtk gh -* issue comment*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh -* issue comment*", effect: deny}
+  - {action: shell, resource: "rtk gh -* issue create*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh -* issue create*", effect: deny}
+  - {action: shell, resource: "rtk gh -* issue edit*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh -* issue edit*", effect: deny}
+  - {action: shell, resource: "rtk gh -* issue close*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh -* issue close*", effect: deny}
+  - {action: shell, resource: "rtk gh -* issue reopen*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh -* issue reopen*", effect: deny}
+  - {action: shell, resource: "rtk gh -* issue delete*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh -* issue delete*", effect: deny}
+  - {action: shell, resource: "rtk gh -* issue transfer*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh -* issue transfer*", effect: deny}
+  - {action: shell, resource: "rtk gh -* issue lock*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh -* issue lock*", effect: deny}
+  - {action: shell, resource: "rtk gh -* issue unlock*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh -* issue unlock*", effect: deny}
+  - {action: shell, resource: "rtk gh release create*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh release create*", effect: deny}
+  - {action: shell, resource: "rtk gh release edit*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh release edit*", effect: deny}
+  - {action: shell, resource: "rtk gh release delete*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh release delete*", effect: deny}
+  - {action: shell, resource: "rtk gh release upload*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh release upload*", effect: deny}
+  - {action: shell, resource: "rtk gh -* release create*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh -* release create*", effect: deny}
+  - {action: shell, resource: "rtk gh -* release edit*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh -* release edit*", effect: deny}
+  - {action: shell, resource: "rtk gh -* release delete*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh -* release delete*", effect: deny}
+  - {action: shell, resource: "rtk gh -* release upload*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh -* release upload*", effect: deny}
+  - {action: shell, resource: "rtk gh run rerun*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh run rerun*", effect: deny}
+  - {action: shell, resource: "rtk gh run cancel*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh run cancel*", effect: deny}
+  - {action: shell, resource: "rtk gh run delete*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh run delete*", effect: deny}
+  - {action: shell, resource: "rtk gh workflow run*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh workflow run*", effect: deny}
+  - {action: shell, resource: "rtk gh workflow enable*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh workflow enable*", effect: deny}
+  - {action: shell, resource: "rtk gh workflow disable*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh workflow disable*", effect: deny}
+  - {action: shell, resource: "rtk gh -* run rerun*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh -* run rerun*", effect: deny}
+  - {action: shell, resource: "rtk gh -* run cancel*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh -* run cancel*", effect: deny}
+  - {action: shell, resource: "rtk gh -* run delete*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh -* run delete*", effect: deny}
+  - {action: shell, resource: "rtk gh -* workflow run*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh -* workflow run*", effect: deny}
+  - {action: shell, resource: "rtk gh -* workflow enable*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh -* workflow enable*", effect: deny}
+  - {action: shell, resource: "rtk gh -* workflow disable*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh -* workflow disable*", effect: deny}
+  - {action: shell, resource: "rtk gh repo create*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh repo create*", effect: deny}
+  - {action: shell, resource: "rtk gh repo delete*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh repo delete*", effect: deny}
+  - {action: shell, resource: "rtk gh repo edit*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh repo edit*", effect: deny}
+  - {action: shell, resource: "rtk gh repo archive*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh repo archive*", effect: deny}
+  - {action: shell, resource: "rtk gh repo rename*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh repo rename*", effect: deny}
+  - {action: shell, resource: "rtk gh -* repo create*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh -* repo create*", effect: deny}
+  - {action: shell, resource: "rtk gh -* repo delete*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh -* repo delete*", effect: deny}
+  - {action: shell, resource: "rtk gh -* repo edit*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh -* repo edit*", effect: deny}
+  - {action: shell, resource: "rtk gh -* repo archive*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh -* repo archive*", effect: deny}
+  - {action: shell, resource: "rtk gh -* repo rename*", effect: deny}
+  - {action: shell, resource: "rtk proxy gh -* repo rename*", effect: deny}
+  - {action: webfetch, resource: "*", effect: allow}
+  - {action: websearch, resource: "*", effect: allow}
+  - {action: external_directory, resource: "*", effect: deny}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/grilling/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/homonto/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/no/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/grilling/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/homonto/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/no/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/docs/**", effect: deny}
+  - {action: question, resource: "*", effect: deny}
+  - {action: subagent, resource: "*", effect: deny}
+  - {action: homonto_status, resource: "*", effect: deny}
+  - {action: homonto_handoff, resource: "*", effect: deny}
+  - {action: homonto_read, resource: "*", effect: deny}
+  - {action: homonto_github_draft, resource: "*", effect: deny}
+  - {action: homonto_github_status, resource: "*", effect: deny}
+  - {action: homonto_github_publish, resource: "*", effect: deny}
+  - {action: homonto_github_read, resource: "*", effect: deny}
 -- repo/.homonto/catalog/subagents/no-reviewer.claude.md (frontmatter) --
 name: "no-reviewer"
 description: Review one implementation diff for correctness and task conformance. It is read-only and does not delegate or run workflow commands.
@@ -1125,29 +1122,28 @@ description: Review one implementation diff for correctness and task conformance
 mode: subagent
 model: "anthropic/claude-opus-5-5"
 steps: 160
-permission:
-  edit: deny
-  bash: deny
-  webfetch: allow
-  websearch: allow
-  external_directory:
-    "*": deny
-    "$ROOT/repo/.homonto/catalog/skills/grilling/**": allow
-    "$ROOT/repo/.homonto/catalog/skills/homonto/**": allow
-    "$ROOT/repo/.homonto/catalog/skills/no/**": allow
-    "$ROOT/repo/.opencode/skills/grilling/**": allow
-    "$ROOT/repo/.opencode/skills/homonto/**": allow
-    "$ROOT/repo/.opencode/skills/no/**": allow
-    "$ROOT/repo/docs/**": allow
-  question: deny
-  task: deny
-  homonto_status: deny
-  homonto_handoff: deny
-  homonto_read: deny
-  homonto_github_draft: deny
-  homonto_github_status: deny
-  homonto_github_publish: deny
-  homonto_github_read: deny
+permissions:
+  - {action: edit, resource: "*", effect: deny}
+  - {action: shell, resource: "*", effect: deny}
+  - {action: webfetch, resource: "*", effect: allow}
+  - {action: websearch, resource: "*", effect: allow}
+  - {action: external_directory, resource: "*", effect: deny}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/grilling/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/homonto/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/no/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/grilling/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/homonto/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/no/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/docs/**", effect: allow}
+  - {action: question, resource: "*", effect: deny}
+  - {action: subagent, resource: "*", effect: deny}
+  - {action: homonto_status, resource: "*", effect: deny}
+  - {action: homonto_handoff, resource: "*", effect: deny}
+  - {action: homonto_read, resource: "*", effect: deny}
+  - {action: homonto_github_draft, resource: "*", effect: deny}
+  - {action: homonto_github_status, resource: "*", effect: deny}
+  - {action: homonto_github_publish, resource: "*", effect: deny}
+  - {action: homonto_github_read, resource: "*", effect: deny}
 -- repo/.homonto/catalog/subagents/no-skeptic.claude.md (frontmatter) --
 name: "no-skeptic"
 description: Attack the final no candidate's claims from fresh context. Read-only; repeat each required pass when the candidate changes.
@@ -1183,29 +1179,28 @@ description: Attack the final no candidate's claims from fresh context. Read-onl
 mode: subagent
 model: "anthropic/claude-opus-5-5"
 steps: 120
-permission:
-  edit: deny
-  bash: deny
-  webfetch: allow
-  websearch: allow
-  external_directory:
-    "*": deny
-    "$ROOT/repo/.homonto/catalog/skills/grilling/**": allow
-    "$ROOT/repo/.homonto/catalog/skills/homonto/**": allow
-    "$ROOT/repo/.homonto/catalog/skills/no/**": allow
-    "$ROOT/repo/.opencode/skills/grilling/**": allow
-    "$ROOT/repo/.opencode/skills/homonto/**": allow
-    "$ROOT/repo/.opencode/skills/no/**": allow
-    "$ROOT/repo/docs/**": allow
-  question: deny
-  task: deny
-  homonto_status: deny
-  homonto_handoff: deny
-  homonto_read: deny
-  homonto_github_draft: deny
-  homonto_github_status: deny
-  homonto_github_publish: deny
-  homonto_github_read: deny
+permissions:
+  - {action: edit, resource: "*", effect: deny}
+  - {action: shell, resource: "*", effect: deny}
+  - {action: webfetch, resource: "*", effect: allow}
+  - {action: websearch, resource: "*", effect: allow}
+  - {action: external_directory, resource: "*", effect: deny}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/grilling/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/homonto/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/no/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/grilling/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/homonto/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/no/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/docs/**", effect: allow}
+  - {action: question, resource: "*", effect: deny}
+  - {action: subagent, resource: "*", effect: deny}
+  - {action: homonto_status, resource: "*", effect: deny}
+  - {action: homonto_handoff, resource: "*", effect: deny}
+  - {action: homonto_read, resource: "*", effect: deny}
+  - {action: homonto_github_draft, resource: "*", effect: deny}
+  - {action: homonto_github_status, resource: "*", effect: deny}
+  - {action: homonto_github_publish, resource: "*", effect: deny}
+  - {action: homonto_github_read, resource: "*", effect: deny}
 -- repo/.homonto/remote.lock.json --
 {
   "remotes": []

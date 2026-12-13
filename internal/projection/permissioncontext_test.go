@@ -6,11 +6,11 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"testing"
 
 	"github.com/Novirmor/homonto/internal/agentfm"
+	"github.com/Novirmor/homonto/test/ocpolicy"
 	"gopkg.in/yaml.v3"
 )
 
@@ -23,42 +23,17 @@ func mustSubagentRenderContext(t *testing.T, e *Projector) map[string]agentfm.Re
 	return ctx
 }
 
-func projectedPermissions(t *testing.T, path string) map[string]yaml.Node {
+func projectedPermissions(t *testing.T, path string) map[string]ocpolicy.Rules {
 	t.Helper()
 	data, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}
-	parts := strings.SplitN(string(data), "---\n", 3)
-	if len(parts) != 3 {
-		t.Fatalf("missing host frontmatter: %s", data)
-	}
-	var doc struct {
-		Permission map[string]yaml.Node `yaml:"permission"`
-	}
-	if err := yaml.Unmarshal([]byte(parts[1]), &doc); err != nil {
-		t.Fatal(err)
-	}
-	return doc.Permission
+	return ocpolicy.Parse(t, data)
 }
 
-// Match actual host request shapes; ordered YAML mappings use last-match wins.
-func permissionAction(node yaml.Node, request string, inherited ...yaml.Node) string {
-	action := "ask"
-	for _, node := range append(inherited, node) {
-		if node.Kind == yaml.ScalarNode {
-			action = node.Value
-			continue
-		}
-		for i := 0; i < len(node.Content); i += 2 {
-			expr := strings.ReplaceAll(regexp.QuoteMeta(node.Content[i].Value), `\*`, ".*")
-			expr = strings.ReplaceAll(expr, `\?`, ".")
-			if regexp.MustCompile("(?s)^" + expr + "$").MatchString(filepath.ToSlash(request)) {
-				action = node.Content[i+1].Value
-			}
-		}
-	}
-	return action
+func permissionAction(rules ocpolicy.Rules, request string) string {
+	return rules.Match(filepath.ToSlash(request))
 }
 
 func TestRenamedFrameworkProtectsNativeRecordsAndGrantsOnlyInstalledSkills(t *testing.T) {
@@ -107,13 +82,13 @@ func TestRenamedFrameworkProtectsNativeRecordsAndGrantsOnlyInstalledSkills(t *te
 			permissions := projectedPermissions(t, filepath.Join(home, ".config", "opencode", "agent", agent+".md"))
 			record := filepath.Join(root, "docs", "changes", "task", "tasks.md")
 			if agent == "onto-reviewer" {
-				if permissionAction(permissions["edit"], record) != "deny" || permissionAction(permissions["bash"], "go test") != "deny" {
+				if permissionAction(permissions["edit"], record) != "deny" || permissionAction(permissions["shell"], "go test") != "deny" {
 					t.Fatal("read-only worker lost native tool denies")
 				}
 				continue
 			}
 			if agent == "onto-implementer" {
-				if permissionAction(permissions["edit"], record) != "deny" || permissionAction(permissions["edit"], filepath.Join(root, "src", "app.go")) != "ask" {
+				if permissionAction(permissions["edit"], record) != "deny" || permissionAction(permissions["edit"], filepath.Join(root, "src", "app.go")) != "" {
 					t.Fatal("native edits did not separate source and workflow records")
 				}
 				if permissionAction(permissions["edit"], filepath.Join(root, "record-store", "changes", "task", "tasks.md")) != "deny" {
@@ -172,7 +147,7 @@ func TestApplyAliasAndBudgetChangesRerenderHostIdentity(t *testing.T) {
 		if err := yaml.Unmarshal([]byte(strings.SplitN(string(data), "---\n", 3)[1]), &header); err != nil {
 			t.Fatal(err)
 		}
-		if header["name"] != alias || header["model"] != "provider/model" || header["variant"] != "1" || header["steps"] != 23+i {
+		if header["name"] != alias || header["model"] != "provider/model#1" || header["variant"] != nil || header["steps"] != 23+i {
 			t.Fatalf("host shape = %#v", header)
 		}
 		if _, err := os.Lstat(filepath.Join(root, ".opencode", "agent", "onto-reviewer.md")); !os.IsNotExist(err) {
@@ -200,7 +175,7 @@ func TestDirectBuiltinWorkerProtectsRecordsWithoutGrantingExternalAccess(t *test
 	if permissionAction(permissions["edit"], filepath.Join(root, "docs", "changes", "task", "tasks.md")) != "deny" {
 		t.Fatal("direct worker alias can edit coordinator records")
 	}
-	if permissionAction(permissions["bash"], "npm run verify:pr") != "allow" {
+	if permissionAction(permissions["shell"], "npm run verify:pr") != "allow" {
 		t.Fatal("record edit protection removed trusted routine scripts")
 	}
 	if _, exists := permissions["external_directory"]; exists {
@@ -269,10 +244,12 @@ func TestRecordEditDeniesUseResolvedRootAndProjectionHost(t *testing.T) {
 			// Model the host's inherited rules followed by the agent's rules.
 			// Source command cwd never changes V2's location-relative base.
 			for _, defaultAction := range []string{"allow", "ask", "deny"} {
-				var inherited yaml.Node
-				if err := yaml.Unmarshal([]byte(fmt.Sprintf("\"*\": %s\n\"*src/ask/*\": ask\n\"*src/deny/*\": deny\n", defaultAction)), &inherited); err != nil {
-					t.Fatal(err)
+				inherited := ocpolicy.Rules{
+					{Resource: "*", Effect: defaultAction},
+					{Resource: "*src/ask/*", Effect: "ask"},
+					{Resource: "*src/deny/*", Effect: "deny"},
 				}
+				rules := append(inherited, permissions["edit"]...)
 				for _, tc := range []struct{ file, want string }{
 					{filepath.Join(records, "changes", "task", "tasks.md"), "deny"},
 					{filepath.Join(source, "docs", "api.md"), defaultAction},
@@ -283,7 +260,7 @@ func TestRecordEditDeniesUseResolvedRootAndProjectionHost(t *testing.T) {
 					{filepath.Join(source, "src", "ask", "app.go"), "ask"},
 					{filepath.Join(source, "src", "deny", "secret.go"), "deny"},
 				} {
-					if got := permissionAction(permissions["edit"], request(tc.file), *inherited.Content[0]); got != tc.want {
+					if got := permissionAction(rules, request(tc.file)); got != tc.want {
 						t.Errorf("location=%s inherited=%s edit(%q) = %s, want %s", projection, defaultAction, request(tc.file), got, tc.want)
 					}
 				}

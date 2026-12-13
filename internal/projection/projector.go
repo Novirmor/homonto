@@ -912,6 +912,10 @@ func renderFingerprint(ctx map[string]agentfm.RenderContext) string {
 	}
 	sort.Strings(tools)
 	for _, tool := range tools {
+		if tool == "opencode" {
+			// Regenerate cached agent files even when their neutral inputs match.
+			fmt.Fprint(h, "opencode-ordered-permissions\x00")
+		}
 		names := make([]string, 0, len(ctx[tool].Names))
 		for source := range ctx[tool].Names {
 			names = append(names, source)

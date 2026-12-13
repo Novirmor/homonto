@@ -173,6 +173,9 @@ func Build(ctx context.Context, configPath, home, contentDir string) (*Projector
 	if len(dirs) > 0 {
 		cfg.SetRemoteFrameworkDirs(dirs)
 	}
+	if err := cfg.ValidateExpertInstallation(); err != nil {
+		return nil, err
+	}
 	// Fan out one adapter+state pair per declared repository (ADR 0024 stage
 	// 2). Each shares the config repo's materialized catalog roots (links
 	// point here, absolute) but projects into its own root with its own state
@@ -404,7 +407,17 @@ func (e *Projector) subagentRenderContext() (map[string]agentfm.RenderContext, e
 }
 
 func (e *Projector) subagentRenderContextFor(targets map[string]map[string]bool) (map[string]agentfm.RenderContext, error) {
-	return e.harnessContext().RenderContexts(targets)
+	contexts, err := e.harnessContext().RenderContexts(targets)
+	if err != nil {
+		return nil, err
+	}
+	for tool, ctx := range contexts {
+		if err := e.configureDispatch(tool, &ctx); err != nil {
+			return nil, err
+		}
+		contexts[tool] = ctx
+	}
+	return contexts, nil
 }
 
 // materializeCatalog extracts the builtin skills, commands, and subagents the
@@ -912,6 +925,9 @@ func renderFingerprint(ctx map[string]agentfm.RenderContext) string {
 	}
 	sort.Strings(tools)
 	for _, tool := range tools {
+		if agents := ctx[tool].CoordinatorAgents; agents != nil {
+			fmt.Fprintf(h, "dispatch\x00%s\x00%q\x00%s\x00", tool, *agents, ctx[tool].CoordinatorContext)
+		}
 		if tool == "opencode" {
 			// Regenerate cached agent files even when their neutral inputs match.
 			fmt.Fprint(h, "opencode-ordered-permissions\x00")

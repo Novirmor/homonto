@@ -7,6 +7,11 @@ list. Release candidates are folded into their stable release.
 
 ## Unreleased
 
+- [Domain experts](docs/guides/experts.md) for OpenCode 2 and Claude Code:
+  use `/expert` and the architecture, UI/UX, database and security shortcuts
+  with or without an engine. The coordinator's dispatch permissions now
+  cover only installed builtin workers, managed experts and explicitly
+  referenced native experts on that harness.
 - OpenCode 2: `homonto apply` refreshes catalog agents with ordered
   `permissions` and `model#variant`. Keep `variant` separate in TOML.
   Global plugins now use `plugins`. A lone `plugin` list moves in order

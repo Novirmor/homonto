@@ -7,8 +7,9 @@ item is for. How the pieces work together is in [workflows](workflows.md).
 
 ## Packages at a glance
 
-In the source catalog, each development engine lives under `catalog/engines/`
-and the GitHub workflow under `catalog/workflows/h/`. Each owns its manifest,
+In the source catalog, development engines live under `catalog/engines/`,
+domain experts under `catalog/experts/` and the GitHub workflow under
+`catalog/workflows/h/`. Each owns its manifest,
 skills, commands and workers. The shared coordinator and its knowledge skill
 live in `catalog/core/`; OpenCode's native plugins live in
 `catalog/integrations/opencode/`. Independently installable skills and their
@@ -21,6 +22,11 @@ names and paths do not depend on their source directory.
 | `to` | `[engines.to]` | `homonto`, `to`, `to-plan`, `to-do`, `to-done`, `to-no-slop` | `/to`, `/to-plan`, `/to-do`, `/to-done`, `/to-no-slop`, `/to-bypass` | `homonto`, `to-explorer`, `to-implementer`, `to-reviewer`, `to-skeptic` | `to` |
 | `no` | `[engines.no]` | `no`, `homonto` | `/no` | `no-implementer`, `no-reviewer`, `no-skeptic` | — |
 | `h` | `[workflows.h]` | `homonto`, `h-spike-issue`, `h-resolve-issue`, `h-review-pr`, `h-continue-pr`, `h-resolve-conflicts`, `h-review-batch`, `h-continue-batch` | `/h-spike-issue`, `/h-resolve-issue`, `/h-review-pr`, `/h-continue-pr`, `/h-resolve-conflicts`, `/h-review-batch`, `/h-continue-batch` | `homonto`, `h-spike`, `h-review` | — |
+
+[Expert packages](experts.md#built-ins) add `/expert` and a domain shortcut:
+`/architecture`, `/ui-design`, `/database-design` or `/security-review`.
+Each includes a skill, an analyst and a reviewer. They share the `expert`
+and `homonto` skills and the `homonto` coordinator.
 
 `onto`, `to` and `h` enable the workflow runtime on each targeted harness.
 [OpenCode 2](opencode.md) loads a project plugin; [Claude Code](claude-code.md)

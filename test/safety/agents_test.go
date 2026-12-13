@@ -21,6 +21,14 @@ import (
 // agentsConfig installs to and h for both harnesses, declares a sibling
 // repository and adds one shell rule to the implementer on both.
 const agentsConfig = bothHarnesses + `
+[experts.database]
+source = "builtin:database"
+scope = "project"
+[subagents.expert-database.opencode]
+model = "anthropic/claude-sonnet-5-5"
+[subagents.expert-database-reviewer.opencode]
+model = "anthropic/claude-sonnet-5-5"
+
 [repos]
 svc = "../svc"
 
@@ -103,7 +111,7 @@ var runtimeTools = []string{"homonto_status", "homonto_handoff", "homonto_github
 func TestS7_WorkersCannotCallRuntimeTools(t *testing.T) {
 	t.Parallel()
 	w := projectAgents(t)
-	for _, agent := range []string{"to-implementer", "to-reviewer", "to-explorer", "to-skeptic", "h-review", "h-spike"} {
+	for _, agent := range []string{"to-implementer", "to-reviewer", "to-explorer", "to-skeptic", "h-review", "h-spike", "expert-database", "expert-database-reviewer"} {
 		p := permission(t, w, agent)
 		for _, tool := range runtimeTools {
 			if got := p[tool].Match(tool); got != "deny" {
@@ -144,7 +152,7 @@ func TestS7_ASessionRunningAsAnotherAgentCannotCallRuntimeTools(t *testing.T) {
 func TestS8_ReadOnlyAgentsCannotEditOrRunShell(t *testing.T) {
 	t.Parallel()
 	w := projectAgents(t)
-	for _, agent := range []string{"to-reviewer", "to-explorer", "to-skeptic"} {
+	for _, agent := range []string{"to-reviewer", "to-explorer", "to-skeptic", "expert-database", "expert-database-reviewer"} {
 		p := permission(t, w, agent)
 		if p["edit"].Match("README.md") != "deny" || p["shell"].Match("echo hi") != "deny" {
 			t.Errorf("OpenCode %s can edit or run shell", agent)
@@ -160,7 +168,7 @@ func TestS8_ReadOnlyAgentsCannotEditOrRunShell(t *testing.T) {
 func TestS8_WorkersCannotAskTheUserOrDispatchWorkers(t *testing.T) {
 	t.Parallel()
 	w := projectAgents(t)
-	for _, agent := range []string{"to-implementer", "to-reviewer", "to-explorer", "to-skeptic"} {
+	for _, agent := range []string{"to-implementer", "to-reviewer", "to-explorer", "to-skeptic", "expert-database", "expert-database-reviewer"} {
 		p := permission(t, w, agent)
 		if p["question"].Match("q") != "deny" || p["subagent"].Match("to-implementer") != "deny" {
 			t.Errorf("OpenCode %s can ask the user or dispatch workers", agent)
@@ -243,7 +251,7 @@ func TestS11_TheCoordinatorDispatchesOnlyItsWorkers(t *testing.T) {
 	t.Parallel()
 	w := projectAgents(t)
 	spawn := permission(t, w, "homonto")["subagent"]
-	for agent, want := range map[string]string{"to-implementer": "allow", "general-purpose": "deny"} {
+	for agent, want := range map[string]string{"to-implementer": "allow", "expert-database": "allow", "expert-database-reviewer": "allow", "expert-security": "deny", "onto-implementer": "deny", "general-purpose": "deny"} {
 		if got := spawn.Match(agent); got != want {
 			t.Errorf("OpenCode coordinator dispatching %s: %q, want %q", agent, got, want)
 		}

@@ -162,7 +162,9 @@ Four packages in the bundled catalog:
 | **no** | `[engines.no]` | An implementer, reviewer and skeptic. No companion binary or records. |
 | **h** | `[workflows.h]` | `/h-spike-issue`, `/h-resolve-issue`, `/h-review-pr`, `/h-continue-pr`, `/h-resolve-conflicts`, `/h-review-batch`, `/h-continue-batch`. Comments and reviews require approval of the shown draft; conflict resolution authorizes only its verified same-PR push. |
 
-You can also install `/handoff` and `/grill` independently. See the
+Add [domain experts](docs/guides/experts.md) for architecture, UI/UX, database
+or security work. Use `/expert` for a standalone consultation or bring the
+findings into an implementation task. You can also install `/handoff` and `/grill` independently. See the
 [catalog](docs/guides/catalog.md) for all skills, commands and agents.
 
 ### Architecture
@@ -177,6 +179,8 @@ You can also install `/handoff` and `/grill` independently. See the
 - **Independent skills** (`grilling`, `handoff`, `/grill`, `/handoff`) can be
   installed alone and optionally read user-owned
   [project context](docs/guides/project-context.md).
+- **Domain experts** provide specialist analysis and review.
+  [Experts do not define the flow of work](docs/adr/0106-keep-domain-experts-advisory.md).
 
 ### How the workflows run
 

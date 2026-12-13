@@ -41,7 +41,6 @@ var builtinRoles = sync.OnceValues(func() (map[string]Role, error) {
 	return roles, nil
 })
 
-// BuiltinRoles returns the embedded catalog's subagents by name. Only these
-// receive workflow tool rules and workspace directory rules, so adding a
-// bundled role needs no list edits, and other agents cannot claim either.
+// BuiltinRoles returns the embedded catalog's subagents by name. Validated
+// local and remote expert workers are scoped separately at projection time.
 func BuiltinRoles() (map[string]Role, error) { return builtinRoles() }

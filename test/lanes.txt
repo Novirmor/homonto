@@ -30,6 +30,7 @@ projection internal/catalog/compat_test.go
 projection internal/catalog/delivery_policy_test.go wording
 projection internal/catalog/entry_consistency_test.go wording
 projection internal/catalog/expand_test.go
+projection internal/catalog/experts_test.go
 projection internal/catalog/h_autonomy_test.go wording
 projection internal/catalog/h_conflicts_test.go wording
 projection internal/catalog/h_review_context_test.go wording
@@ -88,6 +89,7 @@ unit       internal/config/config_bench_test.go
 unit       internal/config/config_fuzz_test.go
 projection internal/config/config_remote_test.go
 projection internal/config/config_test.go
+projection internal/config/experts_test.go
 projection internal/config/final_skeptic_test.go
 projection internal/config/framework_source_test.go
 projection internal/config/harness_test.go
@@ -212,6 +214,7 @@ projection internal/projection/claude_test.go
 projection internal/projection/compat_e2e_test.go
 projection internal/projection/doctortooling_test.go
 projection internal/projection/e2e_test.go
+projection internal/projection/experts_test.go
 projection internal/projection/faultisolation_test.go
 projection internal/projection/localframework_test.go
 projection internal/projection/materialize_test.go

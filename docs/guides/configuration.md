@@ -22,6 +22,7 @@ shell's working directory.
 | [`[subagents.<name>.claude]`](claude-code.md#turn-it-on) | Optional model, effort, step budget and extra allowed commands |
 | [`[engines.<name>]`](#engines--enginesname) | Work-model packages: `onto`, `to`, `no` |
 | [`[workflows.<name>]`](#workflows--workflowsname) | User-facing packages: `h` |
+| [`[experts.<name>]`](experts.md#configuration-fields) | Domain analysis and review, including references to native agents |
 | [`[plugins.opencode.<name>]`](#plugins--pluginsopencodename) | OpenCode plugins, and homonto's own `homonto` and `hud` |
 | [`[plugins.claude.<name>]`](claude-code.md#homontos-plugins) | homonto's own plugins on Claude Code |
 | [`[settings.opencode]`](#settings--settingsopencode) | OpenCode settings |
@@ -69,16 +70,17 @@ default; see [Claude Code paths](claude-code.md#what-apply-writes).
 
 | Resource | `scope` |
 |---|---|
-| skills, commands, engines, workflows | required |
+| skills, commands, engines, workflows, experts | required |
 | subagents | optional, default `project` |
 
 **Sources.**
 
 | Source | Resolves from | Valid for |
 |---|---|---|
-| `builtin:<name>` | The catalog in the binary, materialized to `.homonto/catalog/` | skills, commands, subagents, engines, workflows |
-| `local:<name>` | `homonto/subagents/<name>.md`, or a package root path | subagents, engines, workflows |
-| `remote:<url>` | A fetched archive; requires `digest` ([remote sources](remote-sources.md)) | subagents, engines, workflows |
+| `builtin:<name>` | The catalog in the binary, materialized to `.homonto/catalog/` | skills, commands, subagents, engines, workflows, experts |
+| `local:<name>` | `homonto/subagents/<name>.md`, or a package root path | subagents, engines, workflows, experts |
+| `remote:<url>` | A fetched archive; requires `digest` ([remote sources](remote-sources.md)) | subagents, engines, workflows, experts |
+| `external:<agent-id>` | A user-owned native agent; requires `description` | experts |
 
 **Secrets** are written as `${pass:path}` or `${ENV_VAR}` and resolved only
 during apply. See [secrets](secrets.md).

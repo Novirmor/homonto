@@ -58,13 +58,14 @@ func (f *fakeModel) serve(w http.ResponseWriter, r *http.Request) {
 	}
 	f.mu.Lock()
 	f.requests = append(f.requests, req)
+	requestID := len(f.requests)
 	f.mu.Unlock()
 	a := f.reply(req)
 	model, _ := req["model"].(string)
 	block := map[string]any{"type": "text", "text": a.text}
 	stop := "end_turn"
 	if a.tool != "" {
-		block = map[string]any{"type": "tool_use", "id": fmt.Sprintf("toolu_%d", len(f.requests)), "name": a.tool, "input": a.input}
+		block = map[string]any{"type": "tool_use", "id": fmt.Sprintf("toolu_%d", requestID), "name": a.tool, "input": a.input}
 		stop = "tool_use"
 	}
 	if stream, _ := req["stream"].(bool); !stream {

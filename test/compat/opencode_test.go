@@ -33,7 +33,7 @@ func TestOpenCodeLoadsTheProjectionAndRuntime(t *testing.T) {
 
 	out := h.Must("opencode", "run", "--agent", "homonto", "--model", "anthropic/fake", "--format", "json",
 		"COMPAT: report the workflow status")
-	req := h.model.lastWithTool("homonto_status")
+	req := h.model.initialWithTool("homonto_status")
 	if req == nil {
 		t.Fatalf("the homonto plugin's tools never reached the model; run output:\n%s\nrequests: %v", out, h.model.seen())
 	}

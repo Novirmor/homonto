@@ -41,7 +41,7 @@ func TestClaudeCodeLoadsTheProjectionAndRuntime(t *testing.T) {
 		t.Errorf("the homonto MCP server is %q, want connected: %v", servers["homonto"], init.MCPServers)
 	}
 
-	req := h.model.lastWithTool(tool)
+	req := h.model.initialWithTool(tool)
 	if req == nil {
 		t.Fatalf("the runtime's tools never reached the model; output:\n%s", out)
 	}

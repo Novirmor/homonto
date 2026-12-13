@@ -96,16 +96,34 @@ func toolNames(req map[string]any) []string {
 	return names
 }
 
-// lastWithTool returns the newest request that offered tool.
-func (f *fakeModel) lastWithTool(tool string) map[string]any {
+// initialWithTool inspects the first turn only. Later requests carry the
+// status result, which includes the change name even if injection failed.
+func (f *fakeModel) initialWithTool(tool string) map[string]any {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	for i := len(f.requests) - 1; i >= 0; i-- {
-		if offers(f.requests[i], tool) {
-			return f.requests[i]
+	for _, req := range f.requests {
+		if offers(req, tool) && !hasToolResult(req) {
+			return req
 		}
 	}
 	return nil
+}
+
+func TestStatusResultCannotStandInForInjectedContext(t *testing.T) {
+	t.Parallel()
+	for _, name := range []string{"homonto_status", "mcp__homonto__homonto_status"} {
+		tools := []any{map[string]any{"name": name}}
+		first := map[string]any{"tools": tools, "messages": []any{}}
+		second := map[string]any{"tools": tools, "messages": []any{map[string]any{
+			"content": []any{map[string]any{"type": "tool_result", "content": change}},
+		}}}
+		f := &fakeModel{requests: []map[string]any{first, second}}
+		request := f.initialWithTool(name)
+		body, _ := json.Marshal(request)
+		if request == nil || strings.Contains(string(body), change) || !strings.Contains(f.toolResult(), change) {
+			t.Fatalf("%s: context and result not separated: %s", name, body)
+		}
+	}
 }
 
 // toolResult returns the text of every tool result the requests carried.

@@ -708,6 +708,23 @@ func validateModelSpec(tool, label string, r ModelRoute, requireModel bool) erro
 				return err
 			}
 		}
+	case HarnessAntigravity:
+		if variant != "" {
+			return fmt.Errorf("parse config: %s sets variant %q; Antigravity does not use variants", label, variant)
+		}
+		if effort != "" {
+			return fmt.Errorf("parse config: %s sets effort %q; Antigravity does not use effort levels", label, effort)
+		}
+		switch model {
+		case "", "inherit", "flash_lite", "flash", "pro":
+		default:
+			return fmt.Errorf("parse config: %s model %q must be an Antigravity model (inherit, flash_lite, flash, pro)", label, model)
+		}
+		for _, add := range r.BashAllowAdd {
+			if err := bashAllowAddToken(label, add); err != nil {
+				return err
+			}
+		}
 	}
 	return nil
 }
@@ -978,7 +995,7 @@ func validateSubagentOverrides(c *Config) error {
 	}{} // catalog name -> tool -> first override seen
 	for _, name := range names {
 		sa := c.Subagents[name]
-		hasOverride := sa.OpenCode.IsSet() || sa.Claude.IsSet()
+		hasOverride := sa.OpenCode.IsSet() || sa.Claude.IsSet() || sa.Antigravity.IsSet()
 		if !hasOverride {
 			continue
 		}

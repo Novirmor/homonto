@@ -7,8 +7,7 @@ as a second adapter
 both harnesses run the one workflow runtime in the binary
 ([ADR 0097](adr/0097-run-opencodes-workflow-plugin-on-the-go-runtime.md));
 capability declarations, tiers and capability-named doctrine are not built
-yet. The shipping harnesses are OpenCode 2 and Claude Code. Codex and
-Google Antigravity (`agy`) are design candidates. Where this document says
+yet. The shipping harnesses are OpenCode 2, Claude Code, and Antigravity (`agy`). Codex is a design candidate. Where this document says
 "verify", the capability has not been checked against a pinned harness
 version and must be before that harness is assigned a tier.
 
@@ -126,17 +125,17 @@ versions before any tier is assigned.
 
 | Capability | OpenCode 2 | Claude Code | Codex | Antigravity |
 |---|---|---|---|---|
-| Native config | `opencode.jsonc`, `cli.json` | `settings.json`, `.mcp.json` | `config.toml` | `mcp_config.json`, rules files (paths vary by source) |
-| `skills` | yes | yes | yes (`SKILL.md`) | yes (`.agents/skills/`) |
-| `commands` | yes | yes | verify | verify (workflows) |
-| `subagents` | yes (Markdown) | yes (`.claude/agents/`) | yes (TOML in `.codex/agents/`) | yes (`.agents/agents/`; built-in `research`, `self`, `custom`) |
-| `agent-tool-limits` | yes (per-agent `permission`) | yes (per-agent tools, settings permissions) | coarse (per-agent sandbox policy) — verify | verify (`research` is read-only) |
-| `shell-rules` | yes (allow/ask/deny patterns) | yes (allow/ask/deny rules) | verify (approval policy) | verify |
-| `question-dialog` | yes (`question`) | yes (`AskUserQuestion`) | verify | verify |
-| `context-hooks` | yes (plugin hooks) | yes (`SessionStart`, `PreCompact`) | yes (`SessionStart`, `PreCompact`) | verify (plugins bundle hooks) |
-| `permission-events` | yes (plugin events) | yes (`PermissionRequest` hook) | yes (`PermissionRequest` hook) | verify |
-| `mcp` | yes | yes | yes | yes |
-| Expected tier | Workflow (today) | Workflow | Lite, Workflow if limits hold | Projection, then reassess |
+| Native config | `opencode.jsonc`, `cli.json` | `settings.json`, `.mcp.json` | `config.toml` | `config.json`, `.agents/plugins/homonto/` |
+| `skills` | yes | yes | yes (`SKILL.md`) | yes (`.agents/skills/`, `~/.gemini/config/skills/`) |
+| `commands` | yes | yes | verify | yes (`.agents/plugins/homonto/commands/`) |
+| `subagents` | yes (Markdown) | yes (`.claude/agents/`) | yes (TOML in `.codex/agents/`) | yes (`define_subagent` / `invoke_subagent` + `.agents/plugins/homonto/agents/`) |
+| `agent-tool-limits` | yes (per-agent `permission`) | yes (per-agent tools, settings permissions) | coarse (per-agent sandbox policy) — verify | yes (`enable_write_tools`, `enable_mcp_tools`, `PreToolUse` hook) |
+| `shell-rules` | yes (allow/ask/deny patterns) | yes (allow/ask/deny rules) | verify (approval policy) | yes (`PreToolUse` `run_command` rules) |
+| `question-dialog` | yes (`question`) | yes (`AskUserQuestion`) | verify | yes (`ask_question`) |
+| `context-hooks` | yes (plugin hooks) | yes (`SessionStart`, `PreCompact`) | yes (`SessionStart`, `PreCompact`) | yes (`SessionStart`, `PreInvocation`, `Stop`) |
+| `permission-events` | yes (plugin events) | yes (`PermissionRequest` hook) | yes (`PermissionRequest` hook) | no (not reported separately) |
+| `mcp` | yes | yes | yes | yes (`mcp_config.json` in plugin) |
+| Expected tier | Workflow (today) | Workflow | Lite, Workflow if limits hold | Workflow (today) |
 
 ## Runtime
 

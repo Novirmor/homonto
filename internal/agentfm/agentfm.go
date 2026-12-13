@@ -275,6 +275,13 @@ func Render(name string, content []byte, tool string, ctx *RenderContext) ([]byt
 			return nil, err
 		}
 		extra = lines
+	case "antigravity":
+		lines, err := renderAntigravity(name, h, spec, ctx, claudeDirs{
+			allow: externalDirectories, scoped: managesExternalDirectories, deny: externalDirectoryDenies})
+		if err != nil {
+			return nil, err
+		}
+		extra = lines
 	default:
 		return nil, fmt.Errorf("agentfm: unknown tool %q", tool)
 	}

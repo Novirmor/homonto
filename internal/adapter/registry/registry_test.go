@@ -15,7 +15,7 @@ func TestBuiltins_BuildsTheHarnessAdapters(t *testing.T) {
 	for i, a := range adapters {
 		got[i] = a.Name()
 	}
-	want := []string{"opencode", "claude"}
+	want := []string{"opencode", "claude", "antigravity"}
 	if len(got) != len(want) {
 		t.Fatalf("built %d adapters %v, want %v", len(got), got, want)
 	}

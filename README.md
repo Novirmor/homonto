@@ -1,6 +1,6 @@
 # homonto
 
-**Agent workflows for OpenCode 2 and Claude Code, installed from one config.**
+**Agent workflows for OpenCode 2, Claude Code, and Antigravity, installed from one config.**
 
 Choose a workflow for the job: `onto` for changes that need an evidence
 trail, `to` for a short plan and verified implementation, `no` for work
@@ -219,6 +219,7 @@ Full references: [homonto](docs/guides/cli-reference.md) ·
 | [Examples](docs/guides/examples.md) | Configs and sessions |
 | [OpenCode 2](docs/guides/opencode.md) | Workflow plugin, background service and terminal settings |
 | [Claude Code](docs/guides/claude-code.md) | Hooks, project trust, MCP server and status line |
+| [Antigravity](docs/guides/antigravity.md) | Project plugin, hooks, MCP server and subagent policies |
 | [Configuration](docs/guides/configuration.md) | Every field |
 | [Catalog](docs/guides/catalog.md) | Every skill, command, and agent |
 | [Workflows](docs/guides/workflows.md) | onto, to, no, h — choosing and behavior |

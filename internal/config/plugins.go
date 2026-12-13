@@ -36,6 +36,8 @@ func (c *Config) pluginsFor(harness string) map[string]Plugin {
 		return c.Plugins.OpenCode
 	case HarnessClaude:
 		return c.Plugins.Claude
+	case HarnessAntigravity:
+		return c.Plugins.Antigravity
 	}
 	return nil
 }
@@ -78,29 +80,42 @@ func defaultOwnPluginSources(m map[string]Plugin) {
 // validateClaudePlugins accepts only homonto's own plugins on Claude Code:
 // other Claude Code plugins are installed with Claude Code's own tools.
 func validateClaudePlugins(c *Config) error {
+	return validateOwnPluginsOnly("plugins.claude", c.Plugins.Claude, claudePluginOptions,
+		"homonto manages only its own Claude Code plugins (\"homonto\", \"hud\"); install other plugins with `claude plugin install`")
+}
+
+// validateAntigravityPlugins accepts only homonto's own plugins on Antigravity.
+func validateAntigravityPlugins(c *Config) error {
+	return validateOwnPluginsOnly("plugins.antigravity", c.Plugins.Antigravity, map[string][]string{
+		PluginHomonto: nil,
+		PluginHUD:     nil,
+	}, "homonto manages only its own Antigravity plugins (\"homonto\", \"hud\")")
+}
+
+func validateOwnPluginsOnly(prefix string, plugins map[string]Plugin, options map[string][]string, foreignMsg string) error {
 	seen := map[string]string{}
-	for _, decl := range sortedPluginNames(c.Plugins.Claude) {
-		if err := validateKey("plugins.claude", decl); err != nil {
+	for _, decl := range sortedPluginNames(plugins) {
+		if err := validateKey(prefix, decl); err != nil {
 			return err
 		}
-		p := c.Plugins.Claude[decl]
+		p := plugins[decl]
 		if !IsOwnPlugin(p.Source) {
-			return fmt.Errorf("parse config: plugins.claude.%s source %q — homonto manages only its own Claude Code plugins (\"homonto\", \"hud\"); install other plugins with `claude plugin install`", decl, p.Source)
+			return fmt.Errorf("parse config: %s.%s source %q — %s", prefix, decl, p.Source, foreignMsg)
 		}
 		if prev, dup := seen[p.Source]; dup {
-			return fmt.Errorf("parse config: plugins.claude %q and %q both declare %q", prev, decl, p.Source)
+			return fmt.Errorf("parse config: %s %q and %q both declare %q", prefix, prev, decl, p.Source)
 		}
 		seen[p.Source] = decl
-		allowed := claudePluginOptions[p.Source]
+		allowed := options[p.Source]
 		for _, key := range sortedKeys(p.Config) {
 			if !slices.Contains(allowed, key) {
 				if len(allowed) == 0 {
-					return fmt.Errorf("parse config: plugins.claude.%s takes no config", decl)
+					return fmt.Errorf("parse config: %s.%s takes no config", prefix, decl)
 				}
-				return fmt.Errorf("parse config: plugins.claude.%s config key %q is unknown; valid keys are %q", decl, key, allowed)
+				return fmt.Errorf("parse config: %s.%s config key %q is unknown; valid keys are %q", prefix, decl, key, allowed)
 			}
 			if _, ok := p.Config[key].(bool); !ok {
-				return fmt.Errorf("parse config: plugins.claude.%s config %s must be true or false", decl, key)
+				return fmt.Errorf("parse config: %s.%s config %s must be true or false", prefix, decl, key)
 			}
 		}
 	}

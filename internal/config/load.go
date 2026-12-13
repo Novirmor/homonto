@@ -94,8 +94,9 @@ func migrate(c *Config) {
 				Mode:     mode,
 				Version:  ag.Version,
 				Targets:  ag.Targets,
-				Claude:   prev.Claude,
-				OpenCode: prev.OpenCode,
+				Claude:      prev.Claude,
+				OpenCode:    prev.OpenCode,
+				Antigravity: prev.Antigravity,
 			}
 		}
 		c.Agents = nil
@@ -109,6 +110,7 @@ func normalize(c *Config) {
 	// distinguishes workflows from engines.
 	defaultOwnPluginSources(c.Plugins.OpenCode)
 	defaultOwnPluginSources(c.Plugins.Claude)
+	defaultOwnPluginSources(c.Plugins.Antigravity)
 	c.Packages = make(map[string]Resource, len(c.Workflows)+len(c.Engines))
 	for name, r := range c.Workflows {
 		c.Packages[name] = r
@@ -137,6 +139,7 @@ func normalize(c *Config) {
 		}
 		r.Claude = trimRoute(r.Claude)
 		r.OpenCode = trimRoute(r.OpenCode)
+		r.Antigravity = trimRoute(r.Antigravity)
 		c.Subagents[name] = r
 	}
 	applyDefaultHarnesses(c)

@@ -57,7 +57,7 @@ dispatchers; apply them throughout intake and execution.
 
 ## Decisions and questions
 
-- Use the native question tool (OpenCode's built-in `question` tool, Claude Code's `AskUserQuestion`) for every question to the user,
+- Use the native question tool (OpenCode's built-in `question` tool, Claude Code's `AskUserQuestion`, Antigravity's `ask_question`) for every question to the user,
   including clarifications and free-form input, following shared autonomy. Always
   display the native dialog box; never replace it with a chat question or shell
   prompt. If unavailable, denied or dismissed, report the pending input without
@@ -305,7 +305,7 @@ you from fighting it:
   skills you dispatch through were materialized by homonto.
 - **Never hand-edit** anything under `.homonto/` (state, the materialized
   catalog), never hand-edit `onto-state.yaml` or `to-state.yaml` outside their
-  binaries, and never hand-edit the projected links under `.opencode/` or `.claude/`. When
+  binaries, and never hand-edit the projected links under `.opencode/`, `.claude/`, or `.agents/`. When
   projection looks wrong: `homonto status` reports drift, `homonto doctor`
   health-checks the whole projection, and after a binary upgrade `homonto update`
   + `homonto apply` re-materialize catalog content. Fix by re-projecting, never

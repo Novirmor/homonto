@@ -1,0 +1,92 @@
+package antigravity
+
+import (
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+
+	"github.com/Novirmor/homonto/internal/adapter"
+	"github.com/Novirmor/homonto/internal/adapter/baseadapter"
+	"github.com/Novirmor/homonto/internal/agentfm"
+	"github.com/Novirmor/homonto/internal/config"
+)
+
+// ProjectionContext carries the common inputs Antigravity's native rendering
+// and health checks need.
+type ProjectionContext struct{ adapter.ProjectionContext }
+
+// RenderContexts renders agents for Antigravity: installed aliases, model
+// overrides, and workspace directory rules.
+func (e ProjectionContext) RenderContexts(targets map[string]map[string]bool) (map[string]agentfm.RenderContext, error) {
+	names := map[string]string{}
+	if entries, err := e.Cfg.ExpandedSubagentEntriesForTool(Tool); err == nil {
+		for _, entry := range entries {
+			if source, ok := config.SubagentCatalogName(entry.Resource.Source); ok {
+				names[source] = entry.Name
+			}
+		}
+	}
+	installed := make(map[string]bool, len(names))
+	for source := range names {
+		installed[source] = true
+	}
+	overrides := map[string]agentfm.ModelSpec{}
+	for name, r := range e.Cfg.SubagentOverridesFor(Tool, installed) {
+		overrides[name] = agentfm.ModelSpec{Model: r.Model, Variant: r.Variant, Effort: r.Effort, Steps: r.Steps, BashAllowAdd: r.BashAllowAdd}
+	}
+	scope, err := baseadapter.ScopeFor(e.ProjectionContext, Tool)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]agentfm.RenderContext{Tool: {
+		Names:                          names,
+		Overrides:                      overrides,
+		ShellProxy:                     e.Cfg.ResolvedTooling().ShellProxy,
+		ExternalDirectoriesByAgent:     scope.AllowByAgent,
+		ExternalDirectoryDeniesByAgent: scope.DenyByAgent,
+		Targets:                        targets[Tool],
+	}}, nil
+}
+
+// ConfigDiagnostics checks Antigravity's user configuration location and
+// homonto's runtime MCP registration.
+func (e ProjectionContext) ConfigDiagnostics() []string {
+	var out []string
+	dir := filepath.Join(e.Home, ".gemini", "config")
+	if _, err := os.Stat(dir); err != nil {
+		out = append(out, fmt.Sprintf("warn: .gemini/config (Antigravity) config location %s not found", dir))
+	} else {
+		out = append(out, "ok: .gemini/config (Antigravity) config location present")
+	}
+	if e.ProjectRoot == "" {
+		return out
+	}
+	a := New(e.Home, e.ContentDir).WithProjectRoot(e.ProjectRoot).WithConfigPath(e.ConfigPath)
+	return append(out, a.RuntimeFindings(e.Cfg, exec.LookPath)...)
+}
+
+// ResourceDiagnostics checks the configured resources against native links.
+func (e ProjectionContext) ResourceDiagnostics() []string {
+	return baseadapter.ResourceDiagnostics(e.ProjectionContext, Tool)
+}
+
+// Warnings names what Antigravity does differently or plugins declared without effect.
+func (e ProjectionContext) Warnings() []string {
+	var out []string
+	b := BindingFor(e.Cfg)
+	if p, ok := e.Cfg.OwnPlugin(Tool, config.PluginHomonto); ok && p.IsEnabled() && !b.Runtime {
+		out = append(out, "plugins.antigravity.homonto: no onto, to or h package targets Antigravity, so the workflow runtime is not installed")
+	}
+	if e.Cfg.HUDEnabled(Tool) {
+		out = append(out, "plugins.antigravity.hud is a placeholder and shows nothing yet")
+	}
+	return out
+}
+
+// PluginSources returns nil: homonto's Antigravity plugin is projected directly
+// into .agents/plugins/homonto/.
+func (e ProjectionContext) PluginSources() []string { return nil }
+
+// ValidateWorkspace has nothing Antigravity-specific to check.
+func (e ProjectionContext) ValidateWorkspace() error { return nil }

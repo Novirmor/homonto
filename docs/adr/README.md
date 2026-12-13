@@ -127,3 +127,4 @@ numbering: [`../agents/adr.md`](../agents/adr.md).
 | [0102](0102-track-claude-project-settings-by-value.md) | Track Claude project settings by value | Accepted |
 | [0103](0103-verify-interrupted-writes-before-removal.md) | Verify interrupted writes before removal | Accepted |
 | [0104](0104-project-native-opencode-2-configuration.md) | Project native OpenCode 2 configuration | Accepted |
+| [0105](0105-support-antigravity-harness.md) | Support Antigravity as a native harness | Accepted |

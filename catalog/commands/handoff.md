@@ -18,7 +18,7 @@ configuration; use supplied facts and mark unresolved references. Do not read
 unrelated tickets or publish anything to a tracker.
 
 Use the harness's native question tool (OpenCode's built-in `question` tool, Claude Code's
-`AskUserQuestion`) if user input is needed; if unavailable, denied, or dismissed,
+`AskUserQuestion`, or Antigravity's `ask_question`) if user input is needed; if unavailable, denied, or dismissed,
 return the handoff with the decision pending without assuming consent.
 
 When `references/tmp.md` names a declared workspace tmp directory, write

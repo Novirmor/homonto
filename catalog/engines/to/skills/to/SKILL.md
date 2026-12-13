@@ -21,7 +21,7 @@ framework: `[engines.to]` in `homonto.toml`, applied with
 `homonto apply`, is why `to` commands gate on an installed framework — the
 skills you route to were materialized by homonto. Three things to remember
 and nothing more: never hand-edit `.homonto/`, `to-state.yaml` outside `to`
-commands, or the projected `.opencode/` or `.claude/` links (when projection looks wrong,
+commands, or the projected `.opencode/`, `.claude/`, or `.agents/` links (when projection looks wrong,
 `homonto status` and `homonto doctor` diagnose, `homonto apply` fixes); a
 source repository declared under `[repos]` never moves this workflow's
 files: `<workflow-root>/tasks/` and all state stay at the configured records root,

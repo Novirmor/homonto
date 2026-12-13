@@ -14,6 +14,7 @@ projection internal/adapter/registry/registry_test.go
 unit       internal/adapter/structproj/structproj_test.go
 unit       internal/adapter/validate_test.go
 unit       internal/agentfm/agentfm_test.go
+safety     internal/agentfm/antigravity_test.go
 safety     internal/agentfm/bashallow_test.go
 safety     internal/agentfm/bashdefault_test.go
 safety     internal/agentfm/claude_test.go
@@ -176,6 +177,7 @@ unit       internal/fsutil/fsutil_failure_test.go
 unit       internal/fsutil/fsutil_test.go
 unit       internal/fsutil/writecontrolplane_test.go
 unit       internal/handoff/handoff_test.go
+safety     internal/hostruntime/antigravity_test.go
 unit       internal/hostruntime/github_test.go
 safety     internal/hostruntime/mcp_test.go
 safety     internal/hostruntime/opencode_question_test.go
@@ -183,6 +185,8 @@ safety     internal/hostruntime/opencode_test.go
 safety     internal/hostruntime/service_test.go
 safety     internal/hostruntime/workflow_test.go
 unit       internal/integrationrecord/record_test.go
+projection internal/integrations/antigravity/antigravity_test.go
+safety     internal/integrations/antigravity/hook_test.go
 projection internal/integrations/claude/binding_test.go
 safety     internal/integrations/claude/hook_test.go
 unit       internal/integrations/claude/settingscodec_test.go
@@ -288,6 +292,7 @@ engine     test/engine/example_test.go
 evals      test/evals/checks_test.go
 evals      test/evals/evals_test.go
 evals      test/evals/scenarios_test.go
+compat     test/compat/antigravity_test.go
 compat     test/compat/claude_test.go
 compat     test/compat/compat_test.go
 compat     test/compat/fakemodel_test.go
@@ -301,6 +306,7 @@ unit       test/lanes/main_test.go
 projection test/projection/golden_test.go
 projection test/projection/refusal_test.go
 safety     test/safety/agents_test.go
+safety     test/safety/antigravity_test.go
 safety     test/safety/boundaries_test.go
 safety     test/safety/project_test.go
 safety     test/safety/publication_test.go

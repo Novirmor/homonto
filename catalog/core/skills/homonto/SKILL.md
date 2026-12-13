@@ -32,7 +32,7 @@ Engine and h skills link these shared policies; load the one the step needs.
 homonto reads `homonto.toml` and projects declared resources into OpenCode, or into the
 experimental Claude Code harness when `harnesses` names it. `homonto plan` previews changes; `homonto apply` reconciles them;
 `homonto status`, `homonto doctor`, and `homonto explain` inspect state. Treat
-`.homonto/` and homonto-projected `.opencode/` or `.claude/` links as managed data. Change the
+`.homonto/` and homonto-projected `.opencode/`, `.claude/`, or `.agents/` links as managed data. Change the
 source configuration and re-apply instead of editing projections.
 
 The catalog ships skills, commands, and agents with the binary. A `[workflows.*]`

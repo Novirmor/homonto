@@ -196,4 +196,6 @@ Each step is its own PR and leaves the suite green.
    the coordinator. They replaced the workers' half of
    `TestWorkersReturnPermissionBlocks` and the implementers' "Do not commit"
    phrase checks. Each further phrase check goes when a scenario covers it.
-7. **Later:** automate compat and evals.
+
+Compat and evals stay out of CI: a person runs them, after catalog changes
+and before a release.

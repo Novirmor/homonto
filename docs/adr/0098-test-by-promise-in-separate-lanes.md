@@ -26,7 +26,7 @@ kind of test, with its own home, task and cadence:
 | `projection` | config in, native files or a refusal out; idempotence; your own files untouched | every PR |
 | `engine` | `onto` and `to` never allow an illegal step and never lose or corrupt records, including after an interruption | every PR |
 | `safety` | the numbered guarantees in the testing guide, attacked by a model that makes mistakes or is misled | every PR |
-| `compat` | the latest OpenCode and Claude Code load and use what homonto projects (real tool, fake model) | by hand, before releases; automated later |
+| `compat` | the latest OpenCode and Claude Code load and use what homonto projects (real tool, fake model) | by hand, before releases |
 | `evals` | the catalog makes models behave as intended (real tool, real model, repeated runs; a rate, not pass/fail) | by hand, after catalog changes and before releases |
 
 - **Safety is a list.** Guarantees are numbered (S1, S2, …) in the guide.
@@ -43,7 +43,9 @@ kind of test, with its own home, task and cadence:
 - **Wording is not tested.** Exact phrases in skills, prompts, docs and error
   messages are not asserted. Each existing phrase check is deleted once an
   eval scenario covers the rule it protects.
-- **Compatibility tracks the latest harness releases**, run by hand for now.
+- **Compatibility tracks the latest harness releases.** Compat and evals are
+  run by a person, not by CI: evals need a real model and judgment on their
+  rates, and both are part of the release checklist.
 - **Speed:** the per-PR lanes run in parallel and target three minutes. The
   full gate (`scripts/gate.sh`) runs on pushes to `main` and before a release,
   not on every PR.
@@ -56,5 +58,5 @@ Tests move out of their packages into lane packages over several steps (the
 plan is in the guide); until a file moves, its lane is recorded in the
 inventory. PRs no longer run the Docker suites, which this ADR trades for speed:
 a regression that only those suites catch shows up on `main`. Compatibility
-and evals depend on someone running them until they are automated.
+and evals depend on someone running them before a release.
 Rewording a skill no longer breaks a test, but it can lower an eval's rate.

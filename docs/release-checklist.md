@@ -85,6 +85,11 @@ it. That approval covers one tag, never later ones.
 > is stronger evidence than a developer machine with years of accumulated
 > state.
 
+When the release changes `catalog/`, also run the evals lane
+(`task test:evals`) and read its rates before tagging. It runs real
+models, so a person runs it with a model they choose; see
+[testing](agents/testing.md).
+
 ## 3. Release notes
 
 1. Pick the version. A bare `vMAJOR.MINOR.PATCH` is a full release. A suffix

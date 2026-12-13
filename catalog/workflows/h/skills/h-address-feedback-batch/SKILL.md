@@ -51,6 +51,5 @@ normal push, addressed-thread resolution, and summary comment. Use isolated
 workspaces or serialize writes; never switch a shared checkout while another
 PR is being edited or verified. A failure on one independent PR must not erase
 results or stop other ready PRs. Reconcile remote mutations before retrying.
-Use the [batch handoff](../h-spec/references/batches.md#order-recover-and-report).
 Report each PR URL, outcome, pushed commit, verification, comment URL, remaining
 feedback or blocker, and dependency impacts. Do not claim an unrun check passed.

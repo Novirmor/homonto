@@ -29,8 +29,6 @@ func TestHSkillBundleNamingAndEntryPoints(t *testing.T) {
 	}
 	entries := []string{
 		"h-grill", "h-wayfinder", "h-spec", "h-tickets", "h-spike-ticket", "h-resolve-ticket",
-		"h-grill-batch", "h-wayfinder-batch", "h-spec-batch", "h-tickets-batch",
-		"h-spike-ticket-batch", "h-resolve-ticket-batch", "h-resolve-conflicts-batch",
 		"h-review-pr", "h-address-feedback", "h-resolve-conflicts", "h-review-batch", "h-address-feedback-batch",
 	}
 	if len(h.Skills) != len(entries)+1 || len(h.Commands) != len(entries) {
@@ -118,13 +116,6 @@ func TestHAutonomySuccessEndpoints(t *testing.T) {
 		{"h-wayfinder", "a new map or one decision advanced on an existing map"},
 		{"h-spec", "one project spec with verifiable acceptance criteria"},
 		{"h-tickets", "a dependency-checked breakdown with coverage and ready tickets"},
-		{"h-grill-batch", "a decision record per design"},
-		{"h-wayfinder-batch", "one map outcome per effort"},
-		{"h-spec-batch", "one spec per feature"},
-		{"h-tickets-batch", "coverage per source and a combined dependency graph"},
-		{"h-spike-ticket-batch", "a citation-checked brief or explicit failure per ticket"},
-		{"h-resolve-ticket-batch", "a verified delivery, no-op or explicit blocker for every selected ticket"},
-		{"h-resolve-conflicts-batch", "a verified same-head push, evidenced no-conflict result or blocker per PR"},
 		{"h-spike-ticket", "a citation-checked implementation brief in conversation"},
 		{"h-resolve-ticket", "verified local integration or a verified PR/MR"},
 		{"h-address-feedback", "verified fixes are pushed to the existing PR head"},
@@ -239,38 +230,6 @@ func TestHAutonomyRoutingTrustAndSafety(t *testing.T) {
 				}
 			}
 		})
-	}
-}
-
-func TestHBatchScopeAndHandoffs(t *testing.T) {
-	for _, name := range []string{"h-grill", "h-wayfinder", "h-spec", "h-tickets", "h-spike-ticket", "h-resolve-ticket", "h-resolve-conflicts"} {
-		text := hPromptText(t, "skills/"+name+"-batch/SKILL.md")
-		for _, ref := range []string{"../h-spec/references/batches.md", "../" + name + "/SKILL.md"} {
-			if !strings.Contains(text, "]("+ref+")") {
-				t.Errorf("%s batch missing linked policy %s", name, ref)
-			}
-		}
-	}
-	for file, required := range map[string][]string{
-		"h-spec/references/batches.md": {
-			"do not act on the partial list", "Never conflate identical numbers",
-			"outside the selection read-only", "block only affected dependents",
-			"Never retry an uncertain mutation blindly", "No approval by association",
-		},
-		"h-grill-batch/SKILL.md":             {"one native question at a time", "Never transfer an answer"},
-		"h-wayfinder-batch/SKILL.md":         {"at most one decision per existing map"},
-		"h-spec-batch/SKILL.md":              {"scope criterion IDs by spec", "Mark affected specs draft"},
-		"h-tickets-batch/SKILL.md":           {"validate the combined graph for cycles", "blocks dependent creation"},
-		"h-spike-ticket-batch/SKILL.md":      {"Keep non-GitHub briefs in conversation", "explicit per-item approval"},
-		"h-resolve-ticket-batch/SKILL.md":    {"Run the required spike for each", "Never reuse another ticket's PR or receipt", "Local delivery never grants a push", "An open PR is not a completed prerequisite"},
-		"h-resolve-conflicts-batch/SKILL.md": {"shared heads before writes", "Refresh and probe each pinned pair", "A clean pair needs no commit or push"},
-	} {
-		text := hPromptText(t, "skills/"+file)
-		for _, want := range required {
-			if !strings.Contains(text, want) {
-				t.Errorf("%s missing batch scope %q", file, want)
-			}
-		}
 	}
 }
 

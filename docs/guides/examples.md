@@ -342,7 +342,7 @@ model = "anthropic/claude-opus-5-5"
 ## 9. GitHub review only
 
 Spike issues and review or continue PRs without installing an engine.
-(`/h-resolve-ticket` and `/h-resolve-ticket-batch` additionally need an engine.)
+(`/h-resolve-ticket` additionally needs an engine.)
 
 ```toml
 [workflows.h]
@@ -362,7 +362,6 @@ model = "anthropic/claude-opus-5-5"
 /h-review-pr https://github.com/acme/notes/pull/57
 /h-address-feedback 57
 /h-resolve-conflicts acme/notes#57
-/h-resolve-conflicts-batch acme/notes#57 acme/notes#58
 /h-review-batch https://github.com/acme/notes limit 15
 /h-address-feedback-batch https://github.com/acme/notes limit 15
 ```

@@ -133,4 +133,3 @@ numbering: [`../agents/adr.md`](../agents/adr.md).
 | [0108](0108-support-antigravity-harness.md) | Support Antigravity as a native harness | Accepted |
 | [0109](0109-separate-ticket-intake-from-delivery.md) | Separate ticket intake from delivery in h | Accepted |
 | [0110](0110-connect-planning-to-ticket-delivery.md) | Connect independent planning commands to ticket delivery | Accepted |
-| [0111](0111-preserve-item-scope-in-batches.md) | Preserve item scope in batches | Accepted |

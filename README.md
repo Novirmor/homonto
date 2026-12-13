@@ -160,7 +160,7 @@ Four packages in the bundled catalog:
 | **onto** | `[engines.onto]` | `open → design → build → verify → close`, plus the `light` preset (no design). Proposals, designs, delta specs, task plans, verification evidence, configurable skeptic review, receipt-bound integration. For work someone else must pick up or audit. |
 | **to** | `[engines.to]` | `plan → do → done` with one `plan.md`. Real verification and a skeptic pass, recorded as a self-asserted claim. For fast focused work. |
 | **no** | `[engines.no]` | An implementer, reviewer and skeptic. No companion binary or records. |
-| **h** | `[workflows.h]` | [Plan](docs/guides/h-workflow.md#planning) with `/h-grill`, `/h-wayfinder`, `/h-spec`, `/h-tickets`. Research or deliver with `/h-spike-ticket`, `/h-resolve-ticket`. Review and update PRs with `/h-review-pr`, `/h-address-feedback`, `/h-resolve-conflicts`. Each has a [batch version](docs/guides/h-workflow.md#batches). |
+| **h** | `[workflows.h]` | [Plan](docs/guides/h-workflow.md#planning) with `/h-grill`, `/h-wayfinder`, `/h-spec`, `/h-tickets`. Research or deliver with `/h-spike-ticket`, `/h-resolve-ticket`. Review and update PRs with `/h-review-pr`, `/h-address-feedback`, `/h-resolve-conflicts`, `/h-review-batch`, `/h-address-feedback-batch`. |
 
 Add [domain experts](docs/guides/experts.md) for architecture, UI/UX, database
 or security work. Use `/expert` for a standalone consultation or bring the

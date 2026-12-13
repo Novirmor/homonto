@@ -21,7 +21,7 @@ names and paths do not depend on their source directory.
 | `onto` | `[engines.onto]` | `homonto`, `onto`, `onto-open`, `onto-design`, `onto-build`, `onto-verify`, `onto-close`, `onto-light`, `onto-no-slop` | `/onto`, `/onto-open`, `/onto-design`, `/onto-build`, `/onto-verify`, `/onto-close`, `/onto-light`, `/onto-no-slop`, `/onto-bypass` | `homonto`, `onto-explorer`, `onto-implementer`, `onto-reviewer`, `onto-skeptic` | `onto` |
 | `to` | `[engines.to]` | `homonto`, `to`, `to-plan`, `to-do`, `to-done`, `to-no-slop` | `/to`, `/to-plan`, `/to-do`, `/to-done`, `/to-no-slop`, `/to-bypass` | `homonto`, `to-explorer`, `to-implementer`, `to-reviewer`, `to-skeptic` | `to` |
 | `no` | `[engines.no]` | `no`, `homonto` | `/no` | `no-implementer`, `no-reviewer`, `no-skeptic` | — |
-| `h` | `[workflows.h]` | `homonto` and the matching skill for each `h` command | [Nine commands and their batch versions](h-workflow.md#batches) | `homonto`, `h-spike`, `h-review` | — |
+| `h` | `[workflows.h]` | `homonto`, `h-grill`, `h-wayfinder`, `h-spec`, `h-tickets`, `h-spike-ticket`, `h-resolve-ticket`, `h-review-pr`, `h-address-feedback`, `h-resolve-conflicts`, `h-review-batch`, `h-address-feedback-batch` | `/h-grill`, `/h-wayfinder`, `/h-spec`, `/h-tickets`, `/h-spike-ticket`, `/h-resolve-ticket`, `/h-review-pr`, `/h-address-feedback`, `/h-resolve-conflicts`, `/h-review-batch`, `/h-address-feedback-batch` | `homonto`, `h-spike`, `h-review` | — |
 
 [Expert packages](experts.md#built-ins) add `/expert` and a domain shortcut:
 `/architecture`, `/ui-design`, `/database-design` or `/security-review`.
@@ -86,13 +86,6 @@ Standalone items: skills `handoff` and `grilling`; commands `/handoff` and
 | `h-review-pr` | Review one PR with full context (metadata, every review thread, diff, linked issues, checks), delegate analysis to `h-review`, validate findings, show a draft. Posts only after explicit approval of that draft. References: `context-pack.md`, `draft-format.md`. |
 | `h-address-feedback` | Address feedback on an existing PR: collect requested changes and unresolved threads, check out the exact head, make the smallest verified fixes, push to the same branch, post one summary comment, resolve only threads actually addressed. Needs no engine. |
 | `h-resolve-conflicts` | Resolve only an existing PR's merge conflicts: pin base/head, preserve both sides' intent, verify and push normally to the same head. No engine, unrelated hardening or implicit comments. A conflict-free pair is a no-op; broader repairs need native-dialog scope approval. |
-| `h-grill-batch` | Interview across designs, separating shared and context-specific choices. |
-| `h-wayfinder-batch` | Chart multiple goals or advance one eligible decision per map. |
-| `h-spec-batch` | Produce separate specs and reconcile shared interfaces before marking them ready. |
-| `h-tickets-batch` | Break down multiple sources and check dependencies across specs. |
-| `h-spike-ticket-batch` | Research a selection of tickets with independent briefs. |
-| `h-resolve-ticket-batch` | Deliver eligible tickets in dependency order with separate verification. |
-| `h-resolve-conflicts-batch` | Resolve conflicts independently on each PR's own pinned head and base. |
 | `h-review-batch` | Review many open PRs (default 10, filter by author) or a list: one `h-review` worker per PR, all drafts shown together, one publication decision. |
 | `h-address-feedback-batch` | Address feedback on a batch of PRs, taking their relationships into account and preserving per-PR verification and publication safeguards. |
 
@@ -163,13 +156,6 @@ Arguments after the command describe the work.
 | `/h-review-pr <pr>` | Draft a review of one PR. |
 | `/h-address-feedback <pr>` | Address a PR's feedback and update it. |
 | `/h-resolve-conflicts <pr>` | Resolve only merge conflicts and update the same PR head. |
-| `/h-grill-batch <designs…>` | Interview across designs. |
-| `/h-wayfinder-batch <goals or maps…>` | Chart or resume several efforts. |
-| `/h-spec-batch <sources…>` | Write several feature specs. |
-| `/h-tickets-batch <specs…>` | Plan tickets across specs. |
-| `/h-spike-ticket-batch <tickets…>` | Research several tickets. |
-| `/h-resolve-ticket-batch <tickets…>` | Deliver eligible tickets. |
-| `/h-resolve-conflicts-batch <repo-url \| prs…> [limit N] [author USER]` | Resolve conflicts across PRs. |
 | `/h-review-batch <repo-url \| prs…> [limit N] [author USER]` | Draft reviews for many PRs. |
 | `/h-address-feedback-batch <repo-url \| prs…> [limit N] [author USER]` | Address feedback across PRs. |
 | `/handoff [focus]` | Write a handoff document. |

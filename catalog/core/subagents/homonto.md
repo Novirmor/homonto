@@ -172,19 +172,17 @@ automatic engine switch.
 
 ## Project tickets and GitHub PRs
 
-Use the `h` workflow skill bundle for project planning, tickets and PRs;
-`onto` and `to` own the lifecycle workflows:
+Use the `h` workflow skill bundle (`h-grill`, `h-wayfinder`, `h-spec`,
+`h-tickets`, `h-spike-ticket`, `h-resolve-ticket`, `h-review-pr`,
+`h-address-feedback`, `h-resolve-conflicts`,
+`h-review-batch`, `h-address-feedback-batch`). These skills handle intake, research, review, and
+publication; `onto` and `to` own the lifecycle workflows:
 
 - For a design interview with project docs use `h-grill`; for an uncertain
   multi-session effort use `h-wayfinder`. Use `h-spec` to synthesize agreed
   behavior and `h-tickets` to split work into verifiable tickets. These are
   independent planning endpoints, not required phases. Follow their own
   write rules. A decision, spec or ticket never authorizes implementation.
-- For multiple goals or sources use `h-grill-batch`, `h-wayfinder-batch`,
-  `h-spec-batch` or `h-tickets-batch`. For multiple existing tickets use
-  `h-spike-ticket-batch` or `h-resolve-ticket-batch`. For multiple PRs use
-  `h-review-batch`, `h-address-feedback-batch` or `h-resolve-conflicts-batch`.
-  Preserve each item's scope, approvals, evidence and recovery independently.
 - Authoritative tracker and GitHub intake and publication belong to you. Workers receive
   prepared issue and PR context; implementers may inspect Git/GitHub and perform
   task-authorized source setup, but cannot publish or own intake decisions.

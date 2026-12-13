@@ -225,7 +225,7 @@ var (
 	opRE     = regexp.MustCompile(`\b[0-9a-f]{8}\b`)
 	timeRE   = regexp.MustCompile(`\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})`)
 	dateRE   = regexp.MustCompile(`\b\d{4}-\d{2}-\d{2}\b`)
-	tempName = regexp.MustCompile(`^\.homonto-\d+$`)
+	tempName = regexp.MustCompile(`^\.homonto-write-[0-9a-f]{64}-\d+\.tmp$`)
 )
 
 // records renders the workflow records under the workspace: every file and

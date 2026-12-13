@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"crypto/sha256"
 	"fmt"
 	"os"
 	"os/exec"
@@ -10,6 +11,30 @@ import (
 
 	"github.com/Novirmor/homonto/internal/writepoint"
 )
+
+func TestNewKeepsUnrelatedFilesDuringRecovery(t *testing.T) {
+	t.Parallel()
+	for engine, dir := range map[string]string{"to": "tasks", "onto": "changes"} {
+		t.Run(engine, func(t *testing.T) {
+			t.Parallel()
+			w := newWorkspace(t, engine)
+			w.ok(engine, "init")
+			archive := "docs/" + dir + "/archive/2026-01-01-other/"
+			content := "user content\n"
+			pending := fmt.Sprintf(".homonto-write-%x-123.tmp", sha256.Sum256([]byte(content)))
+			w.write(archive+".homonto-123", content)
+			w.write(archive+pending, content)
+			w.git("add", "-A")
+			w.git("commit", "-qm", "archive")
+			w.write(archive+".homonto-456", content)
+			w.write(archive+"notes/"+pending, content)
+			w.ok(engine, "new", "unrelated")
+			for _, name := range []string{".homonto-123", ".homonto-456", pending, "notes/" + pending} {
+				w.has(archive+name, content)
+			}
+		})
+	}
+}
 
 // interrupt runs script to the end once, then once more for every write point
 // of every command: that command stops there as a crash would, status must

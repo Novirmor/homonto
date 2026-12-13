@@ -162,6 +162,14 @@ func runNewWithBases(cmd *cobra.Command, root, name, workflow string, repos, bas
 	}
 	defer unlock()
 
+	// A workspace sweep must not race this creation's state write. Take
+	// the workspace lock after the destination lock, as demote does.
+	unlockOnto, err := lockOnto(root)
+	if err != nil {
+		return err
+	}
+	defer unlockOnto()
+
 	files := []string{"proposal.md"}
 	if workflow == "light" {
 		files = append(files, "tasks.md")

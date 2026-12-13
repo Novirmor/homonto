@@ -520,8 +520,8 @@ func NormalizeVersion(v string) string {
 }
 
 // InterruptedCreate reports whether dir is what an interrupted `new` leaves:
-// no state file yet, and nothing but empty scaffold files and the temp files
-// of an atomic write. A retried `new` finishes such a directory instead of
+// no state file yet, and nothing but empty scaffold files after recovery.
+// A retried `new` finishes such a directory instead of
 // refusing it, because `new` writes the state file last.
 func InterruptedCreate(dir, stateFile string, scaffold ...string) bool {
 	entries, err := os.ReadDir(dir)
@@ -533,7 +533,6 @@ func InterruptedCreate(dir, stateFile string, scaffold ...string) bool {
 		switch {
 		case err != nil || !info.Mode().IsRegular() || e.Name() == stateFile:
 			return false
-		case fsutil.IsTemp(e.Name()):
 		case slices.Contains(scaffold, e.Name()) && info.Size() == 0:
 		default:
 			return false
@@ -553,13 +552,56 @@ func RemoveInterruptedWrites(dir string) error {
 			}
 			return err
 		}
-		if d.Type().IsRegular() && fsutil.IsTemp(d.Name()) {
-			return writepoint.Remove(path)
+		if d.IsDir() && path != dir {
+			// Only the change root and its .onto metadata hold engine
+			// writes. Conversion staging has its own nested layout.
+			parent := filepath.Dir(path)
+			switch filepath.Base(dir) {
+			case "changes", "tasks":
+				if parent != dir && parent != filepath.Join(dir, "archive") && d.Name() != ".onto" {
+					return filepath.SkipDir
+				}
+			}
 		}
-		return nil
+		if !d.Type().IsRegular() {
+			return nil
+		}
+		pending, err := fsutil.PendingWrite(path)
+		if err != nil || !pending {
+			return err
+		}
+		// A user may have committed even a real interrupted write. Never
+		// delete an indexed file, or guess when Git cannot verify it.
+		tracked, err := indexedWrite(path)
+		if err != nil || tracked {
+			return err
+		}
+		return writepoint.Remove(path)
 	})
 	if err != nil {
 		return fmt.Errorf("removing interrupted writes under %s: %w", dir, err)
 	}
 	return nil
+}
+
+// A standalone workflow may have no Git worktree. Only skip the index
+// check when no ancestor contains a .git file or directory.
+func indexedWrite(path string) (bool, error) {
+	dir, err := filepath.Abs(filepath.Dir(path))
+	if err != nil {
+		return false, err
+	}
+	for p := dir; ; p = filepath.Dir(p) {
+		_, err := os.Lstat(filepath.Join(p, ".git"))
+		if err == nil {
+			out, err := workspace.ReadGit(dir, "ls-files", "-z", "--", filepath.Base(path))
+			return len(out) > 0, err
+		}
+		if !os.IsNotExist(err) {
+			return false, err
+		}
+		if filepath.Dir(p) == p {
+			return false, nil
+		}
+	}
 }

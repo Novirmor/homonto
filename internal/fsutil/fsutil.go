@@ -2,7 +2,9 @@
 package fsutil
 
 import (
+	"crypto/sha256"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -12,14 +14,26 @@ import (
 	"github.com/Novirmor/homonto/internal/writepoint"
 )
 
-// tempPattern names the temp file an atomic write renames into place. A
-// process killed between the two leaves it behind.
-const tempPattern = ".homonto-*"
+// Control-plane writes identify their pending payload separately from
+// ordinary atomic writes. A name alone is never evidence for deletion.
+var pendingName = regexp.MustCompile(`^\.homonto-write-([0-9a-f]{64})-[0-9]+\.tmp$`)
 
-var tempName = regexp.MustCompile(`^\.homonto-[0-9]+$`)
-
-// IsTemp reports whether name is a temp file an atomic write left behind.
-func IsTemp(name string) bool { return tempName.MatchString(name) }
+func PendingWrite(path string) (bool, error) {
+	match := pendingName.FindStringSubmatch(filepath.Base(path))
+	if match == nil {
+		return false, nil
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return false, err
+	}
+	defer f.Close()
+	hash := sha256.New()
+	if _, err := io.Copy(hash, f); err != nil {
+		return false, err
+	}
+	return fmt.Sprintf("%x", hash.Sum(nil)) == match[1], nil
+}
 
 // WriteAtomic writes data to path via a unique temp file in the target
 // directory, fsyncing before rename so a crash never leaves a truncated
@@ -54,7 +68,7 @@ func WriteAtomic(path string, data []byte) error {
 		mode = fi.Mode().Perm()
 	}
 	writepoint.Before("create-temp", dir)
-	f, err := os.CreateTemp(dir, tempPattern)
+	f, err := os.CreateTemp(dir, ".homonto-*")
 	if err != nil {
 		return err
 	}
@@ -114,7 +128,7 @@ func WriteControlPlane(path string, data []byte, mode os.FileMode) error {
 		return err
 	}
 	writepoint.Before("create-temp", dir)
-	f, err := os.CreateTemp(dir, tempPattern)
+	f, err := os.CreateTemp(dir, fmt.Sprintf(".homonto-write-%x-*.tmp", sha256.Sum256(data)))
 	if err != nil {
 		return err
 	}

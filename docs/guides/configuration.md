@@ -14,7 +14,7 @@ shell's working directory.
 | Table | Declares |
 |---|---|
 | [`schema_version`](#schema_version) | Config format version (top-level key) |
-| [`harnesses`](#general-rules) | Default targets: OpenCode 2, Claude Code or both |
+| [`harnesses`](#general-rules) | Default targets: OpenCode 2, Claude Code and experimental [Antigravity](antigravity.md) |
 | [`[skills.<name>]`](#skills--skillsname) | Skills |
 | [`[commands.<name>]`](#commands--commandsname) | Slash commands |
 | [`[subagents.<name>]`](#subagents--subagentsname) | Agent definitions |
@@ -56,16 +56,16 @@ except reserved keys. `[tui.opencode]` follows the OpenCode 2 terminal schema.
 **Names** must be non-empty and not index-like (`"0"`, `"-1"`), so they can
 safely become JSON keys and file names.
 
-**Targets.** Resources accept an optional `targets` list of `"opencode"`
-and `"claude"`. An omitted list takes the top-level
+**Targets.** Resources accept an optional `targets` list of `"opencode"`,
+`"claude"` and `"antigravity"`. An omitted list takes the top-level
 `harnesses` list, or OpenCode alone when `harnesses` is absent. `"codex"`
 fails at load (the pilot was removed in v0.13.0). Claude Code tables
 (`harnesses`, `[settings.claude]`, `[subagents.<name>.claude]`) are described
 in [Claude Code](claude-code.md).
 
-**Scope.** `"project"` installs in `.opencode/` or `.claude/` under the
+**Scope.** `"project"` installs in `.opencode/`, `.claude/` or `.agents/` under the
 config root or selected repository. `"user"` installs in `~/.config/opencode/`
-or `~/.claude/` and affects every project. Paths below show the OpenCode
+`~/.claude/` or `~/.gemini/config/` and affects every project. Paths below show the OpenCode
 default; see [Claude Code paths](claude-code.md#what-apply-writes).
 
 | Resource | `scope` |

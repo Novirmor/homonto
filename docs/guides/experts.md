@@ -27,7 +27,7 @@ must agree on scope with other packages that provide them.
 
 ## Install and use
 
-This example targets both harnesses. Replace `provider/model` with an available
+This example targets OpenCode and Claude Code. Replace `provider/model` with an available
 OpenCode model ID. Claude Code inherits the session model unless you give an
 agent a [Claude route](subagents.md). For Claude Code alone, set
 `harnesses = ["claude"]` and omit the OpenCode routes.
@@ -209,7 +209,7 @@ no independent expert review is claimed. MCP servers remain configured natively.
 |---|---|---|
 | `source` | `builtin:`, `local:`, or pinned `remote:` | `external:<native-agent-id>` |
 | `scope` | Required: `project` or `user` | Required; controls shared coordinator/entrypoint installation |
-| `targets` | Optional subset of `opencode`, `claude`; defaults to `harnesses` or OpenCode alone | Same |
+| `targets` | Optional subset of `opencode`, `claude`, experimental [Antigravity](antigravity.md) (`antigravity`); defaults to `harnesses` or OpenCode alone | Same |
 | `digest` | Required for remote only | Rejected |
 | `description` | In manifest | Required, single line |
 | `skill` | `[expert].skill` in manifest | Optional native skill ID |

@@ -6,18 +6,32 @@
 
 ## Context
 
-ADR 0082 planned Antigravity (`agy`) as a harness candidate, initially assumed to start at the projection tier. Antigravity's customization system supports project-scoped plugins (`.agents/plugins/<name>/` with `plugin.json`, `mcp_config.json`, `hooks.json`, and `rules/AGENTS.md`), skills (`.agents/skills/`), lifecycle hooks (`SessionStart`, `PreInvocation`, `PreToolUse`, `PostToolUse`, `Stop`), `ask_question`, and dynamic subagents (`define_subagent` / `invoke_subagent`).
+ADR 0082 proposed starting at the projection tier. `agy` loads project
+plugins, but its MCP calls carry no conversation ID and several conversations
+can share a server. Its [hooks](https://antigravity.google/docs/hooks/) expose
+conversation identity and argument replacement. Child hooks need not name
+the worker role.
 
 ## Decision
 
 Antigravity ships as an experimental harness (`harnesses = ["antigravity"]`) running on the shared Go workflow runtime (`internal/hostruntime`):
 
-- **Project plugin projection.** `internal/integrations/antigravity` projects skills into `.agents/skills/` (or `~/.gemini/config/skills/`), user settings into `~/.gemini/config/config.json`, and the runtime bundle into `.agents/plugins/homonto/` (`plugin.json`, `hooks.json`, `mcp_config.json`, `rules/AGENTS.md`, `commands/`, `agents/`). Because Antigravity discovers `.agents/plugins/` automatically without a marketplace and only loads project MCP servers from plugins, this avoids modifying user-owned `AGENTS.md` or `~/.gemini/config/mcp_config.json`.
-- **Multi-session MCP runtime.** `homonto runtime mcp --harness antigravity` runs in multi-session mode (`MultiSession: true`) listening on a config-scoped Unix socket (`ConfigSocketPath`) and routing `conversationId` from `PreToolUse` and lifecycle hooks, following OpenCode's single-server multi-session pattern (ADR 0097).
-- **Question dialect and transcript correlation.** `DialectAntigravity` formats draft approvals for `ask_question`. Because Antigravity's `PostToolUse` hook does not receive tool output on stdin, `homonto runtime hook --harness antigravity` extracts the user's answer for `toolCall.id` from `transcriptPath`, failing closed (`declined`) if missing or unreadable.
-- **Worker limits in two layers.** Rendered agent definitions carry `enable_write_tools`, `enable_mcp_tools` (`false` for all workers), and `enable_subagent_tools`, paired with `PreToolUse` policy enforcement (`AntigravityPolicy`).
-- **Strict protojson hooks.** `homonto runtime hook --harness antigravity` speaks Antigravity's camelCase protojson contract and debounces `PreInvocation` context injection to `invocationNum == 0` on digest changes.
+- Project `.agents/plugins/homonto/` with static agents, commands as plugin
+  skills, coordinator rules and hooks. Only workflow packages need MCP.
+  Check whole-file ownership before changing or pruning plugin documents.
+- A process lock protects the config socket. `PreToolUse` adds a short-lived,
+  single-use token bound to the conversation, tool and arguments. Calls can
+  arrive out of order or be abandoned without changing another call's owner.
+- Match `ask_question` to the pending draft by conversation, exact questions
+  and call ID. Use the structured post-tool result; only when the field is
+  absent can one unambiguous transcript record with that exact ID supply it.
+- Render native tool lists. Reject dynamic redefinitions, check every
+  dispatch target against the installed inventory (ADR 0107), and restrict
+  unidentified child roles to project reads and messaging.
 
 ## Consequences
 
-OpenCode 2, Claude Code, and Antigravity all run on the single Go workflow runtime (`internal/hostruntime`). Antigravity's `PreToolUse` workspace hooks fail open on malformed output or crash, so worker MCP isolation relies on `enable_mcp_tools: false` at `define_subagent` time as well as the hook check. Live end-to-end `compat` execution requires the `agy` binary on `PATH`.
+Only one MCP server can bind each configuration. Missing hook correlation
+blocks the call. A child without role metadata cannot act as a writer.
+`agy plugin validate` and the projected hook-to-MCP test check the offline
+contract; they do not establish workflow-tier compatibility with a live model.

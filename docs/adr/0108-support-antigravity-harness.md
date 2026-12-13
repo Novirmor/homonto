@@ -10,7 +10,7 @@ ADR 0082 planned Antigravity (`agy`) as a harness candidate, initially assumed t
 
 ## Decision
 
-Antigravity ships as a native harness (`harnesses = ["antigravity"]`) running on the shared Go workflow runtime (`internal/hostruntime`):
+Antigravity ships as an experimental harness (`harnesses = ["antigravity"]`) running on the shared Go workflow runtime (`internal/hostruntime`):
 
 - **Project plugin projection.** `internal/integrations/antigravity` projects skills into `.agents/skills/` (or `~/.gemini/config/skills/`), user settings into `~/.gemini/config/config.json`, and the runtime bundle into `.agents/plugins/homonto/` (`plugin.json`, `hooks.json`, `mcp_config.json`, `rules/AGENTS.md`, `commands/`, `agents/`). Because Antigravity discovers `.agents/plugins/` automatically without a marketplace and only loads project MCP servers from plugins, this avoids modifying user-owned `AGENTS.md` or `~/.gemini/config/mcp_config.json`.
 - **Multi-session MCP runtime.** `homonto runtime mcp --harness antigravity` runs in multi-session mode (`MultiSession: true`) listening on a config-scoped Unix socket (`ConfigSocketPath`) and routing `conversationId` from `PreToolUse` and lifecycle hooks, following OpenCode's single-server multi-session pattern (ADR 0097).

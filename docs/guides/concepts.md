@@ -52,8 +52,9 @@ Every skill, command, agent, and package names where its content comes from:
 | Source | Meaning |
 |---|---|
 | `builtin:<name>` | Shipped inside the binary (the *catalog*), materialized to `.homonto/catalog/`. |
-| `local:<name>` | Your agent or package next to `homonto.toml`, under `homonto/`. |
+| `local:<name>` | Your agent under `homonto/` or a package path relative to `homonto.toml`. |
 | `remote:<url>` | A fetched archive pinned by `digest = "sha256:…"`, verified before use. |
+| `external:<agent-id>` | An expert reference to a native agent you already manage. No files are installed for that agent. |
 
 ## Scope
 
@@ -69,17 +70,18 @@ packages, skills, slash commands, agents, and plugins. It is versioned with
 the binary. After upgrading the binary, `homonto update` re-materializes it.
 The [catalog guide](catalog.md) describes every item.
 
-## Packages: workflows and engines
+## Packages: workflows, engines and experts
 
 A **package** bundles skills, commands, agents, and plugins that only make
-sense together. Declaring one installs all of it. Packages come in two roles:
+sense together. Declaring one installs all of it. Packages come in three roles:
 
 | Role | Table | Builtin | What it provides |
 |---|---|---|---|
 | **Engine** | `[engines.<name>]` | `onto`, `to`, `no` | A work model for implementing changes. `onto` and `to` also have a binary that owns lifecycle state. |
 | **Workflow** | `[workflows.<name>]` | `h` | User-facing coordination that uses engines, e.g. GitHub issue and PR work. |
+| **Expert** | `[experts.<name>]` | `architecture`, `ui-ux`, `database`, `security` | A domain skill, analyst and reviewer for [advice and review](experts.md). |
 
-Engines can coexist. Each **task** uses exactly one engine and keeps it on
+Engines can coexist. Each **implementation task** uses one engine and keeps it on
 resume. `h` needs no engine to research issues or review PRs; resolving an
 issue needs one installed.
 
@@ -99,10 +101,14 @@ adapters ([ADR 0093](../adr/0093-separate-core-projection-from-development-engin
   workflow and can read optional user-owned [project context](project-context.md)
   instead of a built-in tracker integration
   ([ADR 0094](../adr/0094-read-project-context-instead-of-owning-tracker-providers.md)).
+- **Domain experts** apply a skill to
+  [project facts and evidence](project-context.md#project-context-skill-or-expert).
+  They advise or review. They do not choose an engine, define phases, or
+  replace required checks ([ADR 0106](../adr/0106-keep-domain-experts-advisory.md)).
 
 ## The coordinator and its specialists
 
-The `onto`, `to`, and `h` packages all install the same primary agent,
+The `onto`, `to`, `h` and expert packages all install the same primary agent,
 **`homonto`** — the coordinator. Every `/onto*`, `/to*`, and `/h-*` slash
 command runs in it. The coordinator:
 
@@ -115,7 +121,7 @@ Specialists come in two kinds:
 
 | Kind | Agents | Permissions | Concurrency |
 |---|---|---|---|
-| Read-only | explorers, reviewers, skeptics, `h-spike`, `h-review` | no edits, no shell | many in parallel |
+| Read-only | explorers, reviewers, skeptics, managed experts, `h-spike`, `h-review` | no edits, no shell | many in parallel |
 | Writers | `onto-implementer`, `to-implementer`, `no-implementer` | edits + trusted shell; no push/publish/workflow commands | one per checkout; parallel across repositories |
 
 Subagents never ask you questions. They return `Questions:` or

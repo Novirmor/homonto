@@ -39,6 +39,9 @@ func TestOpenCodeLoadsTheProjectionAndRuntime(t *testing.T) {
 	}
 	requireAll(t, "the coordinator's tools", toolNames(req), "homonto_status", "homonto_handoff", "homonto_github_draft")
 	body, _ := json.Marshal(req)
+	if !strings.Contains(string(body), "# Installed experts") {
+		t.Error("OpenCode did not send the coordinator's expert inventory")
+	}
 	if !strings.Contains(string(body), change) {
 		t.Errorf("the workflow context did not reach the model: no %q in the request", change)
 	}
@@ -47,9 +50,9 @@ func TestOpenCodeLoadsTheProjectionAndRuntime(t *testing.T) {
 	}
 
 	// The instance lists what it loaded once a session has started there.
-	requireAll(t, "OpenCode's skills", h.names("skill.list"), "homonto", "to", "to-plan", "h-review-pr")
-	requireAll(t, "OpenCode's commands", h.names("command.list"), "to", "to-bypass", "to-plan", "h-review-pr")
-	requireAll(t, "OpenCode's agents", h.names("agent.list"), "homonto", "to-implementer", "to-reviewer", "h-review")
+	requireAll(t, "OpenCode's skills", h.names("skill.list"), "homonto", "to", "to-plan", "h-review-pr", "expert", "expert-database")
+	requireAll(t, "OpenCode's commands", h.names("command.list"), "to", "to-bypass", "to-plan", "h-review-pr", "expert", "database-design")
+	requireAll(t, "OpenCode's agents", h.names("agent.list"), "homonto", "to-implementer", "to-reviewer", "h-review", "expert-database", "expert-database-reviewer")
 }
 
 // A worker never gets homonto's runtime tools (S7, ADR 0099).

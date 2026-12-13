@@ -5,6 +5,24 @@ tracker API. This convention is inspired by
 [mattpocock/skills](https://github.com/mattpocock/skills). It is optional:
 projects with existing agent documentation can point to their existing files.
 
+## Project context, skill or expert?
+
+Start with the question you need answered. For a database migration:
+
+| Question | Where it belongs |
+|---|---|
+| Which older clients must we support, and for how long? | **Project context.** Link to your compatibility policy or the ADR that records it. |
+| How do we check a migration for compatibility? | **Skill.** Give the writer a reusable checklist for old and new readers and writers. |
+| Will this migration break a supported client? | **Domain expert.** An analyst can identify risks; a separate reviewer can check the actual migration against the policy and test results. |
+
+Keep company standards and legacy system history in the project's own docs.
+You need no `company` or `legacy` agent to make those facts available.
+
+For example, the [database expert](experts.md) can recommend keeping a column
+until the last old client retires.
+That advice [does not define the workflow](../adr/0106-keep-domain-experts-advisory.md):
+it neither starts implementation nor adds a required approval.
+
 ## Declare context in the project
 
 The project's own `AGENTS.md` (or equivalent harness instructions) can contain
@@ -64,7 +82,7 @@ vocabulary; skills must not infer default labels from another project.
 
 `grilling` and `handoff` consume `domain.md` and `issue-tracker.md` when
 relevant and retain their record-free fallback if absent; `triage-labels.md` is
-intended for triage workflows and future expert bundles. `h` remains the
+intended for triage workflows and relevant expert consultations. `h` remains the
 concrete GitHub workflow; this convention does not change its intake or delivery
-contract. Future expert bundles can read the same project context without
+contract. Experts can read the same project context without
 requiring another provider.

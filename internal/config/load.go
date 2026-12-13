@@ -107,17 +107,10 @@ func migrate(c *Config) {
 func normalize(c *Config) {
 	// The old [frameworks.*] table is deliberately not decoded. Keep a single
 	// effective package set for projection internals while public configuration
-	// distinguishes workflows from engines.
+	// distinguishes workflows, engines and experts.
 	defaultOwnPluginSources(c.Plugins.OpenCode)
 	defaultOwnPluginSources(c.Plugins.Claude)
 	defaultOwnPluginSources(c.Plugins.Antigravity)
-	c.Packages = make(map[string]Resource, len(c.Workflows)+len(c.Engines))
-	for name, r := range c.Workflows {
-		c.Packages[name] = r
-	}
-	for name, r := range c.Engines {
-		c.Packages[name] = r
-	}
 	// Subagents default to project scope when omitted (skills and commands still
 	// require an explicit scope). Normalize before validation so downstream
 	// projection sees a concrete scope. Model-route values are whitespace-trimmed
@@ -143,6 +136,7 @@ func normalize(c *Config) {
 		c.Subagents[name] = r
 	}
 	applyDefaultHarnesses(c)
+	c.Packages = c.ExpertPackages()
 	for name, r := range c.Workflows {
 		c.Packages[name] = r
 	}
@@ -171,10 +165,10 @@ func Load(path string) (c *Config, err error) {
 	}
 	migrate(c)
 	normalize(c)
+	c.baseDir = filepath.Dir(abs)
 	if err := validate(c); err != nil {
 		return nil, err
 	}
-	c.baseDir = filepath.Dir(abs)
 	if c.SchemaVersion >= 2 {
 		layout, err := workspace.Load(abs)
 		if err != nil {

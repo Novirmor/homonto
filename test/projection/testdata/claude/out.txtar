@@ -363,7 +363,7 @@ homonto:
   spawn: []
 -- repo/.homonto/catalog/subagents/homonto.claude.md (frontmatter) --
 name: "homonto"
-description: Coordinates the selected onto, to, or no engine and independent h workflows, with parent-owned commits, integration, and publication.
+description: Coordinates domain experts, standalone analysis and design, the selected onto, to, or no engine, and independent h workflows.
 maxTurns: 1200
 homonto_policy (decoded):
   bash:
@@ -691,22 +691,15 @@ homonto_policy (decoded):
     "$ROOT/repo/docs"
   scoped: true
   spawn:
-    "onto-implementer"
+    "h-review"
+    "h-spike"
     "onto-explorer"
+    "onto-implementer"
     "onto-reviewer"
     "onto-skeptic"
-    "to-implementer"
-    "to-explorer"
-    "to-reviewer"
-    "to-skeptic"
-    "no-implementer"
-    "no-reviewer"
-    "no-skeptic"
-    "h-spike"
-    "h-review"
 -- repo/.homonto/catalog/subagents/homonto.md (frontmatter) --
 name: homonto
-description: Coordinates the selected onto, to, or no engine and independent h workflows, with parent-owned commits, integration, and publication.
+description: Coordinates domain experts, standalone analysis and design, the selected onto, to, or no engine, and independent h workflows.
 mode: subagent
 # Primary agent: in OpenCode this is a Tab-cycled entry mode (in Claude Code the
 # session runs as it through the project `agent` setting) that every /onto,

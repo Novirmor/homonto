@@ -41,6 +41,9 @@ func (c *Config) TargetsHarness(h string) bool {
 		return true
 	}
 	targets := func(t []string) bool { return slices.Contains(t, h) }
+	if c.HasExpertsFor(h) {
+		return true
+	}
 	for _, r := range c.Packages {
 		if targets(r.Targets) {
 			return true
@@ -79,6 +82,12 @@ func applyDefaultHarnesses(c *Config) {
 	}
 	fill(c.Workflows)
 	fill(c.Engines)
+	for name, e := range c.Experts {
+		if len(e.Targets) == 0 {
+			e.Targets = slices.Clone(c.Harnesses)
+			c.Experts[name] = e
+		}
+	}
 	fill(c.Skills)
 	fill(c.Commands)
 	for name, s := range c.Subagents {

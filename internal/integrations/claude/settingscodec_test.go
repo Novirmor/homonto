@@ -3,11 +3,17 @@ package claude
 import (
 	"encoding/json"
 	"testing"
+
+	"github.com/Novirmor/homonto/internal/secret"
+	"github.com/Novirmor/homonto/internal/state"
 )
 
 func TestSettingsCodecMergesHomontosEntriesWithYours(t *testing.T) {
 	t.Parallel()
-	c := settingsCodec{}
+	c := settingsCodec{st: &state.State{Managed: map[string]map[string]state.Entry{}}}
+	record := func(path, value string) {
+		c.st.Set(Tool, "projsetting."+path, value, secret.Hash(c.Canonical(value)))
+	}
 	mine := `{"permissions":{"allow":["Bash(make)"],"deny":["Read(.env)"]},` +
 		`"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"my-guard"}]}]},"agent":"mine"}`
 	hook := `[{"hooks":[{"type":"command","command":"homonto runtime hook --config 'a'"}]}]`
@@ -24,12 +30,12 @@ func TestSettingsCodecMergesHomontosEntriesWithYours(t *testing.T) {
 		{"hooks join yours", "hooks.PreToolUse", hook, func(d map[string]any) bool {
 			return len(d["hooks"].(map[string]any)["PreToolUse"].([]any)) == 2
 		}},
-		{"a scalar is homonto's", "agent", `"homonto"`, func(d map[string]any) bool { return d["agent"] == "homonto" }},
 	} {
 		doc, err := c.Set([]byte(mine), tc.path, tc.want)
 		if err != nil {
 			t.Fatal(err)
 		}
+		record(tc.path, tc.want)
 		var v map[string]any
 		if err := json.Unmarshal(doc, &v); err != nil || !tc.check(v) {
 			t.Errorf("%s: %s", tc.name, doc)
@@ -41,8 +47,15 @@ func TestSettingsCodecMergesHomontosEntriesWithYours(t *testing.T) {
 
 	// A changed hook replaces homonto's old one and keeps yours; deleting
 	// takes out only homonto's, and an emptied list goes.
-	doc, _ := c.Set([]byte(mine), "hooks.PreToolUse", hook)
-	doc, _ = c.Set(doc, "hooks.PreToolUse", moved)
+	doc, err := c.Set([]byte(mine), "hooks.PreToolUse", hook)
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc, err = c.Set(doc, "hooks.PreToolUse", moved)
+	if err != nil {
+		t.Fatal(err)
+	}
+	record("hooks.PreToolUse", moved)
 	if got, _, _ := c.Get(doc, "hooks.PreToolUse"); got != c.Canonical(moved) {
 		t.Fatalf("homonto's old hook stayed: %s", doc)
 	}
@@ -56,8 +69,32 @@ func TestSettingsCodecMergesHomontosEntriesWithYours(t *testing.T) {
 		t.Fatalf("your hook did not survive: %s", doc)
 	}
 	only, _ := c.Set([]byte(`{}`), "permissions.deny", `["Bash(homonto runtime:*)"]`)
+	record("permissions.deny", `["Bash(homonto runtime:*)"]`)
 	only, _ = c.Delete(only, "permissions.deny")
 	if _, ok, _ := c.Get(only, "permissions.deny"); ok {
 		t.Fatalf("an emptied list stayed: %s", only)
+	}
+}
+
+func TestSettingsRefuseForeignScalarsAndMalformedLists(t *testing.T) {
+	t.Parallel()
+	c := settingsCodec{st: &state.State{Managed: map[string]map[string]state.Entry{}}}
+	for _, tc := range []struct{ doc, path, want string }{
+		{`{"agent":"mine"}`, "agent", `"homonto"`},
+		{`{"statusLine":{"command":"my-status"}}`, "statusLine", `{"command":"ours"}`},
+		{`{"permissions":{"deny":"bad"}}`, "permissions.deny", `["ours"]`},
+		{`{"hooks":false}`, "hooks.PreToolUse", `[{}]`},
+	} {
+		if err := c.excludeUserSettings([]byte(tc.doc), map[string]string{"projsetting." + tc.path: tc.want}); err == nil {
+			t.Errorf("plan accepted %s", tc.doc)
+		}
+		if _, err := c.Set([]byte(tc.doc), tc.path, tc.want); err == nil {
+			t.Errorf("apply replaced %s", tc.doc)
+		}
+	}
+	c.st.Set(Tool, "projsetting.agent", `"homonto"`, secret.Hash(`"homonto"`))
+	const changed = `{"agent":"mine"}`
+	if got, err := c.Delete([]byte(changed), "agent"); err != nil || string(got) != changed {
+		t.Fatalf("removed edited agent: %s (%v)", got, err)
 	}
 }

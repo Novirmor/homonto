@@ -79,10 +79,10 @@ func settingDocPath(key string) string {
 }
 
 // codecFor is the codec of one namespace: the project settings merge
-// homonto's list entries with the user's (ADR 0101).
-func codecFor(prefix string) structproj.Codec {
+// homonto's recorded entries with the user's (ADR 0102).
+func codecFor(prefix string, st *state.State) structproj.Codec {
 	if prefix == "projsetting." {
-		return settingsCodec{}
+		return settingsCodec{st: st}
 	}
 	return jsoncodec.Codec{}
 }
@@ -173,7 +173,13 @@ func (a *Adapter) Plan(c *config.Config, st *state.State) (adapter.ChangeSet, er
 		return adapter.ChangeSet{}, err
 	}
 	for _, ns := range spaces {
-		changes, err := structproj.Project(Tool, ns.prefix, ns.desired, ns.doc, st, codecFor(ns.prefix), ns.path)
+		codec := codecFor(ns.prefix, st)
+		if settings, ok := codec.(settingsCodec); ok {
+			if err := settings.excludeUserSettings(ns.doc, ns.desired); err != nil {
+				return adapter.ChangeSet{}, err
+			}
+		}
+		changes, err := structproj.Project(Tool, ns.prefix, ns.desired, ns.doc, st, codec, ns.path)
 		if err != nil {
 			return adapter.ChangeSet{}, err
 		}
@@ -245,7 +251,7 @@ func (a *Adapter) ObserveHashes(st *state.State) (map[string]string, error) {
 		if err != nil {
 			return nil, err
 		}
-		got, err := structproj.Observe(Tool, o.prefix, doc, st, codecFor(o.prefix), o.path)
+		got, err := structproj.Observe(Tool, o.prefix, doc, st, codecFor(o.prefix, st), o.path)
 		if err != nil {
 			return nil, err
 		}
@@ -308,7 +314,7 @@ func (a *Adapter) Apply(cfg *config.Config, cs adapter.ChangeSet, res *secret.Re
 		}
 	}
 	for _, ns := range spaces {
-		doc, changed, err := structproj.Apply(Tool, ns.prefix, baseadapter.FilterChanges(cs.Changes, ns.prefix), ns.doc, codecFor(ns.prefix), res, st, ns.path)
+		doc, changed, err := structproj.Apply(Tool, ns.prefix, baseadapter.FilterChanges(cs.Changes, ns.prefix), ns.doc, codecFor(ns.prefix, st), res, st, ns.path)
 		if err != nil {
 			return err
 		}

@@ -49,9 +49,11 @@ as the coordinator, so `/onto`, `/to`, `/no` and `/h-*` reach it either way.
 
 Your own permissions and hooks in `.claude/settings.json` stay: homonto adds
 its entries after yours and, when it removes them, takes out only its own
-([ADR 0101](../adr/0101-merge-homontos-claude-code-project-settings-with-yours.md)).
-`agent` and `statusLine` are single values and are homonto's while its runtime
-or HUD is on. In `.mcp.json` homonto owns only `mcpServers.homonto`; your own
+([ADR 0102](../adr/0102-track-claude-project-settings-by-value.md)).
+This includes your own rules about homonto's tools. If your project already
+sets a different `agent` or `statusLine`, resolve that conflict before
+applying, or disable the corresponding plugin or status line. Pre-existing
+matching entries stay in place on removal. In `.mcp.json` homonto owns only `mcpServers.homonto`; your own
 servers are never read, rewritten or removed.
 
 The runtime and hooks are installed when `onto`, `to` or `h` targets Claude

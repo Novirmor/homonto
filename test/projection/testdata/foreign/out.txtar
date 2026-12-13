@@ -124,7 +124,7 @@ mine
 		"deny":  ["Read(./secrets/**)"]
 	},
 	"hooks": {"PreToolUse": [
-		{"hooks": [{"command": "my-guard", "type": "command"}], "matcher": "Bash"}
+		{"matcher": "Bash", "hooks": [{"type": "command", "command": "my-guard"}]}
 	]},
 	"env": {"MINE": "1"}
 }

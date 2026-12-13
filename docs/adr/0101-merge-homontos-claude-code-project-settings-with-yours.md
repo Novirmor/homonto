@@ -1,6 +1,6 @@
 # Merge homonto's Claude Code project settings with yours
 
-- **Status:** Accepted
+- **Status:** Partially superseded by 0102 (entry ownership and scalar conflicts)
 - **Date:** 2026-12-12
 - **Amends:** [0095](0095-support-claude-code-as-an-experimental-harness.md)
   (homonto owned its project-settings keys whole)

@@ -100,6 +100,45 @@ func TestS13_InjectedContextIsBounded(t *testing.T) {
 	}
 }
 
+func TestS14_ClaudePermissionsMentioningHomontoRemainYours(t *testing.T) {
+	t.Parallel()
+	const file = ".claude/settings.json"
+	const original = `{"agent":"homonto","permissions":{
+		"deny":["mcp__homonto__homonto_github_publish"],
+		"allow":["mcp__homonto__homonto_status"]},
+		"hooks":{"PreToolUse":[{"hooks":[{"type":"command","command":"homonto runtime custom"}]}]}}`
+	w := apply(t, bothHarnesses, map[string]string{file: original})
+	if err := applyErr(w); err != nil {
+		t.Fatal(err)
+	}
+	check := func() {
+		t.Helper()
+		got := w.read(t, file)
+		var doc struct{ Permissions struct{ Deny []string } }
+		if json.Unmarshal([]byte(got), &doc) != nil || len(doc.Permissions.Deny) == 0 || doc.Permissions.Deny[0] != "mcp__homonto__homonto_github_publish" {
+			t.Fatalf("lost user denial: %s", got)
+		}
+		for _, value := range []string{`"mcp__homonto__homonto_status"`, `"homonto runtime custom"`} {
+			if strings.Count(got, value) != 1 {
+				t.Fatalf("lost or duplicated %s: %s", value, got)
+			}
+		}
+	}
+	check()
+	if err := os.WriteFile(w.config, []byte("harnesses = [\"claude\"]\n[settings.claude]\nmodel = \"sonnet\"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := applyErr(w); err != nil {
+		t.Fatal(err)
+	}
+	check()
+	got := w.read(t, file)
+	var doc struct{ Agent string }
+	if json.Unmarshal([]byte(got), &doc) != nil || doc.Agent != "homonto" || strings.Contains(got, "homonto_handoff") {
+		t.Fatalf("removed user's agent or retained managed permission: %s", got)
+	}
+}
+
 func TestS14_ProjectionLeavesYourOwnEntriesAlone(t *testing.T) {
 	t.Parallel()
 	local := `{"permissions":{"allow":["Bash(make)"]}}`

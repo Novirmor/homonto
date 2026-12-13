@@ -2,118 +2,184 @@ package claude
 
 import (
 	"encoding/json"
+	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/Novirmor/homonto/internal/adapter/jsoncodec"
 	"github.com/Novirmor/homonto/internal/jsonutil"
+	"github.com/Novirmor/homonto/internal/secret"
+	"github.com/Novirmor/homonto/internal/state"
 )
 
-// settingsCodec reads and writes the project's .claude/settings.json so that
-// homonto's entries merge with the user's (ADR 0101). In a list homonto adds
-// to — the permission lists, each hook event, enabledMcpjsonServers — the
-// value at a path is only homonto's own entries: Get returns them, Set
-// replaces them and keeps the user's, Delete removes them and drops the list
-// only once it is empty. Every other path is owned whole, as before.
-type settingsCodec struct{ jsoncodec.Codec }
-
-// ownedBy reports, for a list path homonto merges into, whether an entry is
-// homonto's; ok is false for a path homonto owns whole.
-func ownedBy(path string) (owned func(entry any) bool, ok bool) {
-	switch {
-	case strings.HasPrefix(path, "hooks."):
-		return isHomontoHookGroup, true
-	case strings.HasPrefix(path, "permissions."):
-		return func(entry any) bool {
-			s, _ := entry.(string)
-			return strings.HasPrefix(s, "mcp__"+RuntimeServer+"__") || strings.HasPrefix(s, "Bash(homonto runtime")
-		}, true
-	case path == "enabledMcpjsonServers":
-		return func(entry any) bool { return entry == RuntimeServer }, true
-	}
-	return nil, false
+// Project settings are shared with the user. Only entries actually appended
+// on the last apply belong to us; a permission mentioning our tools may be
+// the user's explicit denial of one of them (ADR 0102).
+type settingsCodec struct {
+	jsoncodec.Codec
+	st *state.State
 }
 
-// isHomontoHookGroup reports whether a hook group runs only homonto's runtime.
-func isHomontoHookGroup(entry any) bool {
-	group, _ := entry.(map[string]any)
-	hooks, _ := group["hooks"].([]any)
-	if len(hooks) == 0 {
-		return false
-	}
-	for _, h := range hooks {
-		hook, _ := h.(map[string]any)
-		if command, _ := hook["command"].(string); !strings.HasPrefix(command, "homonto runtime ") {
-			return false
-		}
-	}
-	return true
+func mergedList(path string) bool {
+	return strings.HasPrefix(path, "hooks.") || strings.HasPrefix(path, "permissions.") || path == "enabledMcpjsonServers"
 }
 
-// list reads the array at path, and whether something is there.
-func list(doc []byte, path string) ([]any, bool) {
-	raw, ok := jsonutil.GetJSON(doc, path)
-	if !ok {
-		return nil, false
+type entries []json.RawMessage
+
+func list(raw, path string) (entries, error) {
+	var items entries
+	if json.Unmarshal([]byte(raw), &items) != nil || items == nil {
+		return nil, fmt.Errorf("claude: expected a list at %s in .claude/settings.json", path)
 	}
-	var entries []any
-	if json.Unmarshal([]byte(raw), &entries) != nil {
-		return nil, true // not a list: Set replaces it, Get reports nothing of homonto's
-	}
-	return entries, true
+	return items, nil
 }
 
-func split(entries []any, owned func(any) bool) (mine, theirs []any) {
-	for _, e := range entries {
-		if owned(e) {
-			mine = append(mine, e)
+// Split off at most one copy per recorded item, from the end where we
+// append. Keep the order and multiplicity of the remaining entries.
+func split(items, recorded entries) (mine, theirs entries) {
+	counts := make(map[string]int)
+	for _, v := range recorded {
+		counts[jsonutil.Canonical(string(v))]++
+	}
+	for _, v := range slices.Backward(items) {
+		key := jsonutil.Canonical(string(v))
+		if counts[key] > 0 {
+			counts[key]--
+			mine = append(mine, v)
 		} else {
-			theirs = append(theirs, e)
+			theirs = append(theirs, v)
 		}
 	}
+	slices.Reverse(mine)
+	slices.Reverse(theirs)
 	return mine, theirs
 }
 
-func (c settingsCodec) Get(doc []byte, path string) (string, bool, error) {
-	owned, merged := ownedBy(path)
-	if !merged {
-		return c.Codec.Get(doc, path)
+func (c settingsCodec) parts(doc []byte, path string) (entries, entries, error) {
+	if parent, _, nested := strings.Cut(path, "."); nested {
+		if raw, ok := jsonutil.GetJSON(doc, parent); ok && jsonutil.ObjectRoot([]byte(raw)) != nil {
+			return nil, nil, fmt.Errorf("claude: expected an object at %s in .claude/settings.json", parent)
+		}
 	}
-	entries, _ := list(doc, path)
-	mine, _ := split(entries, owned)
-	if len(mine) == 0 {
-		return "", false, nil
+	raw, present := jsonutil.GetJSON(doc, path)
+	if !present {
+		return nil, nil, nil
 	}
-	b, err := json.Marshal(mine)
+	items, err := list(raw, path)
 	if err != nil {
-		return "", false, err
+		return nil, nil, err
 	}
-	return c.Canonical(string(b)), true, nil
+	previous, ok := c.st.Get(Tool, "projsetting."+path)
+	if !ok {
+		return nil, items, nil
+	}
+	recorded, err := list(previous.Desired, path)
+	if err != nil {
+		return nil, nil, err
+	}
+	mine, theirs := split(items, recorded)
+	return mine, theirs, nil
 }
 
-func (c settingsCodec) Set(doc []byte, path, jsonValue string) ([]byte, error) {
-	owned, merged := ownedBy(path)
-	if !merged {
-		return c.Codec.Set(doc, path, jsonValue)
+func (c settingsCodec) owns(path, value string) bool {
+	e, ok := c.st.Get(Tool, "projsetting."+path)
+	return ok && e.Applied == secret.Hash(value)
+}
+
+func conflict(path string) error {
+	return fmt.Errorf("claude: refusing to replace your %s in .claude/settings.json; resolve the conflict before applying", path)
+}
+
+// Do not adopt a pre-existing entry even when it happens to be identical:
+// otherwise removing the runtime later would remove the user's copy too.
+func (c settingsCodec) excludeUserSettings(doc []byte, desired map[string]string) error {
+	for key, want := range desired {
+		path := projSettingDocPath(key)
+		if !mergedList(path) {
+			value, present, err := c.Get(doc, path)
+			if err != nil {
+				return err
+			}
+			if present && !c.owns(path, value) {
+				if value != c.Canonical(want) {
+					return conflict(path)
+				}
+				delete(desired, key)
+			}
+			continue
+		}
+		_, theirs, err := c.parts(doc, path)
+		if err != nil {
+			return err
+		}
+		items, err := list(want, path)
+		if err != nil {
+			return err
+		}
+		shared, needed := split(items, theirs)
+		switch {
+		case len(needed) == 0:
+			delete(desired, key)
+		case len(shared) > 0:
+			b, err := json.Marshal(needed)
+			if err != nil {
+				return err
+			}
+			desired[key] = string(b)
+		}
 	}
-	var mine []any
-	if err := json.Unmarshal([]byte(jsonValue), &mine); err != nil {
+	return nil
+}
+
+func (c settingsCodec) Get(doc []byte, path string) (string, bool, error) {
+	if !mergedList(path) {
+		return c.Codec.Get(doc, path)
+	}
+	mine, _, err := c.parts(doc, path)
+	if err != nil || len(mine) == 0 {
+		return "", false, err
+	}
+	b, err := json.Marshal(mine)
+	return c.Canonical(string(b)), true, err
+}
+
+func (c settingsCodec) Set(doc []byte, path, value string) ([]byte, error) {
+	if !mergedList(path) {
+		old, present, err := c.Get(doc, path)
+		if err != nil {
+			return nil, err
+		}
+		if present && !c.owns(path, old) {
+			return nil, conflict(path)
+		}
+		return c.Codec.Set(doc, path, value)
+	}
+	_, theirs, err := c.parts(doc, path)
+	if err != nil {
 		return nil, err
 	}
-	entries, _ := list(doc, path)
-	_, theirs := split(entries, owned)
+	mine, err := list(value, path)
+	if err != nil {
+		return nil, err
+	}
+	if shared, _ := split(mine, theirs); len(shared) != 0 {
+		return nil, conflict(path) // user added it between plan and apply
+	}
 	return jsonutil.SetJSON(doc, path, append(theirs, mine...))
 }
 
 func (c settingsCodec) Delete(doc []byte, path string) ([]byte, error) {
-	owned, merged := ownedBy(path)
-	if !merged {
+	if !mergedList(path) {
+		old, present, err := c.Get(doc, path)
+		if err != nil || !present || !c.owns(path, old) {
+			return doc, err
+		}
 		return c.Codec.Delete(doc, path)
 	}
-	entries, present := list(doc, path)
-	if !present {
-		return doc, nil
+	mine, theirs, err := c.parts(doc, path)
+	if err != nil || len(mine) == 0 {
+		return doc, err
 	}
-	_, theirs := split(entries, owned)
 	if len(theirs) == 0 {
 		return jsonutil.DeleteJSON(doc, path)
 	}

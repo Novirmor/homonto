@@ -123,4 +123,5 @@ numbering: [`../agents/adr.md`](../agents/adr.md).
 | [0098](0098-test-by-promise-in-separate-lanes.md) | Test by promise, in separate lanes | Accepted |
 | [0099](0099-keep-github-draft-tools-with-the-coordinator.md) | Keep the GitHub draft tools with the coordinator | Accepted |
 | [0100](0100-recover-workflow-commands-from-a-crash-at-any-write.md) | Recover workflow commands from a crash at any write | Accepted |
-| [0101](0101-merge-homontos-claude-code-project-settings-with-yours.md) | Merge homonto's Claude Code project settings with yours | Accepted |
+| [0101](0101-merge-homontos-claude-code-project-settings-with-yours.md) | Merge homonto's Claude Code project settings with yours | Partially superseded by 0102 |
+| [0102](0102-track-claude-project-settings-by-value.md) | Track Claude project settings by value | Accepted |

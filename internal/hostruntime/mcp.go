@@ -17,6 +17,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/Novirmor/homonto/internal/applylock"
 )
 
 // ProtocolVersion is the MCP revision the server speaks.
@@ -68,11 +70,10 @@ type Server struct {
 
 	// seen is the context digest and draft state last injected per session;
 	// notify tracks snapshots between idle notifications.
-	seen          map[string]string
-	activeSession string
-	pendingCalls  map[string][]string
-	notify        Notifier
-	suggest       *Suggester
+	seen         map[string]string
+	pendingCalls map[string]pendingCall
+	notify       Notifier
+	suggest      *Suggester
 
 	mu      sync.Mutex // serializes the core: Service and Handback are single-threaded
 	writeMu sync.Mutex
@@ -114,7 +115,7 @@ func NewServer(in io.Reader, out io.Writer, o Options) (*Server, error) {
 	s := &Server{
 		in: bufio.NewReaderSize(in, 64*1024), out: out, version: o.Version,
 		configPath: o.ConfigPath, sessionID: sessionID, dialect: o.Dialect, multiSession: o.MultiSession,
-		wf: wf, seen: map[string]string{}, pendingCalls: map[string][]string{},
+		wf: wf, seen: map[string]string{}, pendingCalls: map[string]pendingCall{},
 		cancels: map[string]context.CancelFunc{}, exe: exe,
 		now: func() int64 { return time.Now().UnixMilli() },
 	}
@@ -160,6 +161,13 @@ func (s *Server) Tools() []map[string]any {
 	tools := WorkflowToolDefinitions()
 	for _, h := range s.hosts {
 		tools = append(tools, ToolDefinitionsFor(h.provider, s.dialect)...)
+	}
+	if s.multiSession {
+		for _, tool := range tools {
+			schema, _ := record(tool["inputSchema"])
+			props, _ := record(schema["properties"])
+			props[CallTokenKey] = map[string]any{"type": "string", "description": "Reserved for the PreToolUse hook. Omit this argument."}
+		}
 	}
 	return tools
 }
@@ -284,15 +292,11 @@ func (s *Server) toolCall(ctx context.Context, m message) {
 	s.mu.Lock()
 	sid := s.sessionID
 	if s.multiSession {
-		if q := s.pendingCalls[p.Name]; len(q) > 0 {
-			sid = q[0]
-			if len(q) == 1 {
-				delete(s.pendingCalls, p.Name)
-			} else {
-				s.pendingCalls[p.Name] = q[1:]
-			}
-		} else if s.activeSession != "" {
-			sid = s.activeSession
+		sid = s.consumeCall(p.Name, args)
+		if sid == "" {
+			s.mu.Unlock()
+			s.fail(m.ID, -32602, "missing or invalid PreToolUse binding for MCP call")
+			return
 		}
 	}
 	call := &serverCall{s: s, ctx: ctx, sessionID: sid}
@@ -447,6 +451,16 @@ func ListenConfig(configPath string) (net.Listener, error) {
 	return listenPath(ConfigSocketPath(configPath))
 }
 
+type ownedListener struct {
+	net.Listener
+	lock *applylock.Lock
+}
+
+func (l *ownedListener) Close() error {
+	// Close unlinks the socket. Only then may a replacement bind its name.
+	return errors.Join(l.Listener.Close(), l.lock.Release())
+}
+
 func listenPath(path string) (net.Listener, error) {
 	dir := filepath.Dir(path)
 	if err := os.MkdirAll(dir, 0o700); err != nil {
@@ -459,8 +473,20 @@ func listenPath(path string) (net.Listener, error) {
 	if !info.IsDir() || info.Mode().Perm()&0o077 != 0 {
 		return nil, fmt.Errorf("hook socket directory %s must be a private directory", dir)
 	}
-	_ = os.Remove(path)
-	return net.Listen("unix", path)
+	lock, err := applylock.AcquirePath(path+".lock", dir)
+	if err != nil {
+		return nil, fmt.Errorf("cannot claim runtime socket %s: %w", path, err)
+	}
+	// A crashed owner leaves a stale socket but releases its kernel lock.
+	if info, err := os.Lstat(path); err == nil && info.Mode()&os.ModeSocket != 0 {
+		_ = os.Remove(path)
+	}
+	l, err := net.Listen("unix", path)
+	if err != nil {
+		_ = lock.Release()
+		return nil, err
+	}
+	return &ownedListener{Listener: l, lock: lock}, nil
 }
 
 // HookEvent is one hook invocation relayed to the session's core.
@@ -486,8 +512,9 @@ type HookEvent struct {
 // HookReply is the core's answer: an optional denial reason and an optional
 // handback notice to add to the model's context.
 type HookReply struct {
-	Deny    string `json:"deny,omitempty"`
-	Context string `json:"context,omitempty"`
+	CallToken string `json:"callToken,omitempty"`
+	Deny      string `json:"deny,omitempty"`
+	Context   string `json:"context,omitempty"`
 	// Refresh reports that the session has not seen the rendered workflow
 	// context or draft state yet.
 	Refresh bool `json:"refresh,omitempty"`
@@ -523,25 +550,62 @@ func (s *Server) acceptHooks(l net.Listener) {
 	}
 }
 
-func (s *Server) eventSession(ev HookEvent) string {
-	if s.multiSession && ev.SessionID != "" {
-		return ev.SessionID
-	}
-	return s.sessionID
+// CallTokenKey is injected by Antigravity's PreToolUse overwrite. The harness
+// tool call id and the MCP JSON-RPC id are unrelated, even within one session.
+const CallTokenKey = "homontoCallToken"
+
+type pendingCall struct {
+	session, tool, id string
+	digest            [32]byte
+	expires           int64
 }
 
-func normalizeRuntimeToolName(tool string) string {
-	if strings.HasPrefix(tool, "mcp__homonto__") {
-		return strings.TrimPrefix(tool, "mcp__homonto__")
+func (s *Server) bindCall(ev HookEvent, input any) HookReply {
+	args, ok := record(input)
+	_, supplied := args[CallTokenKey]
+	if !ok || supplied || ev.AgentID != "" || ev.ToolUseID == "" || len(ev.ToolUseID) > 256 || s.handler(ev.ToolName) == nil {
+		return HookReply{Deny: "invalid coordinator call or reserved MCP argument"}
 	}
-	return tool
+	now := s.now()
+	for token, call := range s.pendingCalls {
+		if call.expires <= now {
+			delete(s.pendingCalls, token)
+		} else if call.id == ev.ToolUseID && call.session == ev.SessionID {
+			return HookReply{Deny: "duplicate pending tool call"}
+		}
+	}
+	if len(s.pendingCalls) >= maxRequests {
+		return HookReply{Deny: "too many pending MCP calls"}
+	}
+	token := uuid()
+	s.pendingCalls[token] = pendingCall{session: ev.SessionID, tool: ev.ToolName, id: ev.ToolUseID,
+		digest: sha256.Sum256([]byte(marshal(args, false))), expires: now + (5 * time.Minute).Milliseconds()}
+	return HookReply{CallToken: token}
+}
+
+func (s *Server) consumeCall(tool string, input any) string {
+	args, _ := record(input)
+	token, _ := text(args[CallTokenKey])
+	delete(args, CallTokenKey)
+	call, ok := s.pendingCalls[token]
+	delete(s.pendingCalls, token)
+	if !ok || call.tool != tool || call.expires <= s.now() || call.digest != sha256.Sum256([]byte(marshal(args, false))) {
+		return ""
+	}
+	return call.session
 }
 
 // Hook applies one hook event to the core.
 func (s *Server) Hook(ev HookEvent) HookReply {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	sid := s.eventSession(ev)
+	sid := s.sessionID
+	if s.multiSession {
+		sid = ev.SessionID
+		if sid == "" || len(sid) > 256 || strings.ContainsRune(sid, 0) {
+			return HookReply{Deny: "missing or invalid conversation id"}
+		}
+	}
 	var input, response any
 	if len(ev.ToolInput) > 0 {
 		input, _ = decode(string(ev.ToolInput))
@@ -551,11 +615,14 @@ func (s *Server) Hook(ev HookEvent) HookReply {
 	}
 	switch ev.Event {
 	case "PreToolUse", "PostToolUse", "PostToolUseFailure":
-		if ev.Event == "PreToolUse" && s.multiSession && ev.AgentID == "" && ev.SessionID != "" {
-			s.activeSession = ev.SessionID
-			norm := normalizeRuntimeToolName(ev.ToolName)
-			if strings.HasPrefix(norm, "homonto_") {
-				s.pendingCalls[norm] = append(s.pendingCalls[norm], ev.SessionID)
+		if s.multiSession && strings.HasPrefix(ev.ToolName, "homonto_") {
+			if ev.Event == "PreToolUse" {
+				return s.bindCall(ev, input)
+			}
+			for token, call := range s.pendingCalls {
+				if call.session == sid && call.id == ev.ToolUseID {
+					delete(s.pendingCalls, token)
+				}
 			}
 		}
 		return s.toolUseHook(ev, sid, input, response)
@@ -589,9 +656,6 @@ func (s *Server) Hook(ev HookEvent) HookReply {
 		}
 	case "SessionStart", "UserPromptSubmit", "PreInvocation":
 		if ev.AgentID == "" {
-			if s.multiSession && ev.SessionID != "" {
-				s.activeSession = ev.SessionID
-			}
 			return s.contextReply(ev, sid)
 		}
 	case "Stop":
@@ -605,6 +669,11 @@ func (s *Server) Hook(ev HookEvent) HookReply {
 			return HookReply{Notice: Lines(s.notify.Observe(snap))}
 		}
 	case "SessionEnd":
+		for token, call := range s.pendingCalls {
+			if call.session == sid {
+				delete(s.pendingCalls, token)
+			}
+		}
 		for _, h := range s.hosts {
 			h.SessionDeleted(sid)
 		}

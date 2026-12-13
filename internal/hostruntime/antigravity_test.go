@@ -1,6 +1,7 @@
 package hostruntime
 
 import (
+	"bytes"
 	"encoding/json"
 	"io"
 	"path/filepath"
@@ -100,6 +101,10 @@ func TestServerMultiSessionConfigSocket(t *testing.T) {
 	}
 	defer func() { _ = l.Close() }()
 	go s.acceptHooks(l)
+	if second, err := ListenConfig(cfg); err == nil {
+		_ = second.Close()
+		t.Fatal("second server replaced live listener")
+	}
 
 	r1, err := RelayConfigSocket(cfg, HookEvent{
 		Event:         "SessionStart",
@@ -135,5 +140,50 @@ func TestServerMultiSessionConfigSocket(t *testing.T) {
 	}
 	if !r3.Refresh {
 		t.Fatal("new session conv-b should refresh independently of conv-a")
+	}
+}
+
+func TestAntigravityCallBinding(t *testing.T) {
+	t.Parallel()
+	var out bytes.Buffer
+	s, err := NewServer(strings.NewReader(""), &out, Options{ConfigPath: testConfig, Hosts: []string{"github"}, Dialect: DialectAntigravity, MultiSession: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	const tool = "homonto_github_status"
+	bind := func(session, id string) string {
+		t.Helper()
+		r := s.Hook(HookEvent{Event: "PreToolUse", SessionID: session, ToolName: tool, ToolUseID: id, ToolInput: json.RawMessage(`{"draftID":"same"}`)})
+		if r.CallToken == "" {
+			t.Fatalf("failed to bind: %+v", r)
+		}
+		return r.CallToken
+	}
+	run := func(token, draftID string) string {
+		t.Helper()
+		out.Reset()
+		params, _ := json.Marshal(map[string]any{"name": tool, "arguments": map[string]any{"draftID": draftID, CallTokenKey: token}})
+		s.prepareTool(message{ID: json.RawMessage("1"), Params: params})()
+		return out.String()
+	}
+	abandoned := bind("a", "1")
+	b := bind("b", "1")
+	s.Hook(HookEvent{Event: "SessionEnd", SessionID: "a"})
+	if got := run(b, "same"); !strings.Contains(got, "unknown draft for this session") {
+		t.Fatalf("B routed to abandoned A: %s", got)
+	}
+	for _, token := range []string{"", b, abandoned} {
+		if got := run(token, "same"); !strings.Contains(got, "invalid PreToolUse binding") {
+			t.Fatalf("missing, replayed or abandoned call accepted: %s", got)
+		}
+	}
+	if got := run(bind("b", "2"), "changed"); !strings.Contains(got, "invalid PreToolUse binding") {
+		t.Fatalf("changed arguments accepted: %s", got)
+	}
+	one, two := bind("one", "1"), bind("two", "1")
+	for _, tc := range []struct{ token, session string }{{two, "two"}, {one, "one"}} {
+		if got := s.consumeCall(tool, map[string]any{CallTokenKey: tc.token, "draftID": "same"}); got != tc.session {
+			t.Fatalf("out-of-order call: got %q want %q", got, tc.session)
+		}
 	}
 }

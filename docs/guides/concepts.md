@@ -70,7 +70,7 @@ packages, skills, slash commands, agents, and plugins. It is versioned with
 the binary. After upgrading the binary, `homonto update` re-materializes it.
 The [catalog guide](catalog.md) describes every item.
 
-## Packages: workflows and engines
+## Packages: workflows, engines and experts
 
 A **package** bundles skills, commands, agents, and plugins that only make
 sense together. Declaring one installs all of it. Packages come in three roles:

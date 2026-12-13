@@ -195,6 +195,7 @@ reviewer = "team/perf-reviewer"          # optional native agent ID
 model = "provider/model"
 ```
 
+Use IDs that do not collide with managed agents or skills on the same harness.
 This registers metadata and exact dispatch IDs. It does not install, adopt,
 edit, tune or delete native agents/skills. Their models, permissions and directory
 access remain user-managed. The coordinator checks native availability when

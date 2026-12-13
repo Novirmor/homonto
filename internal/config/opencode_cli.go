@@ -67,7 +67,7 @@ func OpenCodeCLISettings(raw map[string]any) (map[string]any, error) {
 			group = group || strings.HasPrefix(key, path+".")
 		}
 		if !group {
-			return fmt.Errorf("tui.opencode.%s: unsupported OpenCode V2 CLI setting; use the native keys at https://opencode.ai/v2/docs/cli/config/ (legacy keybind IDs, diff_style, attention.enabled and terminal plugins are not migrated)", origin)
+			return fmt.Errorf("tui.opencode.%s: unsupported OpenCode V2 CLI setting; use the native keys at https://opencode.ai/docs/cli/config", origin)
 		}
 		obj, ok := value.(map[string]any)
 		if !ok {
@@ -80,7 +80,7 @@ func OpenCodeCLISettings(raw map[string]any) (map[string]any, error) {
 			}
 			if path == "keybinds" {
 				if !openCodeCLIKeybinds[key] {
-					return fmt.Errorf("tui.opencode.keybinds.%s: unsupported V2 command ID; use a native command ID from https://opencode.ai/v2/docs/cli/keybinds/", key)
+					return fmt.Errorf("tui.opencode.keybinds.%s: unsupported V2 command ID; use a native command ID from https://opencode.ai/docs/cli/keybinds", key)
 				}
 				if !validCLIBinding(v) {
 					return fmt.Errorf("tui.opencode.keybinds.%s: invalid V2 binding; use a string, false, descriptor, binding object or array of alternatives", key)

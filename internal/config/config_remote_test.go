@@ -82,10 +82,7 @@ func TestRemoteRejectedForNonSubagentKinds(t *testing.T) {
 	}
 }
 
-// Claude Code and the codex pilot were removed in v0.13.0 — OpenCode is the
-// only adapter. A target naming a removed tool must fail closed with a removal
-// message naming the entry, for MCP entries and resources alike, while a
-// genuine unknown tool keeps its typo report.
+// Distinguish the removed Codex pilot from a typo.
 func TestRemovedToolTargetsRejected(t *testing.T) {
 	p := filepath.Join(t.TempDir(), "homonto.toml")
 	load := func(doc string) error {

@@ -6,9 +6,7 @@ import (
 	"github.com/Novirmor/homonto/internal/config"
 )
 
-// With no [settings.opencode].model and no route-derived default, the adapter
-// must NOT synthesize setting.model or setting.small_model keys — OpenCode
-// uses its own defaults.
+// Without [settings.opencode], leave the session and title models to OpenCode.
 func TestDesiredSettings_NoMainModelWhenSettingsAbsent(t *testing.T) {
 	c := &config.Config{
 		Packages: map[string]config.Resource{
@@ -16,12 +14,8 @@ func TestDesiredSettings_NoMainModelWhenSettingsAbsent(t *testing.T) {
 		},
 	}
 	a := New(t.TempDir(), t.TempDir())
-	got := a.desiredSettings(c)
-	if v, ok := got["setting.model"]; ok {
-		t.Errorf("homonto must not synthesize setting.model when [settings.opencode].model is absent, got %q", v)
-	}
-	if v, ok := got["setting.small_model"]; ok {
-		t.Errorf("homonto must not synthesize setting.small_model when [settings.opencode] is absent, got %q", v)
+	if got := a.desiredSettings(c); len(got) != 0 {
+		t.Errorf("unexpected settings without [settings.opencode]: %v", got)
 	}
 }
 
@@ -54,12 +48,8 @@ func projectScopedConfig() *config.Config {
 func TestDesiredSettings_ProjectScopedNoSynthesizedModelKeys(t *testing.T) {
 	c := projectScopedConfig()
 	a := New(t.TempDir(), t.TempDir()).WithProjectRoot(t.TempDir())
-	global := a.desiredSettings(c)
-	if _, ok := global["setting.model"]; ok {
-		t.Error("project-scoped resources must not synthesize setting.model")
-	}
-	if _, ok := global["setting.small_model"]; ok {
-		t.Error("project-scoped resources must not synthesize setting.small_model")
+	if got := a.desiredSettings(c); len(got) != 0 {
+		t.Errorf("project-scoped resources must not synthesize global settings: %v", got)
 	}
 	proj := a.desiredProjectSettings(c)
 	if len(proj) != 0 {
@@ -71,7 +61,7 @@ func TestDesiredSettings_UserScopedNoSynthesizedModelKeys(t *testing.T) {
 	c := projectScopedConfig()
 	c.Packages["onto"] = config.Resource{Source: "builtin:onto", Scope: "user", Targets: []string{"opencode"}}
 	a := New(t.TempDir(), t.TempDir()).WithProjectRoot(t.TempDir())
-	if got := a.desiredSettings(c); got["setting.model"] != "" || got["setting.small_model"] != "" {
+	if got := a.desiredSettings(c); len(got) != 0 {
 		t.Errorf("a user-scoped framework must not synthesize model keys, got %v", got)
 	}
 	if proj := a.desiredProjectSettings(c); len(proj) != 0 {

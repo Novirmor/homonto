@@ -57,8 +57,7 @@ func TestLoad(t *testing.T) {
 	if err != nil {
 		t.Fatalf("load: %v", err)
 	}
-	// OpenCode is the only adapter since v0.13.0, so an absent targets list
-	// defaults to exactly ["opencode"].
+	// No harnesses or targets: OpenCode alone.
 	if got := c.Skills["graphify"].TargetsOrAll(); len(got) != 1 || got[0] != "opencode" {
 		t.Fatalf("default targets = %v", got)
 	}
@@ -470,11 +469,6 @@ func TestLoadRejectsReservedSettingKeys(t *testing.T) {
 	}
 }
 
-// TestLoadRejectsRemovedClaudeSettings: Claude Code support was removed in
-// v0.13.0, so any [settings.claude] key — including the enabledPlugins /
-// mcpServers / pluginConfigs / extraKnownMarketplaces keys homonto itself once
-// managed there — is rejected at load naming the key, pointing at
-// [settings.opencode] or deletion.
 func TestLoadAcceptsClaudeSettings(t *testing.T) {
 	c, err := loadDocCfg(t, "harnesses = [\"claude\"]\n[settings.claude]\nmodel = \"sonnet\"\n")
 	if err != nil {
@@ -555,10 +549,6 @@ func TestLoadRejectsUnknownResourceTargets(t *testing.T) {
 	}
 }
 
-// TestLoadRejectsRemovedClaudeSubagentBlock: a [subagents.<name>.claude] model
-// block names a tool whose support was removed in v0.13.0. Load must reject it
-// naming the block and pointing the migration at [subagents.<name>.opencode] —
-// not silently drop a model declaration the user wrote.
 func TestLoadClaudeSubagentBlock(t *testing.T) {
 	c, err := loadDocCfg(t, `
 [subagents.onto-reviewer]
@@ -609,7 +599,7 @@ scope = "project"
 	}
 	// The error names the first expanded builtin (alphabetically) and its
 	// enabled tool. homonto is the shared primary coordinator, expanded
-	// first in sorted order; opencode is the only adapter since v0.13.0.
+	// first in sorted order.
 	for _, want := range []string{"subagents.homonto.opencode", "model is required"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Fatalf("error %v does not mention %q", err, want)
@@ -663,9 +653,7 @@ model = "anthropic/claude-opus-4-8"
 	}
 }
 
-// The model spec is validated against what OpenCode — the only adapter since
-// v0.13.0 — can actually express, so a value the tool would silently ignore is
-// a load error naming the offender instead.
+// Reject values the target harness would silently ignore.
 func TestLoadValidatesModelSpecPerTool(t *testing.T) {
 	doc := func(route string) string {
 		return `
@@ -741,8 +729,7 @@ targets = ["opencode"]
 		if got := c.Subagents["onto-skeptic"].ModelOverrideFor("opencode"); got.Model != "anthropic/claude-opus-4-8" || got.Variant != "thinking" {
 			t.Fatalf("override = %#v; want the declared model and variant", got)
 		}
-		// Claude Code support was removed in v0.13.0; the claude route is a
-		// removal detector and resolves to no override at all.
+		// An OpenCode override must not leak into Claude Code.
 		if got := c.Subagents["onto-skeptic"].ModelOverrideFor("claude"); got.IsSet() {
 			t.Fatalf("ModelOverrideFor(\"claude\") = %#v; want the zero route", got)
 		}
@@ -943,8 +930,7 @@ func TestLoadDoesNotRequireModelsForSkillsOnly(t *testing.T) {
 
 // TestEnabledModelTools locks the rule that model routing is derived only from
 // frameworks/commands/subagents — [skills.*] never counts, because skills-only
-// configs do not need models. Returns the sorted union of targeted tools
-// (OpenCode is the only adapter since v0.13.0).
+// configs do not need models. Returns the sorted union of targeted tools.
 func TestEnabledModelTools(t *testing.T) {
 	for _, tc := range []struct {
 		name string
@@ -1409,11 +1395,7 @@ targets = ["opencode"]
 	}
 }
 
-// TestLoadRejectsRemovedMarketplaces: marketplaces were a Claude-only feature,
-// removed with the adapter in v0.13.0. Any [marketplaces.claude.<name>]
-// declaration must fail at load naming the marketplace — including one whose
-// locator fields would have been valid before. (The per-source locator
-// validation died with the feature; the whole table is rejected wholesale.)
+// Marketplaces remain user-managed even when the Claude harness is enabled.
 func TestLoadRejectsClaudeMarketplaces(t *testing.T) {
 	for _, tc := range []struct{ label, doc, name string }{
 		{"github declaration", "[marketplaces.claude.official]\nsource = \"github\"\nrepo = \"anthropics/claude-plugins\"\nauto_update = true\n", "official"},

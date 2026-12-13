@@ -112,13 +112,12 @@ func TestRenderOpenCode_PrimaryMode(t *testing.T) {
 	}
 }
 
-// dialogs is enforced BOTH ways in OpenCode: false must render question: deny,
-// or the "subagents never prompt" protocol is silently unenforced there.
+// Without an explicit deny, the host may still let a worker prompt.
 func TestRenderOpenCode_NoDialogsDeniesQuestion(t *testing.T) {
 	silent := strings.Replace(readOnlyReviewer, "  dialogs: true\n", "", 1)
 	s := mustRender(t, silent, "opencode")
 	if ocpolicy.Parse(t, []byte(s))["question"].Exact("*") != "deny" {
-		t.Errorf("dialogs:false must render question: deny:\n%s", s)
+		t.Errorf("dialogs: false must deny questions:\n%s", s)
 	}
 }
 
@@ -189,7 +188,7 @@ func TestRenderOpenCode_BashAllowGuardsCompositionInRequests(t *testing.T) {
 	}
 	// A denied-bash agent carries no allowlist, so it needs no guards.
 	if rendered := mustRender(t, readOnlyReviewer, "opencode"); ocpolicy.Parse(t, []byte(rendered))["shell"].Exact("*;*") != "" {
-		t.Errorf("bash: deny must not render guards:\n%s", rendered)
+		t.Errorf("bash: false must not render guards:\n%s", rendered)
 	}
 }
 
@@ -209,10 +208,9 @@ func TestRenderOpenCode_BashDenyOverridesAllow(t *testing.T) {
 	if rules.Match("onto status") != "allow" || rules.Match("onto bypass build") != "deny" {
 		t.Errorf("deny must follow the allow so last-match-wins denies the gate skip:\n%s", s)
 	}
-	// bash: deny plus a deny list is incoherent: there is no bash surface.
 	contradiction := strings.Replace(readOnlyReviewer, "  bash: false\n", "  bash: false\n  bash_deny: [\"onto bypass*\"]\n", 1)
 	if _, err := Render("onto-reviewer", []byte(contradiction), "opencode", ctx()); err == nil {
-		t.Fatal("bash: deny with bash_deny entries must error")
+		t.Fatal("bash: false with bash_deny entries must error")
 	}
 	// A deny list alone (no allows) still renders the map: catch-all ask +
 	// the deny.

@@ -19,8 +19,7 @@ var files = map[string]string{
 # [engines.onto]
 # source = "builtin:onto"
 # scope = "project"
-# A package expands its catalog subagents; each MUST declare a per-tool
-# block (subagents.<name>.opencode) with a non-empty model.
+# Set a model for each OpenCode agent in this package.
 # [subagents.homonto.opencode]
 # model = "anthropic/claude-opus-4-8"
 # [subagents.onto-explorer.opencode]
@@ -41,10 +40,8 @@ var files = map[string]string{
 # scope = "user"
 # targets = ["opencode"]
 
-# A standalone builtin subagent needs its model block too. Use a source not
+# A standalone OpenCode builtin needs its model block too. Use a source not
 # already installed by a package (the onto engine above owns onto-reviewer).
-# Every declared subagent MUST declare a per-tool block
-# (subagents.<name>.opencode) with a non-empty model. Variant is optional.
 # [subagents.reviewer]
 # source = "builtin:to-reviewer"
 # scope = "project"

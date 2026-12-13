@@ -89,8 +89,8 @@ type Subagent struct {
 	// Claude and OpenCode are the per-harness overrides for THIS subagent,
 	// declared as [subagents.<name>.claude] and [subagents.<name>.opencode].
 	// An OpenCode-targeted builtin agent must set a non-empty model; a Claude
-	// Code agent without one inherits the session's model (ADR 0095). Effort
-	// and variant are OpenCode-only and merge field-by-field at render.
+	// Code agent without one inherits the session's model (ADR 0095).
+	// Claude Code uses effort; OpenCode uses variant.
 	Claude   ModelRoute `toml:"claude"`
 	OpenCode ModelRoute `toml:"opencode"`
 }
@@ -180,23 +180,20 @@ func (s Subagent) ModeOrDefault() string {
 	return s.Mode
 }
 
-// asResource projects the subagent onto the shared Resource shape used by the
-// link-based projection pipeline (the only path implemented today).
+// asResource extracts the shared resource fields for link projection.
 func (s Subagent) asResource() Resource {
 	return Resource{Source: s.Source, Scope: s.ScopeOrDefault(), Targets: s.Targets, Digest: s.Digest}
 }
 
-// Agent is a v2 lifecycle-managed agent (distinct from the v1 [subagents]
-// symlink Resource): it carries version + mode for update/migration later.
+// Agent is the [agents] input folded into [subagents] at load.
 type Agent struct {
 	Source  string   `toml:"source"`  // builtin:<name> | local:<name>
 	Version string   `toml:"version"` // optional; empty = unpinned
-	Targets []string `toml:"targets"` // optional; empty = every tool (OpenCode)
-	Mode    string   `toml:"mode"`    // optional; copy | link (empty = link)
+	Targets []string `toml:"targets"`
+	Mode    string   `toml:"mode"` // optional; copy | link (empty = link)
 }
 
-// TargetsOrAll returns the explicit targets, or every tool when none are set
-// — OpenCode, the only adapter since v0.13.0.
+// TargetsOrAll returns the configured targets, defaulting to OpenCode.
 func (a Agent) TargetsOrAll() []string {
 	if len(a.Targets) == 0 {
 		return []string{"opencode"}
@@ -212,10 +209,7 @@ func (a Agent) ModeOrDefault() string {
 	return a.Mode
 }
 
-// ModelRoute is one tool's model binding for a subagent: which model ID to
-// stamp, an optional reasoning effort, and an optional model variant. Declared under a
-// [subagents.<name>.<tool>] block; the model field is required at load when the
-// subagent is installed for that tool.
+// ModelRoute is one harness's [subagents.<name>.<tool>] block.
 type ModelRoute struct {
 	Model   string `toml:"model"`
 	Effort  string `toml:"effort"`
@@ -223,7 +217,7 @@ type ModelRoute struct {
 	Steps   *int   `toml:"steps"` // optional positive host iteration budget
 	// BashAllowAdd appends exact commands to a framework agent's base
 	// bash_allow list (ADR 0029): the reviewed output of permission
-	// suggestions. Only legal on tune-only/opencode entries; pattern
+	// suggestions. Only legal on tune-only entries; pattern
 	// syntax and secrets are rejected at load.
 	BashAllowAdd []string `toml:"bash_allow_add"`
 }
@@ -276,10 +270,8 @@ type OpenCodeIntegrations struct {
 	WorkflowContext *bool `toml:"workflow_context"`
 }
 
-// Marketplace is the post-removal detector shape for
-// [marketplaces.claude.<name>] declarations: Claude Code support was removed
-// in v0.13.0, so any non-empty value is rejected at load. The locator fields
-// survive only so the TOML decoder can populate the detector.
+// Marketplace lets the strict decoder identify unsupported marketplace
+// declarations and report the name. Claude Code manages its own marketplaces.
 type Marketplace struct {
 	Source     string `toml:"source"`      // github | url | git-subdir | directory
 	Repo       string `toml:"repo"`        // github
@@ -288,8 +280,7 @@ type Marketplace struct {
 	AutoUpdate *bool  `toml:"auto_update"` // optional
 }
 
-// Marketplaces detects [marketplaces.claude] declarations — a Claude-only
-// feature, removed with the adapter in v0.13.0.
+// Marketplaces detects [marketplaces.claude] declarations.
 type Marketplaces struct {
 	Claude map[string]Marketplace `toml:"claude"`
 }

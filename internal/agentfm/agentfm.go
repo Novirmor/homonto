@@ -64,11 +64,8 @@ type ModelSpec struct {
 	BashAllowAdd []string
 }
 
-// RenderContext carries the per-subagent model overrides the render needs for
-// the tool being rendered (OpenCode, the only adapter since v0.13.0). Overrides
-// is keyed by subagent name. A non-nil context is a production render and
-// requires a non-empty model for every rendered agent; a nil context is
-// reserved for catalog projection tests that intentionally omit model routing.
+// RenderContext carries one harness's overrides keyed by subagent name.
+// Production OpenCode renders require a model. Catalog tests may pass nil.
 type RenderContext struct {
 	Overrides map[string]ModelSpec
 	// Names maps catalog identities to their single installed host name.
@@ -170,7 +167,6 @@ func Render(name string, content []byte, tool string, ctx *RenderContext) ([]byt
 		return content, nil
 	}
 	// A non-nil context marks a production render after framework expansion.
-	// Unlike the nil catalog-test context, it must resolve a non-empty model.
 	var (
 		spec                       ModelSpec
 		externalDirectories        []string
@@ -307,7 +303,7 @@ func Render(name string, content []byte, tool string, ctx *RenderContext) ([]byt
 // render shares before the agent's shell rules are serialized.
 func prepareBash(name string, h *Homonto, spec *ModelSpec, ctx *RenderContext) error {
 	if h.Bash != nil && !*h.Bash && (len(spec.BashAllowAdd) > 0 || len(h.BashDeny) > 0) {
-		return fmt.Errorf("agentfm: agent %q declares bash: deny but carries bash_allow_add/bash_deny entries; a denied agent cannot gain exact allows or denies", name)
+		return fmt.Errorf("agentfm: agent %q declares bash: false but carries bash_allow_add/bash_deny entries; a denied agent cannot gain exact allows or denies", name)
 	}
 	if ctx != nil && ctx.ShellProxy == "rtk" && (h.Bash == nil || *h.Bash) {
 		h.BashAllow = rtkPatterns(h.BashAllow, false)
@@ -339,7 +335,7 @@ func bashRules(h Homonto, additions []string) []PolicyRule {
 	if h.BashDefault == "" && len(h.BashAllow) == 0 && len(additions) == 0 && len(h.BashAsk) == 0 && len(h.BashDeny) == 0 {
 		return nil
 	}
-	// Construct the last-match-wins sequence before serializing unique keys.
+	// Build the last-match-wins sequence before removing repeated patterns.
 	baseline := "ask"
 	if h.BashDefault == "allow" {
 		baseline = "allow"

@@ -10,12 +10,7 @@ import (
 	"github.com/Novirmor/homonto/internal/secret"
 )
 
-// TestUnparseableToolFileSkipsAdapterWithWarning: with OpenCode the only
-// adapter, the old cross-tool isolation scenario (a broken tool file must not
-// block the OTHER tool) is gone — there is no other tool. What remains of the
-// fail-soft contract is that Plan does not hard-fail on an unparseable tool
-// file: the adapter is skipped with a warning (which the CLI turns into a
-// non-zero apply exit), and it contributes no changes to the plan.
+// An unparseable file skips that adapter with a warning and no changes.
 func TestUnparseableToolFileSkipsAdapterWithWarning(t *testing.T) {
 	home := t.TempDir()
 	repo := t.TempDir()

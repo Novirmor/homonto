@@ -18,7 +18,7 @@ func TestSourceOnlyWorkerDeniesNestedWorkflowRecords(t *testing.T) {
 	p := ocpolicy.Parse(t, out)
 	dirs := p["external_directory"]
 	if dirs.Match("/source/file") != "allow" || dirs.Match("/source/records/file") != "deny" || strings.Count(string(out), `"/source/records/**"`) != 2 {
-		t.Fatalf("workflow denial must follow source allow, without duplicate YAML keys:\n%s", out)
+		t.Fatalf("workflow denial must follow source allow without duplicate rules:\n%s", out)
 	}
 	edit := p["edit"]
 	if edit.Exact("*") != "" || edit.Exact("/source/records/**") != "deny" {

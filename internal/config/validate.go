@@ -320,10 +320,9 @@ func validateMCPs(c *Config) error {
 // validatePlugins rejects plugin declarations that would collide or silently
 // project nothing, for both [plugins.claude] and [plugins.opencode].
 func validatePlugins(c *Config) error {
-	// The V1 workflow plugin is removed (ADR 0079); homonto-workflow reaches
-	// OpenCode only through workflow_context.
+	// Reject obsolete bridge declarations before planning project links.
 	if bridge := c.Integrations.OpenCode.WorkflowBridge; bridge != nil && *bridge {
-		return fmt.Errorf("parse config: integrations.opencode.workflow_bridge — the OpenCode 1 workflow bridge was removed; delete the key and use workflow_context (on by default with onto, to, or h)")
+		return fmt.Errorf("parse config: integrations.opencode.workflow_bridge — the OpenCode 1 workflow bridge was removed; delete the key and use [plugins.opencode.homonto] (on by default with onto, to, or h)")
 	}
 	for _, name := range sortedPluginNames(c.Plugins.OpenCode) {
 		plugin := c.Plugins.OpenCode[name]

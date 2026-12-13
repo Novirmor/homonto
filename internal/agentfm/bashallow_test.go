@@ -142,7 +142,7 @@ func TestRenderOpenCode_BashDenyRefusesAdditions(t *testing.T) {
 	for _, proxy := range []string{"", "none", "rtk"} {
 		ctx.ShellProxy = proxy
 		if _, err := Render("onto", []byte(denied), "opencode", ctx); err == nil {
-			t.Fatalf("bash: deny + bash_allow_add must be refused with proxy %q", proxy)
+			t.Fatalf("bash: false + bash_allow_add must be refused with proxy %q", proxy)
 		}
 	}
 }

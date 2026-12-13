@@ -1,20 +1,6 @@
-// Package conformance holds a shared, table-driven conformance suite that
-// exercises the adapter.Adapter contract uniformly against every registered
-// adapter, rather than relying only on per-adapter ad-hoc tests. A new adapter
-// (or a regression in an existing one) that diverges from the core contract is
-// caught here. The first slice asserted the create /
-// observe-clean / idempotent-replan / unmanaged-preservation core. This second
-// slice extends the same shared harness with two further properties every
-// adapter must honor: drift detection + reset (an out-of-band change to a
-// managed file is seen by ObserveHashes and reset by a re-Apply) and
-// malformed-doc safety (a pre-existing malformed tool document never panics
-// Plan or Apply — they error or recover). The third slice adds the final two
-// contract properties: secret non-resolution (a ${pass:...}/${ENV} reference is
-// resolved only in memory during Apply — the resolved plaintext never escapes via
-// ObserveHashes or state, only its non-secret hash does, and the unresolved
-// reference is what state records) and foreign-content safety (on-disk content for
-// a managed key that the real state does not own is surfaced through the normal
-// plan as a visible, redacted change — never silently clobbered or adopted).
+// Package conformance tests the adapter contract for the cases below:
+// idempotence, drift repair, malformed input, secret handling and preservation
+// of unmanaged content.
 package conformance
 
 import (
@@ -79,21 +65,18 @@ func noSecret() *secret.Resolver {
 }
 
 func cases() []adapterCase {
-	// OpenCode is the only adapter since v0.13.0; the table stays so a future
-	// second adapter re-enters through the same contract.
 	return []adapterCase{
 		{
 			name:       "opencode",
 			newAdapter: func(home, content string) adapter.Adapter { return opencode.New(home, content) },
 			newConfig: func() *config.Config {
 				return &config.Config{
-					Settings: config.Settings{OpenCode: map[string]any{"theme": "dark"}},
+					Settings: config.Settings{OpenCode: map[string]any{"update": "notify"}},
 				}
 			},
 			seed:       nil, // opencode.Apply creates ~/.config/opencode/opencode.jsonc on a real create.
 			managedDir: func(home string) string { return filepath.Join(home, ".config", "opencode") },
-			// setting.theme lives on disk as the "theme" key in ~/.config/opencode/opencode.jsonc.
-			driftKey: "setting.theme",
+			driftKey:   "setting.update",
 			driftMutate: func(t *testing.T, home string) {
 				t.Helper()
 				p := filepath.Join(home, ".config", "opencode", "opencode.jsonc")
@@ -105,9 +88,9 @@ func cases() []adapterCase {
 				if err != nil {
 					t.Fatalf("standardize opencode config: %v", err)
 				}
-				out, err := jsonutil.SetJSON(doc, "theme", "light")
+				out, err := jsonutil.SetJSON(doc, "update", "disable")
 				if err != nil {
-					t.Fatalf("set theme out-of-band: %v", err)
+					t.Fatalf("set update out-of-band: %v", err)
 				}
 				mustWrite(t, p, string(out))
 			},
@@ -116,15 +99,15 @@ func cases() []adapterCase {
 				dir := filepath.Join(home, ".config", "opencode")
 				mustMkdir(t, dir)
 				// A pre-existing, unparseable opencode.jsonc (dangling value).
-				mustWrite(t, filepath.Join(dir, "opencode.jsonc"), `{"theme": }`)
+				mustWrite(t, filepath.Join(dir, "opencode.jsonc"), `{"update": }`)
 			},
 			// A secret-backed provider key; opencode projects it into opencode.jsonc.
 			secretConfig: func() *config.Config {
 				return &config.Config{
-					Settings: config.Settings{OpenCode: map[string]any{"provider": map[string]any{"brave": map[string]any{"options": map[string]any{"apiKey": "${pass:ai/brave}"}}}}},
+					Settings: config.Settings{OpenCode: map[string]any{"providers": map[string]any{"anthropic": map[string]any{"settings": map[string]any{"apiKey": "${pass:ai/brave}"}}}}},
 				}
 			},
-			secretKey: "setting.provider",
+			secretKey: "setting.providers",
 		},
 	}
 }

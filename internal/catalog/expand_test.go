@@ -205,6 +205,8 @@ func TestHWorkflowInstallsOnlyItsOwnResources(t *testing.T) {
 	}
 	wantSkills := map[string]bool{
 		"h-grill": false, "h-wayfinder": false, "h-spec": false, "h-tickets": false,
+		"h-grill-batch": false, "h-wayfinder-batch": false, "h-spec-batch": false, "h-tickets-batch": false,
+		"h-spike-ticket-batch": false, "h-resolve-ticket-batch": false, "h-resolve-conflicts-batch": false,
 		"h-spike-ticket": false, "h-resolve-ticket": false, "h-review-pr": false,
 		"h-address-feedback": false, "h-resolve-conflicts": false, "h-review-batch": false, "h-address-feedback-batch": false,
 		"homonto": false,

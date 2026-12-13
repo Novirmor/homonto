@@ -165,7 +165,12 @@ func TestExtractedWorkflowPoliciesMaterialize(t *testing.T) {
 					"h-spec/SKILL.md", "h-spec/references/planning.md", "h-tickets/SKILL.md",
 					"h-spike-ticket/SKILL.md", "h-spike-ticket/references/tickets.md",
 					"h-resolve-ticket/references/autonomy.md", "h-review-pr/SKILL.md",
-					"h-address-feedback/SKILL.md", "h-address-feedback-batch/SKILL.md")
+					"h-address-feedback/SKILL.md", "h-spec/references/batches.md")
+				for _, name := range names {
+					if strings.HasSuffix(name, "-batch") {
+						files = append(files, name+"/SKILL.md")
+					}
+				}
 			case "onto":
 				files = append(files, "onto/references/delivery.md", "onto/SKILL.md", "onto-open/SKILL.md", "onto-design/SKILL.md", "onto-verify/SKILL.md", "onto-verify/references/adversarial.md", "onto-close/SKILL.md")
 				files = append(files, "onto/references/discovery.md", "onto/references/recovery.md", "onto-close/references/integration.md", "onto-build/SKILL.md", "onto-build/references/subagent-protocol.md", "onto-light/SKILL.md")

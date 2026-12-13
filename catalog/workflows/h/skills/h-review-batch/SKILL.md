@@ -114,7 +114,8 @@ retain the explicit shown-draft approval path below rather than truncating them.
 11. **Report.** Counts (reviewed, failed, posted), the table, posted comment
      URLs, and residual risks. Keep the validated findings keyed by PR URL
      and reviewed base/head for an explicitly requested `/h-address-feedback-batch`.
-     Never start fixes as part of review.
+     Follow the [batch handoff](../h-spec/references/batches.md#order-recover-and-report)
+     for the private report. Never start fixes as part of review.
 
 ## Common mistakes
 

@@ -3,8 +3,8 @@
 Start with an open question, an agreed design, a ticket or a PR. The ticket can
 live somewhere other than the code. See [project examples](project-context.md#ticket-intake-and-delivery-for-h)
 and [ADR 0109](../adr/0109-separate-ticket-intake-from-delivery.md).
-The five commands for reviewing, addressing feedback and resolving conflicts on
-existing PRs use GitHub. Only resolving a ticket requires an installed engine.
+The commands for reviewing, addressing feedback and resolving conflicts on
+existing PRs use GitHub. Only ticket resolution (single or batch) needs an engine.
 
 ## Install
 
@@ -20,7 +20,7 @@ model = "anthropic/claude-sonnet-5-5"
 [subagents.h-review.opencode]
 model = "anthropic/claude-opus-5-5"
 
-# Needed for /h-resolve-ticket — at least one engine:
+# Needed for /h-resolve-ticket and /h-resolve-ticket-batch:
 [engines.to]
 source = "builtin:to"
 scope  = "project"
@@ -51,13 +51,47 @@ There are no aliases. The `[workflows.h]` declaration stays the same.
 | `/h-review-pr` | PR | Review draft | never | review/comment, after you approve the shown draft |
 | `/h-address-feedback` | PR | Verified fixes on the same PR | yes, directly | push to the PR branch + one summary comment, after verification |
 | `/h-resolve-conflicts` | PR | Verified conflict resolution, or an evidenced no-op | conflicts only, directly | normal push to the same PR head; no comments by default |
-| `/h-review-batch` | repo or PR list | Drafts for every PR | never | after one decision over all drafts |
-| `/h-address-feedback-batch` | repo or PR list | Fixes or blocker for each PR | yes, directly | per-PR push and summary after verification |
 
 Ticket references: a project-relative Markdown path, a project-defined key
 or URL, `https://github.com/OWNER/REPO/issues/N` or `OWNER/REPO#N`. A bare
 number needs a unique project mapping. PR references: a URL, `OWNER/REPO#N`, a number, or a unique
 head branch.
+
+## Batches
+
+| Single command | Batch command | What the batch does |
+|---|---|---|
+| `/h-grill` | `/h-grill-batch` | Ask shared questions once, keep separate design decisions. |
+| `/h-wayfinder` | `/h-wayfinder-batch` | Chart several efforts or advance one decision per existing map. |
+| `/h-spec` | `/h-spec-batch` | Write one spec per feature and compare shared contracts. |
+| `/h-tickets` | `/h-tickets-batch` | Split multiple specs, checking blockers across all of them. |
+| `/h-spike-ticket` | `/h-spike-ticket-batch` | Research several tickets, including blocked ones, without implementing them. |
+| `/h-resolve-ticket` | `/h-resolve-ticket-batch` | Implement eligible tickets in order, verifying and delivering each separately. |
+| `/h-review-pr` | `/h-review-batch` | Present review drafts together for one publication decision. |
+| `/h-address-feedback` | `/h-address-feedback-batch` | Apply feedback and verify fixes separately per PR. |
+| `/h-resolve-conflicts` | `/h-resolve-conflicts-batch` | Resolve conflicts on each pinned PR head, base PRs first. |
+
+```text
+/h-grill-batch "Search freshness" "Export consistency"
+/h-wayfinder-batch .scratch/search/map.md .scratch/export/map.md
+/h-spec-batch .scratch/search/map.md .scratch/export/map.md
+/h-tickets-batch .scratch/search/spec.md .scratch/export/spec.md
+/h-spike-ticket-batch APP-123 APP-124 APP-125
+/h-resolve-ticket-batch .scratch/search/issues/ limit 3
+/h-resolve-conflicts-batch acme/notes#57 acme/notes#58
+```
+
+Use `/h-tickets` for many tickets from **one** spec. Use `/h-tickets-batch`
+for **several** specs. The coordinator shows the split and cross-links
+before publication. For ticket research or delivery, pass explicit references
+or a collection the project can enumerate. `limit N` bounds the selection;
+it does not authorize adding prerequisites from outside that selection.
+
+For example, if B needs A and C is independent, a failed A blocks B but
+not C. Even a verified PR for A may leave B blocked until A lands on the
+intended base. Resume with the remaining references. The coordinator checks
+current state and existing results before repeating work. Each report lists
+the outcome, evidence and next action per item. See [ADR 0111](../adr/0111-preserve-item-scope-in-batches.md).
 
 ## Planning
 

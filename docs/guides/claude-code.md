@@ -11,7 +11,7 @@ Verified against Claude Code 2.1.
 ## Turn it on
 
 ```toml
-harnesses = ["opencode", "claude"]   # or ["claude"] alone
+harnesses = ["claude"]
 
 [engines.to]
 source = "builtin:to"
@@ -23,7 +23,9 @@ model = "opus"                       # optional: alias or model id
 
 `harnesses` fills every declaration that has no `targets` of its own. Without
 it, nothing changes: declarations go to OpenCode alone. A declaration can
-still name its own `targets = ["claude"]`.
+still name its own `targets = ["claude"]`. To install on both, put
+`harnesses = ["opencode", "claude"]` at the top of a config that already
+declares the [OpenCode agent models](configuration.md#agent-models--subagentsnameopencode).
 
 A Claude Code agent without a `[subagents.<name>.claude]` model inherits the
 session's model. The block takes a `model` (an alias such as `sonnet`, `opus`,

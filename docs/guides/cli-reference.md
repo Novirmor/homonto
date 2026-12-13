@@ -112,8 +112,8 @@ No drift.
 
 ## `homonto doctor`
 
-`--output text|json`. Checks that `pass` is on PATH, OpenCode's config
-location exists, every skill, command, and agent has content and its link,
+`--output text|json`. Checks that `pass` is on PATH, the selected harnesses
+have their config locations, every skill, command, and agent has content and its link,
 declared repositories exist and are Git worktrees, declared tooling providers
 are detectable, and no snapshot apply is left incomplete.
 

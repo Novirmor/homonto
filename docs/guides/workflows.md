@@ -39,7 +39,7 @@ flowchart TD
 
 Rules behind the diagram:
 
-- The question is asked **once**, with OpenCode's native question dialog,
+- The question is asked **once**, using OpenCode's `question` or Claude Code's `AskUserQuestion`,
   **before** any task is created — never again on resume, after compaction,
   at a phase boundary, or on automatic preset upgrade.
 - The recommendation follows inspected scope and risk, not "shortest path".
@@ -194,7 +194,7 @@ adjacent risks.
 All ground truth is on disk: state files, `tasks.md`/`plan.md`, notes, and
 evidence. A fresh session re-derives the phase and resumes at the first
 unchecked task. `onto handoff`, `to handoff`, `homonto workflow handoff`, and
-the OpenCode plugin's compaction context make this fast.
+the harness's workflow context help the coordinator resume.
 
 ### Finished work is cleaned up by the binaries
 

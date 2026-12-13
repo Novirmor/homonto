@@ -1,9 +1,8 @@
 # Getting started
 
-This walkthrough takes an empty repository to a working OpenCode setup with a
-builtin skill, a setting, and both workflow engines — alongside an MCP server
-and a skill of your own — then runs one change through each engine. Every output below is real, with long paths
-shortened to `…`.
+This walkthrough installs a skill, a setting and the `onto` and `to` engines
+on OpenCode 2, then runs a change through each engine. Long paths are
+shortened to `…`. For Claude Code, start with [Turn it on](claude-code.md#turn-it-on).
 
 You need `homonto`, `onto`, and `to` installed ([installation](installation.md))
 and a Git repository to work in. OpenCode itself is only needed to *use* what
@@ -21,8 +20,8 @@ created .gitignore
 created .env.example
 ```
 
-`init` never overwrites a file, never runs `git init`, and installs nothing. It
-writes:
+`init` creates missing files and adds missing ignore rules to an existing
+`.gitignore`. It does not initialize Git or install any workflows.
 
 - `homonto.toml` — every section commented out, as a menu.
 - `.gitignore` — ignores `/.homonto/` (projection state) and `.env`.
@@ -38,9 +37,10 @@ OpenCode looks, and homonto leaves them alone:
 ```console
 $ cat > opencode.jsonc <<'EOF'
 {
-  "mcp": {
-    "codegraph": {"type": "local", "command": ["codegraph", "serve", "--mcp"], "enabled": true}
-  }
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {"servers": {
+    "codegraph": {"type": "local", "command": ["codegraph", "serve", "--mcp"]}
+  }}
 }
 EOF
 $ mkdir -p .opencode/skills/house-style
@@ -205,8 +205,9 @@ $ git add -A && git commit -m "Install homonto workflows"
 
 ## 7. Use it from OpenCode
 
-Start OpenCode in the repository and type a slash command. Every workflow
-command runs in the `homonto` coordinator agent:
+Start OpenCode in the repository with `homonto` on its `PATH`. If using
+`opencode run`, [start the service first](opencode.md#opencode-version).
+Every workflow command runs in the `homonto` coordinator agent:
 
 ```text
 /onto add full-text search to the notes CLI

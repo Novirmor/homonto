@@ -5,7 +5,7 @@ The mental model behind homonto, in the order you meet it.
 ## One config, projected
 
 ```text
-homonto.toml ──plan──▶ diff ──apply──▶ OpenCode files
+homonto.toml ──plan──▶ diff ──apply──▶ harness files
      ▲                                     │
      └────────── status / doctor ◀─────────┘
 ```
@@ -14,7 +14,8 @@ You describe the desired state of your AI tooling in **`homonto.toml`**:
 workflow packages, builtin skills and slash commands, agents, plugins, and
 settings. homonto **projects** that description into the tool's own files.
 MCP servers and skills you write yourself are bring-your-own: they live in
-OpenCode's own files, and homonto never touches them.
+the harness's own files. On Claude Code, homonto adds its own MCP server
+alongside yours.
 
 - **`plan`** computes the diff and prints it. It writes nothing and resolves
   no secrets.
@@ -24,9 +25,9 @@ OpenCode's own files, and homonto never touches them.
 - **`doctor`** checks the environment: secret backends, tool directories,
   links, declared repositories, tooling providers.
 
-OpenCode is the default target tool ("adapter"). [Claude Code](claude-code.md)
-is the second, enabled with a top-level `harnesses` list. Codex is not
-supported.
+[OpenCode 2](opencode.md) is the default. Set `harnesses = ["claude"]` or
+`harnesses = ["opencode", "claude"]` at the top of the file to use
+[Claude Code](claude-code.md) alone or alongside OpenCode.
 
 ## Managed, not owned
 
@@ -56,9 +57,9 @@ Every skill, command, agent, and package names where its content comes from:
 
 ## Scope
 
-`scope = "project"` projects into the repository (`./.opencode/`,
-`./opencode.jsonc`). `scope = "user"` projects into your global OpenCode
-config (`~/.config/opencode/`), affecting every project. Skills, commands,
+`scope = "project"` installs in the repository (`.opencode/` or `.claude/`).
+`scope = "user"` installs in `~/.config/opencode/` or `~/.claude/`,
+affecting every project. Skills, commands,
 and packages require an explicit scope; agents default to `project`.
 
 ## The catalog
@@ -92,7 +93,7 @@ adapters ([ADR 0093](../adr/0093-separate-core-projection-from-development-engin
 - **Engines** (`onto`, `to`, `no`) own development methods, their skills, and
   their specialist workers.
 - **Workflows** (`h`) own concrete external processes (GitHub issues and PRs).
-- **Integrations** adapt homonto to agent harnesses (OpenCode today) and own
+- **Integrations** adapt homonto to OpenCode 2 and Claude Code and own
   native rendering, diagnostics, and runtime plugins.
 - **Independent skills** (`grilling`, `handoff`) install without an engine or
   workflow and can read optional user-owned [project context](project-context.md)

@@ -11,17 +11,20 @@ release.
 
 ## 1. Pre-tag verification
 
-`./scripts/gate.sh` (`task gate`) is the whole gate. `ci.yml` runs it on every
-push and pull request, `release.yml` runs it before building anything, and you
-run it before tagging, so a tag can never publish on a weaker check than a pull
-request. It needs Go and a running Docker daemon, and it ends with
+Pull requests run `./scripts/pr-static.sh` and four test lanes: `unit`,
+`projection`, `engine` and `safety`. Static checks include offline tests of
+the compatibility assertions and evaluation scoring.
+
+Run `./scripts/gate.sh` (`task gate`) before tagging. `ci.yml` also runs it
+on pushes to `main`, and `release.yml` runs it before packaging. The gate
+needs Go, Node 24 and a running Docker daemon. It ends with
 `ALL GATE CHECKS PASSED`.
 
 ```sh
 ./scripts/gate.sh
 ```
 
-In order, it runs: gofmt, `go mod tidy -diff`, vet, golangci-lint, build,
+It runs gofmt, `go mod tidy -diff`, vet, golangci-lint, build, lane inventory,
 tests, tests under `-race`, version-stamp smoke for all three binaries, a CLI
 plan smoke, the doc-reference check, the skill shell-out check, the OpenCode
 permission-telemetry contract, the installer's mocked-network tests,
@@ -46,16 +49,15 @@ fake model: each must list the projected skills, commands and agents, start
 homonto's runtime, deliver the workflow context, run `homonto_status`, and
 keep the runtime tools from a worker. It cannot answer a native question, so
 the draft approval below stays by hand. When a release changes the workflow
-plugin, the GitHub draft tools, permission projection, or the V1 → V2
-migration path, also run these before choosing the tag commit, and keep the
+plugin, GitHub draft tools, permissions or configuration projection,
+also run these before choosing the tag commit, and keep the
 evidence:
 
-1. **OpenCode 2 host.** With a disposable home and config and the OpenCode
-   version the [OpenCode integration guide](guides/opencode.md) names, check
-   the project-local V2 plugin directory, the terminal panel, reload and
+1. **OpenCode 2 host.** With a disposable home and config, start the
+   [background service](guides/opencode.md#opencode-version). Check
+   the project-local plugin directory, the terminal panel, reload and
    unload, the status and handoff tools, model context and compaction, idle
-   notifications, and the declared permission observer. Confirm apply removes
-   old V1 plugin links. Changing config alone does not hot-reload the client.
+   notifications and the declared permission observer.
 2. **GitHub draft denial and approval** with the host's native question and
    exact permission prompts. Unknown sessions, moved directories, changed
    bindings, cancellation, and a service mismatch must fail closed. A
@@ -66,10 +68,12 @@ evidence:
    send, one permitted send with a matching receipt, changed actor,
    destination, and PR OIDs, and reconciliation of an uncertain send. Never
    use a production issue or PR.
-4. **Migration both ways** in throwaway projects. OpenCode 2 reads supported
-   V1 server config, but its terminal settings live in the global `cli.json`;
-   V1 files stay untouched, and snapshot undo does not restore their terminal
-   values.
+4. **Apply and remove in throwaway projects.** Verify OpenCode's ordered
+   `permissions`, model variants, global `plugins` and separate `cli.json`.
+   In a [trusted Claude Code project](guides/claude-code.md#trust-the-config-root),
+   check the coordinator, hooks, MCP server and optional status line. On both
+   harnesses, verify a second apply is clean and removing the package keeps
+   the user's settings.
 
 A check that was not run is not a pass. If the owner approves releasing
 without one, name every skipped check in the release notes and do not claim

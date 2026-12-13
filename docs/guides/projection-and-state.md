@@ -10,7 +10,7 @@ homonto.toml ─▶ desired state ─▶ adapter: Read ─▶ Plan (diff) ─▶
 ```
 
 1. **Load** — parse and validate the whole config; any error stops here.
-2. **Read** — the adapter reads OpenCode's current files.
+2. **Read** — each adapter reads its harness's current files.
 3. **Plan** — compute `+` create, `~` update, `-` delete.
 4. **Confirm** — `[y/N]` unless `--yes`.
 5. **Resolve** — every `${…}` secret, before any write. One failure aborts.
@@ -21,11 +21,15 @@ One apply lock covers the whole plan, including every declared repository.
 
 ## What lands where
 
+These paths are for **OpenCode 2**. [Claude Code](claude-code.md#what-apply-writes)
+uses `.claude/` and `~/.claude/`, with project hooks in `.claude/settings.json`
+and the workflow server in `.mcp.json`.
+
 | Resource | Project scope | User scope |
 |---|---|---|
 | Setting | — | `~/.config/opencode/opencode.jsonc` |
-| Plugin | — | `opencode.jsonc` → `plugin` array |
-| Terminal setting | — | `~/.config/opencode/cli.json` |
+| External plugin or permission observer | — | `opencode.jsonc` → `plugins` array |
+| Terminal setting | — | `$XDG_CONFIG_HOME/opencode/cli.json` (default `~/.config/opencode/cli.json`) |
 | Skill | `.opencode/skills/<name>` → link | `~/.config/opencode/skills/<name>` |
 | Command | `.opencode/command/<name>.md` → link | `~/.config/opencode/command/<name>.md` |
 | Agent | `.opencode/agent/<name>.md` → link or copy | `~/.config/opencode/agent/<name>.md` |
@@ -36,7 +40,7 @@ One apply lock covers the whole plan, including every declared repository.
 Plan keys name the kind: `setting.`, `projsetting.`, `plugin.`, `tui.cli.`,
 `skill.`, `command.`, `subagent.`.
 
-MCP servers and your own skills and commands are bring-your-own and never
+Your MCP servers, skills and commands are bring-your-own and never
 appear here. On upgrade, entries an earlier release projected show once as
 `>` (released): they leave homonto's state and stay on disk unchanged.
 
@@ -119,8 +123,10 @@ re-applied so the resolved value is checked.
 ## Pruning
 
 Remove a resource from `homonto.toml` and the next apply removes it from
-OpenCode. Only resources recorded in state are pruned — hand-made keys never
-are. An adopted resource is managed, so removing its declaration prunes it.
+the selected harness. Only resources recorded in state are pruned. An
+adopted resource is managed, so removing its declaration prunes it.
+Claude Code's project permissions and hooks are tracked by value;
+[pre-existing matching entries stay](claude-code.md#what-apply-writes).
 
 ## Snapshots: undoable applies
 

@@ -24,7 +24,7 @@ offer.
 | 15 | [A catalog agent on its own](#15-a-catalog-agent-on-its-own) | builtin alias |
 | 16 | [A pinned remote agent](#16-a-pinned-remote-agent) | `remote:` |
 | 17 | [Plugins](#17-plugins) | `[plugins.opencode]` |
-| 18 | [Opting out of the workflow plugin](#18-opting-out-of-the-workflow-plugin) | `[integrations.opencode]` |
+| 18 | [Opting out of the workflow plugin](#18-opting-out-of-the-workflow-plugin) | `[plugins.opencode.homonto]` |
 | 19 | [Pinning tools with mise](#19-pinning-tools-with-mise-in-the-project) | `mise.toml` |
 | 20 | [CI drift check](#20-ci-drift-check) | `--exit-code` |
 | 21 | [Undoable applies](#21-undoable-applies) | snapshots |
@@ -43,9 +43,10 @@ where OpenCode looks; `apply` never touches them.
 ```jsonc
 // ~/.config/opencode/opencode.jsonc (every project) or ./opencode.jsonc (this one)
 {
-  "mcp": {
-    "codegraph": {"type": "local", "command": ["codegraph", "serve", "--mcp"], "enabled": true}
-  }
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {"servers": {
+    "codegraph": {"type": "local", "command": ["codegraph", "serve", "--mcp"]}
+  }}
 }
 ```
 
@@ -82,8 +83,8 @@ scope  = "user"
 
 [settings.opencode]
 model       = "anthropic/claude-sonnet-5-5"
-small_model = "anthropic/claude-haiku-5-5"
-autoupdate  = false
+agents.title.model = "anthropic/claude-haiku-5-5"
+update = "disable"
 
 [tui.opencode]
 theme  = { name = "gruvbox", mode = "system" }
@@ -108,14 +109,14 @@ file never holds a value; each developer supplies them.
 ```jsonc
 // opencode.jsonc — committed
 {
-  "mcp": {
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {"servers": {
     "github": {
       "type": "local",
       "command": ["github-mcp-server", "stdio"],
-      "environment": {"GITHUB_PERSONAL_ACCESS_TOKEN": "{env:GITHUB_TOKEN}"},
-      "enabled": true
+      "environment": {"GITHUB_PERSONAL_ACCESS_TOKEN": "{env:GITHUB_TOKEN}"}
     }
-  }
+  }}
 }
 ```
 
@@ -181,9 +182,10 @@ name: security-review
 description: Use to audit a diff for injection, authorization, and secret handling; returns ranked findings.
 mode: subagent
 model: anthropic/claude-opus-5-5
-permission:
-  edit: deny
-  bash: deny
+permissions:
+  - {action: edit, resource: "*", effect: deny}
+  - {action: shell, resource: "*", effect: deny}
+  - {action: subagent, resource: "*", effect: deny}
 ---
 
 Review the supplied diff. For each finding give file:line, severity, and the
@@ -652,8 +654,8 @@ Keep the engines but no OpenCode plugin (no panel, no injected context):
 source = "builtin:to"
 scope  = "project"
 
-[integrations.opencode]
-workflow_context = false
+[plugins.opencode.homonto]
+enabled = false
 
 [subagents.homonto.opencode]
 model = "anthropic/claude-sonnet-5-5"

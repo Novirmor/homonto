@@ -14,15 +14,18 @@ shell's working directory.
 | Table | Declares |
 |---|---|
 | [`schema_version`](#schema_version) | Config format version (top-level key) |
+| [`harnesses`](#general-rules) | Default targets: OpenCode 2, Claude Code or both |
 | [`[skills.<name>]`](#skills--skillsname) | Skills |
 | [`[commands.<name>]`](#commands--commandsname) | Slash commands |
 | [`[subagents.<name>]`](#subagents--subagentsname) | Agent definitions |
 | [`[subagents.<name>.opencode]`](#agent-models--subagentsnameopencode) | Each agent's model, variant, step budget, extra allowed commands |
+| [`[subagents.<name>.claude]`](claude-code.md#turn-it-on) | Optional model, effort, step budget and extra allowed commands |
 | [`[engines.<name>]`](#engines--enginesname) | Work-model packages: `onto`, `to`, `no` |
 | [`[workflows.<name>]`](#workflows--workflowsname) | User-facing packages: `h` |
 | [`[plugins.opencode.<name>]`](#plugins--pluginsopencodename) | OpenCode plugins, and homonto's own `homonto` and `hud` |
 | [`[plugins.claude.<name>]`](claude-code.md#homontos-plugins) | homonto's own plugins on Claude Code |
 | [`[settings.opencode]`](#settings--settingsopencode) | OpenCode settings |
+| [`[settings.claude]`](claude-code.md#what-apply-writes) | Claude Code user settings |
 | [`[tui.opencode]`](#terminal-settings--tuiopencode) | OpenCode terminal settings |
 | [`[integrations.opencode]`](#integrations--integrationsopencode) | The bundled workflow plugin |
 | [`[tooling]`](#tooling--tooling) | Shell proxy and code-intelligence providers |
@@ -46,8 +49,8 @@ Error: config "…/homonto.toml": parse config: unknown configuration fields:
  |  ~~~~~~~~~~~~~~~ missing table
 ```
 
-Free-form maps (`[settings.opencode]`, `[tui.opencode]`) are passed through,
-subject to reserved keys and the V2 terminal schema.
+`[settings.opencode]` and `[settings.claude]` pass through native settings
+except reserved keys. `[tui.opencode]` follows the OpenCode 2 terminal schema.
 
 **Names** must be non-empty and not index-like (`"0"`, `"-1"`), so they can
 safely become JSON keys and file names.
@@ -59,9 +62,10 @@ fails at load (the pilot was removed in v0.13.0). Claude Code tables
 (`harnesses`, `[settings.claude]`, `[subagents.<name>.claude]`) are described
 in [Claude Code](claude-code.md).
 
-**Scope.** `"project"` writes into the config root (`.opencode/`,
-`opencode.jsonc`). `"user"` writes into your global OpenCode config
-(`~/.config/opencode/`) and affects every project.
+**Scope.** `"project"` installs in `.opencode/` or `.claude/` under the
+config root or selected repository. `"user"` installs in `~/.config/opencode/`
+or `~/.claude/` and affects every project. Paths below show the OpenCode
+default; see [Claude Code paths](claude-code.md#what-apply-writes).
 
 | Resource | `scope` |
 |---|---|
@@ -98,8 +102,8 @@ guarded, not migrated. See [workspaces](workspaces.md) before switching.
 
 ## Bring your own MCP servers, skills and commands
 
-homonto does not manage MCP servers or your own skills and commands. Put them
-where OpenCode looks: MCP servers in `opencode.jsonc` (global or per project),
+Manage your own MCP servers, skills and commands directly in the harness.
+For OpenCode, put servers under `mcp.servers` in `opencode.jsonc` (global or per project),
 skills in `.opencode/skills/` or `~/.config/opencode/skills/`, commands in
 `.opencode/command/` or `~/.config/opencode/command/`. `apply` never touches
 them ([ADR 0085](../adr/0085-bring-your-own-mcp-servers-and-skills.md)).
@@ -109,7 +113,7 @@ These fail at load, naming the fix: any `[mcps.*]` table, an `mcp` key under
 Builtin skills and commands are still declared below.
 
 Upgrading: the first `apply` releases what an earlier release projected. MCP
-entries stay in `opencode.jsonc` byte for byte; links to your own
+entries stay in `opencode.jsonc`; links to your own
 `homonto/skills/` and `homonto/commands/` content stay where they are. Both
 drop out of homonto's state and are yours from then on. `plan` shows each as
 a `release`.
@@ -127,7 +131,7 @@ scope  = "user"                # available in every project
 | `source` | yes | `builtin:<name>`. Your own skills are [bring-your-own](#bring-your-own-mcp-servers-skills-and-commands). |
 | `scope` | yes | `user` → `~/.config/opencode/skills/`; `project` → `.opencode/skills/`. |
 | `repo` | no | A `[repos]` alias; requires `scope = "project"`. |
-| `targets` | no | `["opencode"]`. |
+| `targets` | no | Overrides `harnesses`, e.g. `["opencode", "claude"]`. |
 
 Skills are **symlinked** from the materialized catalog. Changing `scope`
 relocates the link.
@@ -174,7 +178,7 @@ model = "anthropic/claude-opus-5-5"
 | `repo` | no | A `[repos]` alias; project scope only. |
 | `digest` | remote only | `sha256:<64 hex>`. |
 | `version` | no | Informational. |
-| `targets` | no | `["opencode"]`. |
+| `targets` | no | Overrides `harnesses`, e.g. `["claude"]`. |
 
 Agent file format, permission rendering, and link vs. copy:
 [subagents](subagents.md). Legacy `[agents.<name>]` still parses and becomes a
@@ -182,7 +186,7 @@ copy-mode subagent.
 
 ## Agent models — `[subagents.<name>.opencode]`
 
-**Every builtin agent needs a model** — whether a package installs it or you
+**Every builtin agent targeting OpenCode needs a model** — whether a package installs it or you
 declare it with a `builtin:` source. The one inheritance exception is
 `no-skeptic`, which inherits `no-reviewer`'s model and variant unless given
 its own `[subagents.no-skeptic.opencode]` model
@@ -296,9 +300,9 @@ source = "builtin:no"
 scope  = "project"
 ```
 
-| Builtin | Installs | Agents that need a model |
+| Builtin | Installs | OpenCode agents |
 |---|---|---|
-| `builtin:onto` | 10 skills, 10 commands, workflow plugin | `homonto`, `onto-explorer`, `onto-implementer`, `onto-reviewer`, `onto-skeptic` |
+| `builtin:onto` | 9 skills, 9 commands, workflow plugin | `homonto`, `onto-explorer`, `onto-implementer`, `onto-reviewer`, `onto-skeptic` |
 | `builtin:to` | 6 skills, 6 commands, workflow plugin | `homonto`, `to-explorer`, `to-implementer`, `to-reviewer`, `to-skeptic` |
 | `builtin:no` | `no` and `homonto` skills, `/no` command | `no-implementer`, `no-reviewer`, `no-skeptic` |
 
@@ -324,7 +328,7 @@ model = "anthropic/claude-opus-5-5"
 
 `builtin:h` installs the `homonto` skill and coordinator, seven `h-*` skills
 and commands, and the `h-spike` and `h-review` workers; the OpenCode workflow
-plugin (`[integrations.opencode]`) supplies the GitHub draft tools alongside
+plugin (`[plugins.opencode.homonto]`) supplies the GitHub draft tools alongside
 it. It installs **no** engine. `/h-resolve-issue` needs one installed engine
 to implement with; the other `h` commands do not.
 
@@ -341,7 +345,7 @@ Legacy `[frameworks.*]` tables are rejected; rename them to `[engines.*]` or
 
 ```toml
 [plugins.opencode.opencode-quota]
-source = "@slkiser/opencode-quota"   # npm package → OpenCode's plugin array
+source = "@slkiser/opencode-quota"   # npm package → OpenCode's plugins array
 
 [plugins.opencode.experimental]
 source  = "@acme/opencode-experiment"
@@ -350,11 +354,12 @@ enabled = false                       # declared but not loaded
 
 | Field | Required | Notes |
 |---|---|---|
-| `source` | yes | The npm package or plugin path. Two plugins may not share a source. |
+| `source` | yes for external plugins | npm package or local plugin directory. Two plugins may not share a source. |
 | `enabled` | no | Default `true`. |
 
-OpenCode has no per-plugin configuration on disk, so a `config` table is
-rejected. The bundled `permission-observer` plugin is declared like this:
+homonto manages string entries in `plugins`. For a plugin that needs options,
+put its `package` and `options` object directly in `opencode.jsonc` instead
+of declaring it here. To enable the bundled `permission-observer`:
 
 ```toml
 [plugins.opencode.permission-observer]
@@ -385,8 +390,9 @@ enabled = false              # turn it off
 | `homonto` | The `homonto-workflow` plugin: context, status panel, coordinator tools, notifications, GitHub drafts | The hooks, the `homonto` MCP server and the coordinator session ([guide](claude-code.md#homontos-plugins)) |
 | `hud` | `.opencode/plugins/homonto-hud`: palette → **Open homonto HUD** | A status line row |
 
-Declared without `enabled = false`, `homonto` also turns the runtime on with no
-workflow package, as `workflow_context = true` does. `[plugins.opencode.homonto]`
+On OpenCode, `[plugins.opencode.homonto]` can enable the runtime without a
+workflow package. On Claude Code it needs `onto`, `to` or `h` targeting
+Claude Code. `[plugins.opencode.homonto]`
 supersedes `[integrations.opencode] workflow_context`, which keeps working;
 declaring both with different values fails at load. The HUD shows only
 `homonto hud (preview)` until it is designed.
@@ -399,11 +405,14 @@ Arbitrary keys merged into the **global** OpenCode config
 ```toml
 [settings.opencode]
 model       = "anthropic/claude-opus-5-5"
-small_model = "anthropic/claude-haiku-5-5"
-autoupdate  = false
+agents.title.model = "anthropic/claude-haiku-5-5"
+update = "disable"
 ```
 
-homonto sets the main session model only when you declare it here.
+homonto sets the main session model only when you declare it here. It manages
+each **top-level** key as a unit: `agents.title.model` declares the `agents`
+object. Include other agents you want to keep in that object, or manage it
+directly in OpenCode. The same applies to `providers` and `permissions`.
 
 Reserved keys fail at load:
 
@@ -430,41 +439,16 @@ tabs   = { mode = "auto" }
 "help.show" = false
 ```
 
-Supported groups follow the [V2 CLI config](https://opencode.ai/v2/docs/cli/config/):
+Supported groups follow the [OpenCode CLI config](https://opencode.ai/docs/cli/config):
 `theme`, `cursor`, `scroll`, `leader`, `prompt`, `session`, `tabs`, `diffs`,
 `attention`, `terminal`, `mini`, `keybinds`, `debug`, `experimental`,
 `animations`, `mouse`, `$schema`. Quote keybinding IDs that contain dots.
 Unknown fields and invalid values fail before projection.
 
-OpenCode 1 spellings fail at load and name their V2 key: `theme = "x"` →
-`theme.name`, `scroll_speed` → `scroll.speed`, `scroll_acceleration` →
-`scroll.acceleration`, `leader_timeout` → `leader.timeout`. More in
-[OpenCode integration](opencode.md#terminal-settings).
-
 ## Integrations — `[integrations.opencode]`
 
-Controls the bundled `homonto-workflow` plugin.
-
-```toml
-[integrations.opencode]
-workflow_context = true    # V2 read-only context + status panel
-```
-
-| Key | Default | Meaning |
-|---|---|---|
-| `workflow_context` | `true` when `builtin:onto`, `builtin:to`, or `builtin:h` is declared; else `false` | Links `.opencode/plugins/homonto-workflow-context`: workflow context for model requests and compaction, the **Open workflow status** panel, `homonto_status` / `homonto_handoff` tools, and (with `h`) GitHub draft tools. |
-
-The OpenCode 1 bridge is removed: `workflow_bridge = true`, or an enabled plugin
-declared with `source = "homonto-workflow"`, fails at load and names the key.
-A leftover `workflow_bridge = false` is ignored; delete it. Opt out of the
-plugin entirely:
-
-```toml
-[integrations.opencode]
-workflow_context = false
-```
-
-Details: [OpenCode integration](opencode.md).
+`workflow_context` is an alias for `[plugins.opencode.homonto] enabled`.
+Use the [plugin declaration](opencode.md#the-workflow-plugin) in new configs.
 
 ## Tooling — `[tooling]`
 
@@ -694,7 +678,7 @@ Scripts must read those paths, not guess sibling locations. Run checks with
 | `local:` on `[skills.*]` / `[commands.*]` | Rejected. Your own skills and commands are bring-your-own. |
 | `[models.<tool>.<tier>]` | Rejected. Model tiers were removed; use per-agent `[subagents.<name>.opencode]`. |
 | `[agents.<name>]` | Parses; folds into a copy-mode `[subagents.<name>]`. |
-| `[plugins.claude.*]`, `[marketplaces.claude.*]` | Rejected. Claude Code plugins and marketplaces are bring-your-own. |
+| `[marketplaces.claude.*]` | Rejected. `[plugins.claude.*]` accepts only `homonto` and `hud`. Install other plugins with `claude plugin install`. |
 
 ## A complete annotated example
 

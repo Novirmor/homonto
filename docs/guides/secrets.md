@@ -1,7 +1,8 @@
 # Secrets
 
 Never write a secret value in `homonto.toml`. Write a **reference**; homonto
-resolves it only while applying and never stores what it resolved.
+resolves it only while applying. The resolved value goes into the target
+file. State records only the reference and a hash.
 
 References work in the values homonto manages, such as
 `[settings.opencode]`. MCP servers are bring-your-own: reference their secrets
@@ -11,10 +12,10 @@ keeps values out of that file too.
 ## Reference forms
 
 ```toml
-[settings.opencode.provider.brave.options]
-apiKey = "${pass:ai/brave}"            # from the pass store
+[settings.opencode.providers.anthropic.settings]
+apiKey = "${pass:ai/anthropic}"        # from the pass store
 
-[settings.opencode.provider.team.options]
+[settings.opencode.providers.openai.settings]
 apiKey = "${TEAM_API_KEY}"             # from the environment
 ```
 
@@ -44,18 +45,18 @@ Document environment references in `.env.example` (created by
 Per-developer tokens via the environment:
 
 ```toml
-[settings.opencode.provider.linear.options]
-apiKey = "${LINEAR_API_KEY}"
+[settings.opencode.providers.openai.settings]
+apiKey = "${OPENAI_API_KEY}"
 ```
 
 ```console
-$ LINEAR_API_KEY=lin_… homonto apply
+$ OPENAI_API_KEY=… homonto apply
 ```
 
 A team using `pass`:
 
 ```console
-$ pass insert ai/brave
+$ pass insert ai/anthropic
 $ homonto doctor
 ok: pass found
 …
@@ -65,10 +66,10 @@ $ homonto apply
 A missing reference:
 
 ```console
-$ unset LINEAR_API_KEY
+$ unset OPENAI_API_KEY
 $ homonto apply --yes
 …
-error: env var LINEAR_API_KEY is not set          # nothing was written
+error: env var OPENAI_API_KEY is not set          # nothing was written
 ```
 
 ## What isn't covered

@@ -7,9 +7,8 @@ as a second adapter
 both harnesses run the one workflow runtime in the binary
 ([ADR 0097](adr/0097-run-opencodes-workflow-plugin-on-the-go-runtime.md));
 capability declarations, tiers and capability-named doctrine are not built
-yet. This document
-describes how homonto supports more than one agent harness: OpenCode today,
-then Claude Code, Codex, and Google Antigravity (`agy`). Where it says
+yet. The shipping harnesses are OpenCode 2 and Claude Code. Codex and
+Google Antigravity (`agy`) are design candidates. Where this document says
 "verify", the capability has not been checked against a pinned harness
 version and must be before that harness is assigned a tier.
 

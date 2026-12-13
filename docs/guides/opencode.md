@@ -1,12 +1,12 @@
 # OpenCode integration
 
-homonto targets **OpenCode 2**. This page covers the bundled workflow plugin,
-the GitHub draft tools, terminal settings, upgrading from OpenCode 1, and the
-limits of observing a workflow from inside the tool.
+Use **OpenCode 2** with `homonto` on the service's `PATH`. Start in the
+directory containing `homonto.toml`. For scripted runs, check the
+[background service](#opencode-version) before invoking `opencode run`.
 
 ## The workflow plugin
 
-Declaring `builtin:onto`, `builtin:to`, or `builtin:h` installs the
+Targeting OpenCode with `builtin:onto`, `builtin:to`, or `builtin:h` installs the
 `homonto-workflow` plugin as a project-local link:
 
 ```text
@@ -132,8 +132,24 @@ edits configuration.
 source = "@slkiser/opencode-quota"
 ```
 
-Third-party plugins are listed in OpenCode's `plugin` array. homonto can't
-know whether one works on OpenCode 2, so plan warns:
+homonto adds package names and local **directories** to the global `plugins`
+array in `opencode.jsonc`. For a plugin with options, manage its object in
+OpenCode directly:
+
+```jsonc
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": [{"package": "./plugins/local", "options": {"enabled": true}}]
+}
+```
+
+When adding or updating a plugin, homonto moves a lone `plugin` string list
+to `plugins` in order. If both keys exist, only `plugins` is active. Convert
+option tuples manually before applying. Declaring a package already configured
+as an object also fails, so its options cannot be lost.
+
+Check the package's [OpenCode 2 entrypoint](https://opencode.ai/docs/build/plugins)
+before enabling it. For third-party plugins, plan warns:
 
 ```text
 warn: OpenCode V2 compatibility unverified for plugin "@slkiser/opencode-quota": verify its V2 entrypoint and runtime behavior before cutover; config normalization does not port plugins
@@ -158,18 +174,14 @@ tabs   = { mode = "auto" }
 ```
 
 Plan keys look like `tui.cli.theme.name`. Allowed groups are in
-[configuration](configuration.md#terminal-settings--tuiopencode). homonto never
-reads or writes OpenCode 1's `tui.json`.
+[configuration](configuration.md#terminal-settings--tuiopencode). There is no
+project-local terminal settings file.
 
 ## OpenCode version
 
-homonto supports OpenCode 2 only
-([ADR 0081](../adr/0081-support-only-the-live-version.md)). OpenCode 1's
-`tui.json`, its TUI key spellings, and the V1 workflow bridge are not
-supported: a V1 spelling or `workflow_bridge = true` fails at load and names
-the V2 replacement. Upgrade OpenCode first, then run `homonto plan` and
-`homonto apply`. `homonto apply` removes a stale
-`.opencode/plugins/homonto-workflow.ts` link it owns.
+homonto supports OpenCode 2 only. After an upgrade, run `homonto plan` and
+`homonto apply` to refresh generated agents and plugin links. OpenCode watches
+configuration changes; use `/reload` to force a reload.
 
 homonto's tools authorize each call through OpenCode's background service.
 Since OpenCode 2.5, `opencode run` uses that service only when it is already
@@ -178,9 +190,9 @@ running and otherwise starts a private server; there, and with
 service first (`opencode service start`), as the interactive client does.
 The compat lane (`task test:compat`) checks the latest release this way.
 
-Generated permission paths follow V2 rules: paths inside the launch
-directory are relative to it, external ones absolute. V1's Git-root-relative
-base isn't emitted (it would deny unrelated paths in nested layouts).
+Generated [permissions](subagents.md#the-neutral-homonto-block) use paths
+relative to the launch directory for internal edits and absolute paths for
+external edits.
 
 ## Gates vs. observers
 
@@ -200,30 +212,6 @@ artifacts are missing, unresolved dependencies, archived-but-active changes,
 `tasks.md`/`plan.md` drift, stale or unknown evidence, duplicate scenario IDs,
 three or more failed verify rounds while still failing, and binary/catalog
 version skew.
-
-A custom OpenCode plugin can run it on idle. This one only logs:
-
-```ts
-import type { Plugin } from "@opencode-ai/plugin"
-
-// Runs `onto doctor --quiet` when a session goes idle; non-zero means a
-// workflow integrity finding. Read-only; it never mutates state and does
-// not block session completion.
-export const OntoGuard: Plugin = async ({ $, directory }) => ({
-  event: async ({ event }) => {
-    if (event.type === "session.idle") {
-      const result = await $`onto doctor --quiet --dir ${directory}`.nothrow()
-      if (result.exitCode !== 0) {
-        console.error(`onto doctor: workflow integrity finding (exit ${result.exitCode})`)
-      }
-    }
-  },
-})
-```
-
-Throwing from the handler is not a documented way to block completion. A
-blocking policy needs a host-supported interception point; don't infer
-enforcement from a toast or a log line.
 
 ## Not implemented yet
 

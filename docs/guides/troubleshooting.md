@@ -50,9 +50,9 @@ Errors name the file, the key, and usually the fix:
 | `is tune-only; scope, repo, mode… would be ignored` | A block without `source` tunes an installed agent; remove declaration fields or add a `source`. |
 | `homonto no longer manages MCP servers` / `settings.opencode key "mcp" is not accepted` | Move the servers into your own `opencode.jsonc` and delete the `[mcps.*]` tables. Servers an earlier apply wrote are already there. |
 | `your own skills are bring-your-own` / `your own commands are bring-your-own` | Put the files in `.opencode/skills/` / `.opencode/command/` (or the `~/.config/opencode/` equivalents) and delete the table. Links an earlier apply made stay in place. |
-| `settings.opencode key "plugin" is reserved` | Use `[plugins.opencode.<name>]`. |
+| `settings.opencode` key `plugins` or `plugin` is reserved | Use `[plugins.opencode.<name>]` for a string entry, or configure a package with options [directly in OpenCode](opencode.md#other-plugins). |
 | `OpenCode has no effort setting` | Use `variant`. |
-| `targets … claude` / `codex` | Those adapters were removed in v0.13.0; delete the key. |
+| `targets … codex` | Choose `opencode`, `claude` or both. |
 | `[tmp] takes only dir` | `[tmp]` has one key, `dir`. |
 
 ## Applying
@@ -173,13 +173,28 @@ entries, and whether the target branch locally contains the worktree HEAD.
 
 ## OpenCode
 
-**No workflow panel or context.** You need OpenCode 2, a builtin
-onto/to/h package (or `workflow_context = true`), and a session started
-inside the config root. Restart OpenCode after apply.
+**No workflow panel or context.** Check that OpenCode 2 can find `homonto`
+on `PATH`. Target OpenCode with onto, to or h, or declare
+`[plugins.opencode.homonto]`. Run `homonto apply` and open a session in
+the config root. Use `/reload` to reload the plugin.
+
+**`service_metadata_missing`.** Run `opencode service start` before starting
+`opencode run`. A standalone server cannot authorize workflow tools.
 
 **GitHub draft tools fail.** They need `[workflows.h]`, OpenCode 2's bound
 local service, and native question support; headless clients can't approve.
 
-**`workflow_bridge` — the OpenCode 1 workflow bridge was removed.** Delete the
-key (and any `source = "homonto-workflow"` plugin declaration); the V2
-`workflow_context` plugin is on by default with onto, to, or h.
+**Removed workflow bridge.** Delete `workflow_bridge` and any
+`source = "homonto-workflow"` declaration. Use
+`[plugins.opencode.homonto]` to override the default.
+
+## Claude Code
+
+**No coordinator or runtime tools.** Start `claude` in the
+[trusted config root](claude-code.md#trust-the-config-root) and run
+`homonto doctor`. Check that the package targets `claude` and that the
+session can find `homonto` on `PATH`.
+
+**Project `agent` or `statusLine` conflict.** Check `.claude/settings.json`.
+Choose which value should control the session, or disable the corresponding
+[plugin or status line](claude-code.md#homontos-plugins).

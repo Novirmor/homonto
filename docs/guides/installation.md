@@ -4,7 +4,7 @@ homonto ships three binaries from one repository and one release:
 
 | Binary | You need it when |
 |---|---|
-| `homonto` | Always. It reads `homonto.toml` and projects it into OpenCode. |
+| `homonto` | Always. It installs the config and runs the workflow tools for OpenCode 2 and Claude Code. |
 | `onto` | You declare `[engines.onto]` (the evidence-gated workflow). |
 | `to` | You declare `[engines.to]` (the minimal workflow). |
 

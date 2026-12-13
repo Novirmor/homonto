@@ -7,6 +7,11 @@ list. Release candidates are folded into their stable release.
 
 ## Unreleased
 
+- OpenCode 2: `homonto apply` refreshes catalog agents with ordered
+  `permissions` and `model#variant`. Keep `variant` separate in TOML.
+  Global plugins now use `plugins`. A lone `plugin` list moves in order
+  when homonto adds or updates an entry. Convert entries with options
+  [before applying](docs/guides/opencode.md#other-plugins).
 - Claude Code: apply preserves project permissions and hooks, including user
   denials of homonto tools. The plan skips Claude Code on conflicting project
   agents or status lines instead of overwriting them (ADR 0102).

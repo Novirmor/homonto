@@ -26,9 +26,9 @@ Body.
 	text := string(out)
 	for _, want := range []string{
 		`model: "flash"`,
-		"enable_write_tools: false",
-		"enable_mcp_tools: false",
-		"enable_subagent_tools: false",
+		"mainAgent: false",
+		"subagent: true",
+		"tools: [read_file, send_message]",
 	} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("missing %q in:\n%s", want, text)
@@ -73,8 +73,8 @@ Coord.
 		t.Fatal(err)
 	}
 	text := string(out)
-	if !strings.Contains(text, "enable_mcp_tools: true") {
-		t.Fatalf("coordinator must get enable_mcp_tools: true:\n%s", text)
+	if !strings.Contains(text, "mainAgent: true\nsubagent: false") || strings.Contains(text, "\ntools:") {
+		t.Fatalf("coordinator must retain native MCP access:\n%s", text)
 	}
 	p, ok, err := AntigravityPolicyOf(out)
 	if err != nil || !ok {
@@ -83,7 +83,7 @@ Coord.
 	if !p.Coordinator {
 		t.Fatalf("expected coordinator flag")
 	}
-	if d := p.Evaluate("invoke_subagent", map[string]any{"TypeName": "no-implementer"}, "/p", "/p"); d.Action != "" {
+	if d := p.Evaluate("invoke_subagent", map[string]any{"Subagents": []any{map[string]any{"TypeName": "no-implementer"}}}, "/p", "/p"); d.Action != "" {
 		t.Fatalf("allowed spawn denied: %+v", d)
 	}
 	if d := p.Evaluate("invoke_subagent", map[string]any{"TypeName": "evil"}, "/p", "/p"); d.Action != "deny" {

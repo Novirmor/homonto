@@ -185,7 +185,7 @@ model = "flash"
 		"harnesses = [\"antigravity\"]\n[subagents.no-reviewer.antigravity]\nvariant = \"high\"\n": "does not use variants",
 		"harnesses = [\"antigravity\"]\n[subagents.no-reviewer.antigravity]\neffort = \"max\"\n":   "does not use effort levels",
 		"harnesses = [\"antigravity\"]\n[subagents.no-reviewer.antigravity]\nmodel = \"opus\"\n":   "must be an Antigravity model",
-		"[plugins.antigravity.other]\nsource = \"other\"\n":                                         "homonto manages only its own Antigravity plugins",
+		"[plugins.antigravity.other]\nsource = \"other\"\n":                                        "homonto manages only its own Antigravity plugins",
 	} {
 		if _, err := loadDocCfg(t, doc); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%q: err = %v, want %q", doc, err, want)

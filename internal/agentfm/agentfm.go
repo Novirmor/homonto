@@ -245,8 +245,8 @@ func Render(name string, content []byte, tool string, ctx *RenderContext) ([]byt
 		}
 		kept = append(kept, ln)
 	}
-	if tool == "claude" && ctx != nil && ctx.ExpertWorkers[name] && !hasName {
-		// Native Claude agents require a name even if the package only
+	if (tool == "claude" || tool == "antigravity") && ctx != nil && ctx.ExpertWorkers[name] && !hasName {
+		// Native agents require a name even if the package only
 		// names its advisory roles in the manifest.
 		kept = append(kept, fmt.Sprintf("name: %q", name))
 	}

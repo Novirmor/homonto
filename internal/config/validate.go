@@ -593,7 +593,7 @@ func validateTarget(label, target string) error {
 		return fmt.Errorf("parse config: %s targets \"codex\", but the codex pilot was removed in v0.13.0; remove the target", label)
 	}
 	if !isResourceTarget(target) {
-		return fmt.Errorf("parse config: %s targets unknown tool %q; valid targets are \"opencode\" and \"claude\"", label, target)
+		return fmt.Errorf("parse config: %s targets unknown tool %q; valid targets are \"opencode\", \"claude\", and \"antigravity\"", label, target)
 	}
 	return nil
 }
@@ -725,9 +725,9 @@ func validateModelSpec(tool, label string, r ModelRoute, requireModel bool) erro
 			return fmt.Errorf("parse config: %s sets effort %q; Antigravity does not use effort levels", label, effort)
 		}
 		switch model {
-		case "", "inherit", "flash_lite", "flash", "pro":
+		case "", "inherit", "flash", "pro":
 		default:
-			return fmt.Errorf("parse config: %s model %q must be an Antigravity model (inherit, flash_lite, flash, pro)", label, model)
+			return fmt.Errorf("parse config: %s model %q must be an Antigravity model (inherit, flash, pro)", label, model)
 		}
 		for _, add := range r.BashAllowAdd {
 			if err := bashAllowAddToken(label, add); err != nil {

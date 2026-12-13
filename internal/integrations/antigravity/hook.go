@@ -9,7 +9,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 
 	"github.com/Novirmor/homonto/internal/agentfm"
@@ -25,14 +24,16 @@ const ContextLimit = 10000
 const HarnessNotice = `## Homonto on Antigravity
 This session runs in Antigravity. The homonto skills and agents name OpenCode/Claude Code tools; use the Antigravity equivalent:
 - Native question dialog: ` + "`ask_question`" + `. Pass a draft's ` + "`question`" + ` value unchanged to ` + "`ask_question`" + `.
-- Dispatching a worker: ` + "`define_subagent`" + ` (using the agent definitions in ` + "`.agents/plugins/homonto/agents/`" + `) and ` + "`invoke_subagent`" + `. Read-only workers MUST be defined with ` + "`EnableWriteTools: false`" + ` and ` + "`EnableMCPTools: false`" + `.
+- Dispatching a worker: use ` + "`invoke_subagent`" + ` with the installed TypeName in every Subagents entry. Never redefine workers.
 - ` + "`homonto_status`" + `, ` + "`homonto_handoff`" + `, ` + "`homonto_github_draft`" + `, ` + "`homonto_github_status`" + `, ` + "`homonto_github_publish`" + `: available as MCP tools from the ` + "`homonto`" + ` server.
-- Workflow commands live under ` + "`.agents/plugins/homonto/commands/`" + ` and skills under ` + "`.agents/skills/`" + `.
+- Workflow commands live under ` + "`.agents/plugins/homonto/skills/`" + ` and skills under ` + "`.agents/skills/`" + `.
 Workflow context is re-added when it changes; call ` + "`homonto_status`" + ` for the full current state.`
 
 // HookInput is Antigravity's camelCase protojson hook stdin payload.
 type HookInput struct {
 	ConversationID        string    `json:"conversationId"`
+	RootConversationID    string    `json:"rootConversationId"`
+	Result                *string   `json:"result"`
 	WorkspacePaths        []string  `json:"workspacePaths"`
 	TranscriptPath        string    `json:"transcriptPath"`
 	ArtifactDirectoryPath string    `json:"artifactDirectoryPath"`
@@ -86,8 +87,110 @@ func agentPolicy(dirs []string, agent string) (agentfm.AntigravityPolicy, bool, 
 	return agentfm.AntigravityPolicy{}, false, nil
 }
 
-func coordinatorTool(tool string) bool {
-	return strings.HasPrefix(tool, "mcp__homonto__") || strings.HasPrefix(tool, "homonto_")
+// The lazy MCP wrapper nests Arguments; eager tools take them directly.
+// Preserve the wrapper's argument representation in the shallow overwrite.
+type runtimeCall struct {
+	name          string
+	args          map[string]any
+	lazy, encoded bool
+}
+
+func runtimeTool(name string, args map[string]any) (runtimeCall, error) {
+	c := runtimeCall{args: args}
+	switch {
+	case name == "call_mcp_tool" && args["ServerName"] == RuntimeServer:
+		c.lazy = true
+		c.name, _ = args["ToolName"].(string)
+		switch v := args["Arguments"].(type) {
+		case string:
+			c.encoded = true
+			c.args = nil
+			if err := json.Unmarshal([]byte(v), &c.args); err != nil {
+				return c, err
+			}
+		case map[string]any:
+			c.args = v
+		case nil:
+			c.args = map[string]any{}
+		default:
+			return c, errors.New("invalid MCP arguments")
+		}
+	case strings.HasPrefix(name, "mcp_homonto_"):
+		c.name = strings.TrimPrefix(name, "mcp_homonto_")
+	case strings.HasPrefix(name, "mcp__homonto__"):
+		c.name = strings.TrimPrefix(name, "mcp__homonto__")
+	case strings.HasPrefix(name, "homonto_"):
+		c.name = name
+	default:
+		return c, nil
+	}
+	if !strings.HasPrefix(c.name, "homonto_") || c.args == nil {
+		return c, errors.New("invalid homonto tool call")
+	}
+	return c, nil
+}
+
+func (c runtimeCall) authorize(out io.Writer, token string) error {
+	if token == "" {
+		return writePreToolUse(out, "deny", "homonto runtime unavailable; cannot bind this call to its conversation")
+	}
+	overwrite := map[string]any{hostruntime.CallTokenKey: token}
+	if c.lazy {
+		c.args[hostruntime.CallTokenKey] = token
+		overwrite = map[string]any{"Arguments": c.args}
+		if c.encoded {
+			b, _ := json.Marshal(c.args)
+			overwrite["Arguments"] = string(b)
+		}
+	}
+	decision := "allow"
+	if strings.HasSuffix(c.name, "_publish") {
+		decision = "force_ask"
+	}
+	return json.NewEncoder(out).Encode(map[string]any{"decision": decision, "overwrite": overwrite})
+}
+
+func checkPolicy(input HookInput, deps HookDeps, root, tool string, args map[string]any) agentfm.Decision {
+	agent := input.AgentType
+	worker := input.AgentID != "" || (agent != "" && agent != deps.Coordinator)
+	deny := func(reason string) agentfm.Decision { return agentfm.Decision{Action: "deny", Reason: reason} }
+	if worker {
+		if agent == deps.Coordinator && agent != "" {
+			return deny("worker cannot act as coordinator")
+		}
+		switch tool {
+		case "read_file", "write_file", "edit_file", "run_command", "send_message", "search_web":
+		default:
+			return deny("tool unavailable to workers")
+		}
+		if agent == "" {
+			// CLI can identify a child without disclosing its role. Never
+			// infer writer privileges from the last dispatch or the prompt.
+			if tool == "send_message" {
+				return agentfm.Decision{}
+			}
+			if tool != "read_file" {
+				return deny("worker role unavailable; read-only access only")
+			}
+			return (agentfm.AntigravityPolicy{ReadOnly: true, Scoped: true}).Evaluate(tool, args, input.Cwd, root)
+		}
+	} else if agent == "" {
+		if input.RootConversationID == "" {
+			return deny("cannot identify the root conversation; update Antigravity")
+		}
+		agent = deps.Coordinator
+	}
+	if agent == "" {
+		if tool == "define_subagent" || tool == "invoke_subagent" || strings.HasPrefix(tool, "homonto_") {
+			return deny("no installed coordinator")
+		}
+		return agentfm.Decision{}
+	}
+	p, ok, err := agentPolicy(deps.AgentDirs, agent)
+	if err != nil || !ok || p.Coordinator == worker {
+		return deny("[policy_unavailable] missing or inconsistent agent policy; re-run homonto apply")
+	}
+	return p.Evaluate(tool, args, input.Cwd, root)
 }
 
 // RunHook handles one Antigravity hook invocation using strict camelCase
@@ -100,8 +203,14 @@ func RunHook(in io.Reader, out io.Writer, configPath string, deps HookDeps) erro
 	if err := json.NewDecoder(io.LimitReader(in, maxHookInput)).Decode(&input); err != nil {
 		return errors.New("hook: invalid hook input")
 	}
-	if input.ConversationID == "" || len(input.ConversationID) > 256 {
+	if input.ConversationID == "" || len(input.ConversationID) > 256 || strings.ContainsRune(input.ConversationID, 0) {
 		return errors.New("hook: missing conversationId")
+	}
+	if input.RootConversationID != "" && input.RootConversationID != input.ConversationID {
+		input.AgentID = input.ConversationID
+	}
+	if input.AgentType != "" && input.AgentType != deps.Coordinator && input.AgentID == "" {
+		input.AgentID = input.ConversationID
 	}
 
 	var toolName, toolUseID string
@@ -123,29 +232,30 @@ func RunHook(in io.Reader, out io.Writer, configPath string, deps HookDeps) erro
 		Error:     input.Error,
 	}
 
-	if input.Event == "PreToolUse" && coordinatorTool(toolName) {
-		if input.AgentID != "" {
-			return writePreToolUse(out, "deny", "[wrong_agent] homonto tools are coordinator-only; worker "+strconv.Quote(input.AgentType)+" cannot call "+toolName)
-		}
-		if deps.Coordinator != "" && input.AgentType != "" && input.AgentType != deps.Coordinator {
-			return writePreToolUse(out, "deny", "[wrong_agent] homonto tools are coordinator-only: expected="+strconv.Quote(deps.Coordinator)+", observed="+strconv.Quote(input.AgentType)+"; run the session as the coordinator agent")
-		}
-	}
-
 	var policy agentfm.Decision
-	if input.Event == "PreToolUse" && input.AgentType != "" {
-		p, ok, err := agentPolicy(deps.AgentDirs, input.AgentType)
-		if err != nil {
-			return writePreToolUse(out, "deny", "[policy_unavailable] homonto cannot read this agent's policy; re-run homonto apply")
-		}
-		if ok {
-			var args map[string]any
-			_ = json.Unmarshal(toolInput, &args)
-			root := filepath.Dir(configPath)
-			if len(input.WorkspacePaths) > 0 && filepath.IsAbs(input.WorkspacePaths[0]) {
-				root = input.WorkspacePaths[0]
+	var call runtimeCall
+	if input.Event == "PreToolUse" || input.Event == "PostToolUse" {
+		var args map[string]any
+		if toolName == "" || json.Unmarshal(toolInput, &args) != nil || args == nil {
+			if input.Event == "PreToolUse" {
+				return writePreToolUse(out, "deny", "invalid tool input")
 			}
-			policy = p.Evaluate(toolName, args, input.Cwd, root)
+			return writeEmpty(out)
+		}
+		var err error
+		call, err = runtimeTool(toolName, args)
+		if err != nil {
+			if input.Event == "PreToolUse" {
+				return writePreToolUse(out, "deny", err.Error())
+			}
+			return writeEmpty(out)
+		}
+		if call.name != "" {
+			ev.ToolName = call.name
+			ev.ToolInput, _ = json.Marshal(call.args)
+		}
+		if input.Event == "PreToolUse" {
+			policy = checkPolicy(input, deps, filepath.Dir(configPath), ev.ToolName, args)
 			if policy.Action == "deny" {
 				return writePreToolUse(out, "deny", policy.Reason)
 			}
@@ -153,9 +263,19 @@ func RunHook(in io.Reader, out io.Writer, configPath string, deps HookDeps) erro
 	}
 
 	if input.Event == "PostToolUse" && toolName == "ask_question" && toolUseID != "" {
-		answers := readTranscriptAnswers(input.TranscriptPath, toolUseID)
-		b, _ := json.Marshal(map[string]any{"answers": answers})
-		ev.Response = b
+		switch {
+		case input.Error != "":
+			ev.Event = "PostToolUseFailure"
+		case input.Result != nil:
+			// Never fall back to a transcript after a missing or malformed
+			// answer in an explicit tool result.
+			if json.Valid([]byte(*input.Result)) {
+				ev.Response = json.RawMessage(*input.Result)
+			}
+		default:
+			answers := readTranscriptAnswers(input.TranscriptPath, toolUseID)
+			ev.Response, _ = json.Marshal(map[string]any{"answers": answers})
+		}
 	}
 
 	mainContext := input.AgentID == "" && (input.Event == "SessionStart" || (input.Event == "PreInvocation" && input.InvocationNum == 0))
@@ -193,10 +313,13 @@ func RunHook(in io.Reader, out io.Writer, configPath string, deps HookDeps) erro
 		if reply.Deny != "" {
 			return writePreToolUse(out, "deny", reply.Deny)
 		}
+		if call.name != "" {
+			return call.authorize(out, reply.CallToken)
+		}
 		if policy.Action == "allow" || policy.Action == "ask" {
 			return writePreToolUse(out, policy.Action, "homonto policy for this agent")
 		}
-		return writeEmpty(out)
+		return writePreToolUse(out, "allow", "")
 	case "PostToolUse", "Stop":
 		return writeEmpty(out)
 	default:
@@ -263,7 +386,7 @@ func joinContext(blocks []string) string { return strings.Join(blocks, "\n\n") }
 // readTranscriptAnswers extracts user answers for an ask_question tool call
 // from Antigravity's transcript.jsonl, failing closed (empty map) on any error.
 func readTranscriptAnswers(transcriptPath, toolUseID string) map[string]string {
-	out := map[string]string{}
+	var out map[string]string
 	if transcriptPath == "" || toolUseID == "" {
 		return out
 	}
@@ -276,32 +399,29 @@ func readTranscriptAnswers(transcriptPath, toolUseID string) map[string]string {
 	sc := bufio.NewScanner(f)
 	sc.Buffer(make([]byte, 64*1024), 4*1024*1024)
 	for sc.Scan() {
-		line := sc.Bytes()
-		if !strings.Contains(string(line), toolUseID) {
+		var entry struct {
+			ID       string            `json:"toolCallId"`
+			Answers  map[string]string `json:"answers"`
+			Response struct {
+				Answers map[string]string `json:"answers"`
+			} `json:"response"`
+		}
+		if json.Unmarshal(sc.Bytes(), &entry) != nil {
+			return nil
+		}
+		if entry.ID != toolUseID {
 			continue
 		}
-		var entry map[string]any
-		if err := json.Unmarshal(line, &entry); err != nil {
-			continue
+		if out != nil || (entry.Answers != nil) == (entry.Response.Answers != nil) {
+			return nil
 		}
-		if m, ok := entry["answers"].(map[string]any); ok {
-			for k, v := range m {
-				if s, ok := v.(string); ok {
-					out[k] = s
-				}
-			}
-			return out
+		out = entry.Answers
+		if out == nil {
+			out = entry.Response.Answers
 		}
-		if resp, ok := entry["response"].(map[string]any); ok {
-			if m, ok := resp["answers"].(map[string]any); ok {
-				for k, v := range m {
-					if s, ok := v.(string); ok {
-						out[k] = s
-					}
-				}
-				return out
-			}
-		}
+	}
+	if sc.Err() != nil {
+		return nil
 	}
 	return out
 }

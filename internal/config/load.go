@@ -89,11 +89,11 @@ func migrate(c *Config) {
 			// for — carry them over instead of silently deleting them.
 			prev := c.Subagents[name]
 			c.Subagents[name] = Subagent{
-				Source:   ag.Source,
-				Scope:    "user", // agents installed at user scope
-				Mode:     mode,
-				Version:  ag.Version,
-				Targets:  ag.Targets,
+				Source:      ag.Source,
+				Scope:       "user", // agents installed at user scope
+				Mode:        mode,
+				Version:     ag.Version,
+				Targets:     ag.Targets,
 				Claude:      prev.Claude,
 				OpenCode:    prev.OpenCode,
 				Antigravity: prev.Antigravity,

@@ -71,9 +71,9 @@ func renderAntigravity(name string, h Homonto, spec ModelSpec, ctx *RenderContex
 		return nil, fmt.Errorf("agentfm: agent %q: an Antigravity agent does not take an effort", name)
 	}
 	switch spec.Model {
-	case "", "inherit", "flash_lite", "flash", "pro":
+	case "", "inherit", "flash", "pro":
 	default:
-		return nil, fmt.Errorf("agentfm: agent %q: model %q must be an Antigravity model (inherit, flash_lite, flash, pro)", name, spec.Model)
+		return nil, fmt.Errorf("agentfm: agent %q: model %q must be an Antigravity model (inherit, flash, pro)", name, spec.Model)
 	}
 	if err := prepareBash(name, &h, &spec, ctx); err != nil {
 		return nil, err
@@ -85,26 +85,33 @@ func renderAntigravity(name string, h Homonto, spec ModelSpec, ctx *RenderContex
 	role, builtin := roles[name]
 	isCoord := builtin && role.Coordinator
 
-	enableWrite := !h.ReadOnly && (h.Bash == nil || *h.Bash)
-	enableMCP := isCoord
-	enableSubagent := h.Spawn == nil || len(*h.Spawn) > 0
-
 	var lines []string
 	if spec.Model != "" {
 		lines = append(lines, fmt.Sprintf("model: %q", spec.Model))
 	}
-	lines = append(lines,
-		fmt.Sprintf("enable_write_tools: %t", enableWrite),
-		fmt.Sprintf("enable_mcp_tools: %t", enableMCP),
-		fmt.Sprintf("enable_subagent_tools: %t", enableSubagent),
-	)
+	// Static agents use a native tools list. enable_* flags belong to the
+	// dynamic definition tool and do not constrain Markdown agents.
+	lines = append(lines, fmt.Sprintf("mainAgent: %t", isCoord), fmt.Sprintf("subagent: %t", !isCoord))
+	if !isCoord {
+		tools := []string{"read_file", "send_message"}
+		if !h.ReadOnly {
+			tools = append(tools, "write_file", "edit_file")
+			if h.Bash == nil || *h.Bash {
+				tools = append(tools, "run_command")
+			}
+		}
+		if h.Network == nil || *h.Network {
+			tools = append(tools, "search_web")
+		}
+		lines = append(lines, "tools: ["+strings.Join(tools, ", ")+"]")
+	}
 
 	p := AntigravityPolicy{
 		ReadOnly:    h.ReadOnly,
-		NoBash:      h.Bash != nil && !*h.Bash,
+		NoBash:      h.ReadOnly || (h.Bash != nil && !*h.Bash),
 		NoNetwork:   h.Network != nil && !*h.Network,
 		NoDialogs:   !h.Dialogs,
-		NoSpawn:     h.Spawn != nil && len(*h.Spawn) == 0,
+		NoSpawn:     !isCoord || h.Spawn == nil || len(*h.Spawn) == 0,
 		Coordinator: isCoord,
 	}
 	if h.Bash == nil || *h.Bash {
@@ -169,25 +176,22 @@ func (p AntigravityPolicy) Evaluate(tool string, args map[string]any, cwd, root 
 			return Decision{"deny", "homonto policy denies this command for this agent"}
 		}
 		return Decision{Action: action}
-	case "invoke_subagent", "define_subagent":
-		if p.NoSpawn {
+	case "define_subagent":
+		return Decision{"deny", "homonto policy: use the installed agent definition; dynamic definitions are disabled"}
+	case "invoke_subagent":
+		if p.NoSpawn || p.Spawn == nil || len(*p.Spawn) == 0 {
 			return Decision{"deny", "homonto policy: this agent may not dispatch subagents"}
 		}
-		if p.Spawn == nil {
-			return Decision{}
+		specs, ok := args["Subagents"].([]any)
+		if !ok || len(specs) == 0 {
+			return Decision{"deny", "homonto policy: expected Subagents with explicit TypeName"}
 		}
-		if len(*p.Spawn) == 0 {
-			return Decision{"deny", "homonto policy: this agent may not dispatch subagents"}
-		}
-		target := str("TypeName")
-		if target == "" {
-			target = str("Name")
-		}
-		if target == "" {
-			target = str("Role")
-		}
-		if target != "" && !slices.Contains(*p.Spawn, target) {
-			return Decision{"deny", fmt.Sprintf("homonto policy: this agent may dispatch only %s, not %q", strings.Join(*p.Spawn, ", "), target)}
+		for _, raw := range specs {
+			spec, _ := raw.(map[string]any)
+			target, _ := spec["TypeName"].(string)
+			if target == "" || !slices.Contains(*p.Spawn, target) {
+				return Decision{"deny", fmt.Sprintf("homonto policy: this agent may dispatch only %s, not %q", strings.Join(*p.Spawn, ", "), target)}
+			}
 		}
 		return Decision{}
 	case "ask_question":
@@ -215,9 +219,12 @@ func (p AntigravityPolicy) Evaluate(tool string, args map[string]any, cwd, root 
 		path = str("path")
 	}
 	if path == "" {
-		path = cwd
+		return Decision{"deny", "homonto policy: missing file path"}
 	}
 	if !filepath.IsAbs(path) {
+		if cwd == "" {
+			cwd = root
+		}
 		path = filepath.Join(cwd, path)
 	}
 	paths := []string{filepath.Clean(path), canonical(filepath.Clean(path))}
@@ -229,13 +236,13 @@ func (p AntigravityPolicy) Evaluate(tool string, args map[string]any, cwd, root 
 	if edit && in(p.EditDeny) {
 		return Decision{"deny", "homonto policy: this agent may not edit coordinator-owned workflow records"}
 	}
-	if root != "" && in([]string{filepath.Clean(root), canonical(filepath.Clean(root))}) {
+	if root != "" && within(canonical(filepath.Clean(root)), paths[1]) {
 		return Decision{}
 	}
 	if in(p.ExternalDeny) {
 		return Decision{"deny", "homonto policy: this agent may not reach coordinator-owned workflow records outside the project"}
 	}
-	if p.Scoped && !in(p.External) {
+	if p.Scoped && !slices.ContainsFunc(p.External, func(dir string) bool { return within(canonical(dir), paths[1]) }) {
 		return Decision{"deny", "homonto policy: this agent may reach only the declared repositories, worktrees, its skills and workflow records outside the project"}
 	}
 	return Decision{}

@@ -29,8 +29,10 @@ func TestRunHookCoordinatorOnlyAndWorkerPolicy(t *testing.T) {
 	}
 
 	deps := HookDeps{
-		Snapshot:    func(string) (string, error) { return `{}`, nil },
-		Relay:       func(string, hostruntime.HookEvent) (hostruntime.HookReply, error) { return hostruntime.HookReply{}, nil },
+		Snapshot: func(string) (string, error) { return `{}`, nil },
+		Relay: func(string, hostruntime.HookEvent) (hostruntime.HookReply, error) {
+			return hostruntime.HookReply{}, nil
+		},
 		AgentDirs:   []string{agentsDir},
 		Coordinator: "homonto",
 	}
@@ -110,4 +112,73 @@ func TestRunHookPreInvocationDebouncedAndTranscriptAnswers(t *testing.T) {
 func jsonString(s string) string {
 	b, _ := json.Marshal(s)
 	return string(b)
+}
+
+func TestQuestionCorrelationRejectsAmbiguousEvidence(t *testing.T) {
+	t.Parallel()
+	tr := filepath.Join(t.TempDir(), "transcript.jsonl")
+	const other = `{"toolCallId":"tc-990","answers":{"Publish?":"Publish (d1)"}}` + "\n"
+	const yes = `{"toolCallId":"tc-99","answers":{"Publish?":"Publish (d1)"}}` + "\n"
+	const no = `{"toolCallId":"tc-99","response":{"answers":{"Publish?":"Decline"}}}` + "\n"
+	for _, tc := range []struct{ data, want string }{
+		{other + no, "Decline"}, {other, ""}, {yes + no, ""}, {yes + "{", ""},
+		{`{"toolCallId":"tc-99","answers":{"Publish?":"Publish (d1)"},"response":{"answers":{"Publish?":"Decline"}}}`, ""},
+	} {
+		if err := os.WriteFile(tr, []byte(tc.data), 0600); err != nil {
+			t.Fatal(err)
+		}
+		if got := readTranscriptAnswers(tr, "tc-99")["Publish?"]; got != tc.want {
+			t.Errorf("%s: got %q want %q", tc.data, got, tc.want)
+		}
+	}
+}
+
+func TestNativeRootAndToolEnvelopes(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	policy := agentfm.EncodeAntigravityPolicy(agentfm.AntigravityPolicy{Coordinator: true})
+	if err := os.WriteFile(filepath.Join(dir, "homonto.md"), []byte("---\nhomonto_policy: "+policy+"\n---\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	var seen []hostruntime.HookEvent
+	deps := HookDeps{AgentDirs: []string{dir}, Coordinator: "homonto", Relay: func(_ string, ev hostruntime.HookEvent) (hostruntime.HookReply, error) {
+		seen = append(seen, ev)
+		return hostruntime.HookReply{CallToken: "issued"}, nil
+	}}
+	run := func(conv, event, tool string, args map[string]any, result string) string {
+		t.Helper()
+		data, _ := json.Marshal(map[string]any{"rootConversationId": "root", "conversationId": conv, "hookEventName": event, "result": result, "toolCall": map[string]any{"id": "tc", "name": tool, "args": args}})
+		var out bytes.Buffer
+		if err := RunHook(bytes.NewReader(data), &out, filepath.Join(dir, "homonto.toml"), deps); err != nil {
+			t.Fatal(err)
+		}
+		return out.String()
+	}
+	for _, tc := range []struct {
+		tool string
+		args map[string]any
+		want string
+	}{
+		{"call_mcp_tool", map[string]any{"ServerName": "homonto", "ToolName": "homonto_status", "Arguments": map[string]any{}}, `"overwrite":{"Arguments":{"homontoCallToken":"issued"}}`},
+		{"mcp_homonto_homonto_status", map[string]any{}, `"overwrite":{"homontoCallToken":"issued"}`},
+	} {
+		if got := run("child", "PreToolUse", tc.tool, tc.args, ""); !strings.Contains(got, `"decision":"deny"`) {
+			t.Fatalf("child accepted: %s", got)
+		}
+		if got := run("root", "PreToolUse", tc.tool, tc.args, ""); !strings.Contains(got, tc.want) {
+			t.Fatalf("missing call binding: %s", got)
+		}
+	}
+	if len(seen) != 2 || seen[0].ToolName != "homonto_status" || seen[1].ToolName != "homonto_status" {
+		t.Fatal(seen)
+	}
+	const result = `{"answers":{"Publish?":"Decline"}}`
+	run("root", "PostToolUse", "ask_question", map[string]any{}, result)
+	if len(seen) != 3 || string(seen[2].Response) != result {
+		t.Fatal(seen)
+	}
+	got := run("root", "PreToolUse", "mcp_homonto_homonto_github_publish", map[string]any{"draftID": "d1"}, "")
+	if !strings.Contains(got, `"decision":"force_ask"`) || !strings.Contains(got, `"homontoCallToken":"issued"`) {
+		t.Fatalf("publication must request native permission and bind to the session: %s", got)
+	}
 }

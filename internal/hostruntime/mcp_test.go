@@ -7,6 +7,7 @@ import (
 	"io"
 	"strings"
 	"testing"
+	"testing/iotest"
 )
 
 type peer struct {
@@ -58,6 +59,23 @@ func TestServerCancelsQueuedCall(t *testing.T) {
 	if pong["id"] != float64(2) || got["id"] != float64(1) ||
 		got["result"].(map[string]any)["content"].([]any)[0].(map[string]any)["text"] != errCancelled.Error() {
 		t.Fatalf("queued request was not cancelled: %v, %v", pong, got)
+	}
+}
+
+func TestServerCancelsOnInputFailure(t *testing.T) {
+	t.Parallel()
+	var out bytes.Buffer
+	s, err := NewServer(iotest.ErrReader(io.ErrUnexpectedEOF), &out, Options{ConfigPath: testConfig, SessionID: "ses"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	run := s.prepareTool(message{ID: json.RawMessage("1"), Params: json.RawMessage(`{"name":"homonto_status"}`)})
+	if err := s.Serve(nil); err != io.ErrUnexpectedEOF {
+		t.Fatalf("read failure: %v", err)
+	}
+	run()
+	if !strings.Contains(out.String(), errCancelled.Error()) {
+		t.Fatalf("queued request outlived input: %s", out.String())
 	}
 }
 

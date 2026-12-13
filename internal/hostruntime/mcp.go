@@ -171,10 +171,10 @@ func (s *Server) Serve(listener net.Listener) error {
 	}
 	var wg sync.WaitGroup
 	defer wg.Wait()
+	defer s.dispose() // cancel workers before waiting, including on read errors
 	for {
 		line, err := readLine(s.in)
 		if errors.Is(err, io.EOF) {
-			s.dispose()
 			return nil
 		}
 		if err != nil {

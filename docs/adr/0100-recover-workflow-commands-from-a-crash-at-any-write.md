@@ -1,6 +1,6 @@
 # Recover workflow commands from a crash at any write
 
-- **Status:** Accepted
+- **Status:** Partially superseded by 0103 (identifying interrupted writes)
 - **Date:** 2026-12-12
 
 ## Context

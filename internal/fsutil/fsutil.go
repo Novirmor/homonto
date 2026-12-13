@@ -18,6 +18,9 @@ import (
 // ordinary atomic writes. A name alone is never evidence for deletion.
 var pendingName = regexp.MustCompile(`^\.homonto-write-([0-9a-f]{64})-[0-9]+\.tmp$`)
 
+// PendingWrite reports whether a regular file still matches the complete
+// payload a control-plane writer intended to rename. Preserve partial or
+// edited files: there is no way to distinguish one from unrelated data.
 func PendingWrite(path string) (bool, error) {
 	match := pendingName.FindStringSubmatch(filepath.Base(path))
 	if match == nil {

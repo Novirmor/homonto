@@ -28,7 +28,10 @@ func TestNewKeepsUnrelatedFilesDuringRecovery(t *testing.T) {
 			w.git("commit", "-qm", "archive")
 			w.write(archive+".homonto-456", content)
 			w.write(archive+"notes/"+pending, content)
+			edited := strings.TrimSuffix(pending, "123.tmp") + "456.tmp"
+			w.write(archive+edited, "edited after interruption")
 			w.ok(engine, "new", "unrelated")
+			w.has(archive+edited, "edited after interruption")
 			for _, name := range []string{".homonto-123", ".homonto-456", pending, "notes/" + pending} {
 				w.has(archive+name, content)
 			}

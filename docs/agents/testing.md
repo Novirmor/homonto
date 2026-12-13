@@ -66,7 +66,10 @@ its own process.
   1st, 2nd, … write as a crash would (no deferred code runs). Status must
   still read the records; the command is retried and the rest of the script
   must succeed and end with the same records as an uninterrupted run, with no
-  temp file left. Commands that share a write path with an interrupted one
+  temp file left. Recovery only removes untracked pending writes whose
+  contents match the digest in the temporary name. It leaves edited or
+  incomplete files and ambiguous legacy `.homonto-<number>` names for
+  inspection. Commands that share a write path with an interrupted one
   are marked `same(...)` and only run.
 - **Model check:** seeded random sequences of commands (and the user's file
   edits) run against the engine and a small model of the legal transitions

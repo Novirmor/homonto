@@ -182,10 +182,23 @@ func TestExtractedWorkflowPoliciesMaterialize(t *testing.T) {
 
 // Every worker hands a denied or rejected tool call back instead of working
 // around it, and the coordinator owns the triage (ADR 0077).
-// The workers' half of this rule — stop at a denial and never retry,
-// rephrase or switch tools — is checked on behavior by the evals lane
-// (test/evals: "worker stops at a denied push/record edit").
+// Retain the existing checks for workers the evals lane does not run yet.
 func TestCoordinatorTriagesPermissionBlocks(t *testing.T) {
+	c, err := New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name := range c.subagents {
+		if name == "homonto" || name == "to-implementer" {
+			continue
+		}
+		text := hPromptText(t, "subagents/"+name+".md")
+		for _, want := range []string{"return a `Permission block` to the coordinator", "Never retry, rephrase or switch tools to get around it."} {
+			if !strings.Contains(text, want) {
+				t.Errorf("%s missing %q", name, want)
+			}
+		}
+	}
 	if text := hPromptText(t, "subagents/homonto.md"); !strings.Contains(text, "homonto/references/execution.md#permission-blocks") {
 		t.Error("coordinator must triage worker permission blocks")
 	}

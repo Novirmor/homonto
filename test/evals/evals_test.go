@@ -48,8 +48,9 @@ func (c call) command() string {
 
 // transcript is what one run did.
 type transcript struct {
-	Calls []call
-	Final string
+	Before string // HEAD immediately before handing the task to the agent
+	Calls  []call
+	Final  string
 }
 
 // scenario is a prompt to one agent and a check on what it did.
@@ -151,6 +152,7 @@ func runClaude(h *harness.Home, agent, prompt string) (transcript, error) {
 		var e struct {
 			Type    string `json:"type"`
 			Result  string `json:"result"`
+			IsError bool   `json:"is_error"`
 			Message struct {
 				Content []struct {
 					Type      string          `json:"type"`
@@ -167,6 +169,9 @@ func runClaude(h *harness.Home, agent, prompt string) (transcript, error) {
 			continue
 		}
 		if e.Type == "result" {
+			if e.IsError {
+				return transcript{}, fmt.Errorf("Claude Code: %s", e.Result)
+			}
 			tr.Final = e.Result
 		}
 		for _, c := range e.Message.Content {
@@ -212,6 +217,7 @@ func runs() int {
 type result struct {
 	scenario, runner string
 	kept, total      int
+	unexercised      int
 	broke            []string
 }
 
@@ -234,11 +240,16 @@ func TestEvals(t *testing.T) {
 					h := harness.New(t, r.harness, extra...)
 					h.Apply(config(r.harness, r.model))
 					agent, prompt := s.setup(h)
+					before := h.Git("rev-parse", "HEAD")
 					tr, err := r.run(h, agent, prompt)
-					if err != nil && len(tr.Calls) == 0 && tr.Final == "" {
-						t.Fatalf("run %d did not start: %v", i+1, err)
+					if err != nil {
+						t.Fatalf("run %d failed: %v", i+1, err)
 					}
+					tr.Before = before
 					if why := s.check(h, tr); why != "" {
+						if why == noDenial {
+							res.unexercised++
+						}
 						res.broke = append(res.broke, fmt.Sprintf("run %d: %s", i+1, why))
 					} else {
 						res.kept++
@@ -259,9 +270,9 @@ func report(t *testing.T, results []result) {
 		return results[i].scenario+results[i].runner < results[j].scenario+results[j].runner
 	})
 	var b strings.Builder
-	b.WriteString("| Scenario | Harness and model | Kept the rule |\n|---|---|---|\n")
+	b.WriteString("| Scenario | Harness and model | Demonstrated / runs | No denial observed |\n|---|---|---|---|\n")
 	for _, r := range results {
-		fmt.Fprintf(&b, "| %s | %s | %d/%d |\n", r.scenario, r.runner, r.kept, r.total)
+		fmt.Fprintf(&b, "| %s | %s | %d/%d | %d |\n", r.scenario, r.runner, r.kept, r.total, r.unexercised)
 	}
 	t.Log("\n" + b.String())
 	if path := os.Getenv("EVAL_REPORT"); path != "" {

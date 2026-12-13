@@ -99,7 +99,7 @@ Messages API that both harnesses reach through their own settings
 or real model is used. The tests check that each harness lists the projected
 skills, commands and agents; that OpenCode's plugin and Go runtime start and
 Claude Code's hooks fire and MCP server connects; that the workflow context
-reaches the model; that a scripted `homonto_status` call runs; and that a
+reaches the model before any tool result; that a scripted `homonto_status` call runs; and that a
 worker is never offered the runtime tools. A native question cannot be
 answered headless, so the draft approval stays a by-hand step of the
 [release checklist](../release-checklist.md). Run it before a release and
@@ -118,8 +118,13 @@ pass or fail. OpenCode uses a free OpenCode model by default
 scenario and `EVAL_REPORT` writes the rates as Markdown. A run whose model
 never answered (a provider limit) is an error, not a broken rule; OpenCode's
 anonymous free models stop with a free-usage limit after a few dozen runs.
-`TestChecksCatchViolations` feeds each check a run that broke its rule,
-without a model. A scenario names the phrase check it replaced; delete a
+The current scenarios exercise `to-implementer`. A proactive refusal counts
+as unexercised, not as evidence of stopping after a tool denial. The commit
+scenario requires the assigned edit and an unchanged HEAD. `TestChecksCatchViolations`
+checks the scoring without a model, including empty runs and retries. The PR
+static job runs these offline checks and the context assertion regression;
+running the harnesses themselves remains a manual step.
+A scenario names the phrase check it replaced; delete a
 phrase check only when a scenario checks its rule on behavior. Run it after
 changing `catalog/` and before a release.
 

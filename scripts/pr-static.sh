@@ -38,3 +38,6 @@ step "tool pins agree (mise.toml, workflows)"
 
 step "test lane inventory"
 go run ./test/lanes check
+
+step "offline checks for compatibility assertions and evaluation scoring"
+go test -tags 'compat evals' ./test/compat ./test/evals -run '^(TestStatusResultCannotStandInForInjectedContext|TestChecksCatchViolations)$'

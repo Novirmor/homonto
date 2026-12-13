@@ -106,3 +106,69 @@ func TestAdapterPlanApplyIdempotentAndPrunesPlugin(t *testing.T) {
 }
 
 func boolPtr(v bool) *bool { return &v }
+
+func TestPluginOwnershipAndRuntimeDiagnostics(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	a := New(t.TempDir(), t.TempDir()).WithProjectRoot(root).WithSubagentCatalogRoot(t.TempDir())
+	cfg := &config.Config{Packages: map[string]config.Resource{"to": {Source: "builtin:to", Scope: "project", Targets: []string{Tool}}}}
+	st := &state.State{Managed: map[string]map[string]state.Entry{}}
+	res := secret.NewResolver()
+	plan := func() adapter.ChangeSet {
+		t.Helper()
+		cs, err := a.Plan(cfg, st)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return cs
+	}
+	write := func(path, data string) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(data), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	hooks := pluginFilePath(root, "projplugin.hooks")
+	create := plan()
+	const mine = `{"local":true}`
+	write(hooks, mine)
+	assertConflict := func(cs adapter.ChangeSet) {
+		t.Helper()
+		if _, err := a.Plan(cfg, st); err == nil || !strings.Contains(err.Error(), hooks) {
+			t.Fatalf("expected conflict at %s: %v", hooks, err)
+		}
+		if err := a.Apply(cfg, cs, res, st); err == nil {
+			t.Fatal("applied stale plan")
+		}
+		if b, err := os.ReadFile(hooks); err != nil || string(b) != mine {
+			t.Fatalf("lost local edit: %q, %v", b, err)
+		}
+	}
+	assertConflict(create)
+	if err := os.Remove(hooks); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.Apply(cfg, plan(), res, st); err != nil {
+		t.Fatal(err)
+	}
+	look := func(string) (string, error) { return "/bin/homonto", nil }
+	if got := a.RuntimeFindings(cfg, look); len(got) != 1 || !strings.HasPrefix(got[0], "ok:") {
+		t.Fatal(got)
+	}
+	mcp := pluginFilePath(root, "projplugin.mcp")
+	write(mcp, `{"mcpServers":{"homonto":{"command":"false"}}}`)
+	if got := a.RuntimeFindings(cfg, look); len(got) != 1 || !strings.Contains(got[0], "differs") {
+		t.Fatal(got)
+	}
+	write(mcp, a.desiredPlugin(cfg)["projplugin.mcp"])
+	cfg.Packages = nil
+	prune := plan()
+	write(hooks, mine)
+	assertConflict(prune)
+	if _, ok := st.Get(Tool, "projplugin.hooks"); !ok {
+		t.Fatal("lost ownership record on conflict")
+	}
+}

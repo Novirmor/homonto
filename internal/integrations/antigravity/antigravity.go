@@ -2,13 +2,12 @@
 // projection of skills into `.agents/skills/` (or `~/.gemini/config/skills/`),
 // user settings into `~/.gemini/config/config.json`, and the workflow runtime
 // plugin (`plugin.json`, `hooks.json`, `mcp_config.json`, `rules/AGENTS.md`,
-// `commands/`, `agents/`) into `.agents/plugins/homonto/`.
+// `skills/`, `agents/`) into `.agents/plugins/homonto/`.
 package antigravity
 
 import (
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -94,6 +93,40 @@ func managedPrefix(k string) bool {
 	return baseadapter.HasAnyPrefix(k, "skill.", "command.", "subagent.")
 }
 
+// A plugin file is a whole document, not a settings key. Check ownership
+// again at apply time: the user may have edited it after seeing the plan.
+func (a *Adapter) pluginHash(st *state.State, key, want string) (string, error) {
+	dst := pluginFilePath(a.ProjectRoot, key)
+	if dst == "" || a.ProjectRoot == "" {
+		return "", fmt.Errorf("antigravity: invalid project plugin destination for %s", key)
+	}
+	for path := dst; path != filepath.Clean(a.ProjectRoot); path = filepath.Dir(path) {
+		info, err := os.Lstat(path)
+		if os.IsNotExist(err) {
+			continue
+		}
+		if err != nil {
+			return "", err
+		}
+		if info.Mode()&os.ModeSymlink != 0 || (path == dst && !info.Mode().IsRegular()) {
+			return "", fmt.Errorf("antigravity: refusing non-regular plugin path %s", path)
+		}
+	}
+	data, err := os.ReadFile(dst)
+	if os.IsNotExist(err) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	got := copyfile.Hash(data)
+	entry, recorded := st.Get(Tool, key)
+	if (!recorded || got != entry.Applied) && (want == "" || got != copyfile.Hash([]byte(want))) {
+		return "", fmt.Errorf("antigravity: %s is foreign or locally edited; move it aside before applying", dst)
+	}
+	return got, nil
+}
+
 // Plan diffs the desired Antigravity files against disk and state.
 func (a *Adapter) Plan(c *config.Config, st *state.State) (adapter.ChangeSet, error) {
 	if err := a.Expand(c); err != nil {
@@ -121,13 +154,16 @@ func (a *Adapter) Plan(c *config.Config, st *state.State) (adapter.ChangeSet, er
 		dst := pluginFilePath(a.ProjectRoot, k)
 		wantHash := copyfile.Hash([]byte(want))
 		entry, recorded := st.Get(Tool, k)
-		disk, readErr := os.ReadFile(dst)
+		got, err := a.pluginHash(st, k, want)
+		if err != nil {
+			return adapter.ChangeSet{}, err
+		}
 		switch {
-		case !recorded && readErr != nil:
+		case !recorded && got == "":
 			cs.Changes = append(cs.Changes, adapter.Change{Action: adapter.ActionCreate, Key: k, New: dst, Cause: adapter.CauseDeclare})
-		case !recorded && readErr == nil && copyfile.Hash(disk) == wantHash:
+		case got == wantHash && (!recorded || entry.Applied != got):
 			cs.Changes = append(cs.Changes, adapter.Change{Action: adapter.ActionAdopt, Key: k, Old: dst, New: dst, Cause: adapter.CauseAdopt})
-		case readErr != nil || copyfile.Hash(disk) != wantHash:
+		case got != wantHash:
 			cause := adapter.CauseUpdate
 			if recorded && entry.Applied == wantHash {
 				cause = adapter.CauseDriftFix
@@ -140,6 +176,9 @@ func (a *Adapter) Plan(c *config.Config, st *state.State) (adapter.ChangeSet, er
 			continue
 		}
 		if _, keep := desiredPlugin[k]; !keep {
+			if _, err := a.pluginHash(st, k, ""); err != nil {
+				return adapter.ChangeSet{}, err
+			}
 			cs.Changes = append(cs.Changes, adapter.Change{Action: adapter.ActionDelete, Key: k, Old: adapter.SecretRedaction, Cause: adapter.CauseRemove})
 		}
 	}
@@ -241,6 +280,21 @@ func (a *Adapter) Apply(cfg *config.Config, cs adapter.ChangeSet, res *secret.Re
 	if err := a.Expand(cfg); err != nil {
 		return err
 	}
+	desiredPlugin := a.desiredPlugin(cfg)
+	pluginChanges := baseadapter.FilterChanges(cs.Changes, "projplugin.")
+	for _, c := range pluginChanges {
+		want := desiredPlugin[c.Key]
+		if (c.Action == adapter.ActionDelete) != (want == "") {
+			return fmt.Errorf("antigravity: stale plan for %s", c.Key)
+		}
+		got, err := a.pluginHash(st, c.Key, want)
+		if err != nil {
+			return err
+		}
+		if c.Action == adapter.ActionAdopt && got != copyfile.Hash([]byte(want)) {
+			return fmt.Errorf("antigravity: %s changed before adoption", c.Key)
+		}
+	}
 	userDoc, err := jsonutil.Standardize(nil)
 	if err != nil {
 		return err
@@ -252,12 +306,14 @@ func (a *Adapter) Apply(cfg *config.Config, cs adapter.ChangeSet, res *secret.Re
 	}
 	roots := a.ManagedRoots()
 	for prefix, dir := range map[string]func(string) string{"skill.": a.SkillsDir, "command.": a.CommandsDir, "subagent.": a.SubagentsDir} {
-		suffix := ".md"
-		if prefix == "skill." {
-			suffix = ""
-		}
 		if err := fileproj.ApplyState(Tool, baseadapter.FilterChanges(cs.Changes, prefix), st, roots, func(k string) []string {
-			name := strings.TrimPrefix(k, prefix) + suffix
+			name := strings.TrimPrefix(k, prefix)
+			switch prefix {
+			case "command.":
+				name = filepath.Join(name, "SKILL.md")
+			case "subagent.":
+				name += ".md"
+			}
 			return []string{filepath.Join(dir("user"), name), filepath.Join(dir("project"), name)}
 		}); err != nil {
 			return err
@@ -291,8 +347,7 @@ func (a *Adapter) Apply(cfg *config.Config, cs adapter.ChangeSet, res *secret.Re
 		}
 	}
 
-	desiredPlugin := a.desiredPlugin(cfg)
-	for _, c := range baseadapter.FilterChanges(cs.Changes, "projplugin.") {
+	for _, c := range pluginChanges {
 		dst := pluginFilePath(a.ProjectRoot, c.Key)
 		switch c.Action {
 		case adapter.ActionDelete:
@@ -363,13 +418,15 @@ func (a *Adapter) RuntimeFindings(c *config.Config, lookPath func(string) (strin
 	if err != nil {
 		out = append(out, fmt.Sprintf("warn: antigravity: runtime MCP server: cannot read %s: %v", path, err))
 	} else {
-		got, present, err := codec.Get(doc, "mcpServers."+RuntimeServer)
+		key := "mcpServers." + RuntimeServer
+		expected, _, expectedErr := codec.Get([]byte(want), key)
+		got, present, err := codec.Get(doc, key)
 		switch {
 		case err != nil:
 			out = append(out, fmt.Sprintf("warn: antigravity: runtime MCP server: %s: %v", path, err))
 		case !present:
 			out = append(out, fmt.Sprintf("warn: antigravity: runtime MCP server %q is not registered in %s (run `homonto apply`)", RuntimeServer, path))
-		case got != "" && strings.Contains(want, RuntimeServer):
+		case expectedErr == nil && codec.Canonical(got) == codec.Canonical(expected):
 			out = append(out, fmt.Sprintf("ok: antigravity: runtime MCP server %q registered in %s", RuntimeServer, path))
 		default:
 			out = append(out, fmt.Sprintf("warn: antigravity: runtime MCP server %q in %s differs from the selected config (run `homonto apply`)", RuntimeServer, path))
@@ -380,6 +437,3 @@ func (a *Adapter) RuntimeFindings(c *config.Config, lookPath func(string) (strin
 	}
 	return out
 }
-
-// Unused import guard for exec when needed by tests/callers.
-var _ = exec.LookPath

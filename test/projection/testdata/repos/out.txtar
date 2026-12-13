@@ -1,12 +1,16 @@
 -- plan 1 --
 opencode:
-  + command.h-continue-batch = $ROOT/repo/.opencode/command/h-continue-batch.md -> ../../.homonto/catalog/commands/h-continue-batch.md
-  + command.h-continue-pr = $ROOT/repo/.opencode/command/h-continue-pr.md -> ../../.homonto/catalog/commands/h-continue-pr.md
+  + command.h-address-feedback = $ROOT/repo/.opencode/command/h-address-feedback.md -> ../../.homonto/catalog/commands/h-address-feedback.md
+  + command.h-address-feedback-batch = $ROOT/repo/.opencode/command/h-address-feedback-batch.md -> ../../.homonto/catalog/commands/h-address-feedback-batch.md
+  + command.h-grill = $ROOT/repo/.opencode/command/h-grill.md -> ../../.homonto/catalog/commands/h-grill.md
   + command.h-resolve-conflicts = $ROOT/repo/.opencode/command/h-resolve-conflicts.md -> ../../.homonto/catalog/commands/h-resolve-conflicts.md
-  + command.h-resolve-issue = $ROOT/repo/.opencode/command/h-resolve-issue.md -> ../../.homonto/catalog/commands/h-resolve-issue.md
+  + command.h-resolve-ticket = $ROOT/repo/.opencode/command/h-resolve-ticket.md -> ../../.homonto/catalog/commands/h-resolve-ticket.md
   + command.h-review-batch = $ROOT/repo/.opencode/command/h-review-batch.md -> ../../.homonto/catalog/commands/h-review-batch.md
   + command.h-review-pr = $ROOT/repo/.opencode/command/h-review-pr.md -> ../../.homonto/catalog/commands/h-review-pr.md
-  + command.h-spike-issue = $ROOT/repo/.opencode/command/h-spike-issue.md -> ../../.homonto/catalog/commands/h-spike-issue.md
+  + command.h-spec = $ROOT/repo/.opencode/command/h-spec.md -> ../../.homonto/catalog/commands/h-spec.md
+  + command.h-spike-ticket = $ROOT/repo/.opencode/command/h-spike-ticket.md -> ../../.homonto/catalog/commands/h-spike-ticket.md
+  + command.h-tickets = $ROOT/repo/.opencode/command/h-tickets.md -> ../../.homonto/catalog/commands/h-tickets.md
+  + command.h-wayfinder = $ROOT/repo/.opencode/command/h-wayfinder.md -> ../../.homonto/catalog/commands/h-wayfinder.md
   + command.to = $ROOT/repo/.opencode/command/to.md -> ../../.homonto/catalog/commands/to.md
   + command.to-bypass = $ROOT/repo/.opencode/command/to-bypass.md -> ../../.homonto/catalog/commands/to-bypass.md
   + command.to-do = $ROOT/repo/.opencode/command/to-do.md -> ../../.homonto/catalog/commands/to-do.md
@@ -14,13 +18,17 @@ opencode:
   + command.to-no-slop = $ROOT/repo/.opencode/command/to-no-slop.md -> ../../.homonto/catalog/commands/to-no-slop.md
   + command.to-plan = $ROOT/repo/.opencode/command/to-plan.md -> ../../.homonto/catalog/commands/to-plan.md
   + skill.grilling = $ROOT/repo/.opencode/skills/grilling -> ../../.homonto/catalog/skills/grilling
-  + skill.h-continue-batch = $ROOT/repo/.opencode/skills/h-continue-batch -> ../../.homonto/catalog/skills/h-continue-batch
-  + skill.h-continue-pr = $ROOT/repo/.opencode/skills/h-continue-pr -> ../../.homonto/catalog/skills/h-continue-pr
+  + skill.h-address-feedback = $ROOT/repo/.opencode/skills/h-address-feedback -> ../../.homonto/catalog/skills/h-address-feedback
+  + skill.h-address-feedback-batch = $ROOT/repo/.opencode/skills/h-address-feedback-batch -> ../../.homonto/catalog/skills/h-address-feedback-batch
+  + skill.h-grill = $ROOT/repo/.opencode/skills/h-grill -> ../../.homonto/catalog/skills/h-grill
   + skill.h-resolve-conflicts = $ROOT/repo/.opencode/skills/h-resolve-conflicts -> ../../.homonto/catalog/skills/h-resolve-conflicts
-  + skill.h-resolve-issue = $ROOT/repo/.opencode/skills/h-resolve-issue -> ../../.homonto/catalog/skills/h-resolve-issue
+  + skill.h-resolve-ticket = $ROOT/repo/.opencode/skills/h-resolve-ticket -> ../../.homonto/catalog/skills/h-resolve-ticket
   + skill.h-review-batch = $ROOT/repo/.opencode/skills/h-review-batch -> ../../.homonto/catalog/skills/h-review-batch
   + skill.h-review-pr = $ROOT/repo/.opencode/skills/h-review-pr -> ../../.homonto/catalog/skills/h-review-pr
-  + skill.h-spike-issue = $ROOT/repo/.opencode/skills/h-spike-issue -> ../../.homonto/catalog/skills/h-spike-issue
+  + skill.h-spec = $ROOT/repo/.opencode/skills/h-spec -> ../../.homonto/catalog/skills/h-spec
+  + skill.h-spike-ticket = $ROOT/repo/.opencode/skills/h-spike-ticket -> ../../.homonto/catalog/skills/h-spike-ticket
+  + skill.h-tickets = $ROOT/repo/.opencode/skills/h-tickets -> ../../.homonto/catalog/skills/h-tickets
+  + skill.h-wayfinder = $ROOT/repo/.opencode/skills/h-wayfinder -> ../../.homonto/catalog/skills/h-wayfinder
   + skill.homonto = $ROOT/repo/.opencode/skills/homonto -> ../../.homonto/catalog/skills/homonto
   + skill.to = $ROOT/repo/.opencode/skills/to -> ../../.homonto/catalog/skills/to
   + skill.to-do = $ROOT/repo/.opencode/skills/to-do -> ../../.homonto/catalog/skills/to-do
@@ -35,13 +43,17 @@ opencode:
   + subagent.to-reviewer = $ROOT/repo/.opencode/agent/to-reviewer.md -> ../../.homonto/catalog/subagents/to-reviewer.md
   + subagent.to-skeptic = $ROOT/repo/.opencode/agent/to-skeptic.md -> ../../.homonto/catalog/subagents/to-skeptic.md
 claude:
-  + command.h-continue-batch = $ROOT/repo/.claude/commands/h-continue-batch.md -> ../../.homonto/catalog/commands/h-continue-batch.md
-  + command.h-continue-pr = $ROOT/repo/.claude/commands/h-continue-pr.md -> ../../.homonto/catalog/commands/h-continue-pr.md
+  + command.h-address-feedback = $ROOT/repo/.claude/commands/h-address-feedback.md -> ../../.homonto/catalog/commands/h-address-feedback.md
+  + command.h-address-feedback-batch = $ROOT/repo/.claude/commands/h-address-feedback-batch.md -> ../../.homonto/catalog/commands/h-address-feedback-batch.md
+  + command.h-grill = $ROOT/repo/.claude/commands/h-grill.md -> ../../.homonto/catalog/commands/h-grill.md
   + command.h-resolve-conflicts = $ROOT/repo/.claude/commands/h-resolve-conflicts.md -> ../../.homonto/catalog/commands/h-resolve-conflicts.md
-  + command.h-resolve-issue = $ROOT/repo/.claude/commands/h-resolve-issue.md -> ../../.homonto/catalog/commands/h-resolve-issue.md
+  + command.h-resolve-ticket = $ROOT/repo/.claude/commands/h-resolve-ticket.md -> ../../.homonto/catalog/commands/h-resolve-ticket.md
   + command.h-review-batch = $ROOT/repo/.claude/commands/h-review-batch.md -> ../../.homonto/catalog/commands/h-review-batch.md
   + command.h-review-pr = $ROOT/repo/.claude/commands/h-review-pr.md -> ../../.homonto/catalog/commands/h-review-pr.md
-  + command.h-spike-issue = $ROOT/repo/.claude/commands/h-spike-issue.md -> ../../.homonto/catalog/commands/h-spike-issue.md
+  + command.h-spec = $ROOT/repo/.claude/commands/h-spec.md -> ../../.homonto/catalog/commands/h-spec.md
+  + command.h-spike-ticket = $ROOT/repo/.claude/commands/h-spike-ticket.md -> ../../.homonto/catalog/commands/h-spike-ticket.md
+  + command.h-tickets = $ROOT/repo/.claude/commands/h-tickets.md -> ../../.homonto/catalog/commands/h-tickets.md
+  + command.h-wayfinder = $ROOT/repo/.claude/commands/h-wayfinder.md -> ../../.homonto/catalog/commands/h-wayfinder.md
   + command.to = $ROOT/repo/.claude/commands/to.md -> ../../.homonto/catalog/commands/to.md
   + command.to-bypass = $ROOT/repo/.claude/commands/to-bypass.md -> ../../.homonto/catalog/commands/to-bypass.md
   + command.to-do = $ROOT/repo/.claude/commands/to-do.md -> ../../.homonto/catalog/commands/to-do.md
@@ -65,13 +77,17 @@ claude:
   + projsetting.permissions.ask = ["mcp__homonto__homonto_github_publish"]
   + projsetting.permissions.deny = ["Bash(homonto runtime:*)"]
   + skill.grilling = $ROOT/repo/.claude/skills/grilling -> ../../.homonto/catalog/skills/grilling
-  + skill.h-continue-batch = $ROOT/repo/.claude/skills/h-continue-batch -> ../../.homonto/catalog/skills/h-continue-batch
-  + skill.h-continue-pr = $ROOT/repo/.claude/skills/h-continue-pr -> ../../.homonto/catalog/skills/h-continue-pr
+  + skill.h-address-feedback = $ROOT/repo/.claude/skills/h-address-feedback -> ../../.homonto/catalog/skills/h-address-feedback
+  + skill.h-address-feedback-batch = $ROOT/repo/.claude/skills/h-address-feedback-batch -> ../../.homonto/catalog/skills/h-address-feedback-batch
+  + skill.h-grill = $ROOT/repo/.claude/skills/h-grill -> ../../.homonto/catalog/skills/h-grill
   + skill.h-resolve-conflicts = $ROOT/repo/.claude/skills/h-resolve-conflicts -> ../../.homonto/catalog/skills/h-resolve-conflicts
-  + skill.h-resolve-issue = $ROOT/repo/.claude/skills/h-resolve-issue -> ../../.homonto/catalog/skills/h-resolve-issue
+  + skill.h-resolve-ticket = $ROOT/repo/.claude/skills/h-resolve-ticket -> ../../.homonto/catalog/skills/h-resolve-ticket
   + skill.h-review-batch = $ROOT/repo/.claude/skills/h-review-batch -> ../../.homonto/catalog/skills/h-review-batch
   + skill.h-review-pr = $ROOT/repo/.claude/skills/h-review-pr -> ../../.homonto/catalog/skills/h-review-pr
-  + skill.h-spike-issue = $ROOT/repo/.claude/skills/h-spike-issue -> ../../.homonto/catalog/skills/h-spike-issue
+  + skill.h-spec = $ROOT/repo/.claude/skills/h-spec -> ../../.homonto/catalog/skills/h-spec
+  + skill.h-spike-ticket = $ROOT/repo/.claude/skills/h-spike-ticket -> ../../.homonto/catalog/skills/h-spike-ticket
+  + skill.h-tickets = $ROOT/repo/.claude/skills/h-tickets -> ../../.homonto/catalog/skills/h-tickets
+  + skill.h-wayfinder = $ROOT/repo/.claude/skills/h-wayfinder -> ../../.homonto/catalog/skills/h-wayfinder
   + skill.homonto = $ROOT/repo/.claude/skills/homonto -> ../../.homonto/catalog/skills/homonto
   + skill.to = $ROOT/repo/.claude/skills/to -> ../../.homonto/catalog/skills/to
   + skill.to-do = $ROOT/repo/.claude/skills/to-do -> ../../.homonto/catalog/skills/to-do
@@ -102,13 +118,17 @@ not declared
 -- repo/.claude/agents/to-implementer.md -> ../../.homonto/catalog/subagents/to-implementer.claude.md --
 -- repo/.claude/agents/to-reviewer.md -> ../../.homonto/catalog/subagents/to-reviewer.claude.md --
 -- repo/.claude/agents/to-skeptic.md -> ../../.homonto/catalog/subagents/to-skeptic.claude.md --
--- repo/.claude/commands/h-continue-batch.md -> ../../.homonto/catalog/commands/h-continue-batch.md --
--- repo/.claude/commands/h-continue-pr.md -> ../../.homonto/catalog/commands/h-continue-pr.md --
+-- repo/.claude/commands/h-address-feedback-batch.md -> ../../.homonto/catalog/commands/h-address-feedback-batch.md --
+-- repo/.claude/commands/h-address-feedback.md -> ../../.homonto/catalog/commands/h-address-feedback.md --
+-- repo/.claude/commands/h-grill.md -> ../../.homonto/catalog/commands/h-grill.md --
 -- repo/.claude/commands/h-resolve-conflicts.md -> ../../.homonto/catalog/commands/h-resolve-conflicts.md --
--- repo/.claude/commands/h-resolve-issue.md -> ../../.homonto/catalog/commands/h-resolve-issue.md --
+-- repo/.claude/commands/h-resolve-ticket.md -> ../../.homonto/catalog/commands/h-resolve-ticket.md --
 -- repo/.claude/commands/h-review-batch.md -> ../../.homonto/catalog/commands/h-review-batch.md --
 -- repo/.claude/commands/h-review-pr.md -> ../../.homonto/catalog/commands/h-review-pr.md --
--- repo/.claude/commands/h-spike-issue.md -> ../../.homonto/catalog/commands/h-spike-issue.md --
+-- repo/.claude/commands/h-spec.md -> ../../.homonto/catalog/commands/h-spec.md --
+-- repo/.claude/commands/h-spike-ticket.md -> ../../.homonto/catalog/commands/h-spike-ticket.md --
+-- repo/.claude/commands/h-tickets.md -> ../../.homonto/catalog/commands/h-tickets.md --
+-- repo/.claude/commands/h-wayfinder.md -> ../../.homonto/catalog/commands/h-wayfinder.md --
 -- repo/.claude/commands/to-bypass.md -> ../../.homonto/catalog/commands/to-bypass.md --
 -- repo/.claude/commands/to-do.md -> ../../.homonto/catalog/commands/to-do.md --
 -- repo/.claude/commands/to-done.md -> ../../.homonto/catalog/commands/to-done.md --
@@ -165,26 +185,34 @@ not declared
 	}
 }
 -- repo/.claude/skills/grilling -> ../../.homonto/catalog/skills/grilling --
--- repo/.claude/skills/h-continue-batch -> ../../.homonto/catalog/skills/h-continue-batch --
--- repo/.claude/skills/h-continue-pr -> ../../.homonto/catalog/skills/h-continue-pr --
+-- repo/.claude/skills/h-address-feedback -> ../../.homonto/catalog/skills/h-address-feedback --
+-- repo/.claude/skills/h-address-feedback-batch -> ../../.homonto/catalog/skills/h-address-feedback-batch --
+-- repo/.claude/skills/h-grill -> ../../.homonto/catalog/skills/h-grill --
 -- repo/.claude/skills/h-resolve-conflicts -> ../../.homonto/catalog/skills/h-resolve-conflicts --
--- repo/.claude/skills/h-resolve-issue -> ../../.homonto/catalog/skills/h-resolve-issue --
+-- repo/.claude/skills/h-resolve-ticket -> ../../.homonto/catalog/skills/h-resolve-ticket --
 -- repo/.claude/skills/h-review-batch -> ../../.homonto/catalog/skills/h-review-batch --
 -- repo/.claude/skills/h-review-pr -> ../../.homonto/catalog/skills/h-review-pr --
--- repo/.claude/skills/h-spike-issue -> ../../.homonto/catalog/skills/h-spike-issue --
+-- repo/.claude/skills/h-spec -> ../../.homonto/catalog/skills/h-spec --
+-- repo/.claude/skills/h-spike-ticket -> ../../.homonto/catalog/skills/h-spike-ticket --
+-- repo/.claude/skills/h-tickets -> ../../.homonto/catalog/skills/h-tickets --
+-- repo/.claude/skills/h-wayfinder -> ../../.homonto/catalog/skills/h-wayfinder --
 -- repo/.claude/skills/homonto -> ../../.homonto/catalog/skills/homonto --
 -- repo/.claude/skills/to -> ../../.homonto/catalog/skills/to --
 -- repo/.claude/skills/to-do -> ../../.homonto/catalog/skills/to-do --
 -- repo/.claude/skills/to-done -> ../../.homonto/catalog/skills/to-done --
 -- repo/.claude/skills/to-no-slop -> ../../.homonto/catalog/skills/to-no-slop --
 -- repo/.claude/skills/to-plan -> ../../.homonto/catalog/skills/to-plan --
--- repo/.homonto/catalog/commands/h-continue-batch.md (catalog) --
--- repo/.homonto/catalog/commands/h-continue-pr.md (catalog) --
+-- repo/.homonto/catalog/commands/h-address-feedback-batch.md (catalog) --
+-- repo/.homonto/catalog/commands/h-address-feedback.md (catalog) --
+-- repo/.homonto/catalog/commands/h-grill.md (catalog) --
 -- repo/.homonto/catalog/commands/h-resolve-conflicts.md (catalog) --
--- repo/.homonto/catalog/commands/h-resolve-issue.md (catalog) --
+-- repo/.homonto/catalog/commands/h-resolve-ticket.md (catalog) --
 -- repo/.homonto/catalog/commands/h-review-batch.md (catalog) --
 -- repo/.homonto/catalog/commands/h-review-pr.md (catalog) --
--- repo/.homonto/catalog/commands/h-spike-issue.md (catalog) --
+-- repo/.homonto/catalog/commands/h-spec.md (catalog) --
+-- repo/.homonto/catalog/commands/h-spike-ticket.md (catalog) --
+-- repo/.homonto/catalog/commands/h-tickets.md (catalog) --
+-- repo/.homonto/catalog/commands/h-wayfinder.md (catalog) --
 -- repo/.homonto/catalog/commands/to-bypass.md (catalog) --
 -- repo/.homonto/catalog/commands/to-do.md (catalog) --
 -- repo/.homonto/catalog/commands/to-done.md (catalog) --
@@ -212,17 +240,23 @@ not declared
 -- repo/.homonto/catalog/plugins/permission-observer/index.ts (catalog) --
 -- repo/.homonto/catalog/plugins/permission-observer/v2.ts (catalog) --
 -- repo/.homonto/catalog/skills/grilling/SKILL.md (catalog) --
--- repo/.homonto/catalog/skills/h-continue-batch/SKILL.md (catalog) --
--- repo/.homonto/catalog/skills/h-continue-pr/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/h-address-feedback-batch/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/h-address-feedback/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/h-grill/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/h-grill/references/interview.md (catalog) --
 -- repo/.homonto/catalog/skills/h-resolve-conflicts/SKILL.md (catalog) --
--- repo/.homonto/catalog/skills/h-resolve-issue/SKILL.md (catalog) --
--- repo/.homonto/catalog/skills/h-resolve-issue/references/autonomy.md (catalog) --
+-- repo/.homonto/catalog/skills/h-resolve-ticket/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/h-resolve-ticket/references/autonomy.md (catalog) --
 -- repo/.homonto/catalog/skills/h-review-batch/SKILL.md (catalog) --
 -- repo/.homonto/catalog/skills/h-review-pr/SKILL.md (catalog) --
 -- repo/.homonto/catalog/skills/h-review-pr/references/context-pack.md (catalog) --
 -- repo/.homonto/catalog/skills/h-review-pr/references/draft-format.md (catalog) --
--- repo/.homonto/catalog/skills/h-spike-issue/SKILL.md (catalog) --
--- repo/.homonto/catalog/skills/h-spike-issue/references/tickets.md (catalog) --
+-- repo/.homonto/catalog/skills/h-spec/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/h-spec/references/planning.md (catalog) --
+-- repo/.homonto/catalog/skills/h-spike-ticket/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/h-spike-ticket/references/tickets.md (catalog) --
+-- repo/.homonto/catalog/skills/h-tickets/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/h-wayfinder/SKILL.md (catalog) --
 -- repo/.homonto/catalog/skills/handoff/SKILL.md (catalog) --
 -- repo/.homonto/catalog/skills/homonto/SKILL.md (catalog) --
 -- repo/.homonto/catalog/skills/homonto/references/autonomy.md (catalog) --
@@ -259,13 +293,17 @@ homonto_policy (decoded):
     "$ROOT/execution/app"
     "$ROOT/repo"
     "$ROOT/repo/.claude/skills/grilling"
-    "$ROOT/repo/.claude/skills/h-continue-batch"
-    "$ROOT/repo/.claude/skills/h-continue-pr"
+    "$ROOT/repo/.claude/skills/h-address-feedback"
+    "$ROOT/repo/.claude/skills/h-address-feedback-batch"
+    "$ROOT/repo/.claude/skills/h-grill"
     "$ROOT/repo/.claude/skills/h-resolve-conflicts"
-    "$ROOT/repo/.claude/skills/h-resolve-issue"
+    "$ROOT/repo/.claude/skills/h-resolve-ticket"
     "$ROOT/repo/.claude/skills/h-review-batch"
     "$ROOT/repo/.claude/skills/h-review-pr"
-    "$ROOT/repo/.claude/skills/h-spike-issue"
+    "$ROOT/repo/.claude/skills/h-spec"
+    "$ROOT/repo/.claude/skills/h-spike-ticket"
+    "$ROOT/repo/.claude/skills/h-tickets"
+    "$ROOT/repo/.claude/skills/h-wayfinder"
     "$ROOT/repo/.claude/skills/homonto"
     "$ROOT/repo/.claude/skills/to"
     "$ROOT/repo/.claude/skills/to-do"
@@ -273,13 +311,17 @@ homonto_policy (decoded):
     "$ROOT/repo/.claude/skills/to-no-slop"
     "$ROOT/repo/.claude/skills/to-plan"
     "$ROOT/repo/.homonto/catalog/skills/grilling"
-    "$ROOT/repo/.homonto/catalog/skills/h-continue-batch"
-    "$ROOT/repo/.homonto/catalog/skills/h-continue-pr"
+    "$ROOT/repo/.homonto/catalog/skills/h-address-feedback"
+    "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch"
+    "$ROOT/repo/.homonto/catalog/skills/h-grill"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts"
-    "$ROOT/repo/.homonto/catalog/skills/h-resolve-issue"
+    "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket"
     "$ROOT/repo/.homonto/catalog/skills/h-review-batch"
     "$ROOT/repo/.homonto/catalog/skills/h-review-pr"
-    "$ROOT/repo/.homonto/catalog/skills/h-spike-issue"
+    "$ROOT/repo/.homonto/catalog/skills/h-spec"
+    "$ROOT/repo/.homonto/catalog/skills/h-spike-ticket"
+    "$ROOT/repo/.homonto/catalog/skills/h-tickets"
+    "$ROOT/repo/.homonto/catalog/skills/h-wayfinder"
     "$ROOT/repo/.homonto/catalog/skills/handoff"
     "$ROOT/repo/.homonto/catalog/skills/homonto"
     "$ROOT/repo/.homonto/catalog/skills/to"
@@ -323,13 +365,17 @@ permissions:
   - {action: external_directory, resource: "$ROOT/execution/app/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/grilling/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-continue-batch/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-continue-pr/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-address-feedback/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-grill/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-resolve-issue/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-review-batch/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-review-pr/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-spike-issue/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-spec/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-spike-ticket/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-tickets/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-wayfinder/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/handoff/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/homonto/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/to/**", effect: allow}
@@ -338,13 +384,17 @@ permissions:
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/to-no-slop/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/to-plan/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/grilling/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-continue-batch/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-continue-pr/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-address-feedback/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-address-feedback-batch/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-grill/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-resolve-conflicts/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-resolve-issue/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-resolve-ticket/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-review-batch/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-review-pr/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-spike-issue/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-spec/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-spike-ticket/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-tickets/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-wayfinder/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/homonto/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/to/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/to-do/**", effect: allow}
@@ -374,13 +424,17 @@ homonto_policy (decoded):
     "$ROOT/execution/app"
     "$ROOT/repo"
     "$ROOT/repo/.claude/skills/grilling"
-    "$ROOT/repo/.claude/skills/h-continue-batch"
-    "$ROOT/repo/.claude/skills/h-continue-pr"
+    "$ROOT/repo/.claude/skills/h-address-feedback"
+    "$ROOT/repo/.claude/skills/h-address-feedback-batch"
+    "$ROOT/repo/.claude/skills/h-grill"
     "$ROOT/repo/.claude/skills/h-resolve-conflicts"
-    "$ROOT/repo/.claude/skills/h-resolve-issue"
+    "$ROOT/repo/.claude/skills/h-resolve-ticket"
     "$ROOT/repo/.claude/skills/h-review-batch"
     "$ROOT/repo/.claude/skills/h-review-pr"
-    "$ROOT/repo/.claude/skills/h-spike-issue"
+    "$ROOT/repo/.claude/skills/h-spec"
+    "$ROOT/repo/.claude/skills/h-spike-ticket"
+    "$ROOT/repo/.claude/skills/h-tickets"
+    "$ROOT/repo/.claude/skills/h-wayfinder"
     "$ROOT/repo/.claude/skills/homonto"
     "$ROOT/repo/.claude/skills/to"
     "$ROOT/repo/.claude/skills/to-do"
@@ -388,13 +442,17 @@ homonto_policy (decoded):
     "$ROOT/repo/.claude/skills/to-no-slop"
     "$ROOT/repo/.claude/skills/to-plan"
     "$ROOT/repo/.homonto/catalog/skills/grilling"
-    "$ROOT/repo/.homonto/catalog/skills/h-continue-batch"
-    "$ROOT/repo/.homonto/catalog/skills/h-continue-pr"
+    "$ROOT/repo/.homonto/catalog/skills/h-address-feedback"
+    "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch"
+    "$ROOT/repo/.homonto/catalog/skills/h-grill"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts"
-    "$ROOT/repo/.homonto/catalog/skills/h-resolve-issue"
+    "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket"
     "$ROOT/repo/.homonto/catalog/skills/h-review-batch"
     "$ROOT/repo/.homonto/catalog/skills/h-review-pr"
-    "$ROOT/repo/.homonto/catalog/skills/h-spike-issue"
+    "$ROOT/repo/.homonto/catalog/skills/h-spec"
+    "$ROOT/repo/.homonto/catalog/skills/h-spike-ticket"
+    "$ROOT/repo/.homonto/catalog/skills/h-tickets"
+    "$ROOT/repo/.homonto/catalog/skills/h-wayfinder"
     "$ROOT/repo/.homonto/catalog/skills/handoff"
     "$ROOT/repo/.homonto/catalog/skills/homonto"
     "$ROOT/repo/.homonto/catalog/skills/to"
@@ -437,13 +495,17 @@ permissions:
   - {action: external_directory, resource: "$ROOT/execution/app/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/grilling/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-continue-batch/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-continue-pr/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-address-feedback/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-grill/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-resolve-issue/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-review-batch/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-review-pr/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-spike-issue/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-spec/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-spike-ticket/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-tickets/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-wayfinder/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/handoff/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/homonto/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/to/**", effect: allow}
@@ -452,13 +514,17 @@ permissions:
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/to-no-slop/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/to-plan/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/grilling/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-continue-batch/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-continue-pr/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-address-feedback/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-address-feedback-batch/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-grill/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-resolve-conflicts/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-resolve-issue/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-resolve-ticket/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-review-batch/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-review-pr/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-spike-issue/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-spec/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-spike-ticket/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-tickets/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-wayfinder/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/homonto/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/to/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/to-do/**", effect: allow}
@@ -774,13 +840,17 @@ homonto_policy (decoded):
     "$ROOT/execution/app"
     "$ROOT/repo"
     "$ROOT/repo/.claude/skills/grilling"
-    "$ROOT/repo/.claude/skills/h-continue-batch"
-    "$ROOT/repo/.claude/skills/h-continue-pr"
+    "$ROOT/repo/.claude/skills/h-address-feedback"
+    "$ROOT/repo/.claude/skills/h-address-feedback-batch"
+    "$ROOT/repo/.claude/skills/h-grill"
     "$ROOT/repo/.claude/skills/h-resolve-conflicts"
-    "$ROOT/repo/.claude/skills/h-resolve-issue"
+    "$ROOT/repo/.claude/skills/h-resolve-ticket"
     "$ROOT/repo/.claude/skills/h-review-batch"
     "$ROOT/repo/.claude/skills/h-review-pr"
-    "$ROOT/repo/.claude/skills/h-spike-issue"
+    "$ROOT/repo/.claude/skills/h-spec"
+    "$ROOT/repo/.claude/skills/h-spike-ticket"
+    "$ROOT/repo/.claude/skills/h-tickets"
+    "$ROOT/repo/.claude/skills/h-wayfinder"
     "$ROOT/repo/.claude/skills/homonto"
     "$ROOT/repo/.claude/skills/to"
     "$ROOT/repo/.claude/skills/to-do"
@@ -788,13 +858,17 @@ homonto_policy (decoded):
     "$ROOT/repo/.claude/skills/to-no-slop"
     "$ROOT/repo/.claude/skills/to-plan"
     "$ROOT/repo/.homonto/catalog/skills/grilling"
-    "$ROOT/repo/.homonto/catalog/skills/h-continue-batch"
-    "$ROOT/repo/.homonto/catalog/skills/h-continue-pr"
+    "$ROOT/repo/.homonto/catalog/skills/h-address-feedback"
+    "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch"
+    "$ROOT/repo/.homonto/catalog/skills/h-grill"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts"
-    "$ROOT/repo/.homonto/catalog/skills/h-resolve-issue"
+    "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket"
     "$ROOT/repo/.homonto/catalog/skills/h-review-batch"
     "$ROOT/repo/.homonto/catalog/skills/h-review-pr"
-    "$ROOT/repo/.homonto/catalog/skills/h-spike-issue"
+    "$ROOT/repo/.homonto/catalog/skills/h-spec"
+    "$ROOT/repo/.homonto/catalog/skills/h-spike-ticket"
+    "$ROOT/repo/.homonto/catalog/skills/h-tickets"
+    "$ROOT/repo/.homonto/catalog/skills/h-wayfinder"
     "$ROOT/repo/.homonto/catalog/skills/handoff"
     "$ROOT/repo/.homonto/catalog/skills/homonto"
     "$ROOT/repo/.homonto/catalog/skills/to"
@@ -1155,13 +1229,17 @@ permissions:
   - {action: external_directory, resource: "$ROOT/execution/app/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/grilling/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-continue-batch/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-continue-pr/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-address-feedback/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-grill/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-resolve-issue/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-review-batch/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-review-pr/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-spike-issue/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-spec/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-spike-ticket/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-tickets/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-wayfinder/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/handoff/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/homonto/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/to/**", effect: allow}
@@ -1170,13 +1248,17 @@ permissions:
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/to-no-slop/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/to-plan/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/grilling/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-continue-batch/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-continue-pr/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-address-feedback/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-address-feedback-batch/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-grill/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-resolve-conflicts/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-resolve-issue/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-resolve-ticket/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-review-batch/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-review-pr/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-spike-issue/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-spec/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-spike-ticket/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-tickets/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-wayfinder/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/homonto/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/to/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/to-do/**", effect: allow}
@@ -1212,13 +1294,17 @@ homonto_policy (decoded):
     "$ROOT/execution/app"
     "$ROOT/repo"
     "$ROOT/repo/.claude/skills/grilling"
-    "$ROOT/repo/.claude/skills/h-continue-batch"
-    "$ROOT/repo/.claude/skills/h-continue-pr"
+    "$ROOT/repo/.claude/skills/h-address-feedback"
+    "$ROOT/repo/.claude/skills/h-address-feedback-batch"
+    "$ROOT/repo/.claude/skills/h-grill"
     "$ROOT/repo/.claude/skills/h-resolve-conflicts"
-    "$ROOT/repo/.claude/skills/h-resolve-issue"
+    "$ROOT/repo/.claude/skills/h-resolve-ticket"
     "$ROOT/repo/.claude/skills/h-review-batch"
     "$ROOT/repo/.claude/skills/h-review-pr"
-    "$ROOT/repo/.claude/skills/h-spike-issue"
+    "$ROOT/repo/.claude/skills/h-spec"
+    "$ROOT/repo/.claude/skills/h-spike-ticket"
+    "$ROOT/repo/.claude/skills/h-tickets"
+    "$ROOT/repo/.claude/skills/h-wayfinder"
     "$ROOT/repo/.claude/skills/homonto"
     "$ROOT/repo/.claude/skills/to"
     "$ROOT/repo/.claude/skills/to-do"
@@ -1226,13 +1312,17 @@ homonto_policy (decoded):
     "$ROOT/repo/.claude/skills/to-no-slop"
     "$ROOT/repo/.claude/skills/to-plan"
     "$ROOT/repo/.homonto/catalog/skills/grilling"
-    "$ROOT/repo/.homonto/catalog/skills/h-continue-batch"
-    "$ROOT/repo/.homonto/catalog/skills/h-continue-pr"
+    "$ROOT/repo/.homonto/catalog/skills/h-address-feedback"
+    "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch"
+    "$ROOT/repo/.homonto/catalog/skills/h-grill"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts"
-    "$ROOT/repo/.homonto/catalog/skills/h-resolve-issue"
+    "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket"
     "$ROOT/repo/.homonto/catalog/skills/h-review-batch"
     "$ROOT/repo/.homonto/catalog/skills/h-review-pr"
-    "$ROOT/repo/.homonto/catalog/skills/h-spike-issue"
+    "$ROOT/repo/.homonto/catalog/skills/h-spec"
+    "$ROOT/repo/.homonto/catalog/skills/h-spike-ticket"
+    "$ROOT/repo/.homonto/catalog/skills/h-tickets"
+    "$ROOT/repo/.homonto/catalog/skills/h-wayfinder"
     "$ROOT/repo/.homonto/catalog/skills/handoff"
     "$ROOT/repo/.homonto/catalog/skills/homonto"
     "$ROOT/repo/.homonto/catalog/skills/to"
@@ -1274,13 +1364,17 @@ permissions:
   - {action: external_directory, resource: "$ROOT/execution/app/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/grilling/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-continue-batch/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-continue-pr/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-address-feedback/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-grill/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-resolve-issue/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-review-batch/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-review-pr/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-spike-issue/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-spec/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-spike-ticket/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-tickets/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-wayfinder/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/handoff/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/homonto/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/to/**", effect: allow}
@@ -1289,13 +1383,17 @@ permissions:
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/to-no-slop/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/to-plan/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/grilling/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-continue-batch/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-continue-pr/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-address-feedback/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-address-feedback-batch/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-grill/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-resolve-conflicts/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-resolve-issue/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-resolve-ticket/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-review-batch/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-review-pr/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-spike-issue/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-spec/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-spike-ticket/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-tickets/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-wayfinder/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/homonto/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/to/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/to-do/**", effect: allow}
@@ -1791,13 +1889,17 @@ homonto_policy (decoded):
     "$ROOT/execution/app"
     "$ROOT/repo"
     "$ROOT/repo/.claude/skills/grilling"
-    "$ROOT/repo/.claude/skills/h-continue-batch"
-    "$ROOT/repo/.claude/skills/h-continue-pr"
+    "$ROOT/repo/.claude/skills/h-address-feedback"
+    "$ROOT/repo/.claude/skills/h-address-feedback-batch"
+    "$ROOT/repo/.claude/skills/h-grill"
     "$ROOT/repo/.claude/skills/h-resolve-conflicts"
-    "$ROOT/repo/.claude/skills/h-resolve-issue"
+    "$ROOT/repo/.claude/skills/h-resolve-ticket"
     "$ROOT/repo/.claude/skills/h-review-batch"
     "$ROOT/repo/.claude/skills/h-review-pr"
-    "$ROOT/repo/.claude/skills/h-spike-issue"
+    "$ROOT/repo/.claude/skills/h-spec"
+    "$ROOT/repo/.claude/skills/h-spike-ticket"
+    "$ROOT/repo/.claude/skills/h-tickets"
+    "$ROOT/repo/.claude/skills/h-wayfinder"
     "$ROOT/repo/.claude/skills/homonto"
     "$ROOT/repo/.claude/skills/to"
     "$ROOT/repo/.claude/skills/to-do"
@@ -1805,13 +1907,17 @@ homonto_policy (decoded):
     "$ROOT/repo/.claude/skills/to-no-slop"
     "$ROOT/repo/.claude/skills/to-plan"
     "$ROOT/repo/.homonto/catalog/skills/grilling"
-    "$ROOT/repo/.homonto/catalog/skills/h-continue-batch"
-    "$ROOT/repo/.homonto/catalog/skills/h-continue-pr"
+    "$ROOT/repo/.homonto/catalog/skills/h-address-feedback"
+    "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch"
+    "$ROOT/repo/.homonto/catalog/skills/h-grill"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts"
-    "$ROOT/repo/.homonto/catalog/skills/h-resolve-issue"
+    "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket"
     "$ROOT/repo/.homonto/catalog/skills/h-review-batch"
     "$ROOT/repo/.homonto/catalog/skills/h-review-pr"
-    "$ROOT/repo/.homonto/catalog/skills/h-spike-issue"
+    "$ROOT/repo/.homonto/catalog/skills/h-spec"
+    "$ROOT/repo/.homonto/catalog/skills/h-spike-ticket"
+    "$ROOT/repo/.homonto/catalog/skills/h-tickets"
+    "$ROOT/repo/.homonto/catalog/skills/h-wayfinder"
     "$ROOT/repo/.homonto/catalog/skills/handoff"
     "$ROOT/repo/.homonto/catalog/skills/homonto"
     "$ROOT/repo/.homonto/catalog/skills/to"
@@ -2356,13 +2462,17 @@ permissions:
   - {action: external_directory, resource: "$ROOT/execution/app/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/grilling/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-continue-batch/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-continue-pr/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-address-feedback/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-grill/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-resolve-issue/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-review-batch/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-review-pr/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-spike-issue/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-spec/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-spike-ticket/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-tickets/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-wayfinder/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/handoff/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/homonto/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/to/**", effect: allow}
@@ -2371,13 +2481,17 @@ permissions:
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/to-no-slop/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/to-plan/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/grilling/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-continue-batch/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-continue-pr/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-address-feedback/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-address-feedback-batch/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-grill/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-resolve-conflicts/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-resolve-issue/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-resolve-ticket/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-review-batch/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-review-pr/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-spike-issue/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-spec/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-spike-ticket/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-tickets/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-wayfinder/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/homonto/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/to/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/to-do/**", effect: allow}
@@ -2407,13 +2521,17 @@ homonto_policy (decoded):
     "$ROOT/execution/app"
     "$ROOT/repo"
     "$ROOT/repo/.claude/skills/grilling"
-    "$ROOT/repo/.claude/skills/h-continue-batch"
-    "$ROOT/repo/.claude/skills/h-continue-pr"
+    "$ROOT/repo/.claude/skills/h-address-feedback"
+    "$ROOT/repo/.claude/skills/h-address-feedback-batch"
+    "$ROOT/repo/.claude/skills/h-grill"
     "$ROOT/repo/.claude/skills/h-resolve-conflicts"
-    "$ROOT/repo/.claude/skills/h-resolve-issue"
+    "$ROOT/repo/.claude/skills/h-resolve-ticket"
     "$ROOT/repo/.claude/skills/h-review-batch"
     "$ROOT/repo/.claude/skills/h-review-pr"
-    "$ROOT/repo/.claude/skills/h-spike-issue"
+    "$ROOT/repo/.claude/skills/h-spec"
+    "$ROOT/repo/.claude/skills/h-spike-ticket"
+    "$ROOT/repo/.claude/skills/h-tickets"
+    "$ROOT/repo/.claude/skills/h-wayfinder"
     "$ROOT/repo/.claude/skills/homonto"
     "$ROOT/repo/.claude/skills/to"
     "$ROOT/repo/.claude/skills/to-do"
@@ -2421,13 +2539,17 @@ homonto_policy (decoded):
     "$ROOT/repo/.claude/skills/to-no-slop"
     "$ROOT/repo/.claude/skills/to-plan"
     "$ROOT/repo/.homonto/catalog/skills/grilling"
-    "$ROOT/repo/.homonto/catalog/skills/h-continue-batch"
-    "$ROOT/repo/.homonto/catalog/skills/h-continue-pr"
+    "$ROOT/repo/.homonto/catalog/skills/h-address-feedback"
+    "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch"
+    "$ROOT/repo/.homonto/catalog/skills/h-grill"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts"
-    "$ROOT/repo/.homonto/catalog/skills/h-resolve-issue"
+    "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket"
     "$ROOT/repo/.homonto/catalog/skills/h-review-batch"
     "$ROOT/repo/.homonto/catalog/skills/h-review-pr"
-    "$ROOT/repo/.homonto/catalog/skills/h-spike-issue"
+    "$ROOT/repo/.homonto/catalog/skills/h-spec"
+    "$ROOT/repo/.homonto/catalog/skills/h-spike-ticket"
+    "$ROOT/repo/.homonto/catalog/skills/h-tickets"
+    "$ROOT/repo/.homonto/catalog/skills/h-wayfinder"
     "$ROOT/repo/.homonto/catalog/skills/handoff"
     "$ROOT/repo/.homonto/catalog/skills/homonto"
     "$ROOT/repo/.homonto/catalog/skills/to"
@@ -2469,13 +2591,17 @@ permissions:
   - {action: external_directory, resource: "$ROOT/execution/app/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/grilling/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-continue-batch/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-continue-pr/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-address-feedback/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-grill/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-resolve-issue/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-review-batch/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-review-pr/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-spike-issue/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-spec/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-spike-ticket/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-tickets/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-wayfinder/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/handoff/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/homonto/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/to/**", effect: allow}
@@ -2484,13 +2610,17 @@ permissions:
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/to-no-slop/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/to-plan/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/grilling/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-continue-batch/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-continue-pr/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-address-feedback/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-address-feedback-batch/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-grill/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-resolve-conflicts/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-resolve-issue/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-resolve-ticket/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-review-batch/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-review-pr/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-spike-issue/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-spec/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-spike-ticket/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-tickets/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-wayfinder/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/homonto/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/to/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/to-do/**", effect: allow}
@@ -2520,13 +2650,17 @@ homonto_policy (decoded):
     "$ROOT/execution/app"
     "$ROOT/repo"
     "$ROOT/repo/.claude/skills/grilling"
-    "$ROOT/repo/.claude/skills/h-continue-batch"
-    "$ROOT/repo/.claude/skills/h-continue-pr"
+    "$ROOT/repo/.claude/skills/h-address-feedback"
+    "$ROOT/repo/.claude/skills/h-address-feedback-batch"
+    "$ROOT/repo/.claude/skills/h-grill"
     "$ROOT/repo/.claude/skills/h-resolve-conflicts"
-    "$ROOT/repo/.claude/skills/h-resolve-issue"
+    "$ROOT/repo/.claude/skills/h-resolve-ticket"
     "$ROOT/repo/.claude/skills/h-review-batch"
     "$ROOT/repo/.claude/skills/h-review-pr"
-    "$ROOT/repo/.claude/skills/h-spike-issue"
+    "$ROOT/repo/.claude/skills/h-spec"
+    "$ROOT/repo/.claude/skills/h-spike-ticket"
+    "$ROOT/repo/.claude/skills/h-tickets"
+    "$ROOT/repo/.claude/skills/h-wayfinder"
     "$ROOT/repo/.claude/skills/homonto"
     "$ROOT/repo/.claude/skills/to"
     "$ROOT/repo/.claude/skills/to-do"
@@ -2534,13 +2668,17 @@ homonto_policy (decoded):
     "$ROOT/repo/.claude/skills/to-no-slop"
     "$ROOT/repo/.claude/skills/to-plan"
     "$ROOT/repo/.homonto/catalog/skills/grilling"
-    "$ROOT/repo/.homonto/catalog/skills/h-continue-batch"
-    "$ROOT/repo/.homonto/catalog/skills/h-continue-pr"
+    "$ROOT/repo/.homonto/catalog/skills/h-address-feedback"
+    "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch"
+    "$ROOT/repo/.homonto/catalog/skills/h-grill"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts"
-    "$ROOT/repo/.homonto/catalog/skills/h-resolve-issue"
+    "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket"
     "$ROOT/repo/.homonto/catalog/skills/h-review-batch"
     "$ROOT/repo/.homonto/catalog/skills/h-review-pr"
-    "$ROOT/repo/.homonto/catalog/skills/h-spike-issue"
+    "$ROOT/repo/.homonto/catalog/skills/h-spec"
+    "$ROOT/repo/.homonto/catalog/skills/h-spike-ticket"
+    "$ROOT/repo/.homonto/catalog/skills/h-tickets"
+    "$ROOT/repo/.homonto/catalog/skills/h-wayfinder"
     "$ROOT/repo/.homonto/catalog/skills/handoff"
     "$ROOT/repo/.homonto/catalog/skills/homonto"
     "$ROOT/repo/.homonto/catalog/skills/to"
@@ -2582,13 +2720,17 @@ permissions:
   - {action: external_directory, resource: "$ROOT/execution/app/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/grilling/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-continue-batch/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-continue-pr/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-address-feedback/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-grill/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-resolve-issue/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-review-batch/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-review-pr/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-spike-issue/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-spec/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-spike-ticket/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-tickets/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-wayfinder/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/handoff/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/homonto/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/to/**", effect: allow}
@@ -2597,13 +2739,17 @@ permissions:
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/to-no-slop/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/to-plan/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/grilling/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-continue-batch/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-continue-pr/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-address-feedback/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-address-feedback-batch/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-grill/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-resolve-conflicts/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-resolve-issue/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-resolve-ticket/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-review-batch/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-review-pr/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-spike-issue/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-spec/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-spike-ticket/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-tickets/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-wayfinder/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/homonto/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/to/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/to-do/**", effect: allow}
@@ -2632,13 +2778,17 @@ opencode skill.handoff
 schemaVersion 3
 -- repo/.homonto/state.json (state) --
 schemaVersion 3
-claude command.h-continue-batch {"kind":"direct"}
-claude command.h-continue-pr {"kind":"direct"}
+claude command.h-address-feedback {"kind":"direct"}
+claude command.h-address-feedback-batch {"kind":"direct"}
+claude command.h-grill {"kind":"direct"}
 claude command.h-resolve-conflicts {"kind":"direct"}
-claude command.h-resolve-issue {"kind":"direct"}
+claude command.h-resolve-ticket {"kind":"direct"}
 claude command.h-review-batch {"kind":"direct"}
 claude command.h-review-pr {"kind":"direct"}
-claude command.h-spike-issue {"kind":"direct"}
+claude command.h-spec {"kind":"direct"}
+claude command.h-spike-ticket {"kind":"direct"}
+claude command.h-tickets {"kind":"direct"}
+claude command.h-wayfinder {"kind":"direct"}
 claude command.to {"kind":"direct"}
 claude command.to-bypass {"kind":"direct"}
 claude command.to-do {"kind":"direct"}
@@ -2662,13 +2812,17 @@ claude projsetting.permissions.allow {"kind":"direct"}
 claude projsetting.permissions.ask {"kind":"direct"}
 claude projsetting.permissions.deny {"kind":"direct"}
 claude skill.grilling {"kind":"direct"}
-claude skill.h-continue-batch {"kind":"direct"}
-claude skill.h-continue-pr {"kind":"direct"}
+claude skill.h-address-feedback {"kind":"direct"}
+claude skill.h-address-feedback-batch {"kind":"direct"}
+claude skill.h-grill {"kind":"direct"}
 claude skill.h-resolve-conflicts {"kind":"direct"}
-claude skill.h-resolve-issue {"kind":"direct"}
+claude skill.h-resolve-ticket {"kind":"direct"}
 claude skill.h-review-batch {"kind":"direct"}
 claude skill.h-review-pr {"kind":"direct"}
-claude skill.h-spike-issue {"kind":"direct"}
+claude skill.h-spec {"kind":"direct"}
+claude skill.h-spike-ticket {"kind":"direct"}
+claude skill.h-tickets {"kind":"direct"}
+claude skill.h-wayfinder {"kind":"direct"}
 claude skill.homonto {"kind":"direct"}
 claude skill.to {"kind":"direct"}
 claude skill.to-do {"kind":"direct"}
@@ -2682,13 +2836,17 @@ claude subagent.to-explorer {"kind":"direct"}
 claude subagent.to-implementer {"kind":"direct"}
 claude subagent.to-reviewer {"kind":"direct"}
 claude subagent.to-skeptic {"kind":"direct"}
-opencode command.h-continue-batch {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-continue-batch","scope":"project"}
-opencode command.h-continue-pr {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-continue-pr","scope":"project"}
+opencode command.h-address-feedback {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-address-feedback","scope":"project"}
+opencode command.h-address-feedback-batch {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-address-feedback-batch","scope":"project"}
+opencode command.h-grill {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-grill","scope":"project"}
 opencode command.h-resolve-conflicts {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-resolve-conflicts","scope":"project"}
-opencode command.h-resolve-issue {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-resolve-issue","scope":"project"}
+opencode command.h-resolve-ticket {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-resolve-ticket","scope":"project"}
 opencode command.h-review-batch {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-review-batch","scope":"project"}
 opencode command.h-review-pr {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-review-pr","scope":"project"}
-opencode command.h-spike-issue {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-spike-issue","scope":"project"}
+opencode command.h-spec {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-spec","scope":"project"}
+opencode command.h-spike-ticket {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-spike-ticket","scope":"project"}
+opencode command.h-tickets {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-tickets","scope":"project"}
+opencode command.h-wayfinder {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-wayfinder","scope":"project"}
 opencode command.to {"kind":"framework","framework":"to","provider":"to","source":"builtin:to","scope":"project"}
 opencode command.to-bypass {"kind":"framework","framework":"to","provider":"to","source":"builtin:to-bypass","scope":"project"}
 opencode command.to-do {"kind":"framework","framework":"to","provider":"to","source":"builtin:to-do","scope":"project"}
@@ -2696,13 +2854,17 @@ opencode command.to-done {"kind":"framework","framework":"to","provider":"to","s
 opencode command.to-no-slop {"kind":"framework","framework":"to","provider":"to","source":"builtin:to-no-slop","scope":"project"}
 opencode command.to-plan {"kind":"framework","framework":"to","provider":"to","source":"builtin:to-plan","scope":"project"}
 opencode skill.grilling {"kind":"direct","source":"builtin:grilling","scope":"project"}
-opencode skill.h-continue-batch {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-continue-batch","scope":"project"}
-opencode skill.h-continue-pr {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-continue-pr","scope":"project"}
+opencode skill.h-address-feedback {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-address-feedback","scope":"project"}
+opencode skill.h-address-feedback-batch {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-address-feedback-batch","scope":"project"}
+opencode skill.h-grill {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-grill","scope":"project"}
 opencode skill.h-resolve-conflicts {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-resolve-conflicts","scope":"project"}
-opencode skill.h-resolve-issue {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-resolve-issue","scope":"project"}
+opencode skill.h-resolve-ticket {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-resolve-ticket","scope":"project"}
 opencode skill.h-review-batch {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-review-batch","scope":"project"}
 opencode skill.h-review-pr {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-review-pr","scope":"project"}
-opencode skill.h-spike-issue {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-spike-issue","scope":"project"}
+opencode skill.h-spec {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-spec","scope":"project"}
+opencode skill.h-spike-ticket {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-spike-ticket","scope":"project"}
+opencode skill.h-tickets {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-tickets","scope":"project"}
+opencode skill.h-wayfinder {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-wayfinder","scope":"project"}
 opencode skill.homonto {"kind":"framework","framework":"h","provider":"h","source":"builtin:homonto","scope":"project"}
 opencode skill.to {"kind":"framework","framework":"to","provider":"to","source":"builtin:to","scope":"project"}
 opencode skill.to-do {"kind":"framework","framework":"to","provider":"to","source":"builtin:to-do","scope":"project"}
@@ -2732,13 +2894,17 @@ opencode subagent.to-skeptic {"kind":"framework","framework":"to","provider":"to
 -- repo/.opencode/agent/to-implementer.md -> ../../.homonto/catalog/subagents/to-implementer.opencode.md --
 -- repo/.opencode/agent/to-reviewer.md -> ../../.homonto/catalog/subagents/to-reviewer.opencode.md --
 -- repo/.opencode/agent/to-skeptic.md -> ../../.homonto/catalog/subagents/to-skeptic.opencode.md --
--- repo/.opencode/command/h-continue-batch.md -> ../../.homonto/catalog/commands/h-continue-batch.md --
--- repo/.opencode/command/h-continue-pr.md -> ../../.homonto/catalog/commands/h-continue-pr.md --
+-- repo/.opencode/command/h-address-feedback-batch.md -> ../../.homonto/catalog/commands/h-address-feedback-batch.md --
+-- repo/.opencode/command/h-address-feedback.md -> ../../.homonto/catalog/commands/h-address-feedback.md --
+-- repo/.opencode/command/h-grill.md -> ../../.homonto/catalog/commands/h-grill.md --
 -- repo/.opencode/command/h-resolve-conflicts.md -> ../../.homonto/catalog/commands/h-resolve-conflicts.md --
--- repo/.opencode/command/h-resolve-issue.md -> ../../.homonto/catalog/commands/h-resolve-issue.md --
+-- repo/.opencode/command/h-resolve-ticket.md -> ../../.homonto/catalog/commands/h-resolve-ticket.md --
 -- repo/.opencode/command/h-review-batch.md -> ../../.homonto/catalog/commands/h-review-batch.md --
 -- repo/.opencode/command/h-review-pr.md -> ../../.homonto/catalog/commands/h-review-pr.md --
--- repo/.opencode/command/h-spike-issue.md -> ../../.homonto/catalog/commands/h-spike-issue.md --
+-- repo/.opencode/command/h-spec.md -> ../../.homonto/catalog/commands/h-spec.md --
+-- repo/.opencode/command/h-spike-ticket.md -> ../../.homonto/catalog/commands/h-spike-ticket.md --
+-- repo/.opencode/command/h-tickets.md -> ../../.homonto/catalog/commands/h-tickets.md --
+-- repo/.opencode/command/h-wayfinder.md -> ../../.homonto/catalog/commands/h-wayfinder.md --
 -- repo/.opencode/command/to-bypass.md -> ../../.homonto/catalog/commands/to-bypass.md --
 -- repo/.opencode/command/to-do.md -> ../../.homonto/catalog/commands/to-do.md --
 -- repo/.opencode/command/to-done.md -> ../../.homonto/catalog/commands/to-done.md --
@@ -2747,13 +2913,17 @@ opencode subagent.to-skeptic {"kind":"framework","framework":"to","provider":"to
 -- repo/.opencode/command/to.md -> ../../.homonto/catalog/commands/to.md --
 -- repo/.opencode/plugins/homonto-workflow-context -> ../../.homonto/catalog/plugins/homonto-workflow --
 -- repo/.opencode/skills/grilling -> ../../.homonto/catalog/skills/grilling --
--- repo/.opencode/skills/h-continue-batch -> ../../.homonto/catalog/skills/h-continue-batch --
--- repo/.opencode/skills/h-continue-pr -> ../../.homonto/catalog/skills/h-continue-pr --
+-- repo/.opencode/skills/h-address-feedback -> ../../.homonto/catalog/skills/h-address-feedback --
+-- repo/.opencode/skills/h-address-feedback-batch -> ../../.homonto/catalog/skills/h-address-feedback-batch --
+-- repo/.opencode/skills/h-grill -> ../../.homonto/catalog/skills/h-grill --
 -- repo/.opencode/skills/h-resolve-conflicts -> ../../.homonto/catalog/skills/h-resolve-conflicts --
--- repo/.opencode/skills/h-resolve-issue -> ../../.homonto/catalog/skills/h-resolve-issue --
+-- repo/.opencode/skills/h-resolve-ticket -> ../../.homonto/catalog/skills/h-resolve-ticket --
 -- repo/.opencode/skills/h-review-batch -> ../../.homonto/catalog/skills/h-review-batch --
 -- repo/.opencode/skills/h-review-pr -> ../../.homonto/catalog/skills/h-review-pr --
--- repo/.opencode/skills/h-spike-issue -> ../../.homonto/catalog/skills/h-spike-issue --
+-- repo/.opencode/skills/h-spec -> ../../.homonto/catalog/skills/h-spec --
+-- repo/.opencode/skills/h-spike-ticket -> ../../.homonto/catalog/skills/h-spike-ticket --
+-- repo/.opencode/skills/h-tickets -> ../../.homonto/catalog/skills/h-tickets --
+-- repo/.opencode/skills/h-wayfinder -> ../../.homonto/catalog/skills/h-wayfinder --
 -- repo/.opencode/skills/homonto -> ../../.homonto/catalog/skills/homonto --
 -- repo/.opencode/skills/to -> ../../.homonto/catalog/skills/to --
 -- repo/.opencode/skills/to-do -> ../../.homonto/catalog/skills/to-do --

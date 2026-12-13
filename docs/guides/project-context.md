@@ -75,17 +75,21 @@ result. These are instructions for the coordinator, not TOML fields.
 For example, a local project can use a [Matt Pocock-style tracker](https://github.com/mattpocock/skills/blob/7dd7987c1ed67ba8703b93955830fc755546ec21/skills/engineering/setup-matt-pocock-skills/issue-tracker-local.md):
 
 ```markdown
-Read tickets from `.scratch/<feature>/issues/<NN>-<slug>.md`, one per file.
+Store planning artifacts in `.scratch/<feature>/`. Keep the map in `map.md`
+and one decision per file under `decisions/`. Store implementation tickets
+in `.scratch/<feature>/issues/<NN>-<slug>.md`, one per file.
 Read `.scratch/<feature>/spec.md` for the goal. Each ticket has `Status:`,
-`Blocked by:` and `## Comments`. Numbers are unique only within a feature.
+`Blocked by:` and `## Comments`. A maintainer marks verified tickets `done`.
+Numbers are unique only within a feature.
 Work in source `api`. Deliver locally on the chosen base. Do not push.
 ```
 
-Run `/h-spike-issue .scratch/search/issues/01-index.md` for a brief or
-`/h-resolve-issue .scratch/search/issues/01-index.md` to implement it.
+Run `/h-spike-ticket .scratch/search/issues/01-index.md` for a brief or
+`/h-resolve-ticket .scratch/search/issues/01-index.md` to implement it.
 Keep `.scratch/` separate from engine scratch and generated records. The
-commands read existing tickets; they do not create files or edit status in
-the tracker.
+two commands read existing tickets; they do not create files or edit status
+in the tracker. Use the [planning commands](h-workflow.md#planning) to
+author the map, spec and tickets.
 
 The same commands can use a different project's Jira tickets and GitHub PRs:
 
@@ -96,11 +100,25 @@ Work in source `api`. Deliver by PR to acme/api on GitHub, base main.
 The key may appear in the PR; keep the description and comments private.
 ```
 
-Now `/h-resolve-issue APP-123` reads Jira and delivers to GitHub without
+Now `/h-resolve-ticket APP-123` reads Jira and delivers to GitHub without
 claiming to close GitHub issue `#123`. Replace the reader with your existing
 Linear or GitLab tool for those projects. A project can also request a GitLab
 MR via an existing host tool; see [delivery requirements](h-workflow.md#delivery).
 Ticket context does not select an engine or change the project's review rules.
+
+To publish planning artifacts on a hosted tracker, also name the writer and
+its scope. For example:
+
+```markdown
+Create specs and tasks in Jira project APP using our configured Jira writer.
+Use an Epic for a spec and Tasks for its children. Link prerequisites using
+the "is blocked by" relationship. Use the stable Key in each description
+to find existing children on retry. Only Done satisfies a prerequisite.
+Keep decision maps in .scratch/<feature>/ and technical ADRs in docs/adr/.
+```
+
+These are instructions for an existing tool. If it can only read, the
+coordinator returns drafts and explains what it could not publish.
 
 ## Consumer rules
 

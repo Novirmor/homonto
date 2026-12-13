@@ -32,7 +32,7 @@ Install `onto`, `to`, or `h` alongside to get the coordinator as well.
 /no rename the --verbose flag to --debug across the CLI and its docs
 ```
 
-Or, through GitHub: `/h-resolve-issue acme/cli#88`, then choose `no` when the
+Or, through GitHub: `/h-resolve-ticket acme/cli#88`, then choose `no` when the
 coordinator asks which workflow fits.
 
 ## The flow
@@ -62,7 +62,7 @@ coordinator asks which workflow fits.
 6. **Skeptic review.** Apply the [final skeptic policy](configuration.md#workflow-records--workflow)
    using `no-skeptic`; record the outcome in session evidence and handoff.
 7. **Deliver.** Stop at your endpoint: a commit, a pushed branch, a PR
-   (publication needs the caller's authority, e.g. `h-resolve-issue`).
+   (publication needs the caller's authority, e.g. `h-resolve-ticket`).
 
 ## Shared task bookkeeping (schema 2)
 

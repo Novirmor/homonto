@@ -187,8 +187,8 @@ adjacent risks.
 
 ### Publication is explicit
 
-- `h-resolve-issue` delivers locally or publishes a verified PR/MR according
-  to project policy. `h-continue-pr` pushes verified changes and a summary.
+- `h-resolve-ticket` delivers locally or publishes a verified PR/MR according
+  to project policy. `h-address-feedback` pushes verified changes and a summary.
 - `h-resolve-conflicts` resolves only merge conflicts and authorizes its verified
   same-PR push; no comments, thread resolution or PR merge by default.
 - Review comments and spike briefs are posted only after you approve the

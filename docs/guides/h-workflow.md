@@ -1,9 +1,9 @@
 # The h workflow: project tickets and GitHub PRs
 
-Research a ticket, implement it locally or deliver a PR/MR. The ticket can
+Start with an open question, an agreed design, a ticket or a PR. The ticket can
 live somewhere other than the code. See [project examples](project-context.md#ticket-intake-and-delivery-for-h)
 and [ADR 0109](../adr/0109-separate-ticket-intake-from-delivery.md).
-The five commands for reviewing, continuing and resolving conflicts on
+The five commands for reviewing, addressing feedback and resolving conflicts on
 existing PRs use GitHub. Only resolving a ticket requires an installed engine.
 
 ## Install
@@ -20,7 +20,7 @@ model = "anthropic/claude-sonnet-5-5"
 [subagents.h-review.opencode]
 model = "anthropic/claude-opus-5-5"
 
-# Needed for /h-resolve-issue — at least one engine:
+# Needed for /h-resolve-ticket — at least one engine:
 [engines.to]
 source = "builtin:to"
 scope  = "project"
@@ -32,28 +32,117 @@ non-Git. Local Markdown needs no tracker tool. Other trackers use your
 existing reader. GitHub operations require authenticated `gh` and the matching
 checkout (renames and transfers are resolved by repository ID).
 
+**Upgrading:** run `homonto plan`, `homonto apply` and reload your harness.
+Replace `h-spike-issue` and `h-resolve-issue` in personal shortcuts with
+`h-spike-ticket` and `h-resolve-ticket`. Replace `h-continue-pr` and
+`h-continue-batch` with `h-address-feedback` and `h-address-feedback-batch`.
+There are no aliases. The `[workflows.h]` declaration stays the same.
+
 ## The commands
 
 | Command | Input | Endpoint | Writes code | Publishes |
 |---|---|---|---|---|
-| `/h-spike-issue` | ticket | Implementation brief | never | optional GitHub comment after draft approval |
-| `/h-resolve-issue` | ticket | Verified local integration or PR/MR | yes, via an engine | remote delivery only, after verification |
+| `/h-grill` | design or discussion | Decisions and glossary/ADR drafts | never | approved project doc edits |
+| `/h-wayfinder` | goal or map | Map or one decision | never | planning artifacts |
+| `/h-spec` | discussion, map or brief | Testable project spec | never | planning artifact |
+| `/h-tickets` | spec, plan or discussion | Implementation tickets with blockers | never | approved batch |
+| `/h-spike-ticket` | ticket | Implementation brief | never | optional GitHub comment after draft approval |
+| `/h-resolve-ticket` | ticket | Verified local integration or PR/MR | yes, via an engine | remote delivery only, after verification |
 | `/h-review-pr` | PR | Review draft | never | review/comment, after you approve the shown draft |
-| `/h-continue-pr` | PR | Verified fixes on the same PR | yes, directly | push to the PR branch + one summary comment, after verification |
+| `/h-address-feedback` | PR | Verified fixes on the same PR | yes, directly | push to the PR branch + one summary comment, after verification |
 | `/h-resolve-conflicts` | PR | Verified conflict resolution, or an evidenced no-op | conflicts only, directly | normal push to the same PR head; no comments by default |
 | `/h-review-batch` | repo or PR list | Drafts for every PR | never | after one decision over all drafts |
-| `/h-continue-batch` | repo or PR list | Continuation or blocker for every PR | yes, directly | per-PR push and summary after verification |
+| `/h-address-feedback-batch` | repo or PR list | Fixes or blocker for each PR | yes, directly | per-PR push and summary after verification |
 
 Ticket references: a project-relative Markdown path, a project-defined key
 or URL, `https://github.com/OWNER/REPO/issues/N` or `OWNER/REPO#N`. A bare
 number needs a unique project mapping. PR references: a URL, `OWNER/REPO#N`, a number, or a unique
 head branch.
 
-### `/h-spike-issue` — research only
+## Planning
+
+These are independent commands. If you already have a spec, start with
+`/h-tickets`. If you already have one actionable ticket, skip planning.
+No planning command opens a change, commits, pushes or starts implementation.
+
+### One design question or a map?
+
+Use `/h-grill` to work through one design in conversation. It checks code,
+manifests, deployment and accepted decisions first, then asks one consequential
+question at a time. For example:
 
 ```text
-/h-spike-issue acme/notes#42
-/h-spike-issue .scratch/search/issues/01-index.md
+/h-grill Add full-text search to the document library. Consider our existing database first.
+```
+
+An answer about how quickly edits must appear could decide whether to use a
+database index or a separate search service. The interview covers product
+language, technology, frameworks, architecture, data ownership, recovery and
+how to check the decision. It proposes glossary entries for settled terms
+and ADRs for lasting trade-offs. You see the changes before any doc edits.
+The standalone `/grill` also asks technical questions but keeps its record
+in the conversation.
+
+For several sessions or independent decisions, use `/h-wayfinder`. Start
+with the outcome, then resume by map reference:
+
+```text
+/h-wayfinder Plan document search in .scratch/search/; decide freshness, visibility and indexing.
+/h-wayfinder .scratch/search/map.md
+```
+
+The first call maps questions and dependencies. A later call handles one
+unclaimed question with resolved prerequisites. For example, freshness and
+visibility can be decided independently; both constrain the indexing design.
+The map links to answers, keeps vague questions separate from exclusions and
+shows what can be settled next. A decision is never an implementation ticket.
+
+### From a decision to a reviewed change
+
+With the [local convention](project-context.md#ticket-intake-and-delivery-for-h),
+one possible sequence is:
+
+```text
+/h-spec .scratch/search/map.md
+/h-tickets .scratch/search/spec.md
+/h-resolve-ticket .scratch/search/issues/01-title-search.md
+```
+
+`/h-spec` can also use the current discussion, an interview summary or a
+spike brief. It links decisions to observable criteria and checks. Unresolved
+material questions leave a draft. `/h-tickets` shows the proposed breakdown
+and dependencies for approval. Each ticket is a verifiable behavior, such as
+searching by title, with its source and criterion IDs. Use the actual returned
+paths or tracker IDs. For example:
+
+```text
+.scratch/search/
+  map.md
+  decisions/01-freshness.md
+  decisions/02-visibility.md
+  spec.md
+  issues/01-title-search.md
+  issues/02-filter-by-owner.md
+```
+
+With a hosted writer, these references can instead be URLs or keys like
+`APP-123`. The coordinator previews hosted writes, creates prerequisites
+first and verifies the links. A read-only tool or no planning destination
+leaves drafts in conversation. Planning does not grant tracker write access.
+
+Resolve checks the ticket's prerequisites and reports evidence per criterion.
+For a GitHub delivery, use the resulting URL with `/h-review-pr`. If you
+want fixes, pass that PR and any private findings to `/h-address-feedback`.
+It checks them against the current head before acting. A local delivery can
+end at verified local integration; no PR is required for the planning steps.
+
+## Ticket and PR commands
+
+### `/h-spike-ticket` — research only
+
+```text
+/h-spike-ticket acme/notes#42
+/h-spike-ticket .scratch/search/issues/01-index.md
 ```
 
 1. Validate the reference and source scope; check `gh` only for GitHub tickets.
@@ -68,11 +157,11 @@ head branch.
 
 Never edits code, creates branches or workflow state, or pushes.
 
-### `/h-resolve-issue` — ticket to verified change
+### `/h-resolve-ticket` — ticket to verified change
 
 ```text
-/h-resolve-issue https://github.com/acme/notes/issues/42
-/h-resolve-issue APP-123
+/h-resolve-ticket https://github.com/acme/notes/issues/42
+/h-resolve-ticket APP-123
 ```
 
 ```text
@@ -127,10 +216,10 @@ asks once. A resumed task keeps its recorded target.
 6. Show the draft (findings ranked by severity, verification run, residual
    risk). Post exactly that draft only after you approve it.
 
-### `/h-continue-pr` — act on feedback
+### `/h-address-feedback` — act on feedback
 
 ```text
-/h-continue-pr 57
+/h-address-feedback 57
 ```
 
 1. Resolve the PR; confirm it's open and you can push to its head.
@@ -179,25 +268,25 @@ failure without stopping the batch. All drafts are shown together, then one
 publication decision; the final table reports reviewed / failed / posted
 counts and URLs. "All open PRs" over ten asks about cost once.
 
-### `/h-continue-batch` — address feedback across PRs
+### `/h-address-feedback-batch` — address feedback across PRs
 
 ```text
-/h-continue-batch acme/notes#57 acme/notes#58
-/h-continue-batch https://github.com/acme/notes limit 5 author alice
+/h-address-feedback-batch acme/notes#57 acme/notes#58
+/h-address-feedback-batch https://github.com/acme/notes limit 5 author alice
 ```
 
 Selection follows the batch review rules. The workflow asks whether changes are
 independent or connected unless you already said. Connected PRs are handled in
 dependency order with shared context; a blocked prerequisite blocks its
 dependents, not unrelated PRs. Each PR retains the checkout, feedback,
-verification, push and reporting safeguards of `/h-continue-pr`.
+verification, push and reporting safeguards of `/h-address-feedback`.
 
 ## Publication rules
 
 - Review comments and spike briefs: posted only after **explicit approval of
   the exact draft shown**. A permission prompt, an earlier approval, or shell
   access never counts.
-- Remote `h-resolve-issue`, `h-continue-pr` and `h-continue-batch` publish as part of their invocation,
+- Remote `h-resolve-ticket`, `h-address-feedback` and `h-address-feedback-batch` publish as part of their invocation,
   but only after the applicable verification has passed.
 - `h-resolve-conflicts` authorizes only its verified same-PR push, not comments,
   reviews, thread resolution, or merging the PR.

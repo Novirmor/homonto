@@ -141,7 +141,7 @@ func TestExtractedWorkflowPoliciesMaterialize(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, workflow := range []string{"onto", "to"} {
+	for _, workflow := range []string{"onto", "to", "h"} {
 		t.Run(workflow, func(t *testing.T) {
 			entries, err := c.Expand([]string{workflow})
 			if err != nil {
@@ -156,10 +156,20 @@ func TestExtractedWorkflowPoliciesMaterialize(t *testing.T) {
 				t.Fatal(err)
 			}
 			files := []string{"homonto/references/execution.md", "homonto/references/workflow-selection.md", "homonto/references/autonomy.md", "homonto/references/debugging.md", "homonto/references/review-triage.md"}
-			if workflow == "onto" {
+			switch workflow {
+			case "h":
+				// Planning and feedback must resolve their shared instructions
+				// even when neither an engine nor standalone grilling is installed.
+				files = append(files,
+					"h-grill/SKILL.md", "h-grill/references/interview.md", "h-wayfinder/SKILL.md",
+					"h-spec/SKILL.md", "h-spec/references/planning.md", "h-tickets/SKILL.md",
+					"h-spike-ticket/SKILL.md", "h-spike-ticket/references/tickets.md",
+					"h-resolve-ticket/references/autonomy.md", "h-review-pr/SKILL.md",
+					"h-address-feedback/SKILL.md", "h-address-feedback-batch/SKILL.md")
+			case "onto":
 				files = append(files, "onto/references/delivery.md", "onto/SKILL.md", "onto-open/SKILL.md", "onto-design/SKILL.md", "onto-verify/SKILL.md", "onto-verify/references/adversarial.md", "onto-close/SKILL.md")
 				files = append(files, "onto/references/discovery.md", "onto/references/recovery.md", "onto-close/references/integration.md", "onto-build/SKILL.md", "onto-build/references/subagent-protocol.md", "onto-light/SKILL.md")
-			} else {
+			case "to":
 				files = append(files, "to-do/SKILL.md", "to-done/SKILL.md", "to/references/recovery.md")
 			}
 			for _, file := range files {

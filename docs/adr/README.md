@@ -132,3 +132,4 @@ numbering: [`../agents/adr.md`](../agents/adr.md).
 | [0107](0107-scope-expert-dispatch-to-each-harness.md) | Scope expert dispatch to each harness | Accepted |
 | [0108](0108-support-antigravity-harness.md) | Support Antigravity as a native harness | Accepted |
 | [0109](0109-separate-ticket-intake-from-delivery.md) | Separate ticket intake from delivery in h | Accepted |
+| [0110](0110-connect-planning-to-ticket-delivery.md) | Connect independent planning commands to ticket delivery | Accepted |

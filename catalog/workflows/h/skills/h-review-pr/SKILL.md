@@ -20,7 +20,7 @@ without posting; if approved, post exactly the approved draft and report its
 URL. While approval is pending, leave the draft unpublished. Continue to this
 endpoint in the same invocation unless the user names an earlier endpoint or
 asks to pause. Follow
-[h skill autonomy](../h-resolve-issue/references/autonomy.md) for failure
+[h skill autonomy](../h-resolve-ticket/references/autonomy.md) for failure
 recovery, trusted workspace execution, and permission boundaries; it never
 replaces explicit approval of the shown draft.
 
@@ -44,7 +44,11 @@ below without an extra approval dialog; context validation remains required.
    match. Confirm renamed/transferred origins through canonical repository IDs
    before declaring a mismatch. Materialize and validate the worker-readable
    pack; use the shared bounded retry and pinned local-diff fallback for
-   transient failures. Incomplete pagination is a blocker, not a warning.
+    transient failures. Incomplete pagination is a blocker, not a warning.
+    When the user supplies a ticket or a matching resolve handoff, check
+    its source, criteria and verification against this PR. Use the
+    [project reader](../h-spike-ticket/references/tickets.md) for private
+    context. Keep it out of public drafts and flag missing coverage.
 4. **Checkout only if needed.** Prefer reviewing from the fetched pack and
    repository at HEAD. Check out the PR (`gh pr checkout NUMBER --repo
    HOST/OWNER/REPO`) only to inspect surrounding code or verify a suspected
@@ -74,6 +78,9 @@ below without an extra approval dialog; context validation remains required.
    used report to identify the pack it actually read. A missing-context return
    is not a completed review. Drop what does not survive.
 7. **Draft** per [`references/draft-format.md`](references/draft-format.md)
+    with the reviewed PR identity and pinned base/head. Keep validated
+    findings available privately for `/h-address-feedback` if requested;
+    review itself never starts fixes. Prepare the public draft separately
    and show it. Drafts and comment bodies are transient files: write them
    under the workspace tmp directory when the shared `homonto` skill's
    generated `references/tmp.md` declares one, otherwise `mktemp`.

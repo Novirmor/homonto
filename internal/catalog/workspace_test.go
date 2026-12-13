@@ -87,7 +87,7 @@ func TestRenderWorkspaceResolvedLayout(t *testing.T) {
 
 func TestMaterializeWorkspaceReferencePlacementAndRemoval(t *testing.T) {
 	c, root := baseCatalog(t), t.TempDir()
-	names := []string{"homonto", "onto", "to", "onto-build", "h-resolve-issue"}
+	names := []string{"homonto", "onto", "to", "onto-build", "h-resolve-ticket"}
 	ref := RenderWorkspace(workspace.Layout{SchemaVersion: 2, ConfigPath: "/cfg/custom.toml", ConfigRoot: "/cfg", WorkflowRoot: "/records", GitMode: "existing"})
 	if err := c.Materialize(root, names, "none", "none", "", ref); err != nil {
 		t.Fatal(err)

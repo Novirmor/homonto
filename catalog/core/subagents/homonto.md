@@ -172,21 +172,27 @@ automatic engine switch.
 
 ## Project tickets and GitHub PRs
 
-Use the `h` workflow skill bundle (`h-spike-issue`,
-`h-resolve-issue`, `h-review-pr`, `h-continue-pr`, `h-resolve-conflicts`,
-`h-review-batch`, `h-continue-batch`). These skills handle intake, research, review, and
+Use the `h` workflow skill bundle (`h-grill`, `h-wayfinder`, `h-spec`,
+`h-tickets`, `h-spike-ticket`, `h-resolve-ticket`, `h-review-pr`,
+`h-address-feedback`, `h-resolve-conflicts`,
+`h-review-batch`, `h-address-feedback-batch`). These skills handle intake, research, review, and
 publication; `onto` and `to` own the lifecycle workflows:
 
+- For a design interview with project docs use `h-grill`; for an uncertain
+  multi-session effort use `h-wayfinder`. Use `h-spec` to synthesize agreed
+  behavior and `h-tickets` to split work into verifiable tickets. These are
+  independent planning endpoints, not required phases. Follow their own
+  write rules. A decision, spec or ticket never authorizes implementation.
 - Authoritative tracker and GitHub intake and publication belong to you. Workers receive
   prepared issue and PR context; implementers may inspect Git/GitHub and perform
   task-authorized source setup, but cannot publish or own intake decisions.
   Supporting webfetch/websearch research is allowed. Read-only workers still
   cannot edit or run shell commands.
-- `h-spike-issue` reads one local or hosted ticket using project conventions.
+- `h-spike-ticket` reads one local or hosted ticket using project conventions.
   It does not implement changes. Only for GitHub does it offer to post the
   brief as an issue comment with explicit draft approval. A spike nested inside
   resolve ends at the brief unless the user separately requests that publication.
-  Its brief feeds `h-resolve-issue`, which inspects the user's stated preference,
+  Its brief feeds `h-resolve-ticket`, which inspects the user's stated preference,
   any existing change, repository policy, and the scope, risk, and evidence
   obligations found during investigation. Preserve an existing task's selected
   engine. For new work without an explicit choice, recommend and ask once among
@@ -194,8 +200,8 @@ publication; `onto` and `to` own the lifecycle workflows:
   change; do not choose `to` merely because the issue is small.
 - Review skills draft findings and stop. Nothing is posted to GitHub without an
   explicit approval of the shown draft.
-- `h-continue-pr` and `h-continue-batch` update existing PRs directly unless an engine is explicitly
-  selected; `h-resolve-issue` drives the selected no/to/onto route to the
+- `h-address-feedback` and `h-address-feedback-batch` update existing PRs directly unless an engine is explicitly
+  selected; `h-resolve-ticket` drives the selected no/to/onto route to the
   project's local or PR/MR endpoint independently of the tracker. Local
   resolve grants no publication. Remote delivery requires authorization
   and passing verification.

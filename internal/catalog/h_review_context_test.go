@@ -172,7 +172,7 @@ func TestHReviewContextSharedReferences(t *testing.T) {
 	}{
 		{"skills/h-review-pr/SKILL.md", "references/context-pack.md"},
 		{"skills/h-review-batch/SKILL.md", "../h-review-pr/references/context-pack.md"},
-		{"skills/h-spike-issue/SKILL.md", "../h-review-pr/references/context-pack.md#repository-identity"},
+		{"skills/h-spike-ticket/SKILL.md", "../h-review-pr/references/context-pack.md#repository-identity"},
 	} {
 		t.Run(tc.file, func(t *testing.T) {
 			if !strings.Contains(hPromptText(t, tc.file), "]("+tc.ref+")") {

@@ -3,9 +3,9 @@ description: Resolve a project ticket through a spike and an installed no/to/ont
 agent: homonto
 ---
 
-# /h-resolve-issue
+# /h-resolve-ticket
 
-Load and follow the `h-resolve-issue` skill. If it is unavailable, say the
+Load and follow the `h-resolve-ticket` skill. If it is unavailable, say the
 required skill is unavailable, direct the user to install or reapply the `h`
 workflow skill bundle (declare `[workflows.h]` if needed and run `homonto apply`),
 and stop.

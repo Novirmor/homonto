@@ -3,9 +3,9 @@ description: Research a project ticket and return an implementation brief withou
 agent: homonto
 ---
 
-# /h-spike-issue
+# /h-spike-ticket
 
-Load and follow the `h-spike-issue` skill. If it is unavailable, say the
+Load and follow the `h-spike-ticket` skill. If it is unavailable, say the
 required skill is unavailable, direct the user to install or reapply the `h`
 workflow skill bundle (declare `[workflows.h]` if needed and run `homonto apply`),
 and stop.

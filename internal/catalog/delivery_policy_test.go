@@ -28,7 +28,7 @@ func TestOntoDeliveryPolicyScenarios(t *testing.T) {
 		{"early draft becomes ready only after delivery", "skills/onto/references/delivery.md", []string{
 			"opened before verification passed is marked ready only after the verified candidate is delivered to it",
 		}},
-		{"resolve-issue permits an early draft", "skills/h-resolve-issue/SKILL.md", []string{
+		{"resolve-ticket permits an early draft", "skills/h-resolve-ticket/SKILL.md", []string{
 			"push before verification", "publication.md#draft-prs-at-any-phase",
 		}},
 		{"missing evidence is actionable", "skills/onto-verify/references/adversarial.md", []string{

@@ -17,20 +17,54 @@ func TestEntryPathPolicyConsistency(t *testing.T) {
 		forbid []string
 	}{
 		{
-			name: "h only continuation",
+			name: "technical interviews keep decisions separate from implementation",
 			files: map[string][]string{
-				"commands/h-continue-pr.md":                     {"engine-optional", "user explicitly selects"},
-				"skills/h-continue-pr/SKILL.md":                 {"Do not require an engine", "engine-free checkout protocol", "same PR"},
-				"skills/h-resolve-issue/references/autonomy.md": {"Continuation is engine-optional", "New direct feedback work does not need a lifecycle record"},
-				"skills/homonto/references/publication.md":      {"direct h continuation by default", "No archive, onto receipt or to plan is required"},
+				"commands/grill.md":                      {"technology, runtime, framework and architecture", "Keep the record in conversation"},
+				"skills/grilling/SKILL.md":               {"technology, runtime, framework and architecture", "Look up facts; ask for decisions"},
+				"skills/h-grill/SKILL.md":                {"references/interview.md", "Never rewrite an accepted decision", "obtain native approval before writing", "Do not implement"},
+				"skills/h-grill/references/interview.md": {"one question at a time", "Technology and runtime", "Frameworks and dependencies", "Architecture", "existing system", "migration path"},
+				"skills/h-wayfinder/SKILL.md":            {"../h-grill/references/interview.md", "open, unclaimed decisions", "one decision per invocation", "Leave an unanswered question open"},
+			},
+		},
+		{
+			name: "planning writes require a distinct destination and recover partial batches",
+			files: map[string][]string{
+				"skills/h-spec/references/planning.md": {
+					"Reading from a tracker does not select it for writes", "Only the coordinator writes",
+					"No approval, no write", "not title alone", "Reconcile a lost response",
+					"Include the confirmed prerequisites in each child's body at creation",
+				},
+				"skills/h-tickets/SKILL.md": {"including unlinked ones", "Reject self-links, cycles", "one file per ticket", "Never mark a blocked ticket ready"},
+				"subagents/homonto.md":      {"independent planning endpoints, not required phases"},
+			},
+		},
+		{
+			name: "carry acceptance criteria through delivery and feedback",
+			files: map[string][]string{
+				"skills/h-spec/SKILL.md":                      {"stable criterion IDs", "Proposed checks are not passing evidence", "do not create children"},
+				"skills/h-tickets/SKILL.md":                   {"Kind: implementation", "Trace every in-scope criterion", "one real ready reference"},
+				"skills/h-spike-ticket/references/tickets.md": {"Never treat those artifacts as implementation tickets", "unresolved or cyclic blocker", "reconcile the covered criteria"},
+				"skills/h-resolve-ticket/SKILL.md":            {"blockers before engine selection", "Map each covered criterion to its check and result"},
+				"skills/h-review-pr/SKILL.md":                 {"criteria and verification against this PR", "review itself never starts fixes"},
+				"skills/h-address-feedback/SKILL.md":          {"Revalidate each finding against the current diff", "do not act on stale findings or publish the private draft"},
+				"skills/h-address-feedback-batch/SKILL.md":    {"never by row position"},
+			},
+		},
+		{
+			name: "h only feedback",
+			files: map[string][]string{
+				"commands/h-address-feedback.md":                 {"engine-optional", "user explicitly selects"},
+				"skills/h-address-feedback/SKILL.md":             {"Do not require an engine", "engine-free checkout protocol", "same PR"},
+				"skills/h-resolve-ticket/references/autonomy.md": {"Continuation is engine-optional", "New direct feedback work does not need a lifecycle record"},
+				"skills/homonto/references/publication.md":       {"direct h continuation by default", "No archive, onto receipt or to plan is required"},
 			},
 			forbid: []string{"drive the matching to/onto change", "recommend viable `to` and onto paths", "feedback review (continue)", "every remaining authorized feedback item still routes through an active or new continuation change"},
 		},
 		{
-			name: "no issue resolution",
+			name: "no ticket resolution",
 			files: map[string][]string{
-				"commands/h-resolve-issue.md":       {"record-free `no` route"},
-				"skills/h-resolve-issue/SKILL.md":   {"../no/references/execution.md", "**no:** no archival or lifecycle receipt is required", "Common no/to PR publication", "instead of inventing a lifecycle record path"},
+				"commands/h-resolve-ticket.md":      {"record-free `no` route"},
+				"skills/h-resolve-ticket/SKILL.md":  {"../no/references/execution.md", "**no:** no archival or lifecycle receipt is required", "Common no/to PR publication", "instead of inventing a lifecycle record path"},
 				"commands/no.md":                    {"references/execution.md"},
 				"skills/no/SKILL.md":                {"references/execution.md"},
 				"skills/no/references/execution.md": {"Never invoke onto/to", "parent owns commits", "first missing action", "never substitute for a configured failure"},

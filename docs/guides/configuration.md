@@ -328,10 +328,10 @@ model = "anthropic/claude-sonnet-5-5"
 model = "anthropic/claude-opus-5-5"
 ```
 
-`builtin:h` installs the `homonto` skill and coordinator, seven `h-*` skills
+`builtin:h` installs the `homonto` skill and coordinator, eleven `h-*` skills
 and commands, and the `h-spike` and `h-review` workers; the OpenCode workflow
 plugin (`[plugins.opencode.homonto]`) supplies the GitHub draft tools alongside
-it. It installs **no** engine. `/h-resolve-issue` needs one installed engine
+it. It installs **no** engine. `/h-resolve-ticket` needs one installed engine
 to implement with; the other `h` commands do not.
 
 Builtin roles are fixed. `builtin:h` under `[engines]` fails:

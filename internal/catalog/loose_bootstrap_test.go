@@ -62,7 +62,7 @@ func TestLooseShellPublicationRoleText(t *testing.T) {
 	for _, file := range []string{
 		"skills/homonto/references/autonomy.md",
 		"skills/homonto/references/publication.md",
-		"skills/h-resolve-issue/references/autonomy.md",
+		"skills/h-resolve-ticket/references/autonomy.md",
 	} {
 		t.Run(file, func(t *testing.T) {
 			text := hPromptText(t, file)

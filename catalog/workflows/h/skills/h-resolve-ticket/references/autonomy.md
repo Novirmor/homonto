@@ -24,13 +24,16 @@ Apart from the new-change workflow selection below, ask only for
 genuinely missing material intent, ambiguous change matches, unattributed dirty work
 that conflicts with safe progress, or a scope change, waiver, destructive
 recovery, or external commitment not already authorized.
-Nontrusted feedback still needs the scope decision required by `h-continue-pr`;
+Nontrusted feedback still needs the scope decision required by `h-address-feedback`;
 trusting execution does not authorize implementing every request in PR text.
 Never discard unrelated work, force-push, rewrite history, bypass verification
 gates, or fabricate evidence. Record routine workflow evidence after performing
 the review it records; it need not claim personal user approval.
 
 ## Workflow selection
+
+Planning commands do not select an engine. Resolve checks the ticket's
+implementation scope and dependencies before selecting one.
 
 Keep configRoot (possibly non-Git) as the workflow command root using
 `--dir "<configRoot>"`, even when source commands run elsewhere. Match GitHub issue/PR
@@ -63,7 +66,7 @@ The spike brief informs the recommendation; it is not an extra approval gate.
 Check the selected workflow's tooling before driving it; missing required
 tooling is a blocker, not permission to silently substitute another workflow.
 
-Continuation is engine-optional. Follow `h-continue-pr` directly without engine
+Continuation is engine-optional. Follow `h-address-feedback` directly without engine
 selection or lifecycle creation unless the user explicitly selects an engine.
 If an existing selected task has pending delivery, reconcile its recorded
 candidate first under the publication contract; do not silently abandon it or

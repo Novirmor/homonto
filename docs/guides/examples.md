@@ -342,7 +342,7 @@ model = "anthropic/claude-opus-5-5"
 ## 9. GitHub review only
 
 Spike issues and review or continue PRs without installing an engine.
-(`/h-resolve-issue` additionally needs an engine.)
+(`/h-resolve-ticket` additionally needs an engine.)
 
 ```toml
 [workflows.h]
@@ -358,12 +358,12 @@ model = "anthropic/claude-opus-5-5"
 ```
 
 ```text
-/h-spike-issue acme/notes#42
+/h-spike-ticket acme/notes#42
 /h-review-pr https://github.com/acme/notes/pull/57
-/h-continue-pr 57
+/h-address-feedback 57
 /h-resolve-conflicts acme/notes#57
 /h-review-batch https://github.com/acme/notes limit 15
-/h-continue-batch https://github.com/acme/notes limit 15
+/h-address-feedback-batch https://github.com/acme/notes limit 15
 ```
 
 ## 10. Cost-tuned models
@@ -756,7 +756,7 @@ From OpenCode, with the packages installed:
 /to
 
 # GitHub
-/h-resolve-issue acme/reports#112
+/h-resolve-ticket acme/reports#112
 /h-resolve-conflicts acme/reports#118
 /h-review-batch https://github.com/acme/reports author bob
 

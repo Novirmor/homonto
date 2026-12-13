@@ -1,15 +1,15 @@
 ---
-name: h-spike-issue
-description: Research one project ticket (local Markdown, GitHub, Jira, Linear or another tracker) without implementing it. Use for /h-spike-issue or requests to spike, scope or investigate a ticket.
+name: h-spike-ticket
+description: Research one project ticket (local Markdown, GitHub, Jira, Linear or another tracker) without implementing it. Use for /h-spike-ticket or requests to spike, scope or investigate a ticket.
 ---
 
-# h-spike-issue
+# h-spike-ticket
 
 Research one ticket and hand back an implementation brief. Only GitHub issues
 support an optional comment. No implementation happens here; the brief feeds
-`h-resolve-issue` (or the user).
+`h-resolve-ticket` (or the user).
 
-Invoking `/h-spike-issue <issue>` is consent to fetch the issue read-only
+Invoking `/h-spike-ticket <ticket>` is consent to fetch the ticket read-only
 and dispatch `h-spike` workers. It is not consent to edit code, create
 branches or workflow state, commit, push, or post anything to GitHub.
 Posting requires one explicit approval of the shown draft, not the invocation
@@ -21,11 +21,11 @@ followed only for GitHub by one publication decision. If declined, finish withou
 If approved, post exactly the approved draft and report its comment URL.
 While approval is pending, leave the draft unpublished. Continue to this endpoint
 in the same invocation unless the user names an earlier endpoint or asks to pause. Follow
-[h skill autonomy](../h-resolve-issue/references/autonomy.md) for failure
+[h skill autonomy](../h-resolve-ticket/references/autonomy.md) for failure
 recovery, trusted workspace execution, and permission boundaries. Workers stay
 read-only; any relevant routine checks belong to the coordinator.
 
-When called by `h-resolve-issue`, completion is the research endpoint: report the
+When called by `h-resolve-ticket`, completion is the research endpoint: report the
 validated brief and skip the optional comment steps unless the user separately
 requests issue-comment publication. Resolving an issue does not itself authorize
 posting a spike comment or require a publication dialog before implementation.
@@ -67,7 +67,8 @@ a second publication dialog.
    the request leaves material intent unclear, such as whether to investigate
    this closed item or its replacement.
 4. **Dispatch `h-spike`.** Hand the worker the full packet — title, body,
-   the comments that carry substance — and the question. One worker for one
+   the comments that carry substance, relevant linked requirements,
+   verification expectations and known blockers — and the question. One worker for one
    issue; add more only for genuinely independent sub-questions (workers are
    read-only, so concurrent dispatch is safe). For GitHub the coordinator supplies the
    authoritative GitHub packet and owns every GitHub operation. Workers may

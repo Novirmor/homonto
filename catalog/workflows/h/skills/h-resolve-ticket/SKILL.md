@@ -1,11 +1,11 @@
 ---
-name: h-resolve-issue
-description: Implement, fix or resolve a project ticket (local Markdown, GitHub, Jira, Linear or another tracker) through a spike and a verified local change or PR/MR. Use for /h-resolve-issue.
+name: h-resolve-ticket
+description: Implement, fix or resolve a project ticket (local Markdown, GitHub, Jira, Linear or another tracker) through a spike and a verified local change or PR/MR. Use for /h-resolve-ticket.
 ---
 
-# h-resolve-issue
+# h-resolve-ticket
 
-Invoking `/h-resolve-issue <ticket>` authorizes research and implementation
+Invoking `/h-resolve-ticket <ticket>` authorizes research and implementation
 under the selected engine. Only PR/MR delivery authorizes the verified push
 and creation of one request per changed, authorized repository. Never skip
 the spike, force-push or push before verification. An explicitly requested
@@ -34,7 +34,7 @@ candidate pinning, exact PR reuse, recovery, and repository-qualified issue inte
 
 ## Required order
 
-1. **Spike first.** Run the `h-spike-issue` skill to completion at its research
+1. **Spike first.** Run the `h-spike-ticket` skill to completion at its research
    endpoint: validate and report the brief, then skip the optional comment steps
    unless the user separately requests issue-comment publication. That separate
    publication still requires approval of the shown draft; resolve's invocation
@@ -42,7 +42,8 @@ candidate pinning, exact PR reuse, recovery, and repository-qualified issue inte
    looks tiny" is not a skip condition; a declined spike attempt is recorded
    in the final report, not acted on.
 2. **Select delivery and explain the workflow.** Follow
-   [project tickets](../h-spike-issue/references/tickets.md) for local vs PR/MR
+   [project tickets](../h-spike-ticket/references/tickets.md) to check implementation
+   scope and blockers before engine selection, then choose local vs PR/MR
    delivery independently of the tracker. Apply the shared workflow-selection
    policy in h autonomy. Inspect recorded workspace-task identity and the
    selected engine's issue-linked records. Resume a unique match without prompting; honor an
@@ -172,7 +173,11 @@ candidate pinning, exact PR reuse, recovery, and repository-qualified issue inte
 6. **Report.** Ticket identity, local result and OIDs or confirmed PR/MR URL,
    the engine chosen and its record path when applicable, the
    verification evidence, and anything the spike flagged that the change did
-   not address. For no, report candidate OIDs, check results and task identity
+   not address. Map each covered criterion to its check and result. For a
+   GitHub PR, give `/h-review-pr <URL>` with the actual URL and retain the
+   ticket reference and verified head in the private handoff. Report any
+   remaining tracker update required to unblock dependents; do not equate
+   opening a PR with completing a blocker. For no, report candidate OIDs, check results and task identity
    when present instead of inventing a lifecycle record path.
    If every selected repo is proven unchanged, report verified no-op completion
    with per-repo evidence (receipts where the engine has them) and issue disposition

@@ -546,7 +546,7 @@ configure_new_project() {
   ui_section "Configure project"
   ui_hint "Choose onto and/or to engines for this new repository."
   ask_setup_frameworks
-  if ui_confirm "Configure the standalone h workflow for project tickets and GitHub PRs? ([workflows.h]: /h-spike-issue, /h-resolve-issue, /h-review-pr, /h-continue-pr, /h-resolve-conflicts, /h-review-batch, /h-continue-batch)"; then
+  if ui_confirm "Configure the standalone h workflow for project tickets and GitHub PRs? ([workflows.h]: /h-grill, /h-wayfinder, /h-spec, /h-tickets, /h-spike-ticket, /h-resolve-ticket, /h-review-pr, /h-address-feedback, /h-resolve-conflicts, /h-review-batch, /h-address-feedback-batch)"; then
     SETUP_H=yes
   fi
   ask_workflow_root

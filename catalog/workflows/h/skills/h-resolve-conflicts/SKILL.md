@@ -26,7 +26,7 @@ readiness or approval to merge.
 
 Follow shared [workspace policy](../homonto/references/workspace-policy.md),
 [verified source publication](../homonto/references/publication.md),
-[h autonomy](../h-resolve-issue/references/autonomy.md), and
+[h autonomy](../h-resolve-ticket/references/autonomy.md), and
 [proportionality before repair](../homonto/references/review-triage.md#proportionality-before-repair).
 Use the native question tool (OpenCode's built-in `question` tool, Claude Code's `AskUserQuestion`, Antigravity's `ask_question`) for every question to the user, including
 identity, isolation, intent and scope decisions. No chat or shell-prompt fallback;

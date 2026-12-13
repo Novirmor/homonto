@@ -37,16 +37,16 @@ func TestNewChangeWorkflowSelectionPolicy(t *testing.T) {
 		"skills/homonto/references/autonomy.md",
 		"skills/onto/SKILL.md",
 		"skills/to/SKILL.md",
-		"skills/h-resolve-issue/references/autonomy.md",
+		"skills/h-resolve-ticket/references/autonomy.md",
 	} {
 		if !strings.Contains(hPromptText(t, file), "workflow-selection.md") {
 			t.Errorf("%s does not refer to the shared selection policy", file)
 		}
 	}
 	for file, want := range map[string]string{
-		"commands/onto.md":                "`/onto` selects onto but not light or full",
-		"commands/h-resolve-issue.md":     "skill owns spike, engine selection, execution and publication",
-		"skills/h-resolve-issue/SKILL.md": "Resume a unique match without prompting",
+		"commands/onto.md":                 "`/onto` selects onto but not light or full",
+		"commands/h-resolve-ticket.md":     "skill owns spike, engine selection, execution and publication",
+		"skills/h-resolve-ticket/SKILL.md": "Resume a unique match without prompting",
 	} {
 		if !strings.Contains(hPromptText(t, file), want) {
 			t.Errorf("%s missing %q", file, want)

@@ -1,13 +1,17 @@
 -- plan 1 --
 antigravity:
   + command.grill = $ROOT/repo/.agents/plugins/homonto/skills/grill/SKILL.md -> ../../../../../.homonto/catalog/commands/grill.md
-  + command.h-continue-batch = $ROOT/repo/.agents/plugins/homonto/skills/h-continue-batch/SKILL.md -> ../../../../../.homonto/catalog/commands/h-continue-batch.md
-  + command.h-continue-pr = $ROOT/repo/.agents/plugins/homonto/skills/h-continue-pr/SKILL.md -> ../../../../../.homonto/catalog/commands/h-continue-pr.md
+  + command.h-address-feedback = $ROOT/repo/.agents/plugins/homonto/skills/h-address-feedback/SKILL.md -> ../../../../../.homonto/catalog/commands/h-address-feedback.md
+  + command.h-address-feedback-batch = $ROOT/repo/.agents/plugins/homonto/skills/h-address-feedback-batch/SKILL.md -> ../../../../../.homonto/catalog/commands/h-address-feedback-batch.md
+  + command.h-grill = $ROOT/repo/.agents/plugins/homonto/skills/h-grill/SKILL.md -> ../../../../../.homonto/catalog/commands/h-grill.md
   + command.h-resolve-conflicts = $ROOT/repo/.agents/plugins/homonto/skills/h-resolve-conflicts/SKILL.md -> ../../../../../.homonto/catalog/commands/h-resolve-conflicts.md
-  + command.h-resolve-issue = $ROOT/repo/.agents/plugins/homonto/skills/h-resolve-issue/SKILL.md -> ../../../../../.homonto/catalog/commands/h-resolve-issue.md
+  + command.h-resolve-ticket = $ROOT/repo/.agents/plugins/homonto/skills/h-resolve-ticket/SKILL.md -> ../../../../../.homonto/catalog/commands/h-resolve-ticket.md
   + command.h-review-batch = $ROOT/repo/.agents/plugins/homonto/skills/h-review-batch/SKILL.md -> ../../../../../.homonto/catalog/commands/h-review-batch.md
   + command.h-review-pr = $ROOT/repo/.agents/plugins/homonto/skills/h-review-pr/SKILL.md -> ../../../../../.homonto/catalog/commands/h-review-pr.md
-  + command.h-spike-issue = $ROOT/repo/.agents/plugins/homonto/skills/h-spike-issue/SKILL.md -> ../../../../../.homonto/catalog/commands/h-spike-issue.md
+  + command.h-spec = $ROOT/repo/.agents/plugins/homonto/skills/h-spec/SKILL.md -> ../../../../../.homonto/catalog/commands/h-spec.md
+  + command.h-spike-ticket = $ROOT/repo/.agents/plugins/homonto/skills/h-spike-ticket/SKILL.md -> ../../../../../.homonto/catalog/commands/h-spike-ticket.md
+  + command.h-tickets = $ROOT/repo/.agents/plugins/homonto/skills/h-tickets/SKILL.md -> ../../../../../.homonto/catalog/commands/h-tickets.md
+  + command.h-wayfinder = $ROOT/repo/.agents/plugins/homonto/skills/h-wayfinder/SKILL.md -> ../../../../../.homonto/catalog/commands/h-wayfinder.md
   + command.to = $ROOT/repo/.agents/plugins/homonto/skills/to/SKILL.md -> ../../../../../.homonto/catalog/commands/to.md
   + command.to-bypass = $ROOT/repo/.agents/plugins/homonto/skills/to-bypass/SKILL.md -> ../../../../../.homonto/catalog/commands/to-bypass.md
   + command.to-do = $ROOT/repo/.agents/plugins/homonto/skills/to-do/SKILL.md -> ../../../../../.homonto/catalog/commands/to-do.md
@@ -19,13 +23,17 @@ antigravity:
   + projplugin.plugin = $ROOT/repo/.agents/plugins/homonto/plugin.json
   + projplugin.rules = $ROOT/repo/.agents/plugins/homonto/rules/AGENTS.md
   + setting.theme = "dark"
-  + skill.h-continue-batch = $ROOT/repo/.agents/skills/h-continue-batch -> ../../.homonto/catalog/skills/h-continue-batch
-  + skill.h-continue-pr = $ROOT/repo/.agents/skills/h-continue-pr -> ../../.homonto/catalog/skills/h-continue-pr
+  + skill.h-address-feedback = $ROOT/repo/.agents/skills/h-address-feedback -> ../../.homonto/catalog/skills/h-address-feedback
+  + skill.h-address-feedback-batch = $ROOT/repo/.agents/skills/h-address-feedback-batch -> ../../.homonto/catalog/skills/h-address-feedback-batch
+  + skill.h-grill = $ROOT/repo/.agents/skills/h-grill -> ../../.homonto/catalog/skills/h-grill
   + skill.h-resolve-conflicts = $ROOT/repo/.agents/skills/h-resolve-conflicts -> ../../.homonto/catalog/skills/h-resolve-conflicts
-  + skill.h-resolve-issue = $ROOT/repo/.agents/skills/h-resolve-issue -> ../../.homonto/catalog/skills/h-resolve-issue
+  + skill.h-resolve-ticket = $ROOT/repo/.agents/skills/h-resolve-ticket -> ../../.homonto/catalog/skills/h-resolve-ticket
   + skill.h-review-batch = $ROOT/repo/.agents/skills/h-review-batch -> ../../.homonto/catalog/skills/h-review-batch
   + skill.h-review-pr = $ROOT/repo/.agents/skills/h-review-pr -> ../../.homonto/catalog/skills/h-review-pr
-  + skill.h-spike-issue = $ROOT/repo/.agents/skills/h-spike-issue -> ../../.homonto/catalog/skills/h-spike-issue
+  + skill.h-spec = $ROOT/repo/.agents/skills/h-spec -> ../../.homonto/catalog/skills/h-spec
+  + skill.h-spike-ticket = $ROOT/repo/.agents/skills/h-spike-ticket -> ../../.homonto/catalog/skills/h-spike-ticket
+  + skill.h-tickets = $ROOT/repo/.agents/skills/h-tickets -> ../../.homonto/catalog/skills/h-tickets
+  + skill.h-wayfinder = $ROOT/repo/.agents/skills/h-wayfinder -> ../../.homonto/catalog/skills/h-wayfinder
   + skill.handoff = $ROOT/home/.gemini/config/skills/handoff -> $ROOT/repo/.homonto/catalog/skills/handoff
   + skill.homonto = $ROOT/repo/.agents/skills/homonto -> ../../.homonto/catalog/skills/homonto
   + skill.to = $ROOT/repo/.agents/skills/to -> ../../.homonto/catalog/skills/to
@@ -135,26 +143,34 @@ You are the homonto coordinator. Follow the homonto workflow rules:
 - Only the coordinator may call `homonto_*` MCP tools, commit, or publish.
 - Workflow commands live under `.agents/plugins/homonto/skills/` and skills under `.agents/skills/`.
 -- repo/.agents/plugins/homonto/skills/grill/SKILL.md -> ../../../../../.homonto/catalog/commands/grill.md --
--- repo/.agents/plugins/homonto/skills/h-continue-batch/SKILL.md -> ../../../../../.homonto/catalog/commands/h-continue-batch.md --
--- repo/.agents/plugins/homonto/skills/h-continue-pr/SKILL.md -> ../../../../../.homonto/catalog/commands/h-continue-pr.md --
+-- repo/.agents/plugins/homonto/skills/h-address-feedback-batch/SKILL.md -> ../../../../../.homonto/catalog/commands/h-address-feedback-batch.md --
+-- repo/.agents/plugins/homonto/skills/h-address-feedback/SKILL.md -> ../../../../../.homonto/catalog/commands/h-address-feedback.md --
+-- repo/.agents/plugins/homonto/skills/h-grill/SKILL.md -> ../../../../../.homonto/catalog/commands/h-grill.md --
 -- repo/.agents/plugins/homonto/skills/h-resolve-conflicts/SKILL.md -> ../../../../../.homonto/catalog/commands/h-resolve-conflicts.md --
--- repo/.agents/plugins/homonto/skills/h-resolve-issue/SKILL.md -> ../../../../../.homonto/catalog/commands/h-resolve-issue.md --
+-- repo/.agents/plugins/homonto/skills/h-resolve-ticket/SKILL.md -> ../../../../../.homonto/catalog/commands/h-resolve-ticket.md --
 -- repo/.agents/plugins/homonto/skills/h-review-batch/SKILL.md -> ../../../../../.homonto/catalog/commands/h-review-batch.md --
 -- repo/.agents/plugins/homonto/skills/h-review-pr/SKILL.md -> ../../../../../.homonto/catalog/commands/h-review-pr.md --
--- repo/.agents/plugins/homonto/skills/h-spike-issue/SKILL.md -> ../../../../../.homonto/catalog/commands/h-spike-issue.md --
+-- repo/.agents/plugins/homonto/skills/h-spec/SKILL.md -> ../../../../../.homonto/catalog/commands/h-spec.md --
+-- repo/.agents/plugins/homonto/skills/h-spike-ticket/SKILL.md -> ../../../../../.homonto/catalog/commands/h-spike-ticket.md --
+-- repo/.agents/plugins/homonto/skills/h-tickets/SKILL.md -> ../../../../../.homonto/catalog/commands/h-tickets.md --
+-- repo/.agents/plugins/homonto/skills/h-wayfinder/SKILL.md -> ../../../../../.homonto/catalog/commands/h-wayfinder.md --
 -- repo/.agents/plugins/homonto/skills/to-bypass/SKILL.md -> ../../../../../.homonto/catalog/commands/to-bypass.md --
 -- repo/.agents/plugins/homonto/skills/to-do/SKILL.md -> ../../../../../.homonto/catalog/commands/to-do.md --
 -- repo/.agents/plugins/homonto/skills/to-done/SKILL.md -> ../../../../../.homonto/catalog/commands/to-done.md --
 -- repo/.agents/plugins/homonto/skills/to-no-slop/SKILL.md -> ../../../../../.homonto/catalog/commands/to-no-slop.md --
 -- repo/.agents/plugins/homonto/skills/to-plan/SKILL.md -> ../../../../../.homonto/catalog/commands/to-plan.md --
 -- repo/.agents/plugins/homonto/skills/to/SKILL.md -> ../../../../../.homonto/catalog/commands/to.md --
--- repo/.agents/skills/h-continue-batch -> ../../.homonto/catalog/skills/h-continue-batch --
--- repo/.agents/skills/h-continue-pr -> ../../.homonto/catalog/skills/h-continue-pr --
+-- repo/.agents/skills/h-address-feedback -> ../../.homonto/catalog/skills/h-address-feedback --
+-- repo/.agents/skills/h-address-feedback-batch -> ../../.homonto/catalog/skills/h-address-feedback-batch --
+-- repo/.agents/skills/h-grill -> ../../.homonto/catalog/skills/h-grill --
 -- repo/.agents/skills/h-resolve-conflicts -> ../../.homonto/catalog/skills/h-resolve-conflicts --
--- repo/.agents/skills/h-resolve-issue -> ../../.homonto/catalog/skills/h-resolve-issue --
+-- repo/.agents/skills/h-resolve-ticket -> ../../.homonto/catalog/skills/h-resolve-ticket --
 -- repo/.agents/skills/h-review-batch -> ../../.homonto/catalog/skills/h-review-batch --
 -- repo/.agents/skills/h-review-pr -> ../../.homonto/catalog/skills/h-review-pr --
--- repo/.agents/skills/h-spike-issue -> ../../.homonto/catalog/skills/h-spike-issue --
+-- repo/.agents/skills/h-spec -> ../../.homonto/catalog/skills/h-spec --
+-- repo/.agents/skills/h-spike-ticket -> ../../.homonto/catalog/skills/h-spike-ticket --
+-- repo/.agents/skills/h-tickets -> ../../.homonto/catalog/skills/h-tickets --
+-- repo/.agents/skills/h-wayfinder -> ../../.homonto/catalog/skills/h-wayfinder --
 -- repo/.agents/skills/homonto -> ../../.homonto/catalog/skills/homonto --
 -- repo/.agents/skills/to -> ../../.homonto/catalog/skills/to --
 -- repo/.agents/skills/to-do -> ../../.homonto/catalog/skills/to-do --
@@ -162,13 +178,17 @@ You are the homonto coordinator. Follow the homonto workflow rules:
 -- repo/.agents/skills/to-no-slop -> ../../.homonto/catalog/skills/to-no-slop --
 -- repo/.agents/skills/to-plan -> ../../.homonto/catalog/skills/to-plan --
 -- repo/.homonto/catalog/commands/grill.md (catalog) --
--- repo/.homonto/catalog/commands/h-continue-batch.md (catalog) --
--- repo/.homonto/catalog/commands/h-continue-pr.md (catalog) --
+-- repo/.homonto/catalog/commands/h-address-feedback-batch.md (catalog) --
+-- repo/.homonto/catalog/commands/h-address-feedback.md (catalog) --
+-- repo/.homonto/catalog/commands/h-grill.md (catalog) --
 -- repo/.homonto/catalog/commands/h-resolve-conflicts.md (catalog) --
--- repo/.homonto/catalog/commands/h-resolve-issue.md (catalog) --
+-- repo/.homonto/catalog/commands/h-resolve-ticket.md (catalog) --
 -- repo/.homonto/catalog/commands/h-review-batch.md (catalog) --
 -- repo/.homonto/catalog/commands/h-review-pr.md (catalog) --
--- repo/.homonto/catalog/commands/h-spike-issue.md (catalog) --
+-- repo/.homonto/catalog/commands/h-spec.md (catalog) --
+-- repo/.homonto/catalog/commands/h-spike-ticket.md (catalog) --
+-- repo/.homonto/catalog/commands/h-tickets.md (catalog) --
+-- repo/.homonto/catalog/commands/h-wayfinder.md (catalog) --
 -- repo/.homonto/catalog/commands/to-bypass.md (catalog) --
 -- repo/.homonto/catalog/commands/to-do.md (catalog) --
 -- repo/.homonto/catalog/commands/to-done.md (catalog) --
@@ -195,17 +215,23 @@ You are the homonto coordinator. Follow the homonto workflow rules:
 -- repo/.homonto/catalog/plugins/homonto-workflow/v2.ts (catalog) --
 -- repo/.homonto/catalog/plugins/permission-observer/index.ts (catalog) --
 -- repo/.homonto/catalog/plugins/permission-observer/v2.ts (catalog) --
--- repo/.homonto/catalog/skills/h-continue-batch/SKILL.md (catalog) --
--- repo/.homonto/catalog/skills/h-continue-pr/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/h-address-feedback-batch/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/h-address-feedback/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/h-grill/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/h-grill/references/interview.md (catalog) --
 -- repo/.homonto/catalog/skills/h-resolve-conflicts/SKILL.md (catalog) --
--- repo/.homonto/catalog/skills/h-resolve-issue/SKILL.md (catalog) --
--- repo/.homonto/catalog/skills/h-resolve-issue/references/autonomy.md (catalog) --
+-- repo/.homonto/catalog/skills/h-resolve-ticket/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/h-resolve-ticket/references/autonomy.md (catalog) --
 -- repo/.homonto/catalog/skills/h-review-batch/SKILL.md (catalog) --
 -- repo/.homonto/catalog/skills/h-review-pr/SKILL.md (catalog) --
 -- repo/.homonto/catalog/skills/h-review-pr/references/context-pack.md (catalog) --
 -- repo/.homonto/catalog/skills/h-review-pr/references/draft-format.md (catalog) --
--- repo/.homonto/catalog/skills/h-spike-issue/SKILL.md (catalog) --
--- repo/.homonto/catalog/skills/h-spike-issue/references/tickets.md (catalog) --
+-- repo/.homonto/catalog/skills/h-spec/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/h-spec/references/planning.md (catalog) --
+-- repo/.homonto/catalog/skills/h-spike-ticket/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/h-spike-ticket/references/tickets.md (catalog) --
+-- repo/.homonto/catalog/skills/h-tickets/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/h-wayfinder/SKILL.md (catalog) --
 -- repo/.homonto/catalog/skills/handoff/SKILL.md (catalog) --
 -- repo/.homonto/catalog/skills/homonto/SKILL.md (catalog) --
 -- repo/.homonto/catalog/skills/homonto/references/autonomy.md (catalog) --
@@ -236,26 +262,34 @@ tools: [read_file, send_message, search_web]
 homonto_policy (decoded):
   external:
     "$ROOT/home/.gemini/config/skills/handoff"
-    "$ROOT/repo/.agents/skills/h-continue-batch"
-    "$ROOT/repo/.agents/skills/h-continue-pr"
+    "$ROOT/repo/.agents/skills/h-address-feedback"
+    "$ROOT/repo/.agents/skills/h-address-feedback-batch"
+    "$ROOT/repo/.agents/skills/h-grill"
     "$ROOT/repo/.agents/skills/h-resolve-conflicts"
-    "$ROOT/repo/.agents/skills/h-resolve-issue"
+    "$ROOT/repo/.agents/skills/h-resolve-ticket"
     "$ROOT/repo/.agents/skills/h-review-batch"
     "$ROOT/repo/.agents/skills/h-review-pr"
-    "$ROOT/repo/.agents/skills/h-spike-issue"
+    "$ROOT/repo/.agents/skills/h-spec"
+    "$ROOT/repo/.agents/skills/h-spike-ticket"
+    "$ROOT/repo/.agents/skills/h-tickets"
+    "$ROOT/repo/.agents/skills/h-wayfinder"
     "$ROOT/repo/.agents/skills/homonto"
     "$ROOT/repo/.agents/skills/to"
     "$ROOT/repo/.agents/skills/to-do"
     "$ROOT/repo/.agents/skills/to-done"
     "$ROOT/repo/.agents/skills/to-no-slop"
     "$ROOT/repo/.agents/skills/to-plan"
-    "$ROOT/repo/.homonto/catalog/skills/h-continue-batch"
-    "$ROOT/repo/.homonto/catalog/skills/h-continue-pr"
+    "$ROOT/repo/.homonto/catalog/skills/h-address-feedback"
+    "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch"
+    "$ROOT/repo/.homonto/catalog/skills/h-grill"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts"
-    "$ROOT/repo/.homonto/catalog/skills/h-resolve-issue"
+    "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket"
     "$ROOT/repo/.homonto/catalog/skills/h-review-batch"
     "$ROOT/repo/.homonto/catalog/skills/h-review-pr"
-    "$ROOT/repo/.homonto/catalog/skills/h-spike-issue"
+    "$ROOT/repo/.homonto/catalog/skills/h-spec"
+    "$ROOT/repo/.homonto/catalog/skills/h-spike-ticket"
+    "$ROOT/repo/.homonto/catalog/skills/h-tickets"
+    "$ROOT/repo/.homonto/catalog/skills/h-wayfinder"
     "$ROOT/repo/.homonto/catalog/skills/handoff"
     "$ROOT/repo/.homonto/catalog/skills/homonto"
     "$ROOT/repo/.homonto/catalog/skills/to"
@@ -294,26 +328,34 @@ tools: [read_file, send_message, search_web]
 homonto_policy (decoded):
   external:
     "$ROOT/home/.gemini/config/skills/handoff"
-    "$ROOT/repo/.agents/skills/h-continue-batch"
-    "$ROOT/repo/.agents/skills/h-continue-pr"
+    "$ROOT/repo/.agents/skills/h-address-feedback"
+    "$ROOT/repo/.agents/skills/h-address-feedback-batch"
+    "$ROOT/repo/.agents/skills/h-grill"
     "$ROOT/repo/.agents/skills/h-resolve-conflicts"
-    "$ROOT/repo/.agents/skills/h-resolve-issue"
+    "$ROOT/repo/.agents/skills/h-resolve-ticket"
     "$ROOT/repo/.agents/skills/h-review-batch"
     "$ROOT/repo/.agents/skills/h-review-pr"
-    "$ROOT/repo/.agents/skills/h-spike-issue"
+    "$ROOT/repo/.agents/skills/h-spec"
+    "$ROOT/repo/.agents/skills/h-spike-ticket"
+    "$ROOT/repo/.agents/skills/h-tickets"
+    "$ROOT/repo/.agents/skills/h-wayfinder"
     "$ROOT/repo/.agents/skills/homonto"
     "$ROOT/repo/.agents/skills/to"
     "$ROOT/repo/.agents/skills/to-do"
     "$ROOT/repo/.agents/skills/to-done"
     "$ROOT/repo/.agents/skills/to-no-slop"
     "$ROOT/repo/.agents/skills/to-plan"
-    "$ROOT/repo/.homonto/catalog/skills/h-continue-batch"
-    "$ROOT/repo/.homonto/catalog/skills/h-continue-pr"
+    "$ROOT/repo/.homonto/catalog/skills/h-address-feedback"
+    "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch"
+    "$ROOT/repo/.homonto/catalog/skills/h-grill"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts"
-    "$ROOT/repo/.homonto/catalog/skills/h-resolve-issue"
+    "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket"
     "$ROOT/repo/.homonto/catalog/skills/h-review-batch"
     "$ROOT/repo/.homonto/catalog/skills/h-review-pr"
-    "$ROOT/repo/.homonto/catalog/skills/h-spike-issue"
+    "$ROOT/repo/.homonto/catalog/skills/h-spec"
+    "$ROOT/repo/.homonto/catalog/skills/h-spike-ticket"
+    "$ROOT/repo/.homonto/catalog/skills/h-tickets"
+    "$ROOT/repo/.homonto/catalog/skills/h-wayfinder"
     "$ROOT/repo/.homonto/catalog/skills/handoff"
     "$ROOT/repo/.homonto/catalog/skills/homonto"
     "$ROOT/repo/.homonto/catalog/skills/to"
@@ -638,26 +680,34 @@ homonto_policy (decoded):
   coordinator: true
   external:
     "$ROOT/home/.gemini/config/skills/handoff"
-    "$ROOT/repo/.agents/skills/h-continue-batch"
-    "$ROOT/repo/.agents/skills/h-continue-pr"
+    "$ROOT/repo/.agents/skills/h-address-feedback"
+    "$ROOT/repo/.agents/skills/h-address-feedback-batch"
+    "$ROOT/repo/.agents/skills/h-grill"
     "$ROOT/repo/.agents/skills/h-resolve-conflicts"
-    "$ROOT/repo/.agents/skills/h-resolve-issue"
+    "$ROOT/repo/.agents/skills/h-resolve-ticket"
     "$ROOT/repo/.agents/skills/h-review-batch"
     "$ROOT/repo/.agents/skills/h-review-pr"
-    "$ROOT/repo/.agents/skills/h-spike-issue"
+    "$ROOT/repo/.agents/skills/h-spec"
+    "$ROOT/repo/.agents/skills/h-spike-ticket"
+    "$ROOT/repo/.agents/skills/h-tickets"
+    "$ROOT/repo/.agents/skills/h-wayfinder"
     "$ROOT/repo/.agents/skills/homonto"
     "$ROOT/repo/.agents/skills/to"
     "$ROOT/repo/.agents/skills/to-do"
     "$ROOT/repo/.agents/skills/to-done"
     "$ROOT/repo/.agents/skills/to-no-slop"
     "$ROOT/repo/.agents/skills/to-plan"
-    "$ROOT/repo/.homonto/catalog/skills/h-continue-batch"
-    "$ROOT/repo/.homonto/catalog/skills/h-continue-pr"
+    "$ROOT/repo/.homonto/catalog/skills/h-address-feedback"
+    "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch"
+    "$ROOT/repo/.homonto/catalog/skills/h-grill"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts"
-    "$ROOT/repo/.homonto/catalog/skills/h-resolve-issue"
+    "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket"
     "$ROOT/repo/.homonto/catalog/skills/h-review-batch"
     "$ROOT/repo/.homonto/catalog/skills/h-review-pr"
-    "$ROOT/repo/.homonto/catalog/skills/h-spike-issue"
+    "$ROOT/repo/.homonto/catalog/skills/h-spec"
+    "$ROOT/repo/.homonto/catalog/skills/h-spike-ticket"
+    "$ROOT/repo/.homonto/catalog/skills/h-tickets"
+    "$ROOT/repo/.homonto/catalog/skills/h-wayfinder"
     "$ROOT/repo/.homonto/catalog/skills/handoff"
     "$ROOT/repo/.homonto/catalog/skills/homonto"
     "$ROOT/repo/.homonto/catalog/skills/to"
@@ -725,26 +775,34 @@ tools: [read_file, send_message, search_web]
 homonto_policy (decoded):
   external:
     "$ROOT/home/.gemini/config/skills/handoff"
-    "$ROOT/repo/.agents/skills/h-continue-batch"
-    "$ROOT/repo/.agents/skills/h-continue-pr"
+    "$ROOT/repo/.agents/skills/h-address-feedback"
+    "$ROOT/repo/.agents/skills/h-address-feedback-batch"
+    "$ROOT/repo/.agents/skills/h-grill"
     "$ROOT/repo/.agents/skills/h-resolve-conflicts"
-    "$ROOT/repo/.agents/skills/h-resolve-issue"
+    "$ROOT/repo/.agents/skills/h-resolve-ticket"
     "$ROOT/repo/.agents/skills/h-review-batch"
     "$ROOT/repo/.agents/skills/h-review-pr"
-    "$ROOT/repo/.agents/skills/h-spike-issue"
+    "$ROOT/repo/.agents/skills/h-spec"
+    "$ROOT/repo/.agents/skills/h-spike-ticket"
+    "$ROOT/repo/.agents/skills/h-tickets"
+    "$ROOT/repo/.agents/skills/h-wayfinder"
     "$ROOT/repo/.agents/skills/homonto"
     "$ROOT/repo/.agents/skills/to"
     "$ROOT/repo/.agents/skills/to-do"
     "$ROOT/repo/.agents/skills/to-done"
     "$ROOT/repo/.agents/skills/to-no-slop"
     "$ROOT/repo/.agents/skills/to-plan"
-    "$ROOT/repo/.homonto/catalog/skills/h-continue-batch"
-    "$ROOT/repo/.homonto/catalog/skills/h-continue-pr"
+    "$ROOT/repo/.homonto/catalog/skills/h-address-feedback"
+    "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch"
+    "$ROOT/repo/.homonto/catalog/skills/h-grill"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts"
-    "$ROOT/repo/.homonto/catalog/skills/h-resolve-issue"
+    "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket"
     "$ROOT/repo/.homonto/catalog/skills/h-review-batch"
     "$ROOT/repo/.homonto/catalog/skills/h-review-pr"
-    "$ROOT/repo/.homonto/catalog/skills/h-spike-issue"
+    "$ROOT/repo/.homonto/catalog/skills/h-spec"
+    "$ROOT/repo/.homonto/catalog/skills/h-spike-ticket"
+    "$ROOT/repo/.homonto/catalog/skills/h-tickets"
+    "$ROOT/repo/.homonto/catalog/skills/h-wayfinder"
     "$ROOT/repo/.homonto/catalog/skills/handoff"
     "$ROOT/repo/.homonto/catalog/skills/homonto"
     "$ROOT/repo/.homonto/catalog/skills/to"
@@ -1247,26 +1305,34 @@ homonto_policy (decoded):
     "$ROOT/repo/docs"
   external:
     "$ROOT/home/.gemini/config/skills/handoff"
-    "$ROOT/repo/.agents/skills/h-continue-batch"
-    "$ROOT/repo/.agents/skills/h-continue-pr"
+    "$ROOT/repo/.agents/skills/h-address-feedback"
+    "$ROOT/repo/.agents/skills/h-address-feedback-batch"
+    "$ROOT/repo/.agents/skills/h-grill"
     "$ROOT/repo/.agents/skills/h-resolve-conflicts"
-    "$ROOT/repo/.agents/skills/h-resolve-issue"
+    "$ROOT/repo/.agents/skills/h-resolve-ticket"
     "$ROOT/repo/.agents/skills/h-review-batch"
     "$ROOT/repo/.agents/skills/h-review-pr"
-    "$ROOT/repo/.agents/skills/h-spike-issue"
+    "$ROOT/repo/.agents/skills/h-spec"
+    "$ROOT/repo/.agents/skills/h-spike-ticket"
+    "$ROOT/repo/.agents/skills/h-tickets"
+    "$ROOT/repo/.agents/skills/h-wayfinder"
     "$ROOT/repo/.agents/skills/homonto"
     "$ROOT/repo/.agents/skills/to"
     "$ROOT/repo/.agents/skills/to-do"
     "$ROOT/repo/.agents/skills/to-done"
     "$ROOT/repo/.agents/skills/to-no-slop"
     "$ROOT/repo/.agents/skills/to-plan"
-    "$ROOT/repo/.homonto/catalog/skills/h-continue-batch"
-    "$ROOT/repo/.homonto/catalog/skills/h-continue-pr"
+    "$ROOT/repo/.homonto/catalog/skills/h-address-feedback"
+    "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch"
+    "$ROOT/repo/.homonto/catalog/skills/h-grill"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts"
-    "$ROOT/repo/.homonto/catalog/skills/h-resolve-issue"
+    "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket"
     "$ROOT/repo/.homonto/catalog/skills/h-review-batch"
     "$ROOT/repo/.homonto/catalog/skills/h-review-pr"
-    "$ROOT/repo/.homonto/catalog/skills/h-spike-issue"
+    "$ROOT/repo/.homonto/catalog/skills/h-spec"
+    "$ROOT/repo/.homonto/catalog/skills/h-spike-ticket"
+    "$ROOT/repo/.homonto/catalog/skills/h-tickets"
+    "$ROOT/repo/.homonto/catalog/skills/h-wayfinder"
     "$ROOT/repo/.homonto/catalog/skills/handoff"
     "$ROOT/repo/.homonto/catalog/skills/homonto"
     "$ROOT/repo/.homonto/catalog/skills/to"
@@ -1342,26 +1408,34 @@ tools: [read_file, send_message, search_web]
 homonto_policy (decoded):
   external:
     "$ROOT/home/.gemini/config/skills/handoff"
-    "$ROOT/repo/.agents/skills/h-continue-batch"
-    "$ROOT/repo/.agents/skills/h-continue-pr"
+    "$ROOT/repo/.agents/skills/h-address-feedback"
+    "$ROOT/repo/.agents/skills/h-address-feedback-batch"
+    "$ROOT/repo/.agents/skills/h-grill"
     "$ROOT/repo/.agents/skills/h-resolve-conflicts"
-    "$ROOT/repo/.agents/skills/h-resolve-issue"
+    "$ROOT/repo/.agents/skills/h-resolve-ticket"
     "$ROOT/repo/.agents/skills/h-review-batch"
     "$ROOT/repo/.agents/skills/h-review-pr"
-    "$ROOT/repo/.agents/skills/h-spike-issue"
+    "$ROOT/repo/.agents/skills/h-spec"
+    "$ROOT/repo/.agents/skills/h-spike-ticket"
+    "$ROOT/repo/.agents/skills/h-tickets"
+    "$ROOT/repo/.agents/skills/h-wayfinder"
     "$ROOT/repo/.agents/skills/homonto"
     "$ROOT/repo/.agents/skills/to"
     "$ROOT/repo/.agents/skills/to-do"
     "$ROOT/repo/.agents/skills/to-done"
     "$ROOT/repo/.agents/skills/to-no-slop"
     "$ROOT/repo/.agents/skills/to-plan"
-    "$ROOT/repo/.homonto/catalog/skills/h-continue-batch"
-    "$ROOT/repo/.homonto/catalog/skills/h-continue-pr"
+    "$ROOT/repo/.homonto/catalog/skills/h-address-feedback"
+    "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch"
+    "$ROOT/repo/.homonto/catalog/skills/h-grill"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts"
-    "$ROOT/repo/.homonto/catalog/skills/h-resolve-issue"
+    "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket"
     "$ROOT/repo/.homonto/catalog/skills/h-review-batch"
     "$ROOT/repo/.homonto/catalog/skills/h-review-pr"
-    "$ROOT/repo/.homonto/catalog/skills/h-spike-issue"
+    "$ROOT/repo/.homonto/catalog/skills/h-spec"
+    "$ROOT/repo/.homonto/catalog/skills/h-spike-ticket"
+    "$ROOT/repo/.homonto/catalog/skills/h-tickets"
+    "$ROOT/repo/.homonto/catalog/skills/h-wayfinder"
     "$ROOT/repo/.homonto/catalog/skills/handoff"
     "$ROOT/repo/.homonto/catalog/skills/homonto"
     "$ROOT/repo/.homonto/catalog/skills/to"
@@ -1398,26 +1472,34 @@ tools: [read_file, send_message, search_web]
 homonto_policy (decoded):
   external:
     "$ROOT/home/.gemini/config/skills/handoff"
-    "$ROOT/repo/.agents/skills/h-continue-batch"
-    "$ROOT/repo/.agents/skills/h-continue-pr"
+    "$ROOT/repo/.agents/skills/h-address-feedback"
+    "$ROOT/repo/.agents/skills/h-address-feedback-batch"
+    "$ROOT/repo/.agents/skills/h-grill"
     "$ROOT/repo/.agents/skills/h-resolve-conflicts"
-    "$ROOT/repo/.agents/skills/h-resolve-issue"
+    "$ROOT/repo/.agents/skills/h-resolve-ticket"
     "$ROOT/repo/.agents/skills/h-review-batch"
     "$ROOT/repo/.agents/skills/h-review-pr"
-    "$ROOT/repo/.agents/skills/h-spike-issue"
+    "$ROOT/repo/.agents/skills/h-spec"
+    "$ROOT/repo/.agents/skills/h-spike-ticket"
+    "$ROOT/repo/.agents/skills/h-tickets"
+    "$ROOT/repo/.agents/skills/h-wayfinder"
     "$ROOT/repo/.agents/skills/homonto"
     "$ROOT/repo/.agents/skills/to"
     "$ROOT/repo/.agents/skills/to-do"
     "$ROOT/repo/.agents/skills/to-done"
     "$ROOT/repo/.agents/skills/to-no-slop"
     "$ROOT/repo/.agents/skills/to-plan"
-    "$ROOT/repo/.homonto/catalog/skills/h-continue-batch"
-    "$ROOT/repo/.homonto/catalog/skills/h-continue-pr"
+    "$ROOT/repo/.homonto/catalog/skills/h-address-feedback"
+    "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch"
+    "$ROOT/repo/.homonto/catalog/skills/h-grill"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts"
-    "$ROOT/repo/.homonto/catalog/skills/h-resolve-issue"
+    "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket"
     "$ROOT/repo/.homonto/catalog/skills/h-review-batch"
     "$ROOT/repo/.homonto/catalog/skills/h-review-pr"
-    "$ROOT/repo/.homonto/catalog/skills/h-spike-issue"
+    "$ROOT/repo/.homonto/catalog/skills/h-spec"
+    "$ROOT/repo/.homonto/catalog/skills/h-spike-ticket"
+    "$ROOT/repo/.homonto/catalog/skills/h-tickets"
+    "$ROOT/repo/.homonto/catalog/skills/h-wayfinder"
     "$ROOT/repo/.homonto/catalog/skills/handoff"
     "$ROOT/repo/.homonto/catalog/skills/homonto"
     "$ROOT/repo/.homonto/catalog/skills/to"
@@ -1452,13 +1534,17 @@ homonto:
 -- repo/.homonto/state.json (state) --
 schemaVersion 3
 antigravity command.grill {"kind":"direct"}
-antigravity command.h-continue-batch {"kind":"direct"}
-antigravity command.h-continue-pr {"kind":"direct"}
+antigravity command.h-address-feedback {"kind":"direct"}
+antigravity command.h-address-feedback-batch {"kind":"direct"}
+antigravity command.h-grill {"kind":"direct"}
 antigravity command.h-resolve-conflicts {"kind":"direct"}
-antigravity command.h-resolve-issue {"kind":"direct"}
+antigravity command.h-resolve-ticket {"kind":"direct"}
 antigravity command.h-review-batch {"kind":"direct"}
 antigravity command.h-review-pr {"kind":"direct"}
-antigravity command.h-spike-issue {"kind":"direct"}
+antigravity command.h-spec {"kind":"direct"}
+antigravity command.h-spike-ticket {"kind":"direct"}
+antigravity command.h-tickets {"kind":"direct"}
+antigravity command.h-wayfinder {"kind":"direct"}
 antigravity command.to {"kind":"direct"}
 antigravity command.to-bypass {"kind":"direct"}
 antigravity command.to-do {"kind":"direct"}
@@ -1470,13 +1556,17 @@ antigravity projplugin.mcp {"kind":"direct"}
 antigravity projplugin.plugin {"kind":"direct"}
 antigravity projplugin.rules {"kind":"direct"}
 antigravity setting.theme {"kind":"direct"}
-antigravity skill.h-continue-batch {"kind":"direct"}
-antigravity skill.h-continue-pr {"kind":"direct"}
+antigravity skill.h-address-feedback {"kind":"direct"}
+antigravity skill.h-address-feedback-batch {"kind":"direct"}
+antigravity skill.h-grill {"kind":"direct"}
 antigravity skill.h-resolve-conflicts {"kind":"direct"}
-antigravity skill.h-resolve-issue {"kind":"direct"}
+antigravity skill.h-resolve-ticket {"kind":"direct"}
 antigravity skill.h-review-batch {"kind":"direct"}
 antigravity skill.h-review-pr {"kind":"direct"}
-antigravity skill.h-spike-issue {"kind":"direct"}
+antigravity skill.h-spec {"kind":"direct"}
+antigravity skill.h-spike-ticket {"kind":"direct"}
+antigravity skill.h-tickets {"kind":"direct"}
+antigravity skill.h-wayfinder {"kind":"direct"}
 antigravity skill.handoff {"kind":"direct"}
 antigravity skill.homonto {"kind":"direct"}
 antigravity skill.to {"kind":"direct"}

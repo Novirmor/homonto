@@ -1,11 +1,11 @@
 ---
-description: Continue a batch of GitHub pull requests, accounting for their relationships.
+description: Address feedback across GitHub pull requests in dependency order.
 agent: homonto
 ---
 
-# /h-continue-batch
+# /h-address-feedback-batch
 
-Load and follow the `h-continue-batch` skill. If it is unavailable, say the
+Load and follow the `h-address-feedback-batch` skill. If it is unavailable, say the
 required skill is unavailable, direct the user to install or reapply the `h`
 workflow skill bundle (declare `[workflows.h]` if needed and run `homonto apply`),
 and stop.

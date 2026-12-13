@@ -28,9 +28,14 @@ key trade-off.
 
 Look up facts in the codebase yourself; put only real decisions to me. Spend the
 questions where reversal is expensive, and say when you're skipping a cheap one.
+For engineering plans inspect manifests, lockfiles, deployment and ADRs first.
+Probe unresolved technology, runtime, framework and architecture trade-offs:
+compare the existing stack with an alternative, including service boundaries,
+data ownership, operational cost, tests and rollback. For new projects propose
+a stack against actual constraints. Don't reopen settled choices by default.
 Keep a running list of settled decisions so a reset can't lose them.
 
-Do not enact the plan. When the open questions are low-stakes or I call it,
+Keep the record in conversation. Do not enact the plan. When the open questions are low-stakes or I call it,
 replay every decision as a numbered summary and ask only for corrections to a
 material misunderstanding.
 

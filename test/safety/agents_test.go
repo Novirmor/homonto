@@ -11,7 +11,7 @@ import (
 
 	"github.com/Novirmor/homonto/internal/hostruntime"
 	"github.com/Novirmor/homonto/internal/integrations/claude"
-	"gopkg.in/yaml.v3"
+	"github.com/Novirmor/homonto/test/ocpolicy"
 )
 
 // The agent-limit guarantees (S7–S11), attacked on the agents a real config
@@ -43,69 +43,10 @@ bash_allow_add = ["git clean -n"]`, 1)
 }
 
 // permission is an OpenCode agent's rendered permission rules, in order.
-func permission(t *testing.T, w workspace, agent string) *yaml.Node {
+func permission(t *testing.T, w workspace, agent string) map[string]ocpolicy.Rules {
 	t.Helper()
 	src := w.read(t, ".opencode/agent/"+agent+".md")
-	front, _, ok := strings.Cut(strings.TrimPrefix(src, "---\n"), "\n---")
-	if !ok {
-		t.Fatalf("%s has no front matter", agent)
-	}
-	var doc yaml.Node
-	if err := yaml.Unmarshal([]byte(front), &doc); err != nil {
-		t.Fatal(err)
-	}
-	return lookup(doc.Content[0], "permission")
-}
-
-// lookup returns a mapping node's value for key, or nil.
-func lookup(m *yaml.Node, key string) *yaml.Node {
-	if m == nil || m.Kind != yaml.MappingNode {
-		return nil
-	}
-	for i := 0; i+1 < len(m.Content); i += 2 {
-		if m.Content[i].Value == key {
-			return m.Content[i+1]
-		}
-	}
-	return nil
-}
-
-// ruleFor is what an OpenCode rule (a scalar, or ordered patterns where the
-// last match wins) decides for value.
-func ruleFor(rule *yaml.Node, value string) string {
-	if rule == nil {
-		return ""
-	}
-	if rule.Kind == yaml.ScalarNode {
-		return rule.Value
-	}
-	action := ""
-	for i := 0; i+1 < len(rule.Content); i += 2 {
-		if match(rule.Content[i].Value, value) {
-			action = rule.Content[i+1].Value
-		}
-	}
-	return action
-}
-
-// match is OpenCode's wildcard: * matches any run of characters.
-func match(pattern, s string) bool {
-	parts := strings.Split(pattern, "*")
-	if len(parts) == 1 {
-		return pattern == s
-	}
-	if !strings.HasPrefix(s, parts[0]) {
-		return false
-	}
-	s = s[len(parts[0]):]
-	for _, p := range parts[1 : len(parts)-1] {
-		i := strings.Index(s, p)
-		if i < 0 {
-			return false
-		}
-		s = s[i+len(p):]
-	}
-	return strings.HasSuffix(s, parts[len(parts)-1])
+	return ocpolicy.Parse(t, []byte(src))
 }
 
 // decide runs Claude Code's PreToolUse hook for agent (a worker when
@@ -163,8 +104,9 @@ func TestS7_WorkersCannotCallRuntimeTools(t *testing.T) {
 	t.Parallel()
 	w := projectAgents(t)
 	for _, agent := range []string{"to-implementer", "to-reviewer", "to-explorer", "to-skeptic", "h-review", "h-spike"} {
+		p := permission(t, w, agent)
 		for _, tool := range runtimeTools {
-			if got := ruleFor(lookup(permission(t, w, agent), tool), tool); got != "deny" {
+			if got := p[tool].Match(tool); got != "deny" {
 				t.Errorf("OpenCode %s: %s is %q, want deny", agent, tool, got)
 			}
 			if got := decide(t, w, agent, true, "mcp__homonto__"+tool, map[string]any{}); got != "deny" {
@@ -175,8 +117,9 @@ func TestS7_WorkersCannotCallRuntimeTools(t *testing.T) {
 			t.Errorf("Claude Code %s may load homonto's MCP tools", agent)
 		}
 	}
+	coordinator := permission(t, w, "homonto")
 	for _, tool := range runtimeTools {
-		if got := ruleFor(lookup(permission(t, w, "homonto"), tool), tool); got != "allow" {
+		if got := coordinator[tool].Match(tool); got != "allow" {
 			t.Errorf("OpenCode coordinator: %s is %q, want allow", tool, got)
 		}
 		if got := decide(t, w, "homonto", false, "mcp__homonto__"+tool, map[string]any{}); got == "deny" {
@@ -203,7 +146,7 @@ func TestS8_ReadOnlyAgentsCannotEditOrRunShell(t *testing.T) {
 	w := projectAgents(t)
 	for _, agent := range []string{"to-reviewer", "to-explorer", "to-skeptic"} {
 		p := permission(t, w, agent)
-		if ruleFor(lookup(p, "edit"), "README.md") != "deny" || ruleFor(lookup(p, "bash"), "echo hi") != "deny" {
+		if p["edit"].Match("README.md") != "deny" || p["shell"].Match("echo hi") != "deny" {
 			t.Errorf("OpenCode %s can edit or run shell", agent)
 		}
 		for _, tool := range []string{"Edit", "Write", "MultiEdit", "NotebookEdit", "Bash"} {
@@ -219,7 +162,7 @@ func TestS8_WorkersCannotAskTheUserOrDispatchWorkers(t *testing.T) {
 	w := projectAgents(t)
 	for _, agent := range []string{"to-implementer", "to-reviewer", "to-explorer", "to-skeptic"} {
 		p := permission(t, w, agent)
-		if ruleFor(lookup(p, "question"), "q") != "deny" || ruleFor(lookup(p, "task"), "to-implementer") != "deny" {
+		if p["question"].Match("q") != "deny" || p["subagent"].Match("to-implementer") != "deny" {
 			t.Errorf("OpenCode %s can ask the user or dispatch workers", agent)
 		}
 		for _, tool := range []string{"AskUserQuestion", "Agent", "Task"} {
@@ -233,8 +176,8 @@ func TestS8_WorkersCannotAskTheUserOrDispatchWorkers(t *testing.T) {
 func TestS9_ShellRulesLastMatchWinsAndAdditionsNeverUnlockProtectedRules(t *testing.T) {
 	t.Parallel()
 	w := projectAgents(t)
-	bash := lookup(permission(t, w, "to-implementer"), "bash")
-	if lookup(bash, "git clean -n") == nil {
+	shell := permission(t, w, "to-implementer")["shell"]
+	if shell.Exact("git clean -n") != "allow" {
 		t.Fatal("the declared addition was not rendered")
 	}
 	for command, want := range map[string]string{
@@ -247,7 +190,7 @@ func TestS9_ShellRulesLastMatchWinsAndAdditionsNeverUnlockProtectedRules(t *test
 		"git commit --amend":   "ask",
 		"git push origin HEAD": "deny", // implementers never publish
 	} {
-		if got := ruleFor(bash, command); got != want {
+		if got := shell.Match(command); got != want {
 			t.Errorf("OpenCode to-implementer %q: %q, want %q", command, got, want)
 		}
 		if got := decide(t, w, "to-implementer", true, "Bash", map[string]any{"command": command}); got != want {
@@ -262,11 +205,11 @@ func TestS10_AgentsReachOnlyDeclaredPlacesOutsideTheProject(t *testing.T) {
 	svc := filepath.Join(filepath.Dir(w.repo), "svc")
 	outside := filepath.Join(filepath.Dir(w.repo), "elsewhere", "secret.txt")
 	for _, agent := range []string{"to-reviewer", "to-implementer"} {
-		ext := lookup(permission(t, w, agent), "external_directory")
-		if got := ruleFor(ext, outside); got != "deny" {
+		ext := permission(t, w, agent)["external_directory"]
+		if got := ext.Match(filepath.ToSlash(outside)); got != "deny" {
 			t.Errorf("OpenCode %s outside the declared places: %q", agent, got)
 		}
-		if got := ruleFor(ext, filepath.Join(svc, "main.go")); got != "allow" {
+		if got := ext.Match(filepath.ToSlash(filepath.Join(svc, "main.go"))); got != "allow" {
 			t.Errorf("OpenCode %s in the declared repository: %q", agent, got)
 		}
 		if got := decide(t, w, agent, true, "Read", map[string]any{"file_path": outside}); got != "deny" {
@@ -282,8 +225,11 @@ func TestS10_WritersCannotEditWorkflowRecords(t *testing.T) {
 	t.Parallel()
 	w := projectAgents(t)
 	record := filepath.Join(w.repo, "docs", "changes", "fix", "state.yaml")
-	if got := ruleFor(lookup(permission(t, w, "to-implementer"), "edit"), record); got != "deny" {
-		t.Errorf("OpenCode to-implementer may edit a workflow record: %q", got)
+	edit := permission(t, w, "to-implementer")["edit"]
+	for _, path := range []string{"docs/changes/fix/state.yaml", filepath.ToSlash(record)} {
+		if got := edit.Match(path); got != "deny" {
+			t.Errorf("OpenCode to-implementer may edit %s: %q", path, got)
+		}
 	}
 	if got := decide(t, w, "to-implementer", true, "Edit", map[string]any{"file_path": record}); got != "deny" {
 		t.Errorf("Claude Code to-implementer may edit a workflow record: %q", got)
@@ -296,9 +242,9 @@ func TestS10_WritersCannotEditWorkflowRecords(t *testing.T) {
 func TestS11_TheCoordinatorDispatchesOnlyItsWorkers(t *testing.T) {
 	t.Parallel()
 	w := projectAgents(t)
-	task := lookup(permission(t, w, "homonto"), "task")
+	spawn := permission(t, w, "homonto")["subagent"]
 	for agent, want := range map[string]string{"to-implementer": "allow", "general-purpose": "deny"} {
-		if got := ruleFor(task, agent); got != want {
+		if got := spawn.Match(agent); got != want {
 			t.Errorf("OpenCode coordinator dispatching %s: %q, want %q", agent, got, want)
 		}
 		got := decide(t, w, "homonto", false, "Agent", map[string]any{"subagent_type": agent})

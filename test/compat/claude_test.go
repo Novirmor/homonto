@@ -30,9 +30,9 @@ func TestClaudeCodeLoadsTheProjectionAndRuntime(t *testing.T) {
 			}
 		}
 	}
-	requireAll(t, "Claude Code's agents", init.Agents, "homonto", "to-implementer", "to-reviewer", "h-review")
-	requireAll(t, "Claude Code's skills", init.Skills, "homonto", "to", "to-plan", "h-review-pr")
-	requireAll(t, "Claude Code's commands", init.SlashCommands, "to", "to-plan", "h-review-pr")
+	requireAll(t, "Claude Code's agents", init.Agents, "homonto", "to-implementer", "to-reviewer", "h-review", "expert-database", "expert-database-reviewer")
+	requireAll(t, "Claude Code's skills", init.Skills, "homonto", "to", "to-plan", "h-review-pr", "expert", "expert-database")
+	requireAll(t, "Claude Code's commands", init.SlashCommands, "to", "to-plan", "h-review-pr", "expert", "database-design")
 	servers := map[string]string{}
 	for _, s := range init.MCPServers {
 		servers[s.Name] = s.Status
@@ -47,6 +47,9 @@ func TestClaudeCodeLoadsTheProjectionAndRuntime(t *testing.T) {
 	}
 	requireAll(t, "the coordinator's tools", toolNames(req), tool, "mcp__homonto__homonto_handoff", "mcp__homonto__homonto_github_draft")
 	body, _ := json.Marshal(req)
+	if !strings.Contains(string(body), "# Installed experts") {
+		t.Error("Claude Code did not send the coordinator's expert inventory")
+	}
 	if !strings.Contains(string(body), change) {
 		t.Errorf("the hooks' workflow context did not reach the model: no %q in the request", change)
 	}

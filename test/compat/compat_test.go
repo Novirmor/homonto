@@ -26,9 +26,9 @@ type lane struct {
 }
 
 // agents need a model on OpenCode; the config gives each the fake one.
-var agents = []string{"homonto", "to-explorer", "to-implementer", "to-reviewer", "to-skeptic", "h-spike", "h-review"}
+var agents = []string{"homonto", "to-explorer", "to-implementer", "to-reviewer", "to-skeptic", "h-spike", "h-review", "expert-database", "expert-database-reviewer"}
 
-// setup applies a config with the to engine and the h workflow for the named
+// setup applies a config with to, h and the database expert for the named
 // harness, pointed at the fake model, and opens one change.
 func setup(t *testing.T, name string, reply func(map[string]any) answer) *lane {
 	t.Helper()
@@ -43,6 +43,7 @@ func setup(t *testing.T, name string, reply func(map[string]any) answer) *lane {
 	fmt.Fprintf(&config, "harnesses = [%q]\n\n", name)
 	config.WriteString("[engines.to]\nsource = \"builtin:to\"\nscope = \"project\"\n\n")
 	config.WriteString("[workflows.h]\nsource = \"builtin:h\"\nscope = \"project\"\n\n")
+	config.WriteString("[experts.database]\nsource = \"builtin:database\"\nscope = \"project\"\n\n")
 	if name == "opencode" {
 		fmt.Fprintf(&config, "[settings.opencode]\nmodel = \"anthropic/fake\"\n"+
 			"providers = { anthropic = { settings = { baseURL = %q, apiKey = \"sk-compat-fake\" }, models = { fake = { name = \"fake\" } } } }\n\n", model.URL+"/v1")

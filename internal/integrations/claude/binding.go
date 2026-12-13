@@ -24,6 +24,8 @@ type Binding struct {
 	// Coordinator is the installed name of the shared coordinator agent the
 	// session runs as.
 	Coordinator string
+	// Experts need the session coordinator even without a workflow server.
+	Experts bool
 	// Hosts are the hosting providers whose draft tools the runtime serves.
 	Hosts []string
 	// StatusLine projects the workflow status line.
@@ -41,7 +43,7 @@ var runtimePackages = []string{"builtin:onto", "builtin:to", "builtin:h"}
 // BindingFor derives the binding from the config. Paths are filled in by the
 // adapter, which knows its project root.
 func BindingFor(c *config.Config) Binding {
-	var b Binding
+	b := Binding{Experts: c.HasExpertsFor(Tool)}
 	for _, r := range c.Packages {
 		if !slices.Contains(r.TargetsOrAll(), Tool) {
 			continue
@@ -134,6 +136,9 @@ func (b Binding) projectSettings() map[string]string {
 	}
 	command := b.HookCommand()
 	out["projsetting.hooks.PreToolUse"] = structproj.MustJSON(hookGroup(PolicyMatcher, command))
+	if b.Runtime || b.Experts {
+		out["projsetting.agent"] = structproj.MustJSON(b.Coordinator)
+	}
 	if !b.Runtime {
 		return out
 	}
@@ -148,7 +153,6 @@ func (b Binding) projectSettings() map[string]string {
 	// The hook relay and the runtime are the harness's, never the model's.
 	out["projsetting.permissions.deny"] = structproj.MustJSON([]string{"Bash(homonto runtime:*)"})
 	out["projsetting.enabledMcpjsonServers"] = structproj.MustJSON([]string{RuntimeServer})
-	out["projsetting.agent"] = structproj.MustJSON(b.Coordinator)
 	return out
 }
 

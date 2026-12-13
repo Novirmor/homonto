@@ -476,7 +476,7 @@ permissions:
   - {action: homonto_github_read, resource: "*", effect: deny}
 -- repo/.homonto/catalog/subagents/homonto.claude.md (frontmatter) --
 name: "homonto"
-description: Coordinates the selected onto, to, or no engine and independent h workflows, with parent-owned commits, integration, and publication.
+description: Coordinates domain experts, standalone analysis and design, the selected onto, to, or no engine, and independent h workflows.
 maxTurns: 1200
 homonto_policy (decoded):
   bash:
@@ -804,22 +804,15 @@ homonto_policy (decoded):
     "$ROOT/repo/docs"
   scoped: true
   spawn:
-    "onto-implementer"
-    "onto-explorer"
-    "onto-reviewer"
-    "onto-skeptic"
-    "to-implementer"
+    "h-review"
+    "h-spike"
     "to-explorer"
+    "to-implementer"
     "to-reviewer"
     "to-skeptic"
-    "no-implementer"
-    "no-reviewer"
-    "no-skeptic"
-    "h-spike"
-    "h-review"
 -- repo/.homonto/catalog/subagents/homonto.md (frontmatter) --
 name: homonto
-description: Coordinates the selected onto, to, or no engine and independent h workflows, with parent-owned commits, integration, and publication.
+description: Coordinates domain experts, standalone analysis and design, the selected onto, to, or no engine, and independent h workflows.
 mode: subagent
 # Primary agent: in OpenCode this is a Tab-cycled entry mode (in Claude Code the
 # session runs as it through the project `agent` setting) that every /onto,
@@ -861,7 +854,7 @@ homonto:
   ]
 -- repo/.homonto/catalog/subagents/homonto.opencode.md (frontmatter) --
 name: "homonto"
-description: Coordinates the selected onto, to, or no engine and independent h workflows, with parent-owned commits, integration, and publication.
+description: Coordinates domain experts, standalone analysis and design, the selected onto, to, or no engine, and independent h workflows.
 mode: primary
 model: "anthropic/claude-opus-5-5"
 steps: 1200
@@ -1192,19 +1185,12 @@ permissions:
   - {action: external_directory, resource: "$ROOT/repo/docs/**", effect: allow}
   - {action: question, resource: "*", effect: allow}
   - {action: subagent, resource: "*", effect: deny}
-  - {action: subagent, resource: "onto-implementer", effect: allow}
-  - {action: subagent, resource: "onto-explorer", effect: allow}
-  - {action: subagent, resource: "onto-reviewer", effect: allow}
-  - {action: subagent, resource: "onto-skeptic", effect: allow}
-  - {action: subagent, resource: "to-implementer", effect: allow}
+  - {action: subagent, resource: "h-review", effect: allow}
+  - {action: subagent, resource: "h-spike", effect: allow}
   - {action: subagent, resource: "to-explorer", effect: allow}
+  - {action: subagent, resource: "to-implementer", effect: allow}
   - {action: subagent, resource: "to-reviewer", effect: allow}
   - {action: subagent, resource: "to-skeptic", effect: allow}
-  - {action: subagent, resource: "no-implementer", effect: allow}
-  - {action: subagent, resource: "no-reviewer", effect: allow}
-  - {action: subagent, resource: "no-skeptic", effect: allow}
-  - {action: subagent, resource: "h-spike", effect: allow}
-  - {action: subagent, resource: "h-review", effect: allow}
   - {action: homonto_status, resource: "*", effect: allow}
   - {action: homonto_handoff, resource: "*", effect: allow}
   - {action: homonto_read, resource: "*", effect: allow}

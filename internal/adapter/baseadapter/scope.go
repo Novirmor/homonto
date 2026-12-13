@@ -2,6 +2,7 @@ package baseadapter
 
 import (
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 
@@ -58,8 +59,15 @@ func ScopeFor(e adapter.ProjectionContext, tool string) (WorkspaceScope, error) 
 			scope.DenyByAgent[agent] = scope.RecordRoots
 		}
 	}
-	installed := false
+	experts, err := e.Cfg.ResolvedExperts(tool)
+	if err != nil {
+		return WorkspaceScope{}, err
+	}
+	installed := len(experts) != 0
 	for _, resource := range e.Cfg.Packages {
+		if !slices.Contains(resource.TargetsOrAll(), tool) {
+			continue
+		}
 		switch resource.Source {
 		case "builtin:onto", "builtin:to", "builtin:no", "builtin:h":
 			installed = true
@@ -96,6 +104,15 @@ func ScopeFor(e adapter.ProjectionContext, tool string) (WorkspaceScope, error) 
 	// project. A writer's record denies render last and remove that allow.
 	for agent := range roles {
 		scope.AllowByAgent[agent] = append(append([]string(nil), external...), scope.RecordRoots...)
+	}
+	// Only validated package workers inherit workspace access. Referenced
+	// native agents keep the user's policies.
+	for _, expert := range experts {
+		if !expert.External {
+			for _, name := range []string{expert.Analyst, expert.Reviewer} {
+				scope.AllowByAgent[name] = append(append([]string(nil), external...), scope.RecordRoots...)
+			}
+		}
 	}
 	return scope, nil
 }

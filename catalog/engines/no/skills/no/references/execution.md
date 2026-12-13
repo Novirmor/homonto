@@ -4,6 +4,10 @@ This reference owns the parent coordination contract for both `/no` and callers
 such as h resolve. The no skill remains an informational inventory of its three
 workers; no lifecycle plan, phase or binary is required.
 
+For an expert consultation, pass the selected skill, findings and acceptance
+criteria to `no-implementer`. Domain review supplements `no-reviewer` and
+never changes the final skeptic policy.
+
 Use the native question tool (OpenCode's built-in `question` tool, Claude Code's `AskUserQuestion`) for every question to the user, including
 clarifications, free-form input and confirmations. Always display the native dialog
 box, including on standalone entry. If unavailable, denied or dismissed, preserve

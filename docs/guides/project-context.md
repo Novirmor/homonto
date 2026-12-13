@@ -18,9 +18,8 @@ Start with the question you need answered. For a database migration:
 Keep company standards and legacy system history in the project's own docs.
 You need no `company` or `legacy` agent to make those facts available.
 
-Expert packages are planned, not configurable yet. Under the
-[accepted design](../adr/0105-separate-project-context-from-domain-expertise.md),
-an expert can recommend keeping a column until the last old client retires.
+For example, the [database expert](experts.md) can recommend keeping a column
+until the last old client retires.
 That advice [does not define the workflow](../adr/0106-keep-domain-experts-advisory.md):
 it neither starts implementation nor adds a required approval.
 
@@ -83,7 +82,7 @@ vocabulary; skills must not infer default labels from another project.
 
 `grilling` and `handoff` consume `domain.md` and `issue-tracker.md` when
 relevant and retain their record-free fallback if absent; `triage-labels.md` is
-intended for triage workflows and future expert bundles. `h` remains the
+intended for triage workflows and relevant expert consultations. `h` remains the
 concrete GitHub workflow; this convention does not change its intake or delivery
-contract. Future expert bundles can read the same project context without
+contract. Experts can read the same project context without
 requiring another provider.

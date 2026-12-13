@@ -33,7 +33,11 @@ var agents = []string{"homonto", "to-explorer", "to-implementer", "to-reviewer",
 func setup(t *testing.T, name string, reply func(map[string]any) answer) *lane {
 	t.Helper()
 	model := newFakeModel(t, reply)
-	h := &lane{Home: harness.New(t, name,
+	binary := name
+	if name == "antigravity" {
+		binary = "agy"
+	}
+	h := &lane{Home: harness.New(t, binary,
 		"ANTHROPIC_BASE_URL="+model.URL,
 		"ANTHROPIC_API_KEY=sk-compat-fake",
 		// Offer MCP tools to the model directly rather than behind tool search.

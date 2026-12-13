@@ -593,7 +593,7 @@ func validateTarget(label, target string) error {
 		return fmt.Errorf("parse config: %s targets \"codex\", but the codex pilot was removed in v0.13.0; remove the target", label)
 	}
 	if !isResourceTarget(target) {
-		return fmt.Errorf("parse config: %s targets unknown tool %q; valid targets are \"opencode\" and \"claude\"", label, target)
+		return fmt.Errorf("parse config: %s targets unknown tool %q; valid targets are \"opencode\", \"claude\", and \"antigravity\"", label, target)
 	}
 	return nil
 }
@@ -711,6 +711,23 @@ func validateModelSpec(tool, label string, r ModelRoute, requireModel bool) erro
 		}
 		if strings.ContainsAny(model, "/ \t#") {
 			return fmt.Errorf("parse config: %s model %q must be a Claude Code alias (sonnet, opus, haiku, inherit) or a model id such as claude-sonnet-5-5", label, model)
+		}
+		for _, add := range r.BashAllowAdd {
+			if err := bashAllowAddToken(label, add); err != nil {
+				return err
+			}
+		}
+	case HarnessAntigravity:
+		if variant != "" {
+			return fmt.Errorf("parse config: %s sets variant %q; Antigravity does not use variants", label, variant)
+		}
+		if effort != "" {
+			return fmt.Errorf("parse config: %s sets effort %q; Antigravity does not use effort levels", label, effort)
+		}
+		switch model {
+		case "", "inherit", "flash", "pro":
+		default:
+			return fmt.Errorf("parse config: %s model %q must be an Antigravity model (inherit, flash, pro)", label, model)
 		}
 		for _, add := range r.BashAllowAdd {
 			if err := bashAllowAddToken(label, add); err != nil {
@@ -987,7 +1004,7 @@ func validateSubagentOverrides(c *Config) error {
 	}{} // catalog name -> tool -> first override seen
 	for _, name := range names {
 		sa := c.Subagents[name]
-		hasOverride := sa.OpenCode.IsSet() || sa.Claude.IsSet()
+		hasOverride := sa.OpenCode.IsSet() || sa.Claude.IsSet() || sa.Antigravity.IsSet()
 		if !hasOverride {
 			continue
 		}

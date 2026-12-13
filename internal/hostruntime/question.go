@@ -16,6 +16,9 @@ const (
 	// DialectOpenCode is OpenCode's question tool: one call for the whole
 	// draft, answered through question or form events.
 	DialectOpenCode
+	// DialectAntigravity is Antigravity's ask_question tool: one call for the
+	// whole draft, answered via transcript correlation in PostToolUse.
+	DialectAntigravity
 )
 
 // AskUserQuestion, Claude Code's native question dialog, takes one to four
@@ -43,16 +46,41 @@ type batch struct {
 	answered   bool
 }
 
+type antigravityQuestion struct {
+	Question      string   `json:"question"`
+	Options       []string `json:"options"`
+	IsMultiSelect bool     `json:"is_multi_select,omitempty"`
+}
+
+type antigravityQuestions struct {
+	Questions []antigravityQuestion `json:"questions"`
+}
+
 // batchesOf splits a draft's items into question batches: one per call of
 // the dialect's question tool.
 func (d Dialect) batchesOf(n int) []*batch {
 	size := claudeMaxQuestions
-	if d == DialectOpenCode {
+	if d == DialectOpenCode || d == DialectAntigravity {
 		size = n
 	}
 	var out []*batch
 	for start := 0; start < n; start += size {
 		out = append(out, &batch{start: start, end: min(start+size, n)})
+	}
+	return out
+}
+
+func antigravityQuestionsOf(d *draft) antigravityQuestions {
+	out := antigravityQuestions{Questions: make([]antigravityQuestion, 0, len(d.question.Questions))}
+	for _, q := range d.question.Questions {
+		opts := make([]string, 0, len(q.Options))
+		for _, o := range q.Options {
+			opts = append(opts, o.Label)
+		}
+		out.Questions = append(out.Questions, antigravityQuestion{
+			Question: q.Question,
+			Options:  opts,
+		})
 	}
 	return out
 }
@@ -120,7 +148,14 @@ func (s *Service) QuestionAsked(sessionID, toolUseID string, input any) error {
 		return nil
 	}
 	for _, b := range d.batches {
-		if b.toolUseID != "" || b.answered || !allPending(d.items[b.start:b.end]) || !exactJSON(in["questions"], questionsOf(d, b).Questions) {
+		if b.toolUseID != "" || b.answered || !allPending(d.items[b.start:b.end]) {
+			continue
+		}
+		var wantQuestions any = questionsOf(d, b).Questions
+		if s.dialect == DialectAntigravity {
+			wantQuestions = antigravityQuestionsOf(d).Questions
+		}
+		if !exactJSON(in["questions"], wantQuestions) {
 			continue
 		}
 		b.toolUseID = toolUseID
@@ -146,7 +181,7 @@ func (s *Service) QuestionAnswered(sessionID, toolUseID string, response any) {
 	d.settle(b)
 	r, ok := record(response)
 	answers, aok := record(r["answers"])
-	valid := ok && aok && exactJSON(r["questions"], questionsOf(d, b).Questions)
+	valid := ok && aok && (s.dialect == DialectAntigravity || exactJSON(r["questions"], questionsOf(d, b).Questions))
 	for n := b.start; n < b.end; n++ {
 		i, q := d.items[n], d.question.Questions[n]
 		label, _ := text(answers[q.Question])

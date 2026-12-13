@@ -439,6 +439,14 @@ func (s *Service) view(d *draft) string {
 			Question  any        `json:"question"`
 		}{d.id, d.expiresAt, items, openCodeQuestionsOf(d)}, false)
 	}
+	if s.dialect == DialectAntigravity {
+		return marshal(struct {
+			DraftID   string     `json:"draftID"`
+			ExpiresAt int64      `json:"expiresAt"`
+			Items     []itemView `json:"items"`
+			Question  any        `json:"question"`
+		}{d.id, d.expiresAt, items, antigravityQuestionsOf(d)}, false)
+	}
 	return marshal(struct {
 		DraftID   string     `json:"draftID"`
 		ExpiresAt int64      `json:"expiresAt"`

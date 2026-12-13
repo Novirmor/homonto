@@ -119,7 +119,7 @@ func doctorCommands(e adapter.ProjectionContext, tool string, entries []config.N
 			return sourceDir(e, entry, "commands", e.CommandCatalogRoot) + ".md", false
 		},
 		linkPath: func(e adapter.ProjectionContext, tool string, entry config.NamedResource) string {
-			return filepath.Join(resourcepath.Dir(resourcepath.Command, tool, entry.Resource.Scope, e.Home, e.ProjectRoot), entry.Name+".md")
+			return filepath.Join(resourcepath.Dir(resourcepath.Command, tool, entry.Resource.Scope, e.Home, e.ProjectRoot), resourcepath.CommandFile(tool, entry.Name))
 		},
 	})
 }

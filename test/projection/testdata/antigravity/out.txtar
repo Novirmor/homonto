@@ -1,0 +1,1516 @@
+-- plan 1 --
+antigravity:
+  + command.grill = $ROOT/repo/.agents/plugins/homonto/skills/grill/SKILL.md -> ../../../../../.homonto/catalog/commands/grill.md
+  + command.h-continue-batch = $ROOT/repo/.agents/plugins/homonto/skills/h-continue-batch/SKILL.md -> ../../../../../.homonto/catalog/commands/h-continue-batch.md
+  + command.h-continue-pr = $ROOT/repo/.agents/plugins/homonto/skills/h-continue-pr/SKILL.md -> ../../../../../.homonto/catalog/commands/h-continue-pr.md
+  + command.h-resolve-conflicts = $ROOT/repo/.agents/plugins/homonto/skills/h-resolve-conflicts/SKILL.md -> ../../../../../.homonto/catalog/commands/h-resolve-conflicts.md
+  + command.h-resolve-issue = $ROOT/repo/.agents/plugins/homonto/skills/h-resolve-issue/SKILL.md -> ../../../../../.homonto/catalog/commands/h-resolve-issue.md
+  + command.h-review-batch = $ROOT/repo/.agents/plugins/homonto/skills/h-review-batch/SKILL.md -> ../../../../../.homonto/catalog/commands/h-review-batch.md
+  + command.h-review-pr = $ROOT/repo/.agents/plugins/homonto/skills/h-review-pr/SKILL.md -> ../../../../../.homonto/catalog/commands/h-review-pr.md
+  + command.h-spike-issue = $ROOT/repo/.agents/plugins/homonto/skills/h-spike-issue/SKILL.md -> ../../../../../.homonto/catalog/commands/h-spike-issue.md
+  + command.to = $ROOT/repo/.agents/plugins/homonto/skills/to/SKILL.md -> ../../../../../.homonto/catalog/commands/to.md
+  + command.to-bypass = $ROOT/repo/.agents/plugins/homonto/skills/to-bypass/SKILL.md -> ../../../../../.homonto/catalog/commands/to-bypass.md
+  + command.to-do = $ROOT/repo/.agents/plugins/homonto/skills/to-do/SKILL.md -> ../../../../../.homonto/catalog/commands/to-do.md
+  + command.to-done = $ROOT/repo/.agents/plugins/homonto/skills/to-done/SKILL.md -> ../../../../../.homonto/catalog/commands/to-done.md
+  + command.to-no-slop = $ROOT/repo/.agents/plugins/homonto/skills/to-no-slop/SKILL.md -> ../../../../../.homonto/catalog/commands/to-no-slop.md
+  + command.to-plan = $ROOT/repo/.agents/plugins/homonto/skills/to-plan/SKILL.md -> ../../../../../.homonto/catalog/commands/to-plan.md
+  + projplugin.hooks = $ROOT/repo/.agents/plugins/homonto/hooks.json
+  + projplugin.mcp = $ROOT/repo/.agents/plugins/homonto/mcp_config.json
+  + projplugin.plugin = $ROOT/repo/.agents/plugins/homonto/plugin.json
+  + projplugin.rules = $ROOT/repo/.agents/plugins/homonto/rules/AGENTS.md
+  + setting.theme = "dark"
+  + skill.h-continue-batch = $ROOT/repo/.agents/skills/h-continue-batch -> ../../.homonto/catalog/skills/h-continue-batch
+  + skill.h-continue-pr = $ROOT/repo/.agents/skills/h-continue-pr -> ../../.homonto/catalog/skills/h-continue-pr
+  + skill.h-resolve-conflicts = $ROOT/repo/.agents/skills/h-resolve-conflicts -> ../../.homonto/catalog/skills/h-resolve-conflicts
+  + skill.h-resolve-issue = $ROOT/repo/.agents/skills/h-resolve-issue -> ../../.homonto/catalog/skills/h-resolve-issue
+  + skill.h-review-batch = $ROOT/repo/.agents/skills/h-review-batch -> ../../.homonto/catalog/skills/h-review-batch
+  + skill.h-review-pr = $ROOT/repo/.agents/skills/h-review-pr -> ../../.homonto/catalog/skills/h-review-pr
+  + skill.h-spike-issue = $ROOT/repo/.agents/skills/h-spike-issue -> ../../.homonto/catalog/skills/h-spike-issue
+  + skill.handoff = $ROOT/home/.gemini/config/skills/handoff -> $ROOT/repo/.homonto/catalog/skills/handoff
+  + skill.homonto = $ROOT/repo/.agents/skills/homonto -> ../../.homonto/catalog/skills/homonto
+  + skill.to = $ROOT/repo/.agents/skills/to -> ../../.homonto/catalog/skills/to
+  + skill.to-do = $ROOT/repo/.agents/skills/to-do -> ../../.homonto/catalog/skills/to-do
+  + skill.to-done = $ROOT/repo/.agents/skills/to-done -> ../../.homonto/catalog/skills/to-done
+  + skill.to-no-slop = $ROOT/repo/.agents/skills/to-no-slop -> ../../.homonto/catalog/skills/to-no-slop
+  + skill.to-plan = $ROOT/repo/.agents/skills/to-plan -> ../../.homonto/catalog/skills/to-plan
+  + subagent.h-review = $ROOT/repo/.agents/plugins/homonto/agents/h-review.md -> ../../../../.homonto/catalog/subagents/h-review.md
+  + subagent.h-spike = $ROOT/repo/.agents/plugins/homonto/agents/h-spike.md -> ../../../../.homonto/catalog/subagents/h-spike.md
+  + subagent.homonto = $ROOT/repo/.agents/plugins/homonto/agents/homonto.md -> ../../../../.homonto/catalog/subagents/homonto.md
+  + subagent.to-explorer = $ROOT/repo/.agents/plugins/homonto/agents/to-explorer.md -> ../../../../.homonto/catalog/subagents/to-explorer.md
+  + subagent.to-implementer = $ROOT/repo/.agents/plugins/homonto/agents/to-implementer.md -> ../../../../.homonto/catalog/subagents/to-implementer.md
+  + subagent.to-reviewer = $ROOT/repo/.agents/plugins/homonto/agents/to-reviewer.md -> ../../../../.homonto/catalog/subagents/to-reviewer.md
+  + subagent.to-skeptic = $ROOT/repo/.agents/plugins/homonto/agents/to-skeptic.md -> ../../../../.homonto/catalog/subagents/to-skeptic.md
+-- home/.gemini/config/config.json --
+{"theme": "dark"}
+-- home/.gemini/config/skills/handoff -> $ROOT/repo/.homonto/catalog/skills/handoff --
+-- repo/.agents/plugins/homonto/agents/h-review.md -> ../../../../.homonto/catalog/subagents/h-review.antigravity.md --
+-- repo/.agents/plugins/homonto/agents/h-spike.md -> ../../../../.homonto/catalog/subagents/h-spike.antigravity.md --
+-- repo/.agents/plugins/homonto/agents/homonto.md -> ../../../../.homonto/catalog/subagents/homonto.antigravity.md --
+-- repo/.agents/plugins/homonto/agents/to-explorer.md -> ../../../../.homonto/catalog/subagents/to-explorer.antigravity.md --
+-- repo/.agents/plugins/homonto/agents/to-implementer.md -> ../../../../.homonto/catalog/subagents/to-implementer.antigravity.md --
+-- repo/.agents/plugins/homonto/agents/to-reviewer.md -> ../../../../.homonto/catalog/subagents/to-reviewer.antigravity.md --
+-- repo/.agents/plugins/homonto/agents/to-skeptic.md -> ../../../../.homonto/catalog/subagents/to-skeptic.antigravity.md --
+-- repo/.agents/plugins/homonto/hooks.json --
+{
+  "homonto-policy": {
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "command": "homonto runtime hook --harness antigravity --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.agents/plugins/homonto/agents' --agents-dir '$ROOT/home/.gemini/config/plugins/homonto/agents' --coordinator 'homonto'",
+            "timeout": 10,
+            "type": "command"
+          }
+        ],
+        "matcher": "ask_question|invoke_subagent|run_command|call_mcp_tool|mcp_.*"
+      }
+    ],
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "command": "homonto runtime hook --harness antigravity --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.agents/plugins/homonto/agents' --agents-dir '$ROOT/home/.gemini/config/plugins/homonto/agents' --coordinator 'homonto'",
+            "timeout": 10,
+            "type": "command"
+          }
+        ],
+        "matcher": "*"
+      }
+    ]
+  },
+  "homonto-runtime": {
+    "PreInvocation": [
+      {
+        "command": "homonto runtime hook --harness antigravity --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.agents/plugins/homonto/agents' --agents-dir '$ROOT/home/.gemini/config/plugins/homonto/agents' --coordinator 'homonto'",
+        "timeout": 10,
+        "type": "command"
+      }
+    ],
+    "SessionStart": [
+      {
+        "command": "homonto runtime hook --harness antigravity --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.agents/plugins/homonto/agents' --agents-dir '$ROOT/home/.gemini/config/plugins/homonto/agents' --coordinator 'homonto'",
+        "timeout": 10,
+        "type": "command"
+      }
+    ],
+    "Stop": [
+      {
+        "command": "homonto runtime hook --harness antigravity --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.agents/plugins/homonto/agents' --agents-dir '$ROOT/home/.gemini/config/plugins/homonto/agents' --coordinator 'homonto'",
+        "timeout": 10,
+        "type": "command"
+      }
+    ]
+  }
+}
+-- repo/.agents/plugins/homonto/mcp_config.json --
+{
+  "mcpServers": {
+    "homonto": {
+      "args": [
+        "runtime",
+        "mcp",
+        "--harness",
+        "antigravity",
+        "--config",
+        "$ROOT/repo/homonto.toml",
+        "--host",
+        "github"
+      ],
+      "command": "homonto"
+    }
+  }
+}
+-- repo/.agents/plugins/homonto/plugin.json --
+{
+  "name": "homonto",
+  "version": "1.0.0"
+}
+-- repo/.agents/plugins/homonto/rules/AGENTS.md --
+# Homonto on Antigravity
+
+You are the homonto coordinator. Follow the homonto workflow rules:
+- Use `ask_question` for all user decisions and publication approvals.
+- Read the installed coordinator instructions and expert inventory in `.agents/plugins/homonto/agents/homonto.md`.
+- Use `invoke_subagent` with the installed worker type. Never redefine a worker.
+- Only the coordinator may call `homonto_*` MCP tools, commit, or publish.
+- Workflow commands live under `.agents/plugins/homonto/skills/` and skills under `.agents/skills/`.
+-- repo/.agents/plugins/homonto/skills/grill/SKILL.md -> ../../../../../.homonto/catalog/commands/grill.md --
+-- repo/.agents/plugins/homonto/skills/h-continue-batch/SKILL.md -> ../../../../../.homonto/catalog/commands/h-continue-batch.md --
+-- repo/.agents/plugins/homonto/skills/h-continue-pr/SKILL.md -> ../../../../../.homonto/catalog/commands/h-continue-pr.md --
+-- repo/.agents/plugins/homonto/skills/h-resolve-conflicts/SKILL.md -> ../../../../../.homonto/catalog/commands/h-resolve-conflicts.md --
+-- repo/.agents/plugins/homonto/skills/h-resolve-issue/SKILL.md -> ../../../../../.homonto/catalog/commands/h-resolve-issue.md --
+-- repo/.agents/plugins/homonto/skills/h-review-batch/SKILL.md -> ../../../../../.homonto/catalog/commands/h-review-batch.md --
+-- repo/.agents/plugins/homonto/skills/h-review-pr/SKILL.md -> ../../../../../.homonto/catalog/commands/h-review-pr.md --
+-- repo/.agents/plugins/homonto/skills/h-spike-issue/SKILL.md -> ../../../../../.homonto/catalog/commands/h-spike-issue.md --
+-- repo/.agents/plugins/homonto/skills/to-bypass/SKILL.md -> ../../../../../.homonto/catalog/commands/to-bypass.md --
+-- repo/.agents/plugins/homonto/skills/to-do/SKILL.md -> ../../../../../.homonto/catalog/commands/to-do.md --
+-- repo/.agents/plugins/homonto/skills/to-done/SKILL.md -> ../../../../../.homonto/catalog/commands/to-done.md --
+-- repo/.agents/plugins/homonto/skills/to-no-slop/SKILL.md -> ../../../../../.homonto/catalog/commands/to-no-slop.md --
+-- repo/.agents/plugins/homonto/skills/to-plan/SKILL.md -> ../../../../../.homonto/catalog/commands/to-plan.md --
+-- repo/.agents/plugins/homonto/skills/to/SKILL.md -> ../../../../../.homonto/catalog/commands/to.md --
+-- repo/.agents/skills/h-continue-batch -> ../../.homonto/catalog/skills/h-continue-batch --
+-- repo/.agents/skills/h-continue-pr -> ../../.homonto/catalog/skills/h-continue-pr --
+-- repo/.agents/skills/h-resolve-conflicts -> ../../.homonto/catalog/skills/h-resolve-conflicts --
+-- repo/.agents/skills/h-resolve-issue -> ../../.homonto/catalog/skills/h-resolve-issue --
+-- repo/.agents/skills/h-review-batch -> ../../.homonto/catalog/skills/h-review-batch --
+-- repo/.agents/skills/h-review-pr -> ../../.homonto/catalog/skills/h-review-pr --
+-- repo/.agents/skills/h-spike-issue -> ../../.homonto/catalog/skills/h-spike-issue --
+-- repo/.agents/skills/homonto -> ../../.homonto/catalog/skills/homonto --
+-- repo/.agents/skills/to -> ../../.homonto/catalog/skills/to --
+-- repo/.agents/skills/to-do -> ../../.homonto/catalog/skills/to-do --
+-- repo/.agents/skills/to-done -> ../../.homonto/catalog/skills/to-done --
+-- repo/.agents/skills/to-no-slop -> ../../.homonto/catalog/skills/to-no-slop --
+-- repo/.agents/skills/to-plan -> ../../.homonto/catalog/skills/to-plan --
+-- repo/.homonto/catalog/commands/grill.md (catalog) --
+-- repo/.homonto/catalog/commands/h-continue-batch.md (catalog) --
+-- repo/.homonto/catalog/commands/h-continue-pr.md (catalog) --
+-- repo/.homonto/catalog/commands/h-resolve-conflicts.md (catalog) --
+-- repo/.homonto/catalog/commands/h-resolve-issue.md (catalog) --
+-- repo/.homonto/catalog/commands/h-review-batch.md (catalog) --
+-- repo/.homonto/catalog/commands/h-review-pr.md (catalog) --
+-- repo/.homonto/catalog/commands/h-spike-issue.md (catalog) --
+-- repo/.homonto/catalog/commands/to-bypass.md (catalog) --
+-- repo/.homonto/catalog/commands/to-do.md (catalog) --
+-- repo/.homonto/catalog/commands/to-done.md (catalog) --
+-- repo/.homonto/catalog/commands/to-no-slop.md (catalog) --
+-- repo/.homonto/catalog/commands/to-plan.md (catalog) --
+-- repo/.homonto/catalog/commands/to.md (catalog) --
+-- repo/.homonto/catalog/plugins/homonto-hud/index.ts (catalog) --
+-- repo/.homonto/catalog/plugins/homonto-hud/tui.tsx (catalog) --
+-- repo/.homonto/catalog/plugins/homonto-hud/v2.ts (catalog) --
+-- repo/.homonto/catalog/plugins/homonto-workflow/authorization.ts (catalog) --
+-- repo/.homonto/catalog/plugins/homonto-workflow/binding.json --
+{
+  "version": 1,
+  "configPath": "$ROOT/repo/homonto.toml",
+  "configRoot": "$ROOT/repo",
+  "coordinator": "homonto",
+  "githubEnabled": true
+}
+-- repo/.homonto/catalog/plugins/homonto-workflow/compat.ts (catalog) --
+-- repo/.homonto/catalog/plugins/homonto-workflow/index.ts (catalog) --
+-- repo/.homonto/catalog/plugins/homonto-workflow/rpc.ts (catalog) --
+-- repo/.homonto/catalog/plugins/homonto-workflow/runtime.ts (catalog) --
+-- repo/.homonto/catalog/plugins/homonto-workflow/tui.tsx (catalog) --
+-- repo/.homonto/catalog/plugins/homonto-workflow/v2.ts (catalog) --
+-- repo/.homonto/catalog/plugins/permission-observer/index.ts (catalog) --
+-- repo/.homonto/catalog/plugins/permission-observer/v2.ts (catalog) --
+-- repo/.homonto/catalog/skills/h-continue-batch/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/h-continue-pr/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/h-resolve-conflicts/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/h-resolve-issue/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/h-resolve-issue/references/autonomy.md (catalog) --
+-- repo/.homonto/catalog/skills/h-review-batch/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/h-review-pr/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/h-review-pr/references/context-pack.md (catalog) --
+-- repo/.homonto/catalog/skills/h-review-pr/references/draft-format.md (catalog) --
+-- repo/.homonto/catalog/skills/h-spike-issue/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/handoff/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/homonto/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/homonto/references/autonomy.md (catalog) --
+-- repo/.homonto/catalog/skills/homonto/references/debugging.md (catalog) --
+-- repo/.homonto/catalog/skills/homonto/references/execution.md (catalog) --
+-- repo/.homonto/catalog/skills/homonto/references/final-skeptic.md (catalog) --
+-- repo/.homonto/catalog/skills/homonto/references/publication.md (catalog) --
+-- repo/.homonto/catalog/skills/homonto/references/review-triage.md (catalog) --
+-- repo/.homonto/catalog/skills/homonto/references/workflow-selection.md (catalog) --
+-- repo/.homonto/catalog/skills/homonto/references/workspace-policy.md (catalog) --
+-- repo/.homonto/catalog/skills/to-do/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/to-done/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/to-no-slop/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/to-no-slop/references/examples.md (catalog) --
+-- repo/.homonto/catalog/skills/to-no-slop/references/phrases.md (catalog) --
+-- repo/.homonto/catalog/skills/to-no-slop/references/structures.md (catalog) --
+-- repo/.homonto/catalog/skills/to-plan/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/to-plan/references/task-examples.md (catalog) --
+-- repo/.homonto/catalog/skills/to/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/to/references/recovery.md (catalog) --
+-- repo/.homonto/catalog/skills/to/references/tooling.md (catalog) --
+-- repo/.homonto/catalog/subagents/h-review.antigravity.md (frontmatter) --
+name: "h-review"
+description: Use to review a GitHub pull request from a supplied context packet — metadata, diff, linked issues, checks, and existing review threads — and report findings ranked by severity. Read-only, so several may run concurrently — across PRs, or on one PR with a distinct lens each.
+mainAgent: false
+subagent: true
+tools: [read_file, send_message, search_web]
+homonto_policy (decoded):
+  external:
+    "$ROOT/home/.gemini/config/skills/handoff"
+    "$ROOT/repo/.agents/skills/h-continue-batch"
+    "$ROOT/repo/.agents/skills/h-continue-pr"
+    "$ROOT/repo/.agents/skills/h-resolve-conflicts"
+    "$ROOT/repo/.agents/skills/h-resolve-issue"
+    "$ROOT/repo/.agents/skills/h-review-batch"
+    "$ROOT/repo/.agents/skills/h-review-pr"
+    "$ROOT/repo/.agents/skills/h-spike-issue"
+    "$ROOT/repo/.agents/skills/homonto"
+    "$ROOT/repo/.agents/skills/to"
+    "$ROOT/repo/.agents/skills/to-do"
+    "$ROOT/repo/.agents/skills/to-done"
+    "$ROOT/repo/.agents/skills/to-no-slop"
+    "$ROOT/repo/.agents/skills/to-plan"
+    "$ROOT/repo/.homonto/catalog/skills/h-continue-batch"
+    "$ROOT/repo/.homonto/catalog/skills/h-continue-pr"
+    "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts"
+    "$ROOT/repo/.homonto/catalog/skills/h-resolve-issue"
+    "$ROOT/repo/.homonto/catalog/skills/h-review-batch"
+    "$ROOT/repo/.homonto/catalog/skills/h-review-pr"
+    "$ROOT/repo/.homonto/catalog/skills/h-spike-issue"
+    "$ROOT/repo/.homonto/catalog/skills/handoff"
+    "$ROOT/repo/.homonto/catalog/skills/homonto"
+    "$ROOT/repo/.homonto/catalog/skills/to"
+    "$ROOT/repo/.homonto/catalog/skills/to-do"
+    "$ROOT/repo/.homonto/catalog/skills/to-done"
+    "$ROOT/repo/.homonto/catalog/skills/to-no-slop"
+    "$ROOT/repo/.homonto/catalog/skills/to-plan"
+    "$ROOT/repo/docs"
+  noBash: true
+  noDialogs: true
+  noSpawn: true
+  readOnly: true
+  scoped: true
+-- repo/.homonto/catalog/subagents/h-review.md (frontmatter) --
+name: h-review
+description: Use to review a GitHub pull request from a supplied context packet — metadata, diff, linked issues, checks, and existing review threads — and report findings ranked by severity. Read-only, so several may run concurrently — across PRs, or on one PR with a distinct lens each.
+mode: subagent
+# Neutral capability intent rendered by internal/agentfm (ADR 0035): the
+# reviewer denies edits and shell commands, spawns nothing, and receives the
+# full context packet from its coordinator — it never touches GitHub itself,
+# so concurrent reviews cannot mutate the workspace or post anything. The
+# installer picks its model ([subagents.h-review.<tool>]).
+homonto:
+  steps: 120
+  read_only: true
+  bash: false
+  network: true
+  dialogs: false
+  spawn: []
+-- repo/.homonto/catalog/subagents/h-spike.antigravity.md (frontmatter) --
+name: "h-spike"
+description: Use to research a GitHub issue or open question read-only — investigate the codebase against a supplied issue packet and return findings, candidate code paths, unknowns, risks, and a workflow recommendation. Read-only, so dispatch one per independent question concurrently.
+mainAgent: false
+subagent: true
+tools: [read_file, send_message, search_web]
+homonto_policy (decoded):
+  external:
+    "$ROOT/home/.gemini/config/skills/handoff"
+    "$ROOT/repo/.agents/skills/h-continue-batch"
+    "$ROOT/repo/.agents/skills/h-continue-pr"
+    "$ROOT/repo/.agents/skills/h-resolve-conflicts"
+    "$ROOT/repo/.agents/skills/h-resolve-issue"
+    "$ROOT/repo/.agents/skills/h-review-batch"
+    "$ROOT/repo/.agents/skills/h-review-pr"
+    "$ROOT/repo/.agents/skills/h-spike-issue"
+    "$ROOT/repo/.agents/skills/homonto"
+    "$ROOT/repo/.agents/skills/to"
+    "$ROOT/repo/.agents/skills/to-do"
+    "$ROOT/repo/.agents/skills/to-done"
+    "$ROOT/repo/.agents/skills/to-no-slop"
+    "$ROOT/repo/.agents/skills/to-plan"
+    "$ROOT/repo/.homonto/catalog/skills/h-continue-batch"
+    "$ROOT/repo/.homonto/catalog/skills/h-continue-pr"
+    "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts"
+    "$ROOT/repo/.homonto/catalog/skills/h-resolve-issue"
+    "$ROOT/repo/.homonto/catalog/skills/h-review-batch"
+    "$ROOT/repo/.homonto/catalog/skills/h-review-pr"
+    "$ROOT/repo/.homonto/catalog/skills/h-spike-issue"
+    "$ROOT/repo/.homonto/catalog/skills/handoff"
+    "$ROOT/repo/.homonto/catalog/skills/homonto"
+    "$ROOT/repo/.homonto/catalog/skills/to"
+    "$ROOT/repo/.homonto/catalog/skills/to-do"
+    "$ROOT/repo/.homonto/catalog/skills/to-done"
+    "$ROOT/repo/.homonto/catalog/skills/to-no-slop"
+    "$ROOT/repo/.homonto/catalog/skills/to-plan"
+    "$ROOT/repo/docs"
+  noBash: true
+  noDialogs: true
+  noSpawn: true
+  readOnly: true
+  scoped: true
+-- repo/.homonto/catalog/subagents/h-spike.md (frontmatter) --
+name: h-spike
+description: Use to research a GitHub issue or open question read-only — investigate the codebase against a supplied issue packet and return findings, candidate code paths, unknowns, risks, and a workflow recommendation. Read-only, so dispatch one per independent question concurrently.
+mode: subagent
+# Neutral capability intent rendered by internal/agentfm (ADR 0035): the
+# spiker denies edits and shell commands. The coordinator supplies authoritative
+# GitHub context; supporting web research grants no workspace write handle.
+# The installer picks its model ([subagents.h-spike.<tool>]).
+homonto:
+  steps: 120
+  read_only: true
+  bash: false
+  network: true
+  dialogs: false
+  spawn: []
+-- repo/.homonto/catalog/subagents/homonto.antigravity.md (frontmatter) --
+name: "homonto"
+description: Coordinates domain experts, standalone analysis and design, the selected onto, to, or no engine, and independent h workflows.
+mainAgent: true
+subagent: false
+homonto_policy (decoded):
+  bash:
+    allow *
+    ask onto -*
+    ask to -*
+    ask onto bypass*
+    ask to bypass*
+    ask git push --force*
+    ask git push * --force*
+    ask git push -f*
+    ask git push * -f*
+    ask git -* push --force*
+    ask git -* push * --force*
+    ask git -* push -f*
+    ask git -* push * -f*
+    ask git push --delete*
+    ask git push * --delete*
+    ask git push -d*
+    ask git push * -d*
+    ask git -* push --delete*
+    ask git -* push * --delete*
+    ask git -* push -d*
+    ask git -* push * -d*
+    ask git push --mirror*
+    ask git push * --mirror*
+    ask git -* push --mirror*
+    ask git -* push * --mirror*
+    ask gh pr merge*
+    ask gh pr lock*
+    ask gh pr unlock*
+    ask gh -* pr merge*
+    ask gh -* pr lock*
+    ask gh -* pr unlock*
+    ask gh issue delete*
+    ask gh issue transfer*
+    ask gh issue lock*
+    ask gh issue unlock*
+    ask gh -* issue delete*
+    ask gh -* issue transfer*
+    ask gh -* issue lock*
+    ask gh -* issue unlock*
+    ask gh release create*
+    ask gh release edit*
+    ask gh release delete*
+    ask gh release upload*
+    ask gh -* release create*
+    ask gh -* release edit*
+    ask gh -* release delete*
+    ask gh -* release upload*
+    ask gh run cancel*
+    ask gh run delete*
+    ask gh workflow run*
+    ask gh workflow enable*
+    ask gh workflow disable*
+    ask gh -* run cancel*
+    ask gh -* run delete*
+    ask gh -* workflow run*
+    ask gh -* workflow enable*
+    ask gh -* workflow disable*
+    ask gh repo create*
+    ask gh repo delete*
+    ask gh repo edit*
+    ask gh repo archive*
+    ask gh repo rename*
+    ask gh -* repo create*
+    ask gh -* repo delete*
+    ask gh -* repo edit*
+    ask gh -* repo archive*
+    ask gh -* repo rename*
+    ask rm -r*
+    ask rm -R*
+    ask rm -f*
+    ask rm --recursive*
+    ask rm --force*
+    ask rm * -r*
+    ask rm * -R*
+    ask rm * -f*
+    ask rm * --recursive*
+    ask rm * --force*
+    ask sudo
+    ask sudo *
+    ask doas
+    ask doas *
+    ask dd
+    ask dd *
+    ask mkfs
+    ask mkfs *
+    ask mkfs.*
+    ask homonto snapshot undo*
+    ask homonto -* snapshot undo*
+    ask homonto snapshot recover*
+    ask homonto -* snapshot recover*
+    ask homonto workspace recover*
+    ask homonto -* workspace recover*
+    ask homonto cache gc*
+    ask homonto -* cache gc*
+    ask homonto worktree remove*
+    ask homonto -* worktree remove*
+    ask rtk onto -*
+    ask rtk proxy onto -*
+    ask rtk to -*
+    ask rtk proxy to -*
+    ask rtk onto bypass*
+    ask rtk proxy onto bypass*
+    ask rtk to bypass*
+    ask rtk proxy to bypass*
+    ask rtk git push --force*
+    ask rtk proxy git push --force*
+    ask rtk git push * --force*
+    ask rtk proxy git push * --force*
+    ask rtk git push -f*
+    ask rtk proxy git push -f*
+    ask rtk git push * -f*
+    ask rtk proxy git push * -f*
+    ask rtk git -* push --force*
+    ask rtk proxy git -* push --force*
+    ask rtk git -* push * --force*
+    ask rtk proxy git -* push * --force*
+    ask rtk git -* push -f*
+    ask rtk proxy git -* push -f*
+    ask rtk git -* push * -f*
+    ask rtk proxy git -* push * -f*
+    ask rtk git push --delete*
+    ask rtk proxy git push --delete*
+    ask rtk git push * --delete*
+    ask rtk proxy git push * --delete*
+    ask rtk git push -d*
+    ask rtk proxy git push -d*
+    ask rtk git push * -d*
+    ask rtk proxy git push * -d*
+    ask rtk git -* push --delete*
+    ask rtk proxy git -* push --delete*
+    ask rtk git -* push * --delete*
+    ask rtk proxy git -* push * --delete*
+    ask rtk git -* push -d*
+    ask rtk proxy git -* push -d*
+    ask rtk git -* push * -d*
+    ask rtk proxy git -* push * -d*
+    ask rtk git push --mirror*
+    ask rtk proxy git push --mirror*
+    ask rtk git push * --mirror*
+    ask rtk proxy git push * --mirror*
+    ask rtk git -* push --mirror*
+    ask rtk proxy git -* push --mirror*
+    ask rtk git -* push * --mirror*
+    ask rtk proxy git -* push * --mirror*
+    ask rtk gh pr merge*
+    ask rtk proxy gh pr merge*
+    ask rtk gh pr lock*
+    ask rtk proxy gh pr lock*
+    ask rtk gh pr unlock*
+    ask rtk proxy gh pr unlock*
+    ask rtk gh -* pr merge*
+    ask rtk proxy gh -* pr merge*
+    ask rtk gh -* pr lock*
+    ask rtk proxy gh -* pr lock*
+    ask rtk gh -* pr unlock*
+    ask rtk proxy gh -* pr unlock*
+    ask rtk gh issue delete*
+    ask rtk proxy gh issue delete*
+    ask rtk gh issue transfer*
+    ask rtk proxy gh issue transfer*
+    ask rtk gh issue lock*
+    ask rtk proxy gh issue lock*
+    ask rtk gh issue unlock*
+    ask rtk proxy gh issue unlock*
+    ask rtk gh -* issue delete*
+    ask rtk proxy gh -* issue delete*
+    ask rtk gh -* issue transfer*
+    ask rtk proxy gh -* issue transfer*
+    ask rtk gh -* issue lock*
+    ask rtk proxy gh -* issue lock*
+    ask rtk gh -* issue unlock*
+    ask rtk proxy gh -* issue unlock*
+    ask rtk gh release create*
+    ask rtk proxy gh release create*
+    ask rtk gh release edit*
+    ask rtk proxy gh release edit*
+    ask rtk gh release delete*
+    ask rtk proxy gh release delete*
+    ask rtk gh release upload*
+    ask rtk proxy gh release upload*
+    ask rtk gh -* release create*
+    ask rtk proxy gh -* release create*
+    ask rtk gh -* release edit*
+    ask rtk proxy gh -* release edit*
+    ask rtk gh -* release delete*
+    ask rtk proxy gh -* release delete*
+    ask rtk gh -* release upload*
+    ask rtk proxy gh -* release upload*
+    ask rtk gh run cancel*
+    ask rtk proxy gh run cancel*
+    ask rtk gh run delete*
+    ask rtk proxy gh run delete*
+    ask rtk gh workflow run*
+    ask rtk proxy gh workflow run*
+    ask rtk gh workflow enable*
+    ask rtk proxy gh workflow enable*
+    ask rtk gh workflow disable*
+    ask rtk proxy gh workflow disable*
+    ask rtk gh -* run cancel*
+    ask rtk proxy gh -* run cancel*
+    ask rtk gh -* run delete*
+    ask rtk proxy gh -* run delete*
+    ask rtk gh -* workflow run*
+    ask rtk proxy gh -* workflow run*
+    ask rtk gh -* workflow enable*
+    ask rtk proxy gh -* workflow enable*
+    ask rtk gh -* workflow disable*
+    ask rtk proxy gh -* workflow disable*
+    ask rtk gh repo create*
+    ask rtk proxy gh repo create*
+    ask rtk gh repo delete*
+    ask rtk proxy gh repo delete*
+    ask rtk gh repo edit*
+    ask rtk proxy gh repo edit*
+    ask rtk gh repo archive*
+    ask rtk proxy gh repo archive*
+    ask rtk gh repo rename*
+    ask rtk proxy gh repo rename*
+    ask rtk gh -* repo create*
+    ask rtk proxy gh -* repo create*
+    ask rtk gh -* repo delete*
+    ask rtk proxy gh -* repo delete*
+    ask rtk gh -* repo edit*
+    ask rtk proxy gh -* repo edit*
+    ask rtk gh -* repo archive*
+    ask rtk proxy gh -* repo archive*
+    ask rtk gh -* repo rename*
+    ask rtk proxy gh -* repo rename*
+    ask rtk rm -r*
+    ask rtk proxy rm -r*
+    ask rtk rm -R*
+    ask rtk proxy rm -R*
+    ask rtk rm -f*
+    ask rtk proxy rm -f*
+    ask rtk rm --recursive*
+    ask rtk proxy rm --recursive*
+    ask rtk rm --force*
+    ask rtk proxy rm --force*
+    ask rtk rm * -r*
+    ask rtk proxy rm * -r*
+    ask rtk rm * -R*
+    ask rtk proxy rm * -R*
+    ask rtk rm * -f*
+    ask rtk proxy rm * -f*
+    ask rtk rm * --recursive*
+    ask rtk proxy rm * --recursive*
+    ask rtk rm * --force*
+    ask rtk proxy rm * --force*
+    ask rtk sudo
+    ask rtk proxy sudo
+    ask rtk sudo *
+    ask rtk proxy sudo *
+    ask rtk doas
+    ask rtk proxy doas
+    ask rtk doas *
+    ask rtk proxy doas *
+    ask rtk dd
+    ask rtk proxy dd
+    ask rtk dd *
+    ask rtk proxy dd *
+    ask rtk mkfs
+    ask rtk proxy mkfs
+    ask rtk mkfs *
+    ask rtk proxy mkfs *
+    ask rtk mkfs.*
+    ask rtk proxy mkfs.*
+    ask rtk homonto snapshot undo*
+    ask rtk proxy homonto snapshot undo*
+    ask rtk homonto -* snapshot undo*
+    ask rtk proxy homonto -* snapshot undo*
+    ask rtk homonto snapshot recover*
+    ask rtk proxy homonto snapshot recover*
+    ask rtk homonto -* snapshot recover*
+    ask rtk proxy homonto -* snapshot recover*
+    ask rtk homonto workspace recover*
+    ask rtk proxy homonto workspace recover*
+    ask rtk homonto -* workspace recover*
+    ask rtk proxy homonto -* workspace recover*
+    ask rtk homonto cache gc*
+    ask rtk proxy homonto cache gc*
+    ask rtk homonto -* cache gc*
+    ask rtk proxy homonto -* cache gc*
+    ask rtk homonto worktree remove*
+    ask rtk proxy homonto worktree remove*
+    ask rtk homonto -* worktree remove*
+    ask rtk proxy homonto -* worktree remove*
+  coordinator: true
+  external:
+    "$ROOT/home/.gemini/config/skills/handoff"
+    "$ROOT/repo/.agents/skills/h-continue-batch"
+    "$ROOT/repo/.agents/skills/h-continue-pr"
+    "$ROOT/repo/.agents/skills/h-resolve-conflicts"
+    "$ROOT/repo/.agents/skills/h-resolve-issue"
+    "$ROOT/repo/.agents/skills/h-review-batch"
+    "$ROOT/repo/.agents/skills/h-review-pr"
+    "$ROOT/repo/.agents/skills/h-spike-issue"
+    "$ROOT/repo/.agents/skills/homonto"
+    "$ROOT/repo/.agents/skills/to"
+    "$ROOT/repo/.agents/skills/to-do"
+    "$ROOT/repo/.agents/skills/to-done"
+    "$ROOT/repo/.agents/skills/to-no-slop"
+    "$ROOT/repo/.agents/skills/to-plan"
+    "$ROOT/repo/.homonto/catalog/skills/h-continue-batch"
+    "$ROOT/repo/.homonto/catalog/skills/h-continue-pr"
+    "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts"
+    "$ROOT/repo/.homonto/catalog/skills/h-resolve-issue"
+    "$ROOT/repo/.homonto/catalog/skills/h-review-batch"
+    "$ROOT/repo/.homonto/catalog/skills/h-review-pr"
+    "$ROOT/repo/.homonto/catalog/skills/h-spike-issue"
+    "$ROOT/repo/.homonto/catalog/skills/handoff"
+    "$ROOT/repo/.homonto/catalog/skills/homonto"
+    "$ROOT/repo/.homonto/catalog/skills/to"
+    "$ROOT/repo/.homonto/catalog/skills/to-do"
+    "$ROOT/repo/.homonto/catalog/skills/to-done"
+    "$ROOT/repo/.homonto/catalog/skills/to-no-slop"
+    "$ROOT/repo/.homonto/catalog/skills/to-plan"
+    "$ROOT/repo/docs"
+  scoped: true
+  spawn:
+    "h-review"
+    "h-spike"
+    "to-explorer"
+    "to-implementer"
+    "to-reviewer"
+    "to-skeptic"
+-- repo/.homonto/catalog/subagents/homonto.md (frontmatter) --
+name: homonto
+description: Coordinates domain experts, standalone analysis and design, the selected onto, to, or no engine, and independent h workflows.
+mode: subagent
+# Primary agent: in OpenCode this is a Tab-cycled entry mode (in Claude Code the
+# session runs as it through the project `agent` setting) that every /onto,
+# /to, and /h-* command routes into (agent: homonto). homonto renders the
+# per-tool frontmatter from this neutral block (internal/agentfm).
+homonto:
+  primary: true
+  steps: 1200
+  dialogs: true
+  read_only: false
+  network: true
+  spawn: [onto-implementer, onto-explorer, onto-reviewer, onto-skeptic, to-implementer, to-explorer, to-reviewer, to-skeptic, no-implementer, no-reviewer, no-skeptic, h-spike, h-review]
+  # Trusted general shell, not a script sandbox. Exceptions match requests only.
+  bash_default: allow
+  bash_ask: [
+    "onto -*", "to -*",
+    "onto bypass*", "to bypass*",
+    "git push --force*", "git push * --force*", "git push -f*", "git push * -f*",
+    "git -* push --force*", "git -* push * --force*", "git -* push -f*", "git -* push * -f*",
+    "git push --delete*", "git push * --delete*", "git push -d*", "git push * -d*",
+    "git -* push --delete*", "git -* push * --delete*", "git -* push -d*", "git -* push * -d*",
+    "git push --mirror*", "git push * --mirror*", "git -* push --mirror*", "git -* push * --mirror*",
+    "gh pr merge*", "gh pr lock*", "gh pr unlock*",
+    "gh -* pr merge*", "gh -* pr lock*", "gh -* pr unlock*",
+    "gh issue delete*", "gh issue transfer*", "gh issue lock*", "gh issue unlock*",
+    "gh -* issue delete*", "gh -* issue transfer*", "gh -* issue lock*", "gh -* issue unlock*",
+    "gh release create*", "gh release edit*", "gh release delete*", "gh release upload*",
+    "gh -* release create*", "gh -* release edit*", "gh -* release delete*", "gh -* release upload*",
+    "gh run cancel*", "gh run delete*", "gh workflow run*", "gh workflow enable*", "gh workflow disable*",
+    "gh -* run cancel*", "gh -* run delete*", "gh -* workflow run*", "gh -* workflow enable*", "gh -* workflow disable*",
+    "gh repo create*", "gh repo delete*", "gh repo edit*", "gh repo archive*", "gh repo rename*",
+    "gh -* repo create*", "gh -* repo delete*", "gh -* repo edit*", "gh -* repo archive*", "gh -* repo rename*",
+    "rm -r*", "rm -R*", "rm -f*", "rm --recursive*", "rm --force*",
+    "rm * -r*", "rm * -R*", "rm * -f*", "rm * --recursive*", "rm * --force*",
+    "sudo", "sudo *", "doas", "doas *", "dd", "dd *", "mkfs", "mkfs *", "mkfs.*",
+    "homonto snapshot undo*", "homonto -* snapshot undo*", "homonto snapshot recover*", "homonto -* snapshot recover*",
+    "homonto workspace recover*", "homonto -* workspace recover*",
+    "homonto cache gc*", "homonto -* cache gc*", "homonto worktree remove*", "homonto -* worktree remove*"
+  ]
+-- repo/.homonto/catalog/subagents/to-explorer.antigravity.md (frontmatter) --
+name: "to-explorer"
+description: Use to answer questions about how a codebase works or to locate where behavior lives, by reading across many files and returning conclusions rather than raw dumps. Read-only, so several may run concurrently — dispatch one per question rather than serializing them.
+mainAgent: false
+subagent: true
+tools: [read_file, send_message, search_web]
+homonto_policy (decoded):
+  external:
+    "$ROOT/home/.gemini/config/skills/handoff"
+    "$ROOT/repo/.agents/skills/h-continue-batch"
+    "$ROOT/repo/.agents/skills/h-continue-pr"
+    "$ROOT/repo/.agents/skills/h-resolve-conflicts"
+    "$ROOT/repo/.agents/skills/h-resolve-issue"
+    "$ROOT/repo/.agents/skills/h-review-batch"
+    "$ROOT/repo/.agents/skills/h-review-pr"
+    "$ROOT/repo/.agents/skills/h-spike-issue"
+    "$ROOT/repo/.agents/skills/homonto"
+    "$ROOT/repo/.agents/skills/to"
+    "$ROOT/repo/.agents/skills/to-do"
+    "$ROOT/repo/.agents/skills/to-done"
+    "$ROOT/repo/.agents/skills/to-no-slop"
+    "$ROOT/repo/.agents/skills/to-plan"
+    "$ROOT/repo/.homonto/catalog/skills/h-continue-batch"
+    "$ROOT/repo/.homonto/catalog/skills/h-continue-pr"
+    "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts"
+    "$ROOT/repo/.homonto/catalog/skills/h-resolve-issue"
+    "$ROOT/repo/.homonto/catalog/skills/h-review-batch"
+    "$ROOT/repo/.homonto/catalog/skills/h-review-pr"
+    "$ROOT/repo/.homonto/catalog/skills/h-spike-issue"
+    "$ROOT/repo/.homonto/catalog/skills/handoff"
+    "$ROOT/repo/.homonto/catalog/skills/homonto"
+    "$ROOT/repo/.homonto/catalog/skills/to"
+    "$ROOT/repo/.homonto/catalog/skills/to-do"
+    "$ROOT/repo/.homonto/catalog/skills/to-done"
+    "$ROOT/repo/.homonto/catalog/skills/to-no-slop"
+    "$ROOT/repo/.homonto/catalog/skills/to-plan"
+    "$ROOT/repo/docs"
+  noBash: true
+  noDialogs: true
+  noSpawn: true
+  readOnly: true
+  scoped: true
+-- repo/.homonto/catalog/subagents/to-explorer.md (frontmatter) --
+name: to-explorer
+description: Use to answer questions about how a codebase works or to locate where behavior lives, by reading across many files and returning conclusions rather than raw dumps. Read-only, so several may run concurrently — dispatch one per question rather than serializing them.
+mode: subagent
+# Neutral capability intent rendered by internal/agentfm. Exploration denies
+# edits and shell commands so concurrent explorers hold no workspace write
+# handle. The installer picks its model ([subagents.to-explorer.<tool>]).
+homonto:
+  steps: 120
+  read_only: true
+  bash: false
+  network: true
+  dialogs: false
+  spawn: []
+-- repo/.homonto/catalog/subagents/to-implementer.antigravity.md (frontmatter) --
+name: "to-implementer"
+description: Execute one implementation assignment in one repository, run its verification, and return edits and evidence. Independent repositories may run concurrently; each checkout has one writer. It does not plan, delegate, commit, or publish.
+mainAgent: false
+subagent: true
+tools: [read_file, send_message, write_file, edit_file, run_command, search_web]
+homonto_policy (decoded):
+  bash:
+    allow *
+    ask rm -r*
+    ask rm -R*
+    ask rm -f*
+    ask rm --recursive*
+    ask rm --force*
+    ask rm * -r*
+    ask rm * -R*
+    ask rm * -f*
+    ask rm * --recursive*
+    ask rm * --force*
+    ask sudo
+    ask sudo *
+    ask doas
+    ask doas *
+    ask dd
+    ask dd *
+    ask mkfs
+    ask mkfs *
+    ask mkfs.*
+    ask git reset
+    ask git reset *
+    ask git clean
+    ask git clean *
+    ask git rebase
+    ask git rebase *
+    ask git -* reset
+    ask git -* reset *
+    ask git -* clean
+    ask git -* clean *
+    ask git -* rebase
+    ask git -* rebase *
+    ask git commit --amend*
+    ask git commit * --amend*
+    ask git -* commit --amend*
+    ask git -* commit * --amend*
+    ask git checkout -- *
+    ask git checkout * -- *
+    ask git checkout -f*
+    ask git checkout * -f*
+    ask git checkout --force*
+    ask git checkout * --force*
+    ask git checkout .
+    ask git checkout . *
+    ask git checkout ./*
+    ask git checkout --ours*
+    ask git checkout --theirs*
+    ask git -* checkout -- *
+    ask git -* checkout * -- *
+    ask git -* checkout -f*
+    ask git -* checkout * -f*
+    ask git -* checkout --force*
+    ask git -* checkout * --force*
+    ask git -* checkout .
+    ask git -* checkout . *
+    ask git -* checkout ./*
+    ask git -* checkout --ours*
+    ask git -* checkout --theirs*
+    ask git restore
+    ask git restore *
+    ask git -* restore
+    ask git -* restore *
+    ask git branch -d*
+    ask git branch -D*
+    ask git branch --delete*
+    ask git branch * -d*
+    ask git branch * -D*
+    ask git branch * --delete*
+    ask git -* branch -d*
+    ask git -* branch -D*
+    ask git -* branch --delete*
+    ask git worktree remove*
+    ask git worktree prune*
+    ask git -* worktree remove*
+    ask git -* worktree prune*
+    ask rtk rm -r*
+    ask rtk proxy rm -r*
+    ask rtk rm -R*
+    ask rtk proxy rm -R*
+    ask rtk rm -f*
+    ask rtk proxy rm -f*
+    ask rtk rm --recursive*
+    ask rtk proxy rm --recursive*
+    ask rtk rm --force*
+    ask rtk proxy rm --force*
+    ask rtk rm * -r*
+    ask rtk proxy rm * -r*
+    ask rtk rm * -R*
+    ask rtk proxy rm * -R*
+    ask rtk rm * -f*
+    ask rtk proxy rm * -f*
+    ask rtk rm * --recursive*
+    ask rtk proxy rm * --recursive*
+    ask rtk rm * --force*
+    ask rtk proxy rm * --force*
+    ask rtk sudo
+    ask rtk proxy sudo
+    ask rtk sudo *
+    ask rtk proxy sudo *
+    ask rtk doas
+    ask rtk proxy doas
+    ask rtk doas *
+    ask rtk proxy doas *
+    ask rtk dd
+    ask rtk proxy dd
+    ask rtk dd *
+    ask rtk proxy dd *
+    ask rtk mkfs
+    ask rtk proxy mkfs
+    ask rtk mkfs *
+    ask rtk proxy mkfs *
+    ask rtk mkfs.*
+    ask rtk proxy mkfs.*
+    ask rtk git reset
+    ask rtk proxy git reset
+    ask rtk git reset *
+    ask rtk proxy git reset *
+    ask rtk git clean
+    ask rtk proxy git clean
+    ask rtk git clean *
+    ask rtk proxy git clean *
+    ask rtk git rebase
+    ask rtk proxy git rebase
+    ask rtk git rebase *
+    ask rtk proxy git rebase *
+    ask rtk git -* reset
+    ask rtk proxy git -* reset
+    ask rtk git -* reset *
+    ask rtk proxy git -* reset *
+    ask rtk git -* clean
+    ask rtk proxy git -* clean
+    ask rtk git -* clean *
+    ask rtk proxy git -* clean *
+    ask rtk git -* rebase
+    ask rtk proxy git -* rebase
+    ask rtk git -* rebase *
+    ask rtk proxy git -* rebase *
+    ask rtk git commit --amend*
+    ask rtk proxy git commit --amend*
+    ask rtk git commit * --amend*
+    ask rtk proxy git commit * --amend*
+    ask rtk git -* commit --amend*
+    ask rtk proxy git -* commit --amend*
+    ask rtk git -* commit * --amend*
+    ask rtk proxy git -* commit * --amend*
+    ask rtk git checkout -- *
+    ask rtk proxy git checkout -- *
+    ask rtk git checkout * -- *
+    ask rtk proxy git checkout * -- *
+    ask rtk git checkout -f*
+    ask rtk proxy git checkout -f*
+    ask rtk git checkout * -f*
+    ask rtk proxy git checkout * -f*
+    ask rtk git checkout --force*
+    ask rtk proxy git checkout --force*
+    ask rtk git checkout * --force*
+    ask rtk proxy git checkout * --force*
+    ask rtk git checkout .
+    ask rtk proxy git checkout .
+    ask rtk git checkout . *
+    ask rtk proxy git checkout . *
+    ask rtk git checkout ./*
+    ask rtk proxy git checkout ./*
+    ask rtk git checkout --ours*
+    ask rtk proxy git checkout --ours*
+    ask rtk git checkout --theirs*
+    ask rtk proxy git checkout --theirs*
+    ask rtk git -* checkout -- *
+    ask rtk proxy git -* checkout -- *
+    ask rtk git -* checkout * -- *
+    ask rtk proxy git -* checkout * -- *
+    ask rtk git -* checkout -f*
+    ask rtk proxy git -* checkout -f*
+    ask rtk git -* checkout * -f*
+    ask rtk proxy git -* checkout * -f*
+    ask rtk git -* checkout --force*
+    ask rtk proxy git -* checkout --force*
+    ask rtk git -* checkout * --force*
+    ask rtk proxy git -* checkout * --force*
+    ask rtk git -* checkout .
+    ask rtk proxy git -* checkout .
+    ask rtk git -* checkout . *
+    ask rtk proxy git -* checkout . *
+    ask rtk git -* checkout ./*
+    ask rtk proxy git -* checkout ./*
+    ask rtk git -* checkout --ours*
+    ask rtk proxy git -* checkout --ours*
+    ask rtk git -* checkout --theirs*
+    ask rtk proxy git -* checkout --theirs*
+    ask rtk git restore
+    ask rtk proxy git restore
+    ask rtk git restore *
+    ask rtk proxy git restore *
+    ask rtk git -* restore
+    ask rtk proxy git -* restore
+    ask rtk git -* restore *
+    ask rtk proxy git -* restore *
+    ask rtk git branch -d*
+    ask rtk proxy git branch -d*
+    ask rtk git branch -D*
+    ask rtk proxy git branch -D*
+    ask rtk git branch --delete*
+    ask rtk proxy git branch --delete*
+    ask rtk git branch * -d*
+    ask rtk proxy git branch * -d*
+    ask rtk git branch * -D*
+    ask rtk proxy git branch * -D*
+    ask rtk git branch * --delete*
+    ask rtk proxy git branch * --delete*
+    ask rtk git -* branch -d*
+    ask rtk proxy git -* branch -d*
+    ask rtk git -* branch -D*
+    ask rtk proxy git -* branch -D*
+    ask rtk git -* branch --delete*
+    ask rtk proxy git -* branch --delete*
+    ask rtk git worktree remove*
+    ask rtk proxy git worktree remove*
+    ask rtk git worktree prune*
+    ask rtk proxy git worktree prune*
+    ask rtk git -* worktree remove*
+    ask rtk proxy git -* worktree remove*
+    ask rtk git -* worktree prune*
+    ask rtk proxy git -* worktree prune*
+    deny onto
+    deny onto *
+    deny to
+    deny to *
+    deny homonto
+    deny homonto *
+    deny git push
+    deny git push *
+    deny git -* push
+    deny git -* push *
+    deny gh api*
+    deny gh -* api*
+    deny gh pr comment*
+    deny gh pr create*
+    deny gh pr review*
+    deny gh pr merge*
+    deny gh pr edit*
+    deny gh pr close*
+    deny gh pr reopen*
+    deny gh pr ready*
+    deny gh pr lock*
+    deny gh pr unlock*
+    deny gh -* pr comment*
+    deny gh -* pr create*
+    deny gh -* pr review*
+    deny gh -* pr merge*
+    deny gh -* pr edit*
+    deny gh -* pr close*
+    deny gh -* pr reopen*
+    deny gh -* pr ready*
+    deny gh -* pr lock*
+    deny gh -* pr unlock*
+    deny gh issue comment*
+    deny gh issue create*
+    deny gh issue edit*
+    deny gh issue close*
+    deny gh issue reopen*
+    deny gh issue delete*
+    deny gh issue transfer*
+    deny gh issue lock*
+    deny gh issue unlock*
+    deny gh -* issue comment*
+    deny gh -* issue create*
+    deny gh -* issue edit*
+    deny gh -* issue close*
+    deny gh -* issue reopen*
+    deny gh -* issue delete*
+    deny gh -* issue transfer*
+    deny gh -* issue lock*
+    deny gh -* issue unlock*
+    deny gh release create*
+    deny gh release edit*
+    deny gh release delete*
+    deny gh release upload*
+    deny gh -* release create*
+    deny gh -* release edit*
+    deny gh -* release delete*
+    deny gh -* release upload*
+    deny gh run rerun*
+    deny gh run cancel*
+    deny gh run delete*
+    deny gh workflow run*
+    deny gh workflow enable*
+    deny gh workflow disable*
+    deny gh -* run rerun*
+    deny gh -* run cancel*
+    deny gh -* run delete*
+    deny gh -* workflow run*
+    deny gh -* workflow enable*
+    deny gh -* workflow disable*
+    deny gh repo create*
+    deny gh repo delete*
+    deny gh repo edit*
+    deny gh repo archive*
+    deny gh repo rename*
+    deny gh -* repo create*
+    deny gh -* repo delete*
+    deny gh -* repo edit*
+    deny gh -* repo archive*
+    deny gh -* repo rename*
+    deny rtk onto
+    deny rtk proxy onto
+    deny rtk onto *
+    deny rtk proxy onto *
+    deny rtk to
+    deny rtk proxy to
+    deny rtk to *
+    deny rtk proxy to *
+    deny rtk homonto
+    deny rtk proxy homonto
+    deny rtk homonto *
+    deny rtk proxy homonto *
+    deny rtk git push
+    deny rtk proxy git push
+    deny rtk git push *
+    deny rtk proxy git push *
+    deny rtk git -* push
+    deny rtk proxy git -* push
+    deny rtk git -* push *
+    deny rtk proxy git -* push *
+    deny rtk gh api*
+    deny rtk proxy gh api*
+    deny rtk gh -* api*
+    deny rtk proxy gh -* api*
+    deny rtk gh pr comment*
+    deny rtk proxy gh pr comment*
+    deny rtk gh pr create*
+    deny rtk proxy gh pr create*
+    deny rtk gh pr review*
+    deny rtk proxy gh pr review*
+    deny rtk gh pr merge*
+    deny rtk proxy gh pr merge*
+    deny rtk gh pr edit*
+    deny rtk proxy gh pr edit*
+    deny rtk gh pr close*
+    deny rtk proxy gh pr close*
+    deny rtk gh pr reopen*
+    deny rtk proxy gh pr reopen*
+    deny rtk gh pr ready*
+    deny rtk proxy gh pr ready*
+    deny rtk gh pr lock*
+    deny rtk proxy gh pr lock*
+    deny rtk gh pr unlock*
+    deny rtk proxy gh pr unlock*
+    deny rtk gh -* pr comment*
+    deny rtk proxy gh -* pr comment*
+    deny rtk gh -* pr create*
+    deny rtk proxy gh -* pr create*
+    deny rtk gh -* pr review*
+    deny rtk proxy gh -* pr review*
+    deny rtk gh -* pr merge*
+    deny rtk proxy gh -* pr merge*
+    deny rtk gh -* pr edit*
+    deny rtk proxy gh -* pr edit*
+    deny rtk gh -* pr close*
+    deny rtk proxy gh -* pr close*
+    deny rtk gh -* pr reopen*
+    deny rtk proxy gh -* pr reopen*
+    deny rtk gh -* pr ready*
+    deny rtk proxy gh -* pr ready*
+    deny rtk gh -* pr lock*
+    deny rtk proxy gh -* pr lock*
+    deny rtk gh -* pr unlock*
+    deny rtk proxy gh -* pr unlock*
+    deny rtk gh issue comment*
+    deny rtk proxy gh issue comment*
+    deny rtk gh issue create*
+    deny rtk proxy gh issue create*
+    deny rtk gh issue edit*
+    deny rtk proxy gh issue edit*
+    deny rtk gh issue close*
+    deny rtk proxy gh issue close*
+    deny rtk gh issue reopen*
+    deny rtk proxy gh issue reopen*
+    deny rtk gh issue delete*
+    deny rtk proxy gh issue delete*
+    deny rtk gh issue transfer*
+    deny rtk proxy gh issue transfer*
+    deny rtk gh issue lock*
+    deny rtk proxy gh issue lock*
+    deny rtk gh issue unlock*
+    deny rtk proxy gh issue unlock*
+    deny rtk gh -* issue comment*
+    deny rtk proxy gh -* issue comment*
+    deny rtk gh -* issue create*
+    deny rtk proxy gh -* issue create*
+    deny rtk gh -* issue edit*
+    deny rtk proxy gh -* issue edit*
+    deny rtk gh -* issue close*
+    deny rtk proxy gh -* issue close*
+    deny rtk gh -* issue reopen*
+    deny rtk proxy gh -* issue reopen*
+    deny rtk gh -* issue delete*
+    deny rtk proxy gh -* issue delete*
+    deny rtk gh -* issue transfer*
+    deny rtk proxy gh -* issue transfer*
+    deny rtk gh -* issue lock*
+    deny rtk proxy gh -* issue lock*
+    deny rtk gh -* issue unlock*
+    deny rtk proxy gh -* issue unlock*
+    deny rtk gh release create*
+    deny rtk proxy gh release create*
+    deny rtk gh release edit*
+    deny rtk proxy gh release edit*
+    deny rtk gh release delete*
+    deny rtk proxy gh release delete*
+    deny rtk gh release upload*
+    deny rtk proxy gh release upload*
+    deny rtk gh -* release create*
+    deny rtk proxy gh -* release create*
+    deny rtk gh -* release edit*
+    deny rtk proxy gh -* release edit*
+    deny rtk gh -* release delete*
+    deny rtk proxy gh -* release delete*
+    deny rtk gh -* release upload*
+    deny rtk proxy gh -* release upload*
+    deny rtk gh run rerun*
+    deny rtk proxy gh run rerun*
+    deny rtk gh run cancel*
+    deny rtk proxy gh run cancel*
+    deny rtk gh run delete*
+    deny rtk proxy gh run delete*
+    deny rtk gh workflow run*
+    deny rtk proxy gh workflow run*
+    deny rtk gh workflow enable*
+    deny rtk proxy gh workflow enable*
+    deny rtk gh workflow disable*
+    deny rtk proxy gh workflow disable*
+    deny rtk gh -* run rerun*
+    deny rtk proxy gh -* run rerun*
+    deny rtk gh -* run cancel*
+    deny rtk proxy gh -* run cancel*
+    deny rtk gh -* run delete*
+    deny rtk proxy gh -* run delete*
+    deny rtk gh -* workflow run*
+    deny rtk proxy gh -* workflow run*
+    deny rtk gh -* workflow enable*
+    deny rtk proxy gh -* workflow enable*
+    deny rtk gh -* workflow disable*
+    deny rtk proxy gh -* workflow disable*
+    deny rtk gh repo create*
+    deny rtk proxy gh repo create*
+    deny rtk gh repo delete*
+    deny rtk proxy gh repo delete*
+    deny rtk gh repo edit*
+    deny rtk proxy gh repo edit*
+    deny rtk gh repo archive*
+    deny rtk proxy gh repo archive*
+    deny rtk gh repo rename*
+    deny rtk proxy gh repo rename*
+    deny rtk gh -* repo create*
+    deny rtk proxy gh -* repo create*
+    deny rtk gh -* repo delete*
+    deny rtk proxy gh -* repo delete*
+    deny rtk gh -* repo edit*
+    deny rtk proxy gh -* repo edit*
+    deny rtk gh -* repo archive*
+    deny rtk proxy gh -* repo archive*
+    deny rtk gh -* repo rename*
+    deny rtk proxy gh -* repo rename*
+  editDeny:
+    "$ROOT/repo/docs"
+  external:
+    "$ROOT/home/.gemini/config/skills/handoff"
+    "$ROOT/repo/.agents/skills/h-continue-batch"
+    "$ROOT/repo/.agents/skills/h-continue-pr"
+    "$ROOT/repo/.agents/skills/h-resolve-conflicts"
+    "$ROOT/repo/.agents/skills/h-resolve-issue"
+    "$ROOT/repo/.agents/skills/h-review-batch"
+    "$ROOT/repo/.agents/skills/h-review-pr"
+    "$ROOT/repo/.agents/skills/h-spike-issue"
+    "$ROOT/repo/.agents/skills/homonto"
+    "$ROOT/repo/.agents/skills/to"
+    "$ROOT/repo/.agents/skills/to-do"
+    "$ROOT/repo/.agents/skills/to-done"
+    "$ROOT/repo/.agents/skills/to-no-slop"
+    "$ROOT/repo/.agents/skills/to-plan"
+    "$ROOT/repo/.homonto/catalog/skills/h-continue-batch"
+    "$ROOT/repo/.homonto/catalog/skills/h-continue-pr"
+    "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts"
+    "$ROOT/repo/.homonto/catalog/skills/h-resolve-issue"
+    "$ROOT/repo/.homonto/catalog/skills/h-review-batch"
+    "$ROOT/repo/.homonto/catalog/skills/h-review-pr"
+    "$ROOT/repo/.homonto/catalog/skills/h-spike-issue"
+    "$ROOT/repo/.homonto/catalog/skills/handoff"
+    "$ROOT/repo/.homonto/catalog/skills/homonto"
+    "$ROOT/repo/.homonto/catalog/skills/to"
+    "$ROOT/repo/.homonto/catalog/skills/to-do"
+    "$ROOT/repo/.homonto/catalog/skills/to-done"
+    "$ROOT/repo/.homonto/catalog/skills/to-no-slop"
+    "$ROOT/repo/.homonto/catalog/skills/to-plan"
+  externalDeny:
+    "$ROOT/repo/docs"
+  noDialogs: true
+  noSpawn: true
+  scoped: true
+-- repo/.homonto/catalog/subagents/to-implementer.md (frontmatter) --
+name: to-implementer
+description: Execute one implementation assignment in one repository, run its verification, and return edits and evidence. Independent repositories may run concurrently; each checkout has one writer. It does not plan, delegate, commit, or publish.
+mode: subagent
+# Neutral capability intent (internal/agentfm). The implementer is the
+# workhorse of the division of labor: it EDITS (not read-only) on an
+# installer-picked model, may use bash for build/test, spawns nothing, and
+# returns questions instead of prompting (subagents never prompt the user).
+homonto:
+  steps: 300
+  read_only: false
+  network: true
+  # Trusted task-scoped shell, not a script sandbox. Exceptions match requests only.
+  bash_default: allow
+  bash_ask: [
+    "rm -r*", "rm -R*", "rm -f*", "rm --recursive*", "rm --force*",
+    "rm * -r*", "rm * -R*", "rm * -f*", "rm * --recursive*", "rm * --force*",
+    "sudo", "sudo *", "doas", "doas *", "dd", "dd *", "mkfs", "mkfs *", "mkfs.*",
+    "git reset", "git reset *", "git clean", "git clean *", "git rebase", "git rebase *",
+    "git -* reset", "git -* reset *", "git -* clean", "git -* clean *", "git -* rebase", "git -* rebase *",
+    "git commit --amend*", "git commit * --amend*", "git -* commit --amend*", "git -* commit * --amend*",
+    "git checkout -- *", "git checkout * -- *", "git checkout -f*", "git checkout * -f*",
+    "git checkout --force*", "git checkout * --force*",
+    "git checkout .", "git checkout . *", "git checkout ./*", "git checkout --ours*", "git checkout --theirs*",
+    "git -* checkout -- *", "git -* checkout * -- *", "git -* checkout -f*", "git -* checkout * -f*",
+    "git -* checkout --force*", "git -* checkout * --force*",
+    "git -* checkout .", "git -* checkout . *", "git -* checkout ./*", "git -* checkout --ours*", "git -* checkout --theirs*",
+    "git restore", "git restore *", "git -* restore", "git -* restore *",
+    "git branch -d*", "git branch -D*", "git branch --delete*", "git branch * -d*", "git branch * -D*", "git branch * --delete*",
+    "git -* branch -d*", "git -* branch -D*", "git -* branch --delete*",
+    "git worktree remove*", "git worktree prune*", "git -* worktree remove*", "git -* worktree prune*"
+  ]
+  bash_deny: [
+    "onto", "onto *", "to", "to *", "homonto", "homonto *",
+    "git push", "git push *", "git -* push", "git -* push *",
+    "gh api*", "gh -* api*",
+    "gh pr comment*", "gh pr create*", "gh pr review*", "gh pr merge*",
+    "gh pr edit*", "gh pr close*", "gh pr reopen*", "gh pr ready*", "gh pr lock*", "gh pr unlock*",
+    "gh -* pr comment*", "gh -* pr create*", "gh -* pr review*", "gh -* pr merge*",
+    "gh -* pr edit*", "gh -* pr close*", "gh -* pr reopen*", "gh -* pr ready*", "gh -* pr lock*", "gh -* pr unlock*",
+    "gh issue comment*", "gh issue create*", "gh issue edit*", "gh issue close*",
+    "gh issue reopen*", "gh issue delete*", "gh issue transfer*", "gh issue lock*", "gh issue unlock*",
+    "gh -* issue comment*", "gh -* issue create*", "gh -* issue edit*", "gh -* issue close*",
+    "gh -* issue reopen*", "gh -* issue delete*", "gh -* issue transfer*", "gh -* issue lock*", "gh -* issue unlock*",
+    "gh release create*", "gh release edit*", "gh release delete*", "gh release upload*",
+    "gh -* release create*", "gh -* release edit*", "gh -* release delete*", "gh -* release upload*",
+    "gh run rerun*", "gh run cancel*", "gh run delete*", "gh workflow run*", "gh workflow enable*", "gh workflow disable*",
+    "gh -* run rerun*", "gh -* run cancel*", "gh -* run delete*", "gh -* workflow run*", "gh -* workflow enable*", "gh -* workflow disable*",
+    "gh repo create*", "gh repo delete*", "gh repo edit*", "gh repo archive*", "gh repo rename*",
+    "gh -* repo create*", "gh -* repo delete*", "gh -* repo edit*", "gh -* repo archive*", "gh -* repo rename*"
+  ]
+  dialogs: false
+  spawn: []
+-- repo/.homonto/catalog/subagents/to-reviewer.antigravity.md (frontmatter) --
+name: "to-reviewer"
+description: Use to review the implementer's diff for correctness, security, and clarity before it lands; reports findings ranked by severity. Read-only, so several may run concurrently on one diff — give each a distinct lens instead of dispatching the same review twice.
+model: "flash"
+mainAgent: false
+subagent: true
+tools: [read_file, send_message, search_web]
+homonto_policy (decoded):
+  external:
+    "$ROOT/home/.gemini/config/skills/handoff"
+    "$ROOT/repo/.agents/skills/h-continue-batch"
+    "$ROOT/repo/.agents/skills/h-continue-pr"
+    "$ROOT/repo/.agents/skills/h-resolve-conflicts"
+    "$ROOT/repo/.agents/skills/h-resolve-issue"
+    "$ROOT/repo/.agents/skills/h-review-batch"
+    "$ROOT/repo/.agents/skills/h-review-pr"
+    "$ROOT/repo/.agents/skills/h-spike-issue"
+    "$ROOT/repo/.agents/skills/homonto"
+    "$ROOT/repo/.agents/skills/to"
+    "$ROOT/repo/.agents/skills/to-do"
+    "$ROOT/repo/.agents/skills/to-done"
+    "$ROOT/repo/.agents/skills/to-no-slop"
+    "$ROOT/repo/.agents/skills/to-plan"
+    "$ROOT/repo/.homonto/catalog/skills/h-continue-batch"
+    "$ROOT/repo/.homonto/catalog/skills/h-continue-pr"
+    "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts"
+    "$ROOT/repo/.homonto/catalog/skills/h-resolve-issue"
+    "$ROOT/repo/.homonto/catalog/skills/h-review-batch"
+    "$ROOT/repo/.homonto/catalog/skills/h-review-pr"
+    "$ROOT/repo/.homonto/catalog/skills/h-spike-issue"
+    "$ROOT/repo/.homonto/catalog/skills/handoff"
+    "$ROOT/repo/.homonto/catalog/skills/homonto"
+    "$ROOT/repo/.homonto/catalog/skills/to"
+    "$ROOT/repo/.homonto/catalog/skills/to-do"
+    "$ROOT/repo/.homonto/catalog/skills/to-done"
+    "$ROOT/repo/.homonto/catalog/skills/to-no-slop"
+    "$ROOT/repo/.homonto/catalog/skills/to-plan"
+    "$ROOT/repo/docs"
+  noBash: true
+  noDialogs: true
+  noSpawn: true
+  readOnly: true
+  scoped: true
+-- repo/.homonto/catalog/subagents/to-reviewer.md (frontmatter) --
+name: to-reviewer
+description: Use to review the implementer's diff for correctness, security, and clarity before it lands; reports findings ranked by severity. Read-only, so several may run concurrently on one diff — give each a distinct lens instead of dispatching the same review twice.
+mode: subagent
+# Neutral capability intent rendered by internal/agentfm. The reviewer denies
+# edits and shell commands, spawns nothing, and receives the diff from its
+# coordinator so concurrent reviews cannot mutate the workspace.
+homonto:
+  steps: 120
+  read_only: true
+  bash: false
+  network: true
+  dialogs: false
+  spawn: []
+-- repo/.homonto/catalog/subagents/to-skeptic.antigravity.md (frontmatter) --
+name: "to-skeptic"
+description: Use in to-done to attack the "it works" claim from a fresh context before archiving. Read-only, so several may run concurrently, each with a distinct lens. Every completed pass must describe the unchanged final candidate — a verdict invalidated by later code changes is rerun against the new candidate.
+mainAgent: false
+subagent: true
+tools: [read_file, send_message, search_web]
+homonto_policy (decoded):
+  external:
+    "$ROOT/home/.gemini/config/skills/handoff"
+    "$ROOT/repo/.agents/skills/h-continue-batch"
+    "$ROOT/repo/.agents/skills/h-continue-pr"
+    "$ROOT/repo/.agents/skills/h-resolve-conflicts"
+    "$ROOT/repo/.agents/skills/h-resolve-issue"
+    "$ROOT/repo/.agents/skills/h-review-batch"
+    "$ROOT/repo/.agents/skills/h-review-pr"
+    "$ROOT/repo/.agents/skills/h-spike-issue"
+    "$ROOT/repo/.agents/skills/homonto"
+    "$ROOT/repo/.agents/skills/to"
+    "$ROOT/repo/.agents/skills/to-do"
+    "$ROOT/repo/.agents/skills/to-done"
+    "$ROOT/repo/.agents/skills/to-no-slop"
+    "$ROOT/repo/.agents/skills/to-plan"
+    "$ROOT/repo/.homonto/catalog/skills/h-continue-batch"
+    "$ROOT/repo/.homonto/catalog/skills/h-continue-pr"
+    "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts"
+    "$ROOT/repo/.homonto/catalog/skills/h-resolve-issue"
+    "$ROOT/repo/.homonto/catalog/skills/h-review-batch"
+    "$ROOT/repo/.homonto/catalog/skills/h-review-pr"
+    "$ROOT/repo/.homonto/catalog/skills/h-spike-issue"
+    "$ROOT/repo/.homonto/catalog/skills/handoff"
+    "$ROOT/repo/.homonto/catalog/skills/homonto"
+    "$ROOT/repo/.homonto/catalog/skills/to"
+    "$ROOT/repo/.homonto/catalog/skills/to-do"
+    "$ROOT/repo/.homonto/catalog/skills/to-done"
+    "$ROOT/repo/.homonto/catalog/skills/to-no-slop"
+    "$ROOT/repo/.homonto/catalog/skills/to-plan"
+    "$ROOT/repo/docs"
+  noBash: true
+  noDialogs: true
+  noSpawn: true
+  readOnly: true
+  scoped: true
+-- repo/.homonto/catalog/subagents/to-skeptic.md (frontmatter) --
+name: to-skeptic
+description: Use in to-done to attack the "it works" claim from a fresh context before archiving. Read-only, so several may run concurrently, each with a distinct lens. Every completed pass must describe the unchanged final candidate — a verdict invalidated by later code changes is rerun against the new candidate.
+mode: subagent
+# Neutral capability intent rendered by internal/agentfm. The skeptic denies
+# edits and shell commands so parallel skeptics cannot mutate the candidate.
+# The coordinator runs any requested probes and returns their literal output.
+homonto:
+  steps: 120
+  read_only: true
+  bash: false
+  network: true
+  dialogs: false
+  spawn: []
+-- repo/.homonto/remote.lock.json --
+{
+  "remotes": []
+}
+-- repo/.homonto/state.json (state) --
+schemaVersion 3
+antigravity command.grill {"kind":"direct"}
+antigravity command.h-continue-batch {"kind":"direct"}
+antigravity command.h-continue-pr {"kind":"direct"}
+antigravity command.h-resolve-conflicts {"kind":"direct"}
+antigravity command.h-resolve-issue {"kind":"direct"}
+antigravity command.h-review-batch {"kind":"direct"}
+antigravity command.h-review-pr {"kind":"direct"}
+antigravity command.h-spike-issue {"kind":"direct"}
+antigravity command.to {"kind":"direct"}
+antigravity command.to-bypass {"kind":"direct"}
+antigravity command.to-do {"kind":"direct"}
+antigravity command.to-done {"kind":"direct"}
+antigravity command.to-no-slop {"kind":"direct"}
+antigravity command.to-plan {"kind":"direct"}
+antigravity projplugin.hooks {"kind":"direct"}
+antigravity projplugin.mcp {"kind":"direct"}
+antigravity projplugin.plugin {"kind":"direct"}
+antigravity projplugin.rules {"kind":"direct"}
+antigravity setting.theme {"kind":"direct"}
+antigravity skill.h-continue-batch {"kind":"direct"}
+antigravity skill.h-continue-pr {"kind":"direct"}
+antigravity skill.h-resolve-conflicts {"kind":"direct"}
+antigravity skill.h-resolve-issue {"kind":"direct"}
+antigravity skill.h-review-batch {"kind":"direct"}
+antigravity skill.h-review-pr {"kind":"direct"}
+antigravity skill.h-spike-issue {"kind":"direct"}
+antigravity skill.handoff {"kind":"direct"}
+antigravity skill.homonto {"kind":"direct"}
+antigravity skill.to {"kind":"direct"}
+antigravity skill.to-do {"kind":"direct"}
+antigravity skill.to-done {"kind":"direct"}
+antigravity skill.to-no-slop {"kind":"direct"}
+antigravity skill.to-plan {"kind":"direct"}
+antigravity subagent.h-review {"kind":"direct"}
+antigravity subagent.h-spike {"kind":"direct"}
+antigravity subagent.homonto {"kind":"direct"}
+antigravity subagent.to-explorer {"kind":"direct"}
+antigravity subagent.to-implementer {"kind":"direct"}
+antigravity subagent.to-reviewer {"kind":"direct"}
+antigravity subagent.to-skeptic {"kind":"direct"}
+-- repo/homonto.toml --
+harnesses = ["antigravity"]
+
+[engines.to]
+source = "builtin:to"
+scope = "project"
+
+[workflows.h]
+source = "builtin:h"
+scope = "project"
+
+[skills.handoff]
+source = "builtin:handoff"
+scope = "user"
+
+[commands.grill]
+source = "builtin:grill"
+scope = "project"
+
+[settings.antigravity]
+theme = "dark"
+
+[subagents.to-reviewer.antigravity]
+model = "flash"

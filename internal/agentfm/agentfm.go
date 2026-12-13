@@ -245,8 +245,8 @@ func Render(name string, content []byte, tool string, ctx *RenderContext) ([]byt
 		}
 		kept = append(kept, ln)
 	}
-	if tool == "claude" && ctx != nil && ctx.ExpertWorkers[name] && !hasName {
-		// Native Claude agents require a name even if the package only
+	if (tool == "claude" || tool == "antigravity") && ctx != nil && ctx.ExpertWorkers[name] && !hasName {
+		// Native agents require a name even if the package only
 		// names its advisory roles in the manifest.
 		kept = append(kept, fmt.Sprintf("name: %q", name))
 	}
@@ -289,6 +289,13 @@ func Render(name string, content []byte, tool string, ctx *RenderContext) ([]byt
 		}
 	case "claude":
 		lines, err := renderClaude(name, h, spec, ctx, claudeDirs{
+			allow: externalDirectories, scoped: managesExternalDirectories, deny: externalDirectoryDenies})
+		if err != nil {
+			return nil, err
+		}
+		extra = lines
+	case "antigravity":
+		lines, err := renderAntigravity(name, h, spec, ctx, claudeDirs{
 			allow: externalDirectories, scoped: managesExternalDirectories, deny: externalDirectoryDenies})
 		if err != nil {
 			return nil, err

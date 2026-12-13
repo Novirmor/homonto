@@ -7,12 +7,13 @@ import (
 
 // Harness identifiers (ADR 0095, ADR 0097).
 const (
-	HarnessOpenCode = "opencode"
-	HarnessClaude   = "claude"
+	HarnessOpenCode    = "opencode"
+	HarnessClaude      = "claude"
+	HarnessAntigravity = "antigravity"
 )
 
 // harnessIDs lists every harness a declaration can target, OpenCode first.
-var harnessIDs = []string{HarnessOpenCode, HarnessClaude}
+var harnessIDs = []string{HarnessOpenCode, HarnessClaude, HarnessAntigravity}
 
 // HarnessIDs lists every harness a declaration can target, OpenCode first.
 func HarnessIDs() []string { return slices.Clone(harnessIDs) }
@@ -34,6 +35,9 @@ func (c *Config) TargetsHarness(h string) bool {
 		return true
 	}
 	if h == HarnessClaude && (len(c.Settings.Claude) > 0 || len(c.Plugins.Claude) > 0) {
+		return true
+	}
+	if h == HarnessAntigravity && (len(c.Settings.Antigravity) > 0 || len(c.Plugins.Antigravity) > 0) {
 		return true
 	}
 	targets := func(t []string) bool { return slices.Contains(t, h) }
@@ -100,7 +104,7 @@ func validateHarnesses(c *Config) error {
 	seen := map[string]bool{}
 	for _, h := range c.Harnesses {
 		if !slices.Contains(harnessIDs, h) {
-			return fmt.Errorf("parse config: harnesses names unknown harness %q; valid harnesses are \"opencode\" and \"claude\"", h)
+			return fmt.Errorf("parse config: harnesses names unknown harness %q; valid harnesses are \"opencode\", \"claude\", and \"antigravity\"", h)
 		}
 		if seen[h] {
 			return fmt.Errorf("parse config: harnesses lists %q twice; list each harness once", h)
@@ -110,12 +114,20 @@ func validateHarnesses(c *Config) error {
 	if err := validateClaudePlugins(c); err != nil {
 		return err
 	}
+	if err := validateAntigravityPlugins(c); err != nil {
+		return err
+	}
 	if len(c.Marketplaces.Claude) > 0 {
 		names := sortedMarketplaceNames(c.Marketplaces.Claude)
 		return fmt.Errorf("parse config: marketplaces.claude.%s — homonto does not manage Claude Code marketplaces (its own plugins need none); declare your own in Claude Code's settings (extraKnownMarketplaces) and delete the block", names[0])
 	}
 	for _, k := range sortedKeys(c.Settings.Claude) {
 		if err := validateKey("settings.claude", k); err != nil {
+			return err
+		}
+	}
+	for _, k := range sortedKeys(c.Settings.Antigravity) {
+		if err := validateKey("settings.antigravity", k); err != nil {
 			return err
 		}
 	}

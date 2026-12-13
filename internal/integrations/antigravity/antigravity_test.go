@@ -1,0 +1,174 @@
+package antigravity
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/Novirmor/homonto/internal/adapter"
+	"github.com/Novirmor/homonto/internal/config"
+	"github.com/Novirmor/homonto/internal/secret"
+	"github.com/Novirmor/homonto/internal/state"
+)
+
+func TestAdapterPlanApplyIdempotentAndPrunesPlugin(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	home := filepath.Join(root, "home")
+	proj := filepath.Join(root, "proj")
+	content := filepath.Join(root, "content")
+	subCat := filepath.Join(root, "subcat")
+	if err := os.MkdirAll(home, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(proj, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(subCat, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(subCat, "homonto.antigravity.md"), []byte("---\ndescription: Coord\n---\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	cfg := &config.Config{
+		Harnesses: []string{config.HarnessAntigravity},
+		Packages: map[string]config.Resource{
+			"h": {Source: "builtin:h", Scope: "project", Targets: []string{config.HarnessAntigravity}},
+		},
+		Settings: config.Settings{
+			Antigravity: map[string]any{"theme": "dark"},
+		},
+	}
+
+	a := New(home, content).
+		WithProjectRoot(proj).
+		WithSubagentCatalogRoot(subCat).
+		WithConfigPath(filepath.Join(proj, "homonto.toml"))
+	st := &state.State{Managed: map[string]map[string]state.Entry{}}
+	res := secret.NewResolver()
+
+	cs, err := a.Plan(cfg, st)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cs.Changes) == 0 {
+		t.Fatal("expected planned changes")
+	}
+	if err := a.Apply(cfg, cs, res, st); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, rel := range []string{
+		".agents/plugins/homonto/plugin.json",
+		".agents/plugins/homonto/hooks.json",
+		".agents/plugins/homonto/mcp_config.json",
+		".agents/plugins/homonto/rules/AGENTS.md",
+	} {
+		if _, err := os.Stat(filepath.Join(proj, rel)); err != nil {
+			t.Fatalf("missing projected plugin file %s: %v", rel, err)
+		}
+	}
+	hooksData, err := os.ReadFile(filepath.Join(proj, ".agents/plugins/homonto/hooks.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(hooksData), "--harness antigravity") {
+		t.Fatalf("hooks.json missing --harness antigravity:\n%s", hooksData)
+	}
+
+	// Second Plan must have no non-noop changes.
+	cs2, err := a.Plan(cfg, st)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range cs2.Changes {
+		if c.Action != adapter.ActionNoop {
+			t.Fatalf("expected idempotent plan, got non-noop %+v", c)
+		}
+	}
+
+	// Disabling runtime prunes mcp_config.json and rules/AGENTS.md.
+	cfg.Plugins.Antigravity = map[string]config.Plugin{
+		"homonto": {Source: "homonto", Enabled: boolPtr(false)},
+	}
+	cs3, err := a.Plan(cfg, st)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := a.Apply(cfg, cs3, res, st); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(proj, ".agents/plugins/homonto/mcp_config.json")); !os.IsNotExist(err) {
+		t.Fatalf("expected mcp_config.json to be pruned, got err=%v", err)
+	}
+}
+
+func boolPtr(v bool) *bool { return &v }
+
+func TestPluginOwnershipAndRuntimeDiagnostics(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	a := New(t.TempDir(), t.TempDir()).WithProjectRoot(root).WithSubagentCatalogRoot(t.TempDir())
+	cfg := &config.Config{Packages: map[string]config.Resource{"to": {Source: "builtin:to", Scope: "project", Targets: []string{Tool}}}}
+	st := &state.State{Managed: map[string]map[string]state.Entry{}}
+	res := secret.NewResolver()
+	plan := func() adapter.ChangeSet {
+		t.Helper()
+		cs, err := a.Plan(cfg, st)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return cs
+	}
+	write := func(path, data string) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(data), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	hooks := pluginFilePath(root, "projplugin.hooks")
+	create := plan()
+	const mine = `{"local":true}`
+	write(hooks, mine)
+	assertConflict := func(cs adapter.ChangeSet) {
+		t.Helper()
+		if _, err := a.Plan(cfg, st); err == nil || !strings.Contains(err.Error(), hooks) {
+			t.Fatalf("expected conflict at %s: %v", hooks, err)
+		}
+		if err := a.Apply(cfg, cs, res, st); err == nil {
+			t.Fatal("applied stale plan")
+		}
+		if b, err := os.ReadFile(hooks); err != nil || string(b) != mine {
+			t.Fatalf("lost local edit: %q, %v", b, err)
+		}
+	}
+	assertConflict(create)
+	if err := os.Remove(hooks); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.Apply(cfg, plan(), res, st); err != nil {
+		t.Fatal(err)
+	}
+	look := func(string) (string, error) { return "/bin/homonto", nil }
+	if got := a.RuntimeFindings(cfg, look); len(got) != 1 || !strings.HasPrefix(got[0], "ok:") {
+		t.Fatal(got)
+	}
+	mcp := pluginFilePath(root, "projplugin.mcp")
+	write(mcp, `{"mcpServers":{"homonto":{"command":"false"}}}`)
+	if got := a.RuntimeFindings(cfg, look); len(got) != 1 || !strings.Contains(got[0], "differs") {
+		t.Fatal(got)
+	}
+	write(mcp, a.desiredPlugin(cfg)["projplugin.mcp"])
+	cfg.Packages = nil
+	prune := plan()
+	write(hooks, mine)
+	assertConflict(prune)
+	if _, ok := st.Get(Tool, "projplugin.hooks"); !ok {
+		t.Fatal("lost ownership record on conflict")
+	}
+}

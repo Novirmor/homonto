@@ -26,6 +26,13 @@ func TestDir(t *testing.T) {
 		{"claude subagent user", Subagent, "claude", "user", "/h", "/p", "/h/.claude/agents"},
 		{"claude subagent project", Subagent, "claude", "project", "/h", "/p", "/p/.claude/agents"},
 
+		{"antigravity skill user", Skill, "antigravity", "user", "/h", "/p", "/h/.gemini/config/skills"},
+		{"antigravity skill project", Skill, "antigravity", "project", "/h", "/p", "/p/.agents/skills"},
+		{"antigravity command user", Command, "antigravity", "user", "/h", "/p", "/h/.gemini/config/plugins/homonto/skills"},
+		{"antigravity command project", Command, "antigravity", "project", "/h", "/p", "/p/.agents/plugins/homonto/skills"},
+		{"antigravity subagent user", Subagent, "antigravity", "user", "/h", "/p", "/h/.gemini/config/plugins/homonto/agents"},
+		{"antigravity subagent project", Subagent, "antigravity", "project", "/h", "/p", "/p/.agents/plugins/homonto/agents"},
+
 		// unknown kind / tool
 		{"unknown kind", Kind("nope"), "opencode", "user", "/h", "/p", ""},
 		{"unknown tool", Skill, "vscode", "user", "/h", "/p", ""},

@@ -12,6 +12,7 @@ import (
 	"github.com/Novirmor/homonto/internal/adapter"
 	"github.com/Novirmor/homonto/internal/agentfm"
 	"github.com/Novirmor/homonto/internal/config"
+	"github.com/Novirmor/homonto/internal/integrations/antigravity"
 	"github.com/Novirmor/homonto/internal/integrations/claude"
 	"github.com/Novirmor/homonto/internal/integrations/opencode"
 )
@@ -49,6 +50,9 @@ func HarnessContext(ctx adapter.ProjectionContext) adapter.HarnessContext {
 	}
 	if ctx.Cfg != nil && ctx.Cfg.TargetsHarness(config.HarnessClaude) {
 		parts = append(parts, claude.ProjectionContext{ProjectionContext: ctx})
+	}
+	if ctx.Cfg != nil && ctx.Cfg.TargetsHarness(config.HarnessAntigravity) {
+		parts = append(parts, antigravity.ProjectionContext{ProjectionContext: ctx})
 	}
 	if len(parts) == 0 {
 		parts = append(parts, opencode.ProjectionContext{ProjectionContext: ctx})
@@ -181,6 +185,16 @@ func Builtins() *Registry {
 	})
 	r.Register(config.HarnessClaude, func(d Deps) adapter.Adapter {
 		return claude.New(d.Home, d.ContentDir).
+			WithProjectRoot(d.ProjectRoot).
+			WithCatalogRoot(d.CatalogDir).
+			WithCommandCatalogRoot(d.CommandCatalogDir).
+			WithSubagentCatalogRoot(d.SubagentCatalogDir).
+			WithRemoteSubagentRoot(d.RemoteSubagentDir).
+			WithConfigPath(d.ConfigPath).
+			WithRepo(d.Repo)
+	})
+	r.Register(config.HarnessAntigravity, func(d Deps) adapter.Adapter {
+		return antigravity.New(d.Home, d.ContentDir).
 			WithProjectRoot(d.ProjectRoot).
 			WithCatalogRoot(d.CatalogDir).
 			WithCommandCatalogRoot(d.CommandCatalogDir).

@@ -89,13 +89,14 @@ func migrate(c *Config) {
 			// for — carry them over instead of silently deleting them.
 			prev := c.Subagents[name]
 			c.Subagents[name] = Subagent{
-				Source:   ag.Source,
-				Scope:    "user", // agents installed at user scope
-				Mode:     mode,
-				Version:  ag.Version,
-				Targets:  ag.Targets,
-				Claude:   prev.Claude,
-				OpenCode: prev.OpenCode,
+				Source:      ag.Source,
+				Scope:       "user", // agents installed at user scope
+				Mode:        mode,
+				Version:     ag.Version,
+				Targets:     ag.Targets,
+				Claude:      prev.Claude,
+				OpenCode:    prev.OpenCode,
+				Antigravity: prev.Antigravity,
 			}
 		}
 		c.Agents = nil
@@ -109,6 +110,7 @@ func normalize(c *Config) {
 	// distinguishes workflows, engines and experts.
 	defaultOwnPluginSources(c.Plugins.OpenCode)
 	defaultOwnPluginSources(c.Plugins.Claude)
+	defaultOwnPluginSources(c.Plugins.Antigravity)
 	// Subagents default to project scope when omitted (skills and commands still
 	// require an explicit scope). Normalize before validation so downstream
 	// projection sees a concrete scope. Model-route values are whitespace-trimmed
@@ -130,6 +132,7 @@ func normalize(c *Config) {
 		}
 		r.Claude = trimRoute(r.Claude)
 		r.OpenCode = trimRoute(r.OpenCode)
+		r.Antigravity = trimRoute(r.Antigravity)
 		c.Subagents[name] = r
 	}
 	applyDefaultHarnesses(c)

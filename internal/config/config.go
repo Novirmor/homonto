@@ -91,8 +91,9 @@ type Subagent struct {
 	// An OpenCode-targeted builtin agent must set a non-empty model; a Claude
 	// Code agent without one inherits the session's model (ADR 0095).
 	// Claude Code uses effort; OpenCode uses variant.
-	Claude   ModelRoute `toml:"claude"`
-	OpenCode ModelRoute `toml:"opencode"`
+	Claude      ModelRoute `toml:"claude"`
+	OpenCode    ModelRoute `toml:"opencode"`
+	Antigravity ModelRoute `toml:"antigravity"`
 }
 
 // ModelOverrideFor returns this subagent's override for tool.
@@ -102,6 +103,8 @@ func (s Subagent) ModelOverrideFor(tool string) ModelRoute {
 		return s.OpenCode
 	case HarnessClaude:
 		return s.Claude
+	case HarnessAntigravity:
+		return s.Antigravity
 	}
 	return ModelRoute{}
 }
@@ -123,7 +126,7 @@ func (s Subagent) IsTuneOnly() bool {
 	if strings.TrimSpace(s.Source) != "" {
 		return false
 	}
-	return s.OpenCode.IsSet() || s.Claude.IsSet()
+	return s.OpenCode.IsSet() || s.Claude.IsSet() || s.Antigravity.IsSet()
 }
 
 // IsSet reports whether any override field is present — the "this block
@@ -238,17 +241,20 @@ func (p Plugin) IsEnabled() bool { return p.Enabled == nil || *p.Enabled }
 // npm plugins and permission-observer, while other Claude Code plugins stay
 // the user's own.
 type Plugins struct {
-	Claude   map[string]Plugin `toml:"claude"`
-	OpenCode map[string]Plugin `toml:"opencode"`
+	Claude      map[string]Plugin `toml:"claude"`
+	OpenCode    map[string]Plugin `toml:"opencode"`
+	Antigravity map[string]Plugin `toml:"antigravity"`
 }
 
 // Settings groups per-tool arbitrary managed settings keys. Values are
 // projected through the structured-document contract into the tool's native
-// settings file: [settings.opencode] into opencode.jsonc and
-// [settings.claude] into ~/.claude/settings.json (ADR 0095).
+// settings file: [settings.opencode] into opencode.jsonc,
+// [settings.claude] into ~/.claude/settings.json (ADR 0095), and
+// [settings.antigravity] into ~/.gemini/config/config.json.
 type Settings struct {
-	Claude   map[string]any `toml:"claude"`
-	OpenCode map[string]any `toml:"opencode"`
+	Claude      map[string]any `toml:"claude"`
+	OpenCode    map[string]any `toml:"opencode"`
+	Antigravity map[string]any `toml:"antigravity"`
 }
 
 type TUI struct {

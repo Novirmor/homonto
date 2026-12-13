@@ -96,7 +96,7 @@ func TestExpertOnlyApplyNonGitAndRepairInventory(t *testing.T) {
 
 func TestExpertDispatchFollowsHarnessWithoutWorkflowRuntime(t *testing.T) {
 	home, root := t.TempDir(), t.TempDir()
-	doc := `harnesses = ["claude"]
+	doc := `harnesses = ["claude","antigravity"]
 [experts.database]
 source = "builtin:database"
 scope = "project"
@@ -129,6 +129,19 @@ targets = ["opencode"]
 	spawn := ocpolicy.Parse(t, []byte(oc))["subagent"]
 	if strings.Contains(oc, "expert-database") || spawn.Match("team/checker") != "allow" || spawn.Match("expert-database") != "deny" {
 		t.Fatal("OpenCode inventory or dispatch crossed harness boundaries")
+	}
+	plugin := filepath.Join(root, ".agents/plugins/homonto")
+	if _, err := os.Stat(filepath.Join(plugin, "mcp_config.json")); !os.IsNotExist(err) {
+		t.Fatalf("expert-only Antigravity must not install MCP: %v", err)
+	}
+	hooks := expertRead(t, filepath.Join(plugin, "hooks.json"))
+	if !strings.Contains(hooks, "PreToolUse") || strings.Contains(hooks, "SessionStart") {
+		t.Fatalf("unexpected expert-only hooks: %s", hooks)
+	}
+	agent := expertRead(t, filepath.Join(plugin, "agents/homonto.md"))
+	agy, found, err := agentfm.AntigravityPolicyOf([]byte(agent))
+	if err != nil || !found || agy.Spawn == nil || len(*agy.Spawn) != 2 || !strings.Contains(agent, `"skill": "expert-database"`) || strings.Contains(agent, "team/checker") {
+		t.Fatalf("unexpected Antigravity expert inventory: %+v, %v", agy.Spawn, err)
 	}
 }
 

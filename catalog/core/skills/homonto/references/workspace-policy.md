@@ -52,7 +52,7 @@ Never bootstrap a managed root first and then try to adopt the populated result.
 
 ## Dirty work: inspect, present, choose
 
-Use the native question tool (OpenCode's built-in `question` tool, Claude Code's `AskUserQuestion`) under
+Use the native question tool (OpenCode's built-in `question` tool, Claude Code's `AskUserQuestion`, Antigravity's `ask_question`) under
 [the shared decision policy](autonomy.md#decide-before-asking) for every required
 dirty-work or initialization decision; ordinary chat and shell prompts are not substitutes.
 

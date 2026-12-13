@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -14,6 +15,7 @@ import (
 
 	"github.com/Novirmor/homonto/internal/buildinfo"
 	"github.com/Novirmor/homonto/internal/hostruntime"
+	"github.com/Novirmor/homonto/internal/integrations/antigravity"
 	"github.com/Novirmor/homonto/internal/integrations/claude"
 	"github.com/Novirmor/homonto/internal/workflowstatus"
 	"github.com/spf13/cobra"
@@ -76,64 +78,95 @@ func absoluteConfig(path string) error {
 }
 
 func runtimeMCPCmd() *cobra.Command {
-	var configPath string
+	var configPath, harness string
 	var hosts []string
 	var suggest bool
 	c := &cobra.Command{
 		Use:   "mcp",
-		Short: "Serve the runtime as an MCP stdio server (started by Claude Code)",
+		Short: "Serve the runtime as an MCP stdio server (started by Claude Code or Antigravity)",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if err := absoluteConfig(configPath); err != nil {
 				return err
 			}
-			// Health checks (claude mcp list) start the server outside any
-			// session; it serves tools but no hook ever reaches it.
-			session := os.Getenv(claudeSessionEnv)
-			if session == "" {
-				session = fmt.Sprintf("unbound-%d", os.Getpid())
+			opts := hostruntime.Options{
+				ConfigPath: configPath,
+				Hosts:      hosts,
+				Suggest:    suggest,
+				Version:    buildinfo.Resolve(Version, buildinfo.DevVersion),
 			}
-			srv, err := hostruntime.NewServer(cmd.InOrStdin(), cmd.OutOrStdout(), hostruntime.Options{
-				ConfigPath: configPath, Hosts: hosts, SessionID: session, Suggest: suggest,
-				Version: buildinfo.Resolve(Version, buildinfo.DevVersion)})
+			var l net.Listener
+			var err error
+			switch harness {
+			case "", "claude":
+				session := os.Getenv(claudeSessionEnv)
+				if session == "" {
+					session = fmt.Sprintf("unbound-%d", os.Getpid())
+				}
+				opts.SessionID = session
+				opts.Dialect = hostruntime.DialectClaude
+				l, err = hostruntime.Listen(configPath, session)
+			case "antigravity":
+				opts.SessionID = "multi"
+				opts.Dialect = hostruntime.DialectAntigravity
+				opts.MultiSession = true
+				l, err = hostruntime.ListenConfig(configPath)
+			default:
+				return fmt.Errorf("unknown runtime harness %q", harness)
+			}
 			if err != nil {
 				return err
 			}
-			l, err := hostruntime.Listen(configPath, session)
+			srv, err := hostruntime.NewServer(cmd.InOrStdin(), cmd.OutOrStdout(), opts)
 			if err != nil {
+				_ = l.Close()
 				return err
 			}
 			return srv.Serve(l)
 		},
 	}
 	c.Flags().StringVar(&configPath, "config", "", "absolute path of the selected homonto config")
+	c.Flags().StringVar(&harness, "harness", "claude", "target harness (claude or antigravity)")
 	c.Flags().StringArrayVar(&hosts, "host", nil, "hosting provider to serve (github); repeatable")
 	c.Flags().BoolVar(&suggest, "suggest-permissions", false, "count approved shell commands for bash_allow_add suggestions")
 	return c
 }
 
 func runtimeHookCmd() *cobra.Command {
-	var configPath, coordinator string
+	var configPath, coordinator, harness string
 	var agentDirs []string
 	c := &cobra.Command{
 		Use:   "hook",
-		Short: "Handle one Claude Code hook event (started by Claude Code hooks)",
+		Short: "Handle one harness hook event (started by Claude Code or Antigravity hooks)",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			return claude.RunHook(cmd.InOrStdin(), cmd.OutOrStdout(), configPath, claude.HookDeps{
-				Snapshot:    snapshotJSON,
-				Relay:       hostruntime.RelaySocket,
-				AgentDirs:   agentDirs,
-				Coordinator: coordinator,
-				Suggest: func(agent, command string) string {
-					return "permission suggestion for " + agent + ":\n" + renderSuggestions([]string{command}, "[subagents."+agent+".claude]")
-				},
-			})
+			switch harness {
+			case "", "claude":
+				return claude.RunHook(cmd.InOrStdin(), cmd.OutOrStdout(), configPath, claude.HookDeps{
+					Snapshot:    snapshotJSON,
+					Relay:       hostruntime.RelaySocket,
+					AgentDirs:   agentDirs,
+					Coordinator: coordinator,
+					Suggest: func(agent, command string) string {
+						return "permission suggestion for " + agent + ":\n" + renderSuggestions([]string{command}, "[subagents."+agent+".claude]")
+					},
+				})
+			case "antigravity":
+				return antigravity.RunHook(cmd.InOrStdin(), cmd.OutOrStdout(), configPath, antigravity.HookDeps{
+					Snapshot:    snapshotJSON,
+					Relay:       hostruntime.RelayConfigSocket,
+					AgentDirs:   agentDirs,
+					Coordinator: coordinator,
+				})
+			default:
+				return fmt.Errorf("unknown runtime harness %q", harness)
+			}
 		},
 	}
 	c.Flags().StringVar(&configPath, "config", "", "absolute path of the selected homonto config")
+	c.Flags().StringVar(&harness, "harness", "claude", "target harness (claude or antigravity)")
 	c.Flags().StringVar(&coordinator, "coordinator", "", "agent the runtime tools belong to")
-	c.Flags().StringArrayVar(&agentDirs, "agents-dir", nil, "directory of rendered Claude Code agents whose homonto policies apply; repeatable")
+	c.Flags().StringArrayVar(&agentDirs, "agents-dir", nil, "directory of rendered agents whose homonto policies apply; repeatable")
 	return c
 }
 

@@ -11,6 +11,7 @@ import (
 
 	"github.com/Novirmor/homonto/internal/adapter"
 	"github.com/Novirmor/homonto/internal/config"
+	"github.com/Novirmor/homonto/internal/integrations/antigravity"
 	"github.com/Novirmor/homonto/internal/integrations/opencode"
 	"github.com/Novirmor/homonto/internal/jsonutil"
 	"github.com/Novirmor/homonto/internal/secret"
@@ -108,6 +109,47 @@ func cases() []adapterCase {
 				}
 			},
 			secretKey: "setting.providers",
+		},
+		{
+			name:       "antigravity",
+			newAdapter: func(home, content string) adapter.Adapter { return antigravity.New(home, content) },
+			newConfig: func() *config.Config {
+				return &config.Config{
+					Settings: config.Settings{Antigravity: map[string]any{"theme": "dark"}},
+				}
+			},
+			seed:       nil,
+			managedDir: func(home string) string { return filepath.Join(home, ".gemini", "config") },
+			driftKey:   "setting.theme",
+			driftMutate: func(t *testing.T, home string) {
+				t.Helper()
+				p := filepath.Join(home, ".gemini", "config", "config.json")
+				raw, err := os.ReadFile(p)
+				if err != nil {
+					t.Fatalf("read antigravity config for drift mutation: %v", err)
+				}
+				doc, err := jsonutil.Standardize(raw)
+				if err != nil {
+					t.Fatalf("standardize antigravity config: %v", err)
+				}
+				out, err := jsonutil.SetJSON(doc, "theme", "light")
+				if err != nil {
+					t.Fatalf("set theme out-of-band: %v", err)
+				}
+				mustWrite(t, p, string(out))
+			},
+			malformed: func(t *testing.T, home string) {
+				t.Helper()
+				dir := filepath.Join(home, ".gemini", "config")
+				mustMkdir(t, dir)
+				mustWrite(t, filepath.Join(dir, "config.json"), `{"theme": }`)
+			},
+			secretConfig: func() *config.Config {
+				return &config.Config{
+					Settings: config.Settings{Antigravity: map[string]any{"apiKey": "${pass:ai/brave}"}},
+				}
+			},
+			secretKey: "setting.apiKey",
 		},
 	}
 }

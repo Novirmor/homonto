@@ -61,6 +61,19 @@ func Dir(kind Kind, tool, scope, home, projectRoot string) string {
 			return filepath.Join(projectRoot, ".claude", leaf)
 		}
 		return filepath.Join(home, ".claude", leaf)
+	case "antigravity":
+		// Antigravity reads skills from <repo>/.agents/skills and ~/.gemini/config/skills;
+		// commands and subagents live inside the homonto plugin directory.
+		if kind == Skill {
+			if project {
+				return filepath.Join(projectRoot, ".agents", leaf)
+			}
+			return filepath.Join(home, ".gemini", "config", leaf)
+		}
+		if project {
+			return filepath.Join(projectRoot, ".agents", "plugins", "homonto", leaf)
+		}
+		return filepath.Join(home, ".gemini", "config", "plugins", "homonto", leaf)
 	}
 	return ""
 }
@@ -76,6 +89,8 @@ func leafName(kind Kind, tool string) (string, bool) {
 		switch tool {
 		case "opencode":
 			return "command", true
+		case "antigravity":
+			return "skills", true
 		case "claude":
 			return "commands", true
 		}
@@ -83,11 +98,20 @@ func leafName(kind Kind, tool string) (string, bool) {
 		switch tool {
 		case "opencode":
 			return "agent", true
-		case "claude":
+		case "claude", "antigravity":
 			return "agents", true
 		}
 	}
 	return "", false
+}
+
+// CommandFile is relative to the command root. Antigravity only discovers
+// plugin skills, not standalone command documents.
+func CommandFile(tool, name string) string {
+	if tool == "antigravity" {
+		return filepath.Join(name, "SKILL.md")
+	}
+	return name + ".md"
 }
 
 // OtherScope returns the opposite scope, used to locate a resource's

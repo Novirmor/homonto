@@ -157,3 +157,38 @@ func TestOwnOpenCodeHomontoPluginControlsWorkflowContext(t *testing.T) {
 		t.Fatal("declaring [plugins.opencode.homonto] must turn workflow context on without a package")
 	}
 }
+
+func TestAntigravityConfigAndValidation(t *testing.T) {
+	c, err := loadDocCfg(t, `
+harnesses = ["antigravity"]
+
+[engines.no]
+source = "builtin:no"
+scope = "project"
+
+[subagents.no-reviewer.antigravity]
+model = "flash"
+
+[plugins.antigravity.homonto]
+`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !c.TargetsHarness(HarnessAntigravity) || c.TargetsHarness(HarnessOpenCode) {
+		t.Fatalf("expected only antigravity targeted")
+	}
+	if got := c.Subagents["no-reviewer"].ModelOverrideFor(HarnessAntigravity).Model; got != "flash" {
+		t.Fatalf("model = %q, want flash", got)
+	}
+
+	for doc, want := range map[string]string{
+		"harnesses = [\"antigravity\"]\n[subagents.no-reviewer.antigravity]\nvariant = \"high\"\n": "does not use variants",
+		"harnesses = [\"antigravity\"]\n[subagents.no-reviewer.antigravity]\neffort = \"max\"\n":   "does not use effort levels",
+		"harnesses = [\"antigravity\"]\n[subagents.no-reviewer.antigravity]\nmodel = \"opus\"\n":   "must be an Antigravity model",
+		"[plugins.antigravity.other]\nsource = \"other\"\n":                                        "homonto manages only its own Antigravity plugins",
+	} {
+		if _, err := loadDocCfg(t, doc); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%q: err = %v, want %q", doc, err, want)
+		}
+	}
+}

@@ -11,17 +11,21 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
 	"github.com/Novirmor/homonto/internal/applylock"
+	"github.com/Novirmor/homonto/internal/fsutil"
 	"github.com/Novirmor/homonto/internal/schema"
 	"github.com/Novirmor/homonto/internal/tomlutil"
 	"github.com/Novirmor/homonto/internal/workflowroot"
 	"github.com/Novirmor/homonto/internal/workspace"
+	"github.com/Novirmor/homonto/internal/writepoint"
 	"github.com/pelletier/go-toml/v2"
 )
 
@@ -253,10 +257,10 @@ func MarkWorkflowState(root string) error {
 		return err
 	}
 	dir := filepath.Join(root, ".homonto")
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err := writepoint.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(dir, "workflow-root"), []byte(filepath.ToSlash(rel)+"\n"), 0o644)
+	return writepoint.WriteFile(filepath.Join(dir, "workflow-root"), []byte(filepath.ToSlash(rel)+"\n"), 0o644)
 }
 
 // ValidateWorkflowRootChange gives workflow commands the same fail-closed
@@ -467,7 +471,7 @@ func LockChangeNames(root string) (func(), error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := os.MkdirAll(wfRoot, 0o755); err != nil {
+	if err := writepoint.MkdirAll(wfRoot, 0o755); err != nil {
 		return nil, fmt.Errorf("change names: creating workflow root: %w", err)
 	}
 	return LockWorkspace("change names", root, filepath.Join(wfRoot, ".change-names.lock"))
@@ -513,4 +517,91 @@ func NormalizeVersion(v string) string {
 		v = v[:i]
 	}
 	return v
+}
+
+// InterruptedCreate reports whether dir is what an interrupted `new` leaves:
+// no state file yet, and nothing but empty scaffold files after recovery.
+// A retried `new` finishes such a directory instead of
+// refusing it, because `new` writes the state file last.
+func InterruptedCreate(dir, stateFile string, scaffold ...string) bool {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return false
+	}
+	for _, e := range entries {
+		info, err := e.Info()
+		switch {
+		case err != nil || !info.Mode().IsRegular() || e.Name() == stateFile:
+			return false
+		case slices.Contains(scaffold, e.Name()) && info.Size() == 0:
+		default:
+			return false
+		}
+	}
+	return true
+}
+
+// RemoveInterruptedWrites deletes the temp files atomic writes left under dir
+// when a process was killed. Call it only while holding the lock that every
+// writer of dir holds, so no write in progress loses its temp file.
+func RemoveInterruptedWrites(dir string) error {
+	err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			if os.IsNotExist(err) {
+				return nil
+			}
+			return err
+		}
+		if d.IsDir() && path != dir {
+			// Only the change root and its .onto metadata hold engine
+			// writes. Conversion staging has its own nested layout.
+			parent := filepath.Dir(path)
+			switch filepath.Base(dir) {
+			case "changes", "tasks":
+				if parent != dir && parent != filepath.Join(dir, "archive") && d.Name() != ".onto" {
+					return filepath.SkipDir
+				}
+			}
+		}
+		if !d.Type().IsRegular() {
+			return nil
+		}
+		pending, err := fsutil.PendingWrite(path)
+		if err != nil || !pending {
+			return err
+		}
+		// A user may have committed even a real interrupted write. Never
+		// delete an indexed file, or guess when Git cannot verify it.
+		tracked, err := indexedWrite(path)
+		if err != nil || tracked {
+			return err
+		}
+		return writepoint.Remove(path)
+	})
+	if err != nil {
+		return fmt.Errorf("removing interrupted writes under %s: %w", dir, err)
+	}
+	return nil
+}
+
+// A standalone workflow may have no Git worktree. Only skip the index
+// check when no ancestor contains a .git file or directory.
+func indexedWrite(path string) (bool, error) {
+	dir, err := filepath.Abs(filepath.Dir(path))
+	if err != nil {
+		return false, err
+	}
+	for p := dir; ; p = filepath.Dir(p) {
+		_, err := os.Lstat(filepath.Join(p, ".git"))
+		if err == nil {
+			out, err := workspace.ReadGit(dir, "ls-files", "-z", "--", filepath.Base(path))
+			return len(out) > 0, err
+		}
+		if !os.IsNotExist(err) {
+			return false, err
+		}
+		if filepath.Dir(p) == p {
+			return false, nil
+		}
+	}
 }

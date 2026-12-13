@@ -130,7 +130,7 @@ func TestMaterializeSubagentsWritesFileVerbatim(t *testing.T) {
 }
 
 // onto-reviewer ships a neutral homonto: access block, so materialize must
-// also emit the rendered OpenCode variant: a permission: map spelling the
+// also emit the rendered OpenCode variant: ordered permissions spelling the
 // block's denials, which cannot share the anchor file with the neutral source.
 func TestMaterializeSubagentsWritesOpenCodeVariant(t *testing.T) {
 	c, err := New()
@@ -145,7 +145,7 @@ func TestMaterializeSubagentsWritesOpenCodeVariant(t *testing.T) {
 	if err != nil {
 		t.Fatalf("opencode variant not written: %v", err)
 	}
-	if !bytes.Contains(oc, []byte("permission:")) || !bytes.Contains(oc, []byte("edit: deny")) || bytes.Contains(oc, []byte("tools:")) {
+	if !bytes.Contains(oc, []byte("permissions:")) || !bytes.Contains(oc, []byte(`action: edit, resource: "*", effect: deny`)) || bytes.Contains(oc, []byte("tools:")) {
 		t.Errorf("opencode variant should carry an edit-deny permission block and no tools string:\n%s", oc)
 	}
 	// The neutral block must not leak into the rendered variant.

@@ -81,7 +81,7 @@ numbering: [`../agents/adr.md`](../agents/adr.md).
 | [0056](0056-allow-coordinator-local-git-operations.md) | Allow coordinator local Git operations | Partially superseded by 0070 |
 | [0057](0057-allow-coordinator-rtk-commands.md) | Allow coordinator RTK commands | Partially superseded by 0070 |
 | [0058](0058-bind-migration-recovery-to-durable-payloads.md) | Bind migration recovery to durable payloads | Accepted |
-| [0059](0059-authorize-github-drafts-by-session-and-approval.md) | Authorize GitHub drafts by session and approval | Accepted |
+| [0059](0059-authorize-github-drafts-by-session-and-approval.md) | Authorize GitHub drafts by session and approval | Superseded by 0099 |
 | [0060](0060-raise-github-draft-runtime-capacities.md) | Raise GitHub draft runtime capacities | Accepted |
 | [0061](0061-return-skeptic-findings-to-implementation.md) | Return skeptic findings to implementation | Accepted |
 | [0062](0062-ask-once-before-unselected-workflow-creation.md) | Ask once before creating an unselected workflow change | Accepted |
@@ -101,7 +101,7 @@ numbering: [`../agents/adr.md`](../agents/adr.md).
 | [0076](0076-separate-conflict-only-pr-resolution.md) | Separate conflict-only PR resolution | Accepted |
 | [0077](0077-hand-worker-permission-blocks-to-the-coordinator.md) | Hand worker permission blocks to the coordinator | Accepted |
 | [0078](0078-merge-onto-presets-into-light.md) | Merge onto fix and tweak into onto light | Partially superseded by 0090 |
-| [0079](0079-drop-the-opencode-1-workflow-plugin.md) | Drop the OpenCode 1 workflow plugin | Accepted |
+| [0079](0079-drop-the-opencode-1-workflow-plugin.md) | Drop the OpenCode 1 workflow plugin | Partially superseded by 0104 |
 | [0080](0080-freeze-workspace-migration.md) | Freeze workspace migration | Superseded by 0081 |
 | [0081](0081-support-only-the-live-version.md) | Support only the live version | Accepted |
 | [0082](0082-support-harnesses-natively-in-tiers.md) | Support harnesses natively, in tiers | Accepted |
@@ -117,3 +117,13 @@ numbering: [`../agents/adr.md`](../agents/adr.md).
 | [0092](0092-override-final-skeptic-per-engine.md) | Override final skeptic policy per engine | Accepted |
 | [0093](0093-separate-core-projection-from-development-engines.md) | Separate core projection from development engines | Accepted |
 | [0094](0094-read-project-context-instead-of-owning-tracker-providers.md) | Read project context instead of owning tracker providers | Accepted |
+| [0095](0095-support-claude-code-as-an-experimental-harness.md) | Support Claude Code as an experimental harness | Accepted |
+| [0096](0096-declare-homontos-runtime-and-hud-as-plugins.md) | Declare homonto's runtime and HUD as plugins on every harness | Accepted |
+| [0097](0097-run-opencodes-workflow-plugin-on-the-go-runtime.md) | Run OpenCode's workflow plugin on the Go runtime | Accepted |
+| [0098](0098-test-by-promise-in-separate-lanes.md) | Test by promise, in separate lanes | Accepted |
+| [0099](0099-keep-github-draft-tools-with-the-coordinator.md) | Keep the GitHub draft tools with the coordinator | Accepted |
+| [0100](0100-recover-workflow-commands-from-a-crash-at-any-write.md) | Recover workflow commands from a crash at any write | Partially superseded by 0103 |
+| [0101](0101-merge-homontos-claude-code-project-settings-with-yours.md) | Merge homonto's Claude Code project settings with yours | Partially superseded by 0102 |
+| [0102](0102-track-claude-project-settings-by-value.md) | Track Claude project settings by value | Accepted |
+| [0103](0103-verify-interrupted-writes-before-removal.md) | Verify interrupted writes before removal | Accepted |
+| [0104](0104-project-native-opencode-2-configuration.md) | Project native OpenCode 2 configuration | Accepted |

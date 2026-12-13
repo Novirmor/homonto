@@ -81,10 +81,8 @@ func TestApplyGCsUndeclaredCatalogEntries(t *testing.T) {
 	if err := e.Apply(context.Background(), mustPlan(t, e)); err != nil {
 		t.Fatalf("first apply: %v", err)
 	}
-	// Plant pre-rename litter of every kind (the command root may not exist yet
-	// — this config declares no commands, which is itself the GC case). The
-	// .claude.md variant is litter the removed adapter left behind — exactly
-	// the old-world file the GC must still prune.
+	// A renamed agent leaves both the neutral source and rendered variants.
+	// This config declares no commands, so their root may not exist yet.
 	stale := []string{
 		filepath.Join(e.SubagentCatalogRoot, "code-reviewer.md"),
 		filepath.Join(e.SubagentCatalogRoot, "code-reviewer.claude.md"),

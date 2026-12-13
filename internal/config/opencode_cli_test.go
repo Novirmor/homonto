@@ -161,18 +161,17 @@ func TestOpenCodeCLIRejectsMalformedGroups(t *testing.T) {
 	}
 }
 
-func TestOpenCodeServerFormatRetainedAndNativePluginConflictRejected(t *testing.T) {
+func TestOpenCodeServerSettingsAndReservedKeys(t *testing.T) {
 	if err := loadDoc(t, `
 [settings.opencode]
 model = "provider/model"
-small_model = "provider/small"
-permission = { bash = "ask" }
-agent = { review = { model = "provider/model" } }
-provider = { custom = { npm = "@ai-sdk/openai-compatible" } }
+permissions = [{ action = "shell", resource = "*", effect = "ask" }]
+agents = { title = { model = "provider/small" } }
+providers = { custom = { package = "aisdk:@ai-sdk/openai-compatible" } }
 [plugins.opencode.example]
 source = "example-plugin"
 `); err != nil {
-		t.Fatalf("supported V1 server config rejected: %v", err)
+		t.Fatalf("native server config rejected: %v", err)
 	}
 	if err := loadDoc(t, "[settings.opencode]\nmcp = {}"); err == nil || !strings.Contains(err.Error(), "bring-your-own") {
 		t.Fatalf("settings.opencode.mcp accepted or unexplained: %v", err)

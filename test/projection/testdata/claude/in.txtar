@@ -1,0 +1,26 @@
+Claude Code only: an engine, the h workflow, a user-scope skill, a project
+command, user settings and an agent model.
+-- repo/homonto.toml --
+harnesses = ["claude"]
+
+[engines.onto]
+source = "builtin:onto"
+scope = "project"
+
+[workflows.h]
+source = "builtin:h"
+scope = "project"
+
+[skills.handoff]
+source = "builtin:handoff"
+scope = "user"
+
+[commands.grill]
+source = "builtin:grill"
+scope = "project"
+
+[settings.claude]
+model = "sonnet"
+
+[subagents.onto-reviewer.claude]
+model = "opus"

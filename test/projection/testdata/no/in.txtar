@@ -1,0 +1,22 @@
+The no engine with the loose skills and commands, on both harnesses.
+-- repo/homonto.toml --
+harnesses = ["opencode", "claude"]
+
+[engines.no]
+source = "builtin:no"
+scope = "project"
+
+[skills.grilling]
+source = "builtin:grilling"
+scope = "project"
+
+[commands.handoff]
+source = "builtin:handoff"
+scope = "project"
+
+[subagents.no-implementer.opencode]
+model = "anthropic/claude-sonnet-5-5"
+[subagents.no-reviewer.opencode]
+model = "anthropic/claude-opus-5-5"
+[subagents.no-skeptic.opencode]
+model = "anthropic/claude-opus-5-5"

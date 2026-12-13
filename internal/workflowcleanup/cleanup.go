@@ -25,6 +25,7 @@ import (
 	"github.com/Novirmor/homonto/internal/workcli"
 	"github.com/Novirmor/homonto/internal/workflowstatus"
 	"github.com/Novirmor/homonto/internal/workspace"
+	"github.com/Novirmor/homonto/internal/writepoint"
 )
 
 const SchemaVersion = 1
@@ -204,7 +205,7 @@ func Apply(ctx context.Context, l workspace.Layout, workflow, change, identity s
 		if err := fsutil.RequireRealParents(l.WorkflowRoot, filepath.Dir(lockPath)); err != nil {
 			return err
 		}
-		if err := os.MkdirAll(filepath.Dir(lockPath), 0o755); err != nil {
+		if err := writepoint.MkdirAll(filepath.Dir(lockPath), 0o755); err != nil {
 			return err
 		}
 		lock, err := applylock.AcquirePath(lockPath, filepath.Join(l.ConfigRoot, ".homonto"))
@@ -285,7 +286,7 @@ func finishCleanup(l workspace.Layout, p Plan) error {
 	if _, err := os.Lstat(destination); !os.IsNotExist(err) {
 		return fmt.Errorf("cleanup: archive destination is no longer free")
 	}
-	if err := os.MkdirAll(filepath.Dir(destination), 0o755); err != nil {
+	if err := writepoint.MkdirAll(filepath.Dir(destination), 0o755); err != nil {
 		return err
 	}
 	if err := fsutil.RenameDurable(source, destination); err != nil {
@@ -329,7 +330,7 @@ func removeTmp(l workspace.Layout, path string) error {
 	if err := removeTmpParents(l, filepath.Dir(path)); err != nil {
 		return err
 	}
-	return os.RemoveAll(path)
+	return writepoint.RemoveAll(path)
 }
 
 func removeTmpParents(l workspace.Layout, dir string) error {

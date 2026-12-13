@@ -140,7 +140,7 @@ func EnsureArrayElem(existing []byte, path, elem string) ([]byte, error) {
 		return nil, fmt.Errorf("%s is not an array", path)
 	}
 	for _, v := range cur.Array() {
-		if v.String() == elem {
+		if v.Type == gjson.String && v.Str == elem {
 			return existing, nil
 		}
 	}
@@ -164,7 +164,7 @@ func RemoveArrayElem(existing []byte, path, elem string) ([]byte, error) {
 	out, changed := existing, false
 	// Walk backwards so earlier indexes stay valid after each removal.
 	for i := len(arr) - 1; i >= 0; i-- {
-		if arr[i].String() != elem {
+		if arr[i].Type != gjson.String || arr[i].Str != elem {
 			continue
 		}
 		var err error

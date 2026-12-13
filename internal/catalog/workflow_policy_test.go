@@ -33,7 +33,7 @@ func TestWorkflowPolicyScenarios(t *testing.T) {
 			[]string{"Tool permission denied", "no direct execution or alternate tool as a workaround", "an unsuccessful attempt is not absence", "explicitly requires independent review", "record the dependency and next executable task"}, nil},
 		{"permission block returns to the coordinator", "skills/homonto/references/execution.md",
 			[]string{"## Permission blocks", "hands the assignment back to you", "Homonto worker permission blocks",
-				"run it yourself and re-dispatch", "never re-run that action on your own", "native `question` dialog",
+				"run it yourself and re-dispatch", "never re-run that action on your own", "native question dialog",
 				"sends you the output or the missing information", "Inspect any partial edits", "**Permission block:**"},
 			[]string{"| Honor the denial;"}},
 		{"permission block is triaged before it stops the task", "skills/homonto/references/autonomy.md",
@@ -182,13 +182,14 @@ func TestExtractedWorkflowPoliciesMaterialize(t *testing.T) {
 
 // Every worker hands a denied or rejected tool call back instead of working
 // around it, and the coordinator owns the triage (ADR 0077).
-func TestWorkersReturnPermissionBlocks(t *testing.T) {
+// Retain the existing checks for workers the evals lane does not run yet.
+func TestCoordinatorTriagesPermissionBlocks(t *testing.T) {
 	c, err := New()
 	if err != nil {
 		t.Fatal(err)
 	}
 	for name := range c.subagents {
-		if name == "homonto" {
+		if name == "homonto" || name == "to-implementer" {
 			continue
 		}
 		text := hPromptText(t, "subagents/"+name+".md")

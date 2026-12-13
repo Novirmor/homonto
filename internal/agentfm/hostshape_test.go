@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	embedded "github.com/Novirmor/homonto/catalog"
+	"github.com/Novirmor/homonto/test/ocpolicy"
 	"gopkg.in/yaml.v3"
 )
 
@@ -26,12 +27,12 @@ func TestCRLFNeutralFrontmatterFailsClosedAndRoutes(t *testing.T) {
 	if err := yaml.Unmarshal(fm, &doc); err != nil {
 		t.Fatal(err)
 	}
-	if !ok || doc["model"] != "provider/model: v1" || doc["variant"] != "1" || doc["homonto"] != nil {
+	if !ok || doc["model"] != "provider/model: v1#1" || doc["variant"] != nil || doc["homonto"] != nil {
 		t.Fatalf("host model/variant must remain strings and neutral block must be stripped: %#v", doc)
 	}
-	permission := doc["permission"].(map[string]any)
-	for _, tool := range []string{"edit", "bash", "task"} {
-		if permission[tool] != "deny" {
+	permission := ocpolicy.Parse(t, out)
+	for _, tool := range []string{"edit", "shell", "subagent"} {
+		if permission[tool].Exact("*") != "deny" {
 			t.Errorf("%s = %#v", tool, permission[tool])
 		}
 	}
@@ -86,7 +87,8 @@ func TestCatalogAliasUsesSourceModelAndRenamesTaskGrant(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(out), `"audit": allow`) || strings.Contains(string(out), `"onto-reviewer": allow`) {
+	spawn := ocpolicy.Parse(t, out)["subagent"]
+	if spawn.Match("audit") != "allow" || spawn.Match("onto-reviewer") != "deny" {
 		t.Fatalf("task grant did not follow host alias: %s", out)
 	}
 }

@@ -77,3 +77,18 @@ func TestPermissionsSuggestEmptyStdin(t *testing.T) {
 		t.Fatalf("empty stdin rendered a snippet:\n%s", out)
 	}
 }
+
+func TestPermissionsSuggestNamesTheHarnessBlock(t *testing.T) {
+	home := t.TempDir()
+	out, err := runCmdStdin(t, home, "make lint\n", "permissions", "suggest", "--harness", "claude")
+	if err != nil || !strings.Contains(out, "[subagents.<name>.claude]") {
+		t.Fatalf("claude snippet: %q, %v", out, err)
+	}
+	out, err = runCmdStdin(t, home, "make lint\n", "permissions", "suggest")
+	if err != nil || !strings.Contains(out, "[subagents.<name>.opencode]") {
+		t.Fatalf("default snippet: %q, %v", out, err)
+	}
+	if _, err := runCmdStdin(t, home, "make lint\n", "permissions", "suggest", "--harness", "codex"); err == nil {
+		t.Fatal("an unknown harness must be rejected")
+	}
+}

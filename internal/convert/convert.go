@@ -47,6 +47,7 @@ import (
 	"github.com/Novirmor/homonto/internal/engines/to/state"
 	"github.com/Novirmor/homonto/internal/opid"
 	"github.com/Novirmor/homonto/internal/workcli"
+	"github.com/Novirmor/homonto/internal/writepoint"
 )
 
 const (
@@ -177,6 +178,12 @@ func Run(direction, root, source, target string, ops opid.Supplier) (created str
 		return "", err
 	}
 	defer unlockNames()
+	// Every conversion of this direction stages under the name lock held here,
+	// so the temp files of an interrupted write in staging can go: carried
+	// into the target, they would make it differ from its receipt.
+	if err := workcli.RemoveInterruptedWrites(stagingRoot(spec, wfRoot)); err != nil {
+		return "", fmt.Errorf("%s: %w", direction, err)
+	}
 	if source != target {
 		other := filepath.Join(wfRoot, spec.from.dir, target)
 		if _, err := os.Lstat(other); err == nil {
@@ -252,10 +259,10 @@ func Run(direction, root, source, target string, ops opid.Supplier) (created str
 	if _, err := os.Lstat(tgtDir); err == nil {
 		return "", fmt.Errorf("%s: target %q already exists at %s; refusing to overwrite", spec.name, target, tgtDir)
 	}
-	if err := os.Rename(work, tgtDir); err != nil {
+	if err := writepoint.Rename(work, tgtDir); err != nil {
 		return "", fmt.Errorf("%s: installing %s: %w", spec.name, tgtDir, err)
 	}
-	if err := os.RemoveAll(stg); err != nil {
+	if err := writepoint.RemoveAll(stg); err != nil {
 		return "", err
 	}
 	return tgtDir, nil
@@ -379,7 +386,43 @@ func completedFromReceipt(spec directionSpec, tgtDir, source, target string) (bo
 	}
 	// Do not remove the direction-wide staging root here: it may contain an
 	// unrelated interrupted conversion whose source is no longer active.
+	if err := removeFinishedStaging(spec, filepath.Dir(filepath.Dir(tgtDir)), e, source, target); err != nil {
+		return false, err
+	}
 	return true, nil
+}
+
+// removeFinishedStaging deletes the staging of the operation e records when
+// the process stopped after installing its target and before removing it:
+// what is left is what that run would have deleted next. A conversion leaves
+// only its manifest; a restore also leaves the consumed source in work/.
+func removeFinishedStaging(spec directionSpec, wfRoot string, e event, source, target string) error {
+	stg := filepath.Join(stagingRoot(spec, wfRoot), e.OperationID)
+	m, ok, err := readManifest(spec, stg)
+	if err != nil || !ok || m.OperationID != e.OperationID || m.Direction != spec.name || m.Source != source || m.Target != target {
+		return nil
+	}
+	entries, err := os.ReadDir(stg)
+	if err != nil {
+		return nil
+	}
+	var names []string
+	for _, ent := range entries {
+		names = append(names, ent.Name())
+	}
+	switch strings.Join(names, ",") {
+	case manifestFile:
+		if m.Kind != "convert" || e.Restored {
+			return nil
+		}
+	case manifestFile + ",work":
+		if m.Kind != "restore" || !e.Restored {
+			return nil
+		}
+	default:
+		return nil
+	}
+	return writepoint.RemoveAll(stg)
 }
 
 // latestEvent loads the newest event recorded in the workspace's control
@@ -501,7 +544,7 @@ func resumeConversion(spec directionSpec, wfRoot, srcDir, tgtDir, source, target
 			if !onlyManifest(stg) {
 				return false, "", fmt.Errorf("%s: staging %s has no work/ and holds unexpected entries; inspect manually", spec.name, stg)
 			}
-			if err := os.RemoveAll(stg); err != nil {
+			if err := writepoint.RemoveAll(stg); err != nil {
 				return false, "", err
 			}
 			return false, "", nil
@@ -511,7 +554,7 @@ func resumeConversion(spec directionSpec, wfRoot, srcDir, tgtDir, source, target
 		snap := filepath.Join(stg, "work", controlDir, snapshotsDir, m.OperationID, spec.from.workflow)
 		if _, err := os.Lstat(snap); os.IsNotExist(err) {
 			if _, srcErr := os.Lstat(srcDir); srcErr == nil && onlyPreMoveStaging(stg) {
-				if err := os.RemoveAll(stg); err != nil {
+				if err := writepoint.RemoveAll(stg); err != nil {
 					return false, "", err
 				}
 				return false, "", nil
@@ -529,7 +572,7 @@ func resumeConversion(spec directionSpec, wfRoot, srcDir, tgtDir, source, target
 			return false, "", err
 		}
 		for _, f := range generatedFiles(spec) {
-			_ = os.Remove(filepath.Join(stg, "work", f))
+			_ = writepoint.Remove(filepath.Join(stg, "work", f))
 		}
 		work := filepath.Join(stg, "work")
 		if err := generate(spec, work, m); err != nil {
@@ -540,10 +583,10 @@ func resumeConversion(spec directionSpec, wfRoot, srcDir, tgtDir, source, target
 		} else if !os.IsNotExist(err) {
 			return false, "", err
 		}
-		if err := os.Rename(work, tgtDir); err != nil {
+		if err := writepoint.Rename(work, tgtDir); err != nil {
 			return false, "", fmt.Errorf("%s: installing %s: %w", spec.name, tgtDir, err)
 		}
-		if err := os.RemoveAll(stg); err != nil {
+		if err := writepoint.RemoveAll(stg); err != nil {
 			return false, "", err
 		}
 		return true, tgtDir, nil
@@ -614,7 +657,7 @@ func findOrStage(spec directionSpec, root, wfRoot, srcDir, source, target string
 		}
 		// Drop stale generated files; imported bytes are verified by hash.
 		for _, f := range generatedFiles(spec) {
-			_ = os.Remove(filepath.Join(stg, "work", f))
+			_ = writepoint.Remove(filepath.Join(stg, "work", f))
 		}
 		return stg, m, true, nil
 	}
@@ -666,10 +709,10 @@ func findOrStage(spec directionSpec, root, wfRoot, srcDir, source, target string
 		SourceHashes:  hashes,
 	}
 	stg := filepath.Join(base, opID)
-	if err := os.MkdirAll(base, 0o755); err != nil {
+	if err := writepoint.MkdirAll(base, 0o755); err != nil {
 		return "", manifest{}, false, err
 	}
-	if err := os.Mkdir(stg, 0o700); err != nil {
+	if err := writepoint.Mkdir(stg, 0o700); err != nil {
 		return "", manifest{}, false, fmt.Errorf("%s: staging: %w", spec.name, err)
 	}
 	data, err := json.MarshalIndent(m, "", "  ")
@@ -732,21 +775,21 @@ func targetPhase(spec directionSpec, srcPhase, srcDir string) string {
 // snapshots, then any prior control plane (or legacy imported-* history) is
 // lifted out flat so history appends instead of nesting.
 func buildWork(spec directionSpec, work, srcDir string, m manifest) error {
-	if err := os.MkdirAll(work, 0o755); err != nil {
+	if err := writepoint.MkdirAll(work, 0o755); err != nil {
 		return err
 	}
 	ctl := filepath.Join(work, controlDir)
 	snapRoot := filepath.Join(ctl, snapshotsDir)
-	if err := os.MkdirAll(snapRoot, 0o755); err != nil {
+	if err := writepoint.MkdirAll(snapRoot, 0o755); err != nil {
 		return err
 	}
 
 	// 1. One atomic move: the source becomes this operation's snapshot.
 	snap := filepath.Join(snapRoot, m.OperationID, spec.from.workflow)
-	if err := os.MkdirAll(filepath.Dir(snap), 0o755); err != nil {
+	if err := writepoint.MkdirAll(filepath.Dir(snap), 0o755); err != nil {
 		return err
 	}
-	if err := os.Rename(srcDir, snap); err != nil {
+	if err := writepoint.Rename(srcDir, snap); err != nil {
 		return fmt.Errorf("%s: moving the source workspace (is <workflow-root>/%s on the same filesystem?): %w", spec.name, spec.from.dir, err)
 	}
 
@@ -759,7 +802,7 @@ func buildWork(spec directionSpec, work, srcDir string, m manifest) error {
 		if err := moveContents(priorCtl, ctl); err != nil {
 			return fmt.Errorf("%s: adopting prior history: %w", spec.name, err)
 		}
-		_ = os.Remove(priorCtl)
+		_ = writepoint.Remove(priorCtl)
 	}
 
 	// 3. Adopt legacy v0.18 imported-* provenance as a legacy snapshot; the
@@ -773,10 +816,10 @@ func buildWork(spec directionSpec, work, srcDir string, m manifest) error {
 			}
 			legacyID := m.OperationID + "-legacy"
 			dst := filepath.Join(snapRoot, legacyID, spec.from.workflow)
-			if err := os.MkdirAll(dst, 0o755); err != nil {
+			if err := writepoint.MkdirAll(dst, 0o755); err != nil {
 				return err
 			}
-			if err := os.Rename(old, filepath.Join(dst, legacy)); err != nil {
+			if err := writepoint.Rename(old, filepath.Join(dst, legacy)); err != nil {
 				return fmt.Errorf("%s: adopting legacy %s: %w", spec.name, legacy, err)
 			}
 		}
@@ -815,7 +858,7 @@ func moveContents(src, dst string) error {
 			}
 			continue
 		}
-		if err := os.Rename(s, d); err != nil {
+		if err := writepoint.Rename(s, d); err != nil {
 			return err
 		}
 	}
@@ -950,10 +993,10 @@ func writeReceipt(spec directionSpec, work string, m manifest) error {
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(filepath.Join(ctl, eventsDir), 0o755); err != nil {
+	if err := writepoint.MkdirAll(filepath.Join(ctl, eventsDir), 0o755); err != nil {
 		return err
 	}
-	if err := os.WriteFile(filepath.Join(ctl, lineageFile), data, 0o644); err != nil {
+	if err := writepoint.WriteFile(filepath.Join(ctl, lineageFile), data, 0o644); err != nil {
 		return err
 	}
 	_, repos, ontoID, err := sourceFacts(spec, filepath.Join(ctl, snapshotsDir, m.OperationID, spec.from.workflow))
@@ -979,7 +1022,7 @@ func writeReceipt(spec directionSpec, work string, m manifest) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(ctl, eventsDir, m.OperationID+".json"), edata, 0o644)
+	return writepoint.WriteFile(filepath.Join(ctl, eventsDir, m.OperationID+".json"), edata, 0o644)
 }
 
 // authenticate verifies a staging directory end to end: regular owned
@@ -1058,7 +1101,7 @@ func readManifest(spec directionSpec, stg string) (manifest, bool, error) {
 		// Half-created staging: no manifest, nothing moved yet. Remove it
 		// only when it cannot hold user bytes.
 		if onlySafeScratch(stg) {
-			_ = os.RemoveAll(stg)
+			_ = writepoint.RemoveAll(stg)
 		}
 		return manifest{}, false, nil
 	}
@@ -1107,7 +1150,7 @@ func onlySafeScratch(stg string) bool {
 }
 
 func writeFileExclusive(path string, data []byte) error {
-	f, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
+	f, err := writepoint.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
 	if err != nil {
 		return fmt.Errorf("convert: writing %s: %w", path, err)
 	}

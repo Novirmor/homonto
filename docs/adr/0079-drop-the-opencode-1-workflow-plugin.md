@@ -1,6 +1,6 @@
 # Drop the OpenCode 1 workflow plugin
 
-- **Status:** Accepted
+- **Status:** Partially superseded by 0104 (global plugin array and pruning)
 - **Date:** 2026-10-28
 
 ## Context

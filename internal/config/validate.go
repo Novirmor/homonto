@@ -17,6 +17,11 @@ import (
 // One section per helper, run in a fixed order so which error wins is
 // deterministic even for a config with several problems.
 func validate(c *Config) error {
+	// The harness list comes first: load already copied it into omitted
+	// targets, so an unknown harness must be named as such, not as a target.
+	if err := validateHarnesses(c); err != nil {
+		return err
+	}
 	if err := validateWorkflow(c); err != nil {
 		return err
 	}
@@ -45,9 +50,6 @@ func validate(c *Config) error {
 		return err
 	}
 	if err := validateSubagents(c.Subagents); err != nil {
-		return err
-	}
-	if err := validateRemovedTools(c); err != nil {
 		return err
 	}
 	if err := validateRepos(c); err != nil {
@@ -259,34 +261,6 @@ func sortedResourceNames(m map[string]Resource) []string {
 	return out
 }
 
-// validateRemovedTools fails closed on every declaration naming a tool whose
-// adapter was removed in v0.13.0 (Claude Code and the codex MCP pilot), with
-// an error that names the offending key and says what to do — the same
-// fail-closed precedent as the v0.3.0 framework removal. The schema keeps
-// detector fields so the TOML decoder can capture these declarations; without
-// them a stale config would fail with an opaque decode error instead of a
-// migration message.
-func validateRemovedTools(c *Config) error {
-	if len(c.Settings.Claude) > 0 {
-		keys := sortedKeys(c.Settings.Claude)
-		return fmt.Errorf("parse config: settings.claude.%s — Claude Code support was removed in v0.13.0; OpenCode is the only adapter, move the key to [settings.opencode] or delete it", keys[0])
-	}
-	if len(c.Plugins.Claude) > 0 {
-		names := sortedPluginNames(c.Plugins.Claude)
-		return fmt.Errorf("parse config: plugins.claude.%s — Claude Code support was removed in v0.13.0; delete the block", names[0])
-	}
-	if len(c.Marketplaces.Claude) > 0 {
-		names := sortedMarketplaceNames(c.Marketplaces.Claude)
-		return fmt.Errorf("parse config: marketplaces.claude.%s — marketplaces were a Claude-only feature removed with the adapter in v0.13.0; delete the block", names[0])
-	}
-	for _, name := range sortedSubagentNames(c) {
-		if sa := c.Subagents[name]; sa.Claude.IsSet() {
-			return fmt.Errorf("parse config: subagents.%s.claude — Claude Code support was removed in v0.13.0; move the model block to [subagents.%s.opencode] or delete it", name, name)
-		}
-	}
-	return nil
-}
-
 func sortedKeys(m map[string]any) []string {
 	out := make([]string, 0, len(m))
 	for k := range m {
@@ -346,16 +320,18 @@ func validateMCPs(c *Config) error {
 // validatePlugins rejects plugin declarations that would collide or silently
 // project nothing, for both [plugins.claude] and [plugins.opencode].
 func validatePlugins(c *Config) error {
-	// The V1 workflow plugin is removed (ADR 0079); homonto-workflow reaches
-	// OpenCode only through workflow_context.
+	// Reject obsolete bridge declarations before planning project links.
 	if bridge := c.Integrations.OpenCode.WorkflowBridge; bridge != nil && *bridge {
-		return fmt.Errorf("parse config: integrations.opencode.workflow_bridge — the OpenCode 1 workflow bridge was removed; delete the key and use workflow_context (on by default with onto, to, or h)")
+		return fmt.Errorf("parse config: integrations.opencode.workflow_bridge — the OpenCode 1 workflow bridge was removed; delete the key and use [plugins.opencode.homonto] (on by default with onto, to, or h)")
 	}
 	for _, name := range sortedPluginNames(c.Plugins.OpenCode) {
 		plugin := c.Plugins.OpenCode[name]
 		if plugin.IsEnabled() && plugin.Source == "homonto-workflow" {
-			return fmt.Errorf("parse config: plugins.opencode.%s source homonto-workflow — the OpenCode 1 workflow plugin was removed; delete the declaration and use integrations.opencode.workflow_context", name)
+			return fmt.Errorf("parse config: plugins.opencode.%s source homonto-workflow — the OpenCode 1 workflow plugin was removed; declare [plugins.opencode.homonto] instead", name)
 		}
+	}
+	if err := validateOwnOpenCodePlugins(c); err != nil {
+		return err
 	}
 	for _, tool := range []struct {
 		name string
@@ -378,10 +354,9 @@ func validatePlugins(c *Config) error {
 			if strings.TrimSpace(pl.Source) == "" {
 				return fmt.Errorf("parse config: %s plugin %q has an empty source", tool.name, declName)
 			}
-			// OpenCode plugins are a plain array on disk with no per-plugin
-			// config slot, so a declared config could project nowhere. Reject it.
+			// homonto owns string memberships, never package/options objects.
 			if tool.name == "plugins.opencode" && len(pl.Config) > 0 {
-				return fmt.Errorf("parse config: %s plugin %q declares config, but OpenCode has no per-plugin config on disk (its plugins are a plain array); remove config", tool.name, declName)
+				return fmt.Errorf("parse config: %s plugin %q declares config; homonto manages string entries only; configure package and options directly in opencode.jsonc instead", tool.name, declName)
 			}
 			if prev, dup := seenSource[pl.Source]; dup {
 				return fmt.Errorf("parse config: %s plugins %q and %q share source %q", tool.name, prev, declName, pl.Source)
@@ -392,25 +367,17 @@ func validatePlugins(c *Config) error {
 	return nil
 }
 
-// validateMarketplaces checks that each marketplace declaration carries the
-// locator fields its source kind requires.
-// validateSettingsAndTUI rejects settings keys that homonto itself manages in
-// the same tool file — they would collide with its own writes: opencode
-// projects MCPs and plugins as the `mcp` and `plugin` structures in
-// opencode.jsonc.
+// validateSettingsAndTUI keeps plugins and user-owned MCP servers out of settings.
 func validateSettingsAndTUI(c *Config) error {
 	for _, k := range slices.Sorted(maps.Keys(c.Settings.OpenCode)) {
 		if err := validateKey("settings.opencode", k); err != nil {
 			return err
 		}
-		if k == "plugins" {
-			return fmt.Errorf("parse config: settings.opencode key %q is reserved: native V2 plugins can override homonto's managed plugin array; use [plugins.opencode]", k)
+		if k == "plugins" || k == "plugin" {
+			return fmt.Errorf("parse config: settings.opencode key %q is reserved; use [plugins.opencode]", k)
 		}
 		if k == "mcp" {
 			return fmt.Errorf("parse config: settings.opencode key \"mcp\" is not accepted: MCP servers are bring-your-own (ADR 0085); configure them in OpenCode's opencode.jsonc")
-		}
-		if k == "plugin" {
-			return fmt.Errorf("parse config: settings.opencode key %q is reserved (homonto manages %s there); rename it", k, k)
 		}
 		if k == "model_variant" {
 			return fmt.Errorf("parse config: settings.opencode key %q is unsupported by OpenCode; configure variant on an agent instead", k)
@@ -603,26 +570,21 @@ func validateSubagents(subagents map[string]Subagent) error {
 	return nil
 }
 
-// resourceTargetTools are valid targets for skills/commands/subagents/frameworks. OpenCode is the only adapter
-// since v0.13.0 — Claude Code and the codex pilot were removed, and their
-// target values are rejected by validateTarget with a migration message
-// rather than a bare "unknown tool".
-var resourceTargetTools = []string{"opencode"}
-
-func isResourceTarget(t string) bool { return slices.Contains(resourceTargetTools, t) }
+// isResourceTarget reports a valid target for skills, commands, subagents and
+// packages: a harness homonto projects to. The codex pilot's value is
+// rejected by validateTarget with a migration message.
+func isResourceTarget(t string) bool { return slices.Contains(harnessIDs, t) }
 
 // validateTarget rejects one target value for a managed resource, naming the
 // removed tools separately from an unknown one so a stale config gets a
 // migration message instead of a typo report.
 func validateTarget(label, target string) error {
 	switch target {
-	case "claude":
-		return fmt.Errorf("parse config: %s targets \"claude\", but Claude Code support was removed in v0.13.0; remove the target", label)
 	case "codex":
 		return fmt.Errorf("parse config: %s targets \"codex\", but the codex pilot was removed in v0.13.0; remove the target", label)
 	}
 	if !isResourceTarget(target) {
-		return fmt.Errorf("parse config: %s targets unknown tool %q; the only valid target is \"opencode\"", label, target)
+		return fmt.Errorf("parse config: %s targets unknown tool %q; valid targets are \"opencode\" and \"claude\"", label, target)
 	}
 	return nil
 }
@@ -694,6 +656,10 @@ func variantToken(label, variant string) error {
 // requireModel is set (the per-subagent must-declare check passes true; the
 // per-override walk passes false so it can flag malformed values without
 // demanding a model field that an effort-only override wouldn't have).
+// modelRequired reports whether a rendered agent must name its model on the
+// harness: OpenCode has no session model to inherit, Claude Code does.
+func modelRequired(tool string) bool { return tool == HarnessOpenCode }
+
 func validateModelSpec(tool, label string, r ModelRoute, requireModel bool) error {
 	if strings.ContainsFunc(r.Model, func(r rune) bool { return unicode.IsControl(r) || r == '\u2028' || r == '\u2029' }) {
 		return fmt.Errorf("parse config: %s model must not contain controls or line breaks", label)
@@ -719,6 +685,23 @@ func validateModelSpec(tool, label string, r ModelRoute, requireModel bool) erro
 			if err := variantToken(label, variant); err != nil {
 				return err
 			}
+		}
+		for _, add := range r.BashAllowAdd {
+			if err := bashAllowAddToken(label, add); err != nil {
+				return err
+			}
+		}
+	case HarnessClaude:
+		if variant != "" {
+			return fmt.Errorf("parse config: %s sets variant %q; Claude Code selects reasoning effort with effort (low, medium, high, xhigh, max)", label, variant)
+		}
+		switch effort {
+		case "", "low", "medium", "high", "xhigh", "max":
+		default:
+			return fmt.Errorf("parse config: %s effort %q is not a Claude Code effort level (low, medium, high, xhigh, max)", label, effort)
+		}
+		if strings.ContainsAny(model, "/ \t#") {
+			return fmt.Errorf("parse config: %s model %q must be a Claude Code alias (sonnet, opus, haiku, inherit) or a model id such as claude-sonnet-5-5", label, model)
 		}
 		for _, add := range r.BashAllowAdd {
 			if err := bashAllowAddToken(label, add); err != nil {
@@ -818,7 +801,7 @@ func validateModels(c *Config) error {
 				continue
 			}
 			label := "subagents." + name + "." + tool
-			if err := validateModelSpec(tool, label, sa.ModelOverrideFor(tool), true); err != nil {
+			if err := validateModelSpec(tool, label, sa.ModelOverrideFor(tool), modelRequired(tool)); err != nil {
 				return err
 			}
 		}
@@ -894,7 +877,7 @@ func validateModels(c *Config) error {
 				continue // explicit declaration; checked above
 			}
 			label := "subagents." + cat + "." + tool
-			if err := validateModelSpec(tool, label, routeByCat[cat], true); err != nil {
+			if err := validateModelSpec(tool, label, routeByCat[cat], modelRequired(tool)); err != nil {
 				return err
 			}
 		}
@@ -975,7 +958,7 @@ func validateSubagentOverrides(c *Config) error {
 			return installed, nil
 		}
 		installed = map[string]bool{}
-		for _, tool := range []string{"opencode"} {
+		for _, tool := range harnessIDs {
 			entries, err := c.ExpandedSubagentEntriesForTool(tool)
 			if err != nil {
 				return nil, err
@@ -995,7 +978,7 @@ func validateSubagentOverrides(c *Config) error {
 	}{} // catalog name -> tool -> first override seen
 	for _, name := range names {
 		sa := c.Subagents[name]
-		hasOverride := sa.OpenCode.IsSet()
+		hasOverride := sa.OpenCode.IsSet() || sa.Claude.IsSet()
 		if !hasOverride {
 			continue
 		}
@@ -1020,7 +1003,7 @@ func validateSubagentOverrides(c *Config) error {
 			}
 		}
 
-		for _, tool := range []string{"opencode"} {
+		for _, tool := range harnessIDs {
 			ov := sa.ModelOverrideFor(tool)
 			if !ov.IsSet() {
 				continue

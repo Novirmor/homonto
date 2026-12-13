@@ -35,7 +35,7 @@ jobs:
       # same scripts/gate.sh that CI and local rehearsal run — race, mod-tidy,
       # vet, build, test, version stamps, cli smoke, govulncheck, and the
       # triple-binary Docker E2E (incl. release-packaging smoke) — so a tag can
-      # never publish on a weaker gate than a pull request.
+      # never publish on a weaker gate than main.
       - name: gate
         run: ./scripts/gate.sh
 

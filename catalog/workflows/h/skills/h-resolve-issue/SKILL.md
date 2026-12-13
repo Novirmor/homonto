@@ -26,7 +26,7 @@ trusted workspace execution, and permission boundaries.
 
 Use the shared [workspace and dirty-work policy](../homonto/references/workspace-policy.md).
 Resolve configRoot, workflow.root, and the issue's declared source alias before
-writes. Config/OpenCode may be non-Git: match the issue's normalized repository
+writes. The config root may be non-Git: match the issue's normalized repository
 identity to `[repos]`, never require configRoot's origin to match. Every workflow
 call uses `--dir "<configRoot>"`; source Git and PR commands run in the selected
 execution root. Inspect exact dirty paths and honor the existing choice or ask
@@ -167,7 +167,7 @@ candidate pinning, exact PR reuse, recovery, and repository-qualified issue inte
 
 - Do not skip the spike, the selected engine's verification or authorized delivery.
   No is a valid record-free route; do not add onto/to lifecycle obligations to it.
-- Use the built-in `question` tool once for unselected new work; never repeat
+- Use the native question tool once for unselected new work; never repeat
   workflow selection on resume or add routine phase-approval dialogs.
 - Do not push or open the PR before the workflow's verification passes; a
   red branch needs in-scope repair and fresh evidence, not premature publication.

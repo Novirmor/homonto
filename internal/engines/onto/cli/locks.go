@@ -2,10 +2,10 @@ package ontocli
 
 import (
 	"fmt"
-	"os"
 	"path/filepath"
 
 	"github.com/Novirmor/homonto/internal/workcli"
+	"github.com/Novirmor/homonto/internal/writepoint"
 )
 
 // lockOnto takes the exclusive onto workspace lock
@@ -19,10 +19,10 @@ import (
 // lock → onto workspace lock. Commands holding only this lock acquire it
 // alone; only demote holds all three, in that order.
 func lockOnto(root string) (func(), error) {
-	if err := os.MkdirAll(changesDir(root), 0o755); err != nil {
+	if err := writepoint.MkdirAll(changesDir(root), 0o755); err != nil {
 		return nil, fmt.Errorf("onto: lock: %w", err)
 	}
-	return workcli.LockWorkspace("onto", root, filepath.Join(changesDir(root), ".onto.lock"))
+	return lockAndSweep("onto", root, changesDir(root), ".onto.lock")
 }
 
 // lockToWorkspace takes the `to` workspace lock
@@ -31,8 +31,22 @@ func lockOnto(root string) (func(), error) {
 // in tasks/) so a demotion and a `to new` of the same name cannot race.
 func lockToWorkspace(root string) (func(), error) {
 	tasks := filepath.Join(workflowRoot(root), "tasks")
-	if err := os.MkdirAll(tasks, 0o755); err != nil {
+	if err := writepoint.MkdirAll(tasks, 0o755); err != nil {
 		return nil, fmt.Errorf("onto: lock: %w", err)
 	}
-	return workcli.LockWorkspace("to", root, filepath.Join(tasks, ".to.lock"))
+	return lockAndSweep("to", root, tasks, ".to.lock")
+}
+
+// lockAndSweep takes a workspace lock and removes what an interrupted atomic
+// write left in its tree, so a stray temp file never blocks a gate.
+func lockAndSweep(prefix, root, dir, lockName string) (func(), error) {
+	unlock, err := workcli.LockWorkspace(prefix, root, filepath.Join(dir, lockName))
+	if err != nil {
+		return nil, err
+	}
+	if err := workcli.RemoveInterruptedWrites(dir); err != nil {
+		unlock()
+		return nil, fmt.Errorf("%s: %w", prefix, err)
+	}
+	return unlock, nil
 }

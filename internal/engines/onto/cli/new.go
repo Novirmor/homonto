@@ -12,6 +12,7 @@ import (
 	"github.com/Novirmor/homonto/internal/engines/onto/state"
 	"github.com/Novirmor/homonto/internal/workcli"
 	"github.com/Novirmor/homonto/internal/workspace"
+	"github.com/Novirmor/homonto/internal/writepoint"
 	"github.com/spf13/cobra"
 )
 
@@ -161,7 +162,19 @@ func runNewWithBases(cmd *cobra.Command, root, name, workflow string, repos, bas
 	}
 	defer unlock()
 
-	if _, err := os.Stat(changeDir); err == nil {
+	// A workspace sweep must not race this creation's state write. Take
+	// the workspace lock after the destination lock, as demote does.
+	unlockOnto, err := lockOnto(root)
+	if err != nil {
+		return err
+	}
+	defer unlockOnto()
+
+	files := []string{"proposal.md"}
+	if workflow == "light" {
+		files = append(files, "tasks.md")
+	}
+	if _, err := os.Stat(changeDir); err == nil && !workcli.InterruptedCreate(changeDir, "onto-state.yaml", files...) {
 		return fmt.Errorf("onto new: change %q already exists at %s; resume it, or inspect terminal cleanup with `onto cleanup preview %s --dir %q`", name, changeDir, name, root)
 	}
 	// Global-name uniqueness (ADR 0042): the same active name in the `to`
@@ -179,31 +192,28 @@ func runNewWithBases(cmd *cobra.Command, root, name, workflow string, repos, bas
 		return fmt.Errorf("onto new: cannot validate latest archive for %q: %w", name, err)
 	}
 
-	if err := os.MkdirAll(changeDir, 0o755); err != nil {
+	if err := writepoint.MkdirAll(changeDir, 0o755); err != nil {
 		return fmt.Errorf("onto new: creating %s: %w", changeDir, err)
-	}
-
-	statePath := filepath.Join(changeDir, "onto-state.yaml")
-	if err := ontostate.Save(statePath, st); err != nil {
-		return fmt.Errorf("onto new: %w", err)
 	}
 
 	// Scaffold the open-phase skeleton. A full change writes its task list from
 	// the confirmed design (onto-design creates tasks.md), so `new` only lays down
 	// proposal.md; the light preset skips design and decomposes at open-lite,
 	// so it also gets tasks.md now. This matches RequiredArtifacts(open, …).
-	files := []string{"proposal.md"}
-	if workflow == "light" {
-		files = append(files, "tasks.md")
-	}
+	// The state file is written last: until it exists, the directory is an
+	// interrupted creation that a retried `onto new` finishes.
 	for _, f := range files {
 		path := filepath.Join(changeDir, f)
 		if _, err := os.Stat(path); err == nil {
 			continue
 		}
-		if err := os.WriteFile(path, []byte{}, 0o644); err != nil {
+		if err := writepoint.WriteFile(path, []byte{}, 0o644); err != nil {
 			return fmt.Errorf("onto new: creating %s: %w", path, err)
 		}
+	}
+	statePath := filepath.Join(changeDir, "onto-state.yaml")
+	if err := ontostate.Save(statePath, st); err != nil {
+		return fmt.Errorf("onto new: %w", err)
 	}
 	cmd.Printf("created change %q at %s\n", name, changeDir)
 	cmd.Printf("  %s\n", statePath)

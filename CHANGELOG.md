@@ -5,6 +5,72 @@ release page for a tag shows only that release's notes
 ([`docs/release-notes.md`](docs/release-notes.md)) plus the generated commit
 list. Release candidates are folded into their stable release.
 
+## Unreleased
+
+- OpenCode 2: `homonto apply` refreshes catalog agents with ordered
+  `permissions` and `model#variant`. Keep `variant` separate in TOML.
+  Global plugins now use `plugins`. A lone `plugin` list moves in order
+  when homonto adds or updates an entry. Convert entries with options
+  [before applying](docs/guides/opencode.md#other-plugins).
+- Claude Code: apply preserves project permissions and hooks, including user
+  denials of homonto tools. The plan skips Claude Code on conflicting project
+  agents or status lines instead of overwriting them (ADR 0102).
+- OpenCode 2.5's `opencode run` starts a private server unless the background
+  service is already running, and homonto's tools cannot authorize there
+  (`service_metadata_missing`). The error now says to start the service
+  (`opencode service start`); the [OpenCode guide](docs/guides/opencode.md)
+  explains.
+- `onto new` and `to new` finish a creation a crash interrupted instead of
+  leaving a change directory every command refuses (ADR 0100).
+- A temp file left by an interrupted write no longer blocks onto's
+  dirty-tree gate or travels into an archive or a promoted change: each
+  engine removes them under its lock. `to promote` and `onto demote` no
+  longer lose a change's phase, or keep their staging directory, after a
+  crash and a retry.
+- **Breaking (OpenCode):** the GitHub draft tools are coordinator-only, as on
+  Claude Code (ADR 0099, superseding ADR 0059). A custom agent or skill that
+  published drafts itself must hand publication to the coordinator.
+- OpenCode's `homonto-workflow` plugin now runs on the same Go workflow
+  runtime as Claude Code (ADR 0097): it starts one `homonto runtime opencode`
+  process and relays tool calls, events and permission requests to it. GitHub
+  drafts, approval correlation, context, panel text and idle notifications
+  exist once, in Go; the plugin keeps OpenCode's own checks. Tools, outputs
+  and the panel are unchanged. `homonto` must be on `PATH` inside OpenCode, as
+  it already was for snapshots. With one runtime, Claude Code is no longer
+  experimental.
+- Add Claude Code as a second harness
+  ([guide](docs/guides/claude-code.md), ADR 0095). A top-level
+  `harnesses = ["opencode", "claude"]` list projects skills, commands and
+  agents into `.claude/`, `[settings.claude]` into `~/.claude/settings.json`,
+  and binds the workflow runtime: `homonto runtime mcp` serves the status,
+  handoff and GitHub draft tools, and `homonto runtime hook` enforces each
+  agent's shell rules, spawn list and record edit denies and injects
+  workflow context. Without `harnesses`, configs project to OpenCode alone
+  as before.
+- Claude Code matches OpenCode's workflow features: context and GitHub
+  draft state refresh per prompt when they change, idle workflow
+  notifications, ten-item publication drafts in `AskUserQuestion` batches,
+  the same per-agent directory scope, and opt-in permission suggestions and
+  status line. The status line keeps your own status line's rows above
+  homonto's.
+- homonto's own plugins have one name on every harness (ADR 0096):
+  `[plugins.<harness>.homonto]` is the workflow runtime (on by default with
+  onto, to or h) and `[plugins.<harness>.hud]` a placeholder heads-up display
+  (an OpenCode panel, a Claude Code status line row).
+  `[plugins.opencode.homonto]` supersedes `[integrations.opencode]
+  workflow_context`, which keeps working.
+- `homonto permissions suggest --harness claude` renders the snippet for the
+  `[subagents.<name>.claude]` block.
+- Claude Code agents take `effort` (`low` … `max`), Claude Code's counterpart
+  of OpenCode's `variant`.
+- Skills, agents and commands name both harnesses' tools (the native question
+  tool, worker dispatch, `.opencode/` or `.claude/` projections) instead of
+  OpenCode's alone.
+
+**Upgrade:** nothing changes for OpenCode-only configs. To try Claude Code,
+add `harnesses`, run `homonto apply`, then start `claude` in the config root
+once and trust the folder.
+
 ## v0.38.0 — separate core, engines, workflows and harness integrations
 
 All three binaries are stamped v0.38.0. The embedded catalog is 0.38.0

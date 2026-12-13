@@ -11,49 +11,53 @@ release.
 
 ## 1. Pre-tag verification
 
-`./scripts/gate.sh` (`task gate`) is the whole gate. `ci.yml` runs it on every
-push and pull request, `release.yml` runs it before building anything, and you
-run it before tagging, so a tag can never publish on a weaker check than a pull
-request. It needs Go and a running Docker daemon, and it ends with
+Pull requests run `./scripts/pr-static.sh` and four test lanes: `unit`,
+`projection`, `engine` and `safety`. Static checks include offline tests of
+the compatibility assertions and evaluation scoring.
+
+Run `./scripts/gate.sh` (`task gate`) before tagging. `ci.yml` also runs it
+on pushes to `main`, and `release.yml` runs it before packaging. The gate
+needs Go, Node 24 and a running Docker daemon. It ends with
 `ALL GATE CHECKS PASSED`.
 
 ```sh
 ./scripts/gate.sh
 ```
 
-In order, it runs: gofmt, `go mod tidy -diff`, vet, golangci-lint, build,
+It runs gofmt, `go mod tidy -diff`, vet, golangci-lint, build, lane inventory,
 tests, tests under `-race`, version-stamp smoke for all three binaries, a CLI
 plan smoke, the doc-reference check, the skill shell-out check, the OpenCode
 permission-telemetry contract, the installer's mocked-network tests,
-govulncheck, and the Docker E2E suites. The suites
-(`test/docker/run-all.sh`) run against a disposable `$HOME`, so the host is
-never touched:
-
-| Suite | Proves |
-|---|---|
-| `homonto-core` | `apply` against a real `os.UserHomeDir()` in a throwaway home |
-| `homonto-expanded` | Builtin package materialization, skill/command/agent links, agent renders, plugin and TUI projection |
-| `multi-repo` | Repo-tagged resources land in declared sibling repos only; per-repo state partitions; undeclared repos untouched |
-| `workspace-layout` | Schema-2 control, records, sources, and execution roots through the real CLIs |
-| `onto-lifecycle` | onto's install gate, init, gated phase advances (including a failing gate), doctor, dependency-aware close, archive |
-| `to-lifecycle` | to's install gate, the self-asserted `--verified`, abandon, archive, config-free read-only commands, onto + to side by side |
-| `h-surface` | The standalone h workflow: command and worker projection, worker permissions, rejection by the engine binaries' gates |
-| `release-packaging` | The real release build: 18 archives, `SHA256SUMS`, extraction, stamped versions, a smoke of an *extracted* binary |
-| `v015-surface` | explain and provenance, links surviving a repo move, evidence and trace, promote, permission suggestions, snapshot undo |
+govulncheck, and the release-packaging smoke in Docker
+(`test/docker/release-packaging.sh`): the real release build, 18 archives,
+`SHA256SUMS`, extraction, stamped versions and a smoke of an *extracted*
+binary, against a disposable `$HOME`. Everything else the Docker suites used
+to check runs in the projection and engine lanes on every pull request.
 
 ## 2. Live host checks
 
-The gate never boots a real OpenCode 2 host or publishes to GitHub. When a
-release changes the workflow plugin, the GitHub draft tools, permission
-projection, or the V1 → V2 migration path, run these before choosing the tag
-commit, and keep the evidence:
+The gate never boots a real harness or publishes to GitHub. Before every
+release, run the compat lane and keep its output, which names the harness
+versions it checked:
 
-1. **OpenCode 2 host.** With a disposable home and config and the OpenCode
-   version the [OpenCode integration guide](guides/opencode.md) names, check
-   the project-local V2 plugin directory, the terminal panel, reload and
+```sh
+task test:compat
+```
+
+It runs the latest OpenCode and Claude Code in Docker against a scripted
+fake model: each must list the projected skills, commands and agents, start
+homonto's runtime, deliver the workflow context, run `homonto_status`, and
+keep the runtime tools from a worker. It cannot answer a native question, so
+the draft approval below stays by hand. When a release changes the workflow
+plugin, GitHub draft tools, permissions or configuration projection,
+also run these before choosing the tag commit, and keep the
+evidence:
+
+1. **OpenCode 2 host.** With a disposable home and config, start the
+   [background service](guides/opencode.md#opencode-version). Check
+   the project-local plugin directory, the terminal panel, reload and
    unload, the status and handoff tools, model context and compaction, idle
-   notifications, and the declared permission observer. Confirm apply removes
-   old V1 plugin links. Changing config alone does not hot-reload the client.
+   notifications and the declared permission observer.
 2. **GitHub draft denial and approval** with the host's native question and
    exact permission prompts. Unknown sessions, moved directories, changed
    bindings, cancellation, and a service mismatch must fail closed. A
@@ -64,10 +68,12 @@ commit, and keep the evidence:
    send, one permitted send with a matching receipt, changed actor,
    destination, and PR OIDs, and reconciliation of an uncertain send. Never
    use a production issue or PR.
-4. **Migration both ways** in throwaway projects. OpenCode 2 reads supported
-   V1 server config, but its terminal settings live in the global `cli.json`;
-   V1 files stay untouched, and snapshot undo does not restore their terminal
-   values.
+4. **Apply and remove in throwaway projects.** Verify OpenCode's ordered
+   `permissions`, model variants, global `plugins` and separate `cli.json`.
+   In a [trusted Claude Code project](guides/claude-code.md#trust-the-config-root),
+   check the coordinator, hooks, MCP server and optional status line. On both
+   harnesses, verify a second apply is clean and removing the package keeps
+   the user's settings.
 
 A check that was not run is not a pass. If the owner approves releasing
 without one, name every skipped check in the release notes and do not claim
@@ -78,9 +84,15 @@ it. That approval covers one tag, never later ones.
 > [README › Contributing](../README.md#contributing)). It carries no
 > `homonto.toml` and no projected `.opencode/` content, so there is
 > deliberately no "does the repo dogfood cleanly" check, and a stale
-> `.homonto/` in a working copy is not a release blocker. The Docker suites
-> verify all three binaries in a clean environment instead, which is stronger
-> evidence than a developer machine with years of accumulated state.
+> `.homonto/` in a working copy is not a release blocker. The lanes and the
+> compat lane verify all three binaries in clean environments instead, which
+> is stronger evidence than a developer machine with years of accumulated
+> state.
+
+When the release changes `catalog/`, also run the evals lane
+(`task test:evals`) and read its rates before tagging. It runs real
+models, so a person runs it with a model they choose; see
+[testing](agents/testing.md).
 
 ## 3. Release notes
 

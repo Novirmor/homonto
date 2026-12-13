@@ -29,23 +29,27 @@ Engine and h skills link these shared policies; load the one the step needs.
 
 ## homonto
 
-homonto reads `homonto.toml` and projects declared resources into OpenCode. `homonto plan` previews changes; `homonto apply` reconciles them;
+homonto reads `homonto.toml` and projects declared resources into OpenCode, or into the
+experimental Claude Code harness when `harnesses` names it. `homonto plan` previews changes; `homonto apply` reconciles them;
 `homonto status`, `homonto doctor`, and `homonto explain` inspect state. Treat
-`.homonto/` and homonto-projected `.opencode/` links as managed data. Change the
+`.homonto/` and homonto-projected `.opencode/` or `.claude/` links as managed data. Change the
 source configuration and re-apply instead of editing projections.
 
 The catalog ships skills, commands, and agents with the binary. A `[workflows.*]`
 or `[engines.*]` declaration installs its package. Each expanded agent needs
-its own `[subagents.<name>.opencode]` model route.
+its own `[subagents.<name>.opencode]` model route on OpenCode; on Claude Code
+`[subagents.<name>.claude]` is optional and the session model is the default.
 
 ## MCP servers, own skills and extra tools
 
 MCP servers and the user's own skills and commands are bring-your-own: homonto
 does not manage them. When a user asks to add an MCP server, edit their
 `opencode.jsonc` (global or project) directly, referencing secrets with
-OpenCode's `{env:VAR}`; add their own skills under `.opencode/skills/` or
-`~/.config/opencode/skills/` and commands under the matching `command/`
-directory. Never add `[mcps.*]` or a `local:` skill or command to
+OpenCode's `{env:VAR}`, or on Claude Code their `.mcp.json` (never the
+`homonto` server entry homonto owns); add their own skills under
+`.opencode/skills/` or `~/.config/opencode/skills/` (Claude Code:
+`.claude/skills/` or `~/.claude/skills/`) and commands under the matching
+`command/` (Claude Code: `commands/`) directory. Never add `[mcps.*]` or a `local:` skill or command to
 `homonto.toml`; both fail at load. `[tooling]` still declares shared providers
 such as a shell proxy or code intelligence, and builtin skills and commands are
 still declared in `homonto.toml`, followed by `homonto plan` and
@@ -53,7 +57,8 @@ still declared in `homonto.toml`, followed by `homonto plan` and
 
 `[repos]` names trusted sibling Git worktrees. For installed engines or h,
 apply renders those resolved paths as OpenCode external-directory permissions
-for builtin workers and the coordinator, with a deny baseline for other external
+(on Claude Code, agent policies homonto's hook enforces) for builtin workers and
+the coordinator, with a deny baseline for other external
 paths. Read-only specialists retain shell/edit denials. Custom agents receive no rule.
 Declared repositories and their symlinks are trusted rather than sandboxed;
 add a repo declaration rather than approving an arbitrary directory at runtime.

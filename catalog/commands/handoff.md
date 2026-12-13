@@ -17,8 +17,8 @@ project's tracker. Missing context is not a reason to install tools or create
 configuration; use supplied facts and mark unresolved references. Do not read
 unrelated tickets or publish anything to a tracker.
 
-Use the harness's native question tool (on OpenCode, OpenCode's built-in
-`question` tool) if user input is needed; if unavailable, denied, or dismissed,
+Use the harness's native question tool (OpenCode's built-in `question` tool, Claude Code's
+`AskUserQuestion`) if user input is needed; if unavailable, denied, or dismissed,
 return the handoff with the decision pending without assuming consent.
 
 When `references/tmp.md` names a declared workspace tmp directory, write

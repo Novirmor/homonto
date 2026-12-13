@@ -1,0 +1,41 @@
+-- plan 1 --
+opencode:
+  + skill.grilling = $ROOT/repo/.opencode/skills/grilling -> ../../.homonto/catalog/skills/grilling
+  + skill.handoff = $ROOT/repo/.opencode/skills/handoff -> ../../.homonto/catalog/skills/handoff
+-- plan 2 --
+opencode:
+  - skill.grilling
+  - skill.handoff
+-- repo/.homonto/catalog/plugins/homonto-hud/index.ts (catalog) --
+-- repo/.homonto/catalog/plugins/homonto-hud/tui.tsx (catalog) --
+-- repo/.homonto/catalog/plugins/homonto-hud/v2.ts (catalog) --
+-- repo/.homonto/catalog/plugins/homonto-workflow/authorization.ts (catalog) --
+-- repo/.homonto/catalog/plugins/homonto-workflow/binding.json --
+{
+  "version": 1,
+  "configPath": "$ROOT/repo/homonto.toml",
+  "configRoot": "$ROOT/repo",
+  "coordinator": "homonto",
+  "githubEnabled": false
+}
+-- repo/.homonto/catalog/plugins/homonto-workflow/compat.ts (catalog) --
+-- repo/.homonto/catalog/plugins/homonto-workflow/index.ts (catalog) --
+-- repo/.homonto/catalog/plugins/homonto-workflow/rpc.ts (catalog) --
+-- repo/.homonto/catalog/plugins/homonto-workflow/runtime.ts (catalog) --
+-- repo/.homonto/catalog/plugins/homonto-workflow/tui.tsx (catalog) --
+-- repo/.homonto/catalog/plugins/homonto-workflow/v2.ts (catalog) --
+-- repo/.homonto/catalog/plugins/permission-observer/index.ts (catalog) --
+-- repo/.homonto/catalog/plugins/permission-observer/v2.ts (catalog) --
+-- repo/.homonto/catalog/skills/grilling/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/handoff/SKILL.md (catalog) --
+-- repo/.homonto/remote.lock.json --
+{
+  "remotes": []
+}
+-- repo/.homonto/state.json (state) --
+schemaVersion 3
+-- repo/AGENTS.md --
+Project context: docs/agents/issue-tracker.md
+-- repo/docs/agents/issue-tracker.md --
+Tickets live under tickets/ as Markdown files.
+-- repo/homonto.toml --

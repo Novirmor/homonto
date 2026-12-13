@@ -33,6 +33,8 @@ const (
 //	opencode + project  + command  -> <projectRoot>/.opencode/command
 //	opencode + user     + subagent -> <home>/.config/opencode/agent
 //	opencode + project  + subagent -> <projectRoot>/.opencode/agent
+//	claude   + user     + <kind>   -> <home>/.claude/{skills,commands,agents}
+//	claude   + project  + <kind>   -> <projectRoot>/.claude/{skills,commands,agents}
 //
 // Any scope other than "project" is treated as "user" (config.Load rejects
 // empty/invalid scope; this fallback only guards against an unnormalized value
@@ -53,23 +55,36 @@ func Dir(kind Kind, tool, scope, home, projectRoot string) string {
 			return filepath.Join(projectRoot, ".opencode", leaf)
 		}
 		return filepath.Join(home, ".config", "opencode", leaf)
+	case "claude":
+		// Claude Code reads <repo>/.claude/<leaf> and ~/.claude/<leaf>.
+		if project {
+			return filepath.Join(projectRoot, ".claude", leaf)
+		}
+		return filepath.Join(home, ".claude", leaf)
 	}
 	return ""
 }
 
-// leafName is the per-kind leaf directory name. skills is plural "skills";
-// commands is singular "command"; subagents is "agent".
+// leafName is the per-kind leaf directory name. skills is plural "skills" on
+// every harness; OpenCode spells the others singular ("command", "agent"),
+// Claude Code plural ("commands", "agents").
 func leafName(kind Kind, tool string) (string, bool) {
 	switch kind {
 	case Skill:
 		return "skills", true
 	case Command:
-		if tool == "opencode" {
+		switch tool {
+		case "opencode":
 			return "command", true
+		case "claude":
+			return "commands", true
 		}
 	case Subagent:
-		if tool == "opencode" {
+		switch tool {
+		case "opencode":
 			return "agent", true
+		case "claude":
+			return "agents", true
 		}
 	}
 	return "", false

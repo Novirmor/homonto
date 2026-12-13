@@ -1,7 +1,6 @@
 package catalog_test
 
 import (
-	"regexp"
 	"strings"
 	"testing"
 
@@ -10,7 +9,7 @@ import (
 	"github.com/Novirmor/homonto/internal/engines/onto/cli"
 	"github.com/Novirmor/homonto/internal/engines/to/cli"
 	"github.com/Novirmor/homonto/internal/workspace"
-	"gopkg.in/yaml.v3"
+	"github.com/Novirmor/homonto/test/ocpolicy"
 )
 
 func TestWorkspaceCommandsMatchCoordinatorPermissions(t *testing.T) {
@@ -29,26 +28,10 @@ func TestWorkspaceCommandsMatchCoordinatorPermissions(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		var header struct {
-			Permission map[string]yaml.Node `yaml:"permission"`
-		}
-		if err := yaml.Unmarshal([]byte(strings.SplitN(string(rendered), "---\n", 3)[1]), &header); err != nil {
-			t.Fatal(err)
-		}
-		bash := header.Permission["bash"]
-		if bash.Kind != yaml.MappingNode {
-			t.Fatal("coordinator must have ordered Bash rules")
-		}
+		bash := ocpolicy.Parse(t, rendered)["shell"]
 		check := func(request, want string) {
 			t.Helper()
-			got := ""
-			for i := 0; i < len(bash.Content); i += 2 {
-				expr := strings.ReplaceAll(regexp.QuoteMeta(bash.Content[i].Value), `\*`, ".*")
-				expr = strings.ReplaceAll(expr, `\?`, ".")
-				if regexp.MustCompile("(?s)^" + expr + "$").MatchString(request) {
-					got = bash.Content[i+1].Value
-				}
-			}
+			got := bash.Match(request)
 			if got != want {
 				t.Errorf("proxy=%s request %q = %s, want %s", proxy, request, got, want)
 			}

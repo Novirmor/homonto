@@ -2,12 +2,41 @@
 package fsutil
 
 import (
+	"crypto/sha256"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
+
+	"github.com/Novirmor/homonto/internal/writepoint"
 )
+
+// Control-plane writes identify their pending payload separately from
+// ordinary atomic writes. A name alone is never evidence for deletion.
+var pendingName = regexp.MustCompile(`^\.homonto-write-([0-9a-f]{64})-[0-9]+\.tmp$`)
+
+// PendingWrite reports whether a regular file still matches the complete
+// payload a control-plane writer intended to rename. Preserve partial or
+// edited files: there is no way to distinguish one from unrelated data.
+func PendingWrite(path string) (bool, error) {
+	match := pendingName.FindStringSubmatch(filepath.Base(path))
+	if match == nil {
+		return false, nil
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return false, err
+	}
+	defer f.Close()
+	hash := sha256.New()
+	if _, err := io.Copy(hash, f); err != nil {
+		return false, err
+	}
+	return fmt.Sprintf("%x", hash.Sum(nil)) == match[1], nil
+}
 
 // WriteAtomic writes data to path via a unique temp file in the target
 // directory, fsyncing before rename so a crash never leaves a truncated
@@ -34,13 +63,14 @@ func WriteAtomic(path string, data []byte) error {
 		}
 	}
 	dir := filepath.Dir(path)
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err := writepoint.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
 	mode := os.FileMode(0o600)
 	if fi, err := os.Stat(path); err == nil {
 		mode = fi.Mode().Perm()
 	}
+	writepoint.Before("create-temp", dir)
 	f, err := os.CreateTemp(dir, ".homonto-*")
 	if err != nil {
 		return err
@@ -62,7 +92,7 @@ func WriteAtomic(path string, data []byte) error {
 	if err := f.Close(); err != nil {
 		return err
 	}
-	if err := os.Rename(tmp, path); err != nil {
+	if err := writepoint.Rename(tmp, path); err != nil {
 		return err
 	}
 	return syncDirectory(dir)
@@ -97,10 +127,11 @@ func WriteControlPlane(path string, data []byte, mode os.FileMode) error {
 		mode = fi.Mode().Perm() // preserve an existing (possibly tightened) mode
 	}
 	dir := filepath.Dir(path)
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err := writepoint.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	f, err := os.CreateTemp(dir, ".homonto-*")
+	writepoint.Before("create-temp", dir)
+	f, err := os.CreateTemp(dir, fmt.Sprintf(".homonto-write-%x-*.tmp", sha256.Sum256(data)))
 	if err != nil {
 		return err
 	}
@@ -121,7 +152,7 @@ func WriteControlPlane(path string, data []byte, mode os.FileMode) error {
 	if err := f.Close(); err != nil {
 		return err
 	}
-	if err := os.Rename(tmp, path); err != nil {
+	if err := writepoint.Rename(tmp, path); err != nil {
 		return err
 	}
 	return syncDirectory(dir)
@@ -184,7 +215,7 @@ func WriteControlPlaneWithin(root, path string, data []byte, mode os.FileMode) e
 	if err := RequireRealParents(root, dir); err != nil {
 		return err
 	}
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err := writepoint.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
 	if err := RequireRealParents(root, dir); err != nil {
@@ -201,7 +232,7 @@ func RenameDurable(oldPath, newPath string) error {
 }
 
 func renameDurable(oldPath, newPath string, syncDir func(string) error) error {
-	if err := os.Rename(oldPath, newPath); err != nil {
+	if err := writepoint.Rename(oldPath, newPath); err != nil {
 		return err
 	}
 	destinationDir := filepath.Dir(newPath)

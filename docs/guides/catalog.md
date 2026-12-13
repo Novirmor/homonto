@@ -22,11 +22,10 @@ names and paths do not depend on their source directory.
 | `no` | `[engines.no]` | `no`, `homonto` | `/no` | `no-implementer`, `no-reviewer`, `no-skeptic` | — |
 | `h` | `[workflows.h]` | `homonto`, `h-spike-issue`, `h-resolve-issue`, `h-review-pr`, `h-continue-pr`, `h-resolve-conflicts`, `h-review-batch`, `h-continue-batch` | `/h-spike-issue`, `/h-resolve-issue`, `/h-review-pr`, `/h-continue-pr`, `/h-resolve-conflicts`, `/h-review-batch`, `/h-continue-batch` | `homonto`, `h-spike`, `h-review` | — |
 
-The `homonto-workflow` OpenCode plugin is owned by the OpenCode integration
-(`catalog/integrations/opencode/plugins/homonto-workflow`) and enabled by default
-via `[integrations.opencode] workflow_context` ([OpenCode integration](opencode.md)),
-rather than declared in engine or workflow manifests. Items shared between
-packages (`homonto` skill and agent) are installed once.
+`onto`, `to` and `h` enable the workflow runtime on each targeted harness.
+[OpenCode 2](opencode.md) loads a project plugin; [Claude Code](claude-code.md)
+uses hooks and an MCP server. Shared items such as the `homonto` skill and
+coordinator are installed once per harness.
 
 Standalone items: skills `handoff` and `grilling`; commands `/handoff` and
 `/grill`; plugin `permission-observer`.
@@ -159,7 +158,7 @@ pause.
 
 | Agent | Package | Role |
 |---|---|---|
-| `homonto` | onto, to, h | **The coordinator** (OpenCode primary agent). Selects the engine, loads the dispatcher, owns state changes, commits, integration, and publication, delegates to specialists, triages their findings, and drives work to the requested endpoint. Only agent that asks you questions. |
+| `homonto` | onto, to, h | **The coordinator** (OpenCode primary agent or Claude Code session agent). Selects the engine, delegates to specialists, owns state changes, commits, integration and publication. Only agent that asks you questions. |
 | `onto-explorer` | onto | Answers "how does X work / where does Y live" by reading across many files and returning cited conclusions, not dumps. One per independent question, in parallel. |
 | `onto-implementer` | onto | Executes one bite-sized task from a precise spec, runs its verification, returns a diff summary. Does not plan, judge scope, or delegate; reports discovered work instead of doing it. |
 | `onto-reviewer` | onto | Reviews a diff for correctness, security, contract, and clarity; findings ranked by severity with the smallest fix. Per task in build and across the diff in verify; one per lens. |
@@ -175,13 +174,16 @@ pause.
 | `h-review` | h | Reviews a PR from a supplied context packet (metadata, diff, linked issues, checks, existing threads); ranked findings. Several run concurrently across PRs or lenses. |
 
 Permissions for each are in [subagents](subagents.md#what-the-shipped-agents-may-do).
-Model blocks are required for every one you install ([configuration](configuration.md#agent-models--subagentsnameopencode)).
+[OpenCode model blocks](configuration.md#agent-models--subagentsnameopencode)
+are required except for `no-skeptic`, which can inherit `no-reviewer`'s model.
+Claude Code agents can inherit the session model.
 
 ## Plugins
 
 | Plugin | Installed by | Purpose |
 |---|---|---|
-| `homonto-workflow` | OpenCode integration (default via `[integrations.opencode]`) | OpenCode 2 workflow context for model requests and compaction, the **Open workflow status** panel, `homonto_status` / `homonto_handoff` tools, idle notifications, and — with `h` — `homonto_github_draft` / `_status` / `_publish` draft tools. Read-only toward workflow state. |
+| `homonto` | `[plugins.opencode.homonto]` or `[plugins.claude.homonto]` | Workflow context, status and handoff tools, notifications and, with `h`, GitHub drafts. OpenCode adds the **Open workflow status** panel. Claude Code offers an optional status line. |
+| `hud` | `[plugins.opencode.hud]` or `[plugins.claude.hud]` | Preview only: a panel in OpenCode or a status line row in Claude Code. |
 | `permission-observer` | `[plugins.opencode.permission-observer]` | Watches explicit shell approvals in memory and suggests an exact `bash_allow_add` entry after two approvals of the same command. |
 
 ## Inspect what is installed

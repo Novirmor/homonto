@@ -18,6 +18,7 @@ import (
 
 	"github.com/Novirmor/homonto/internal/config"
 	"github.com/Novirmor/homonto/internal/fsutil"
+	"github.com/Novirmor/homonto/internal/writepoint"
 )
 
 type Input struct {
@@ -165,7 +166,7 @@ func (s *Store) RunCheck(ctx context.Context, t *Task, name string, output io.Wr
 	if err := fsutil.WriteControlPlane(r.Context, append(data, '\n'), 0o600); err != nil {
 		return finish(err)
 	}
-	log, err := os.OpenFile(r.Output, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	log, err := writepoint.OpenFile(r.Output, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
 		return finish(err)
 	}

@@ -1,13 +1,10 @@
 # homonto
 
-**Agent workflows for OpenCode, installed from one declarative config.**
+**Agent workflows for OpenCode 2 and Claude Code, installed from one config.**
 
-homonto gives OpenCode a coordinator agent and four workflows that take a
-change from request to a verified, integrated result: evidence-gated (`onto`),
-minimal (`to`), record-free (`no`), and GitHub (`h`). The coordinator asks you
-once which workflow fits, then drives implementation, review, verification,
-archive, integration, and authorized publication. It stops only for a decision
-that is yours, an endpoint you named, or a real blocker.
+Choose a workflow for the job: `onto` for changes that need an evidence
+trail, `to` for a short plan and verified implementation, `no` for work
+without records, or `h` for GitHub issues and pull requests.
 
 ```text
 /onto-light search crashes on an empty query
@@ -15,12 +12,11 @@ that is yours, an endpoint you named, or a real blocker.
 /h-resolve-issue 142
 ```
 
-Underneath is a declarative projector. You describe the workflows, builtin
-skills and commands, agents, plugins, and settings once in `homonto.toml`;
-homonto shows you the diff, asks, and writes exactly that into OpenCode. When
-you delete a declaration, it removes it again. MCP servers and skills you
-write yourself are bring-your-own: they live in OpenCode's own files and
-homonto never touches them.
+Describe workflows, skills, commands, agents, plugins and settings in
+`homonto.toml`. `homonto plan` shows what will change in each harness.
+`homonto apply` asks for confirmation, installs what you declared and
+removes entries you stopped managing. Keep your own skills and MCP servers
+in the harness's native files.
 
 ```console
 $ homonto plan
@@ -52,9 +48,8 @@ Applied.
 
 - **Plan, then apply.** Every change is a reviewable diff (`+` `~` `-`)
   before anything is written. Writes are atomic.
-- **Surgical and reversible.** homonto touches only the keys it manages, and
-  your hand-written OpenCode settings survive. Delete a declaration and the
-  next apply prunes it; out-of-band drift is detected and reported.
+- **Managed settings.** `homonto status` reports edits made outside homonto.
+  Use `homonto apply --snapshot` when you want an undo point.
 - **Secrets stay out.** `${pass:…}` and `${ENV}` references resolve only at
   apply time; state keeps a hash, never a value.
 - **Pinned remote content.** `remote:` sources need a sha256 digest and are
@@ -92,17 +87,21 @@ Other ways — interactive installer, release archives, `go install`:
 
 ## Quick start
 
+Install `homonto` and `to` on `PATH` for this example. In a Git repository:
+
 ```sh
 homonto init           # homonto.toml, .gitignore, .env.example — nothing else
 ```
 
+For **OpenCode 2**, put this in `homonto.toml` and choose model IDs your
+provider offers:
+
 ```toml
-# homonto.toml
 [engines.to]                       # the minimal workflow engine
 source = "builtin:to"
 scope  = "project"
 
-# every installed agent names its model
+# OpenCode agents need explicit models.
 [subagents.homonto.opencode]
 model = "anthropic/claude-opus-5-5"
 [subagents.to-explorer.opencode]
@@ -115,13 +114,27 @@ model = "anthropic/claude-opus-5-5"
 model = "anthropic/claude-opus-5-5"
 ```
 
+For **Claude Code** alone, the agents can inherit your session model:
+
+```toml
+harnesses = ["claude"]
+
+[engines.to]
+source = "builtin:to"
+scope = "project"
+```
+
+For both, add `harnesses = ["opencode", "claude"]` **above the first
+table** in the OpenCode example. Then run:
+
 ```sh
 homonto plan           # dry run: the diff, no writes, no secrets resolved
 homonto apply          # confirm, then write
 homonto status         # later: drift or pending edits?
 ```
 
-Then, in OpenCode:
+Open the repository in [OpenCode 2](docs/guides/opencode.md#opencode-version)
+or [Claude Code](docs/guides/claude-code.md#trust-the-config-root) and try:
 
 ```text
 /to add a --json flag to the list command
@@ -136,7 +149,7 @@ Three binaries from one release:
 
 | Binary | Role |
 |---|---|
-| `homonto` | Projects `homonto.toml` into OpenCode; manages state, workspaces, and worktrees. |
+| `homonto` | Installs the config, runs the shared workflow runtime and manages workspaces and worktrees. |
 | `onto` | Owns onto change state and refuses transitions that lack their evidence. |
 | `to` | Bookkeeper for to changes: phase, archive, status, handoff. |
 
@@ -146,13 +159,11 @@ Four packages in the bundled catalog:
 |---|---|---|
 | **onto** | `[engines.onto]` | `open → design → build → verify → close`, plus the `light` preset (no design). Proposals, designs, delta specs, task plans, verification evidence, configurable skeptic review, receipt-bound integration. For work someone else must pick up or audit. |
 | **to** | `[engines.to]` | `plan → do → done` with one `plan.md`. Real verification and a skeptic pass, recorded as a self-asserted claim. For fast focused work. |
-| **no** | `[engines.no]` | An implementer and a reviewer. No binary, no records. |
+| **no** | `[engines.no]` | An implementer, reviewer and skeptic. No companion binary or records. |
 | **h** | `[workflows.h]` | `/h-spike-issue`, `/h-resolve-issue`, `/h-review-pr`, `/h-continue-pr`, `/h-resolve-conflicts`, `/h-review-batch`, `/h-continue-batch`. Comments and reviews require approval of the shown draft; conflict resolution authorizes only its verified same-PR push. |
 
-Plus standalone skills and commands (`handoff`, `grilling` / `/grill`) and an
-OpenCode 2 plugin that shows workflow status in a panel and carries workflow
-context through compaction. Every item and its purpose:
-[catalog](docs/guides/catalog.md).
+You can also install `/handoff` and `/grill` independently. See the
+[catalog](docs/guides/catalog.md) for all skills, commands and agents.
 
 ### Architecture
 
@@ -161,16 +172,11 @@ context through compaction. Every item and its purpose:
 - **Engines** (`onto`, `to`, `no`) own development methods and their general
   skills and workers. Only `onto` and `to` need companion executables.
 - **Workflows** own concrete processes; `h` is the GitHub workflow.
-- **Integrations** adapt homonto to agent harnesses. OpenCode is the currently
-  supported harness; native runtime plugins belong to its integration.
+- **Integrations** connect the same Go runtime to OpenCode 2 through a
+  project plugin and to Claude Code through hooks and an MCP server.
 - **Independent skills** (`grilling`, `handoff`, `/grill`, `/handoff`) can be
   installed alone and optionally read user-owned
   [project context](docs/guides/project-context.md).
-
-Specialized expert bundles are a future extension, not a current package
-kind. The source layout reflects these ownership boundaries without changing
-installed resource names or the public configuration format. See
-[ADR 0093](docs/adr/0093-separate-core-projection-from-development-engines.md).
 
 ### How the workflows run
 
@@ -210,7 +216,9 @@ Full references: [homonto](docs/guides/cli-reference.md) ·
 | [Installation](docs/guides/installation.md) | mise, installer, archives, Go |
 | [Getting started](docs/guides/getting-started.md) | First config to first change |
 | [Concepts](docs/guides/concepts.md) | Mental model and glossary |
-| [Examples](docs/guides/examples.md) | 24 configs and sessions |
+| [Examples](docs/guides/examples.md) | Configs and sessions |
+| [OpenCode 2](docs/guides/opencode.md) | Workflow plugin, background service and terminal settings |
+| [Claude Code](docs/guides/claude-code.md) | Hooks, project trust, MCP server and status line |
 | [Configuration](docs/guides/configuration.md) | Every field |
 | [Catalog](docs/guides/catalog.md) | Every skill, command, and agent |
 | [Workflows](docs/guides/workflows.md) | onto, to, no, h — choosing and behavior |
@@ -221,10 +229,10 @@ Everything else: [docs index](docs/guides/README.md).
 
 ## Scope and limits
 
-- **OpenCode only.** Claude Code and Codex support was removed in v0.13.0;
-  configs naming them fail to load.
-- **OpenCode 2 only.** OpenCode 1 configuration and plugins are not
-  supported. See [OpenCode integration](docs/guides/opencode.md#opencode-version).
+- OpenCode 2 is the default. Its runtime tools need the
+  [background service](docs/guides/opencode.md#opencode-version).
+- Claude Code needs [project trust](docs/guides/claude-code.md#trust-the-config-root)
+  to load hooks and start the project MCP server.
 - Applies that rewrite `opencode.jsonc` drop its comments.
 - Workflow permissions trust the workspace; they are not a sandbox.
 - CLI output goes to stderr.

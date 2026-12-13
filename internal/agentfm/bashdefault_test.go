@@ -3,10 +3,10 @@ package agentfm
 import (
 	"fmt"
 	"reflect"
-	"regexp"
 	"strings"
 	"testing"
 
+	"github.com/Novirmor/homonto/test/ocpolicy"
 	"gopkg.in/yaml.v3"
 )
 
@@ -37,38 +37,20 @@ func TestBashDefaultPermissionRules(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				fm, _, _ := split(out)
-				var decoded map[string]any
-				if err := yaml.Unmarshal(fm, &decoded); err != nil {
-					t.Fatalf("duplicate or invalid permission keys: %v\n%s", err, out)
-				}
-				var ordered struct {
-					Permission map[string]yaml.Node `yaml:"permission"`
-				}
-				if err := yaml.Unmarshal(fm, &ordered); err != nil {
-					t.Fatal(err)
-				}
-				bash := ordered.Permission["bash"]
-				if bash.Kind != yaml.MappingNode || bash.Content[0].Value != "*" {
+				bash := ocpolicy.Parse(t, out)["shell"]
+				if len(bash) == 0 || bash[0].Resource != "*" {
 					t.Fatalf("missing first-position baseline:\n%s", out)
 				}
 				baseline := "ask"
 				if trusted {
 					baseline = "allow"
 				}
-				if bash.Content[1].Value != baseline {
-					t.Fatalf("baseline = %s, want %s", bash.Content[1].Value, baseline)
+				if bash[0].Effect != baseline {
+					t.Fatalf("baseline = %s, want %s", bash[0].Effect, baseline)
 				}
 				check := func(request, want string) {
 					t.Helper()
-					got := ""
-					for i := 0; i < len(bash.Content); i += 2 {
-						expr := strings.ReplaceAll(regexp.QuoteMeta(bash.Content[i].Value), `\*`, ".*")
-						expr = strings.ReplaceAll(expr, `\?`, ".")
-						if regexp.MustCompile("(?s)^" + expr + "$").MatchString(request) {
-							got = bash.Content[i+1].Value
-						}
-					}
+					got := bash.Match(request)
 					if got != want {
 						t.Errorf("request %q = %s, want %s", request, got, want)
 					}
@@ -100,13 +82,13 @@ func TestBashDefaultPermissionRules(t *testing.T) {
 					check(prefix+"onto bypass build", want)
 				}
 				for _, pattern := range bashCompositionGuards {
-					present := strings.Contains(string(out), fmt.Sprintf("    %q: ask", pattern))
+					present := bash.Exact(pattern) == "ask"
 					if present == trusted {
 						t.Errorf("composition guard %q present = %v, trusted = %v", pattern, present, trusted)
 					}
 				}
 				for _, pattern := range []string{"rtk *", "rtk proxy *", "rtk exec *"} {
-					if strings.Contains(string(out), fmt.Sprintf("    %q: allow", pattern)) {
+					if bash.Exact(pattern) == "allow" {
 						t.Errorf("derived blanket wrapper grant %q", pattern)
 					}
 				}
@@ -117,7 +99,7 @@ func TestBashDefaultPermissionRules(t *testing.T) {
 				patterns = append(patterns, "onto bypass*", "onto bypass build")
 				previous := -1
 				for _, pattern := range patterns {
-					index := strings.Index(string(out), fmt.Sprintf("    %q:", pattern))
+					index := strings.Index(string(out), fmt.Sprintf("resource: %q,", pattern))
 					if index <= previous {
 						t.Errorf("rule %q missing or not in last-occurrence order:\n%s", pattern, out)
 					}
@@ -144,14 +126,14 @@ func TestBashDefaultBackwardCompatibility(t *testing.T) {
 					t.Fatal(err)
 				}
 				if policy == "ask" && rules == "" {
-					if !strings.Contains(string(out), "  bash:\n    \"*\": ask\n") {
+					if ocpolicy.Parse(t, out)["shell"].Exact("*") != "ask" {
 						t.Fatalf("explicit ask without lists must set the baseline:\n%s", out)
 					}
 				} else if string(out) != string(base) {
 					t.Errorf("guarded policy changed existing output:\n%s\nwant:\n%s", out, base)
 				}
 			}
-			if rules == "" && strings.Contains(string(base), "  bash:") {
+			if rules == "" && len(ocpolicy.Parse(t, base)["shell"]) != 0 {
 				t.Errorf("omitted shell intent must remain inherited:\n%s", base)
 			}
 		}
@@ -159,9 +141,11 @@ func TestBashDefaultBackwardCompatibility(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		want := "---\nmode: subagent\nmodel: \"test/model\"\npermission:\n  edit: deny\n  bash: deny\n  question: deny\n  task: deny\n---\nbody\n"
-		if string(out) != want {
-			t.Errorf("read-only shell-denied output changed:\n%s", out)
+		p := ocpolicy.Parse(t, out)
+		for _, action := range []string{"edit", "shell", "question", "subagent"} {
+			if len(p[action]) != 1 || p[action].Exact("*") != "deny" {
+				t.Errorf("read-only agent must deny %s:\n%s", action, out)
+			}
 		}
 	}
 }
@@ -169,19 +153,20 @@ func TestBashDefaultBackwardCompatibility(t *testing.T) {
 func TestBashDefaultStandaloneAndAskOnly(t *testing.T) {
 	for _, tc := range []struct {
 		intent string
-		want   []string
+		want   map[string]string
 	}{
-		{"  bash_default: allow\n", []string{"  bash:\n    \"*\": allow\n  question: deny"}},
-		{"  bash_ask: [\"git push*\"]\n", []string{`"*": ask`, `"git push*": ask`, `"rtk git push*": ask`, `"rtk proxy git push*": ask`}},
-		{"  bash_default: allow\n  bash_ask: [\"git push*\"]\n  bash_deny: [\"onto bypass*\"]\n", []string{`"*": allow`, `"rtk git push*": ask`, `"rtk proxy git push*": ask`, `"rtk onto bypass*": deny`, `"rtk proxy onto bypass*": deny`}},
+		{"  bash_default: allow\n", map[string]string{"*": "allow"}},
+		{"  bash_ask: [\"git push*\"]\n", map[string]string{"*": "ask", "git push*": "ask", "rtk git push*": "ask", "rtk proxy git push*": "ask"}},
+		{"  bash_default: allow\n  bash_ask: [\"git push*\"]\n  bash_deny: [\"onto bypass*\"]\n", map[string]string{"*": "allow", "rtk git push*": "ask", "rtk proxy git push*": "ask", "rtk onto bypass*": "deny", "rtk proxy onto bypass*": "deny"}},
 	} {
 		out, err := Render("custom", []byte("---\nhomonto:\n"+tc.intent+"---\nbody\n"), "opencode", nil)
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, want := range tc.want {
-			if !strings.Contains(string(out), want) {
-				t.Errorf("missing %q:\n%s", want, out)
+		perms := ocpolicy.Parse(t, out)
+		for resource, want := range tc.want {
+			if perms["shell"].Exact(resource) != want || perms["question"].Exact("*") != "deny" {
+				t.Errorf("expected shell %q: %s and no questions:\n%s", resource, want, out)
 			}
 		}
 	}

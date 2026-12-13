@@ -1,0 +1,119 @@
+OpenCode only (the default harness): an engine, the h workflow, a user-scope
+skill, a project command, tooling, scratch, settings, terminal settings and
+plugins, and a local agent that the second apply drops.
+-- repo/homonto.toml --
+[engines.onto]
+source = "builtin:onto"
+scope = "project"
+
+[workflows.h]
+source = "builtin:h"
+scope = "project"
+
+[skills.handoff]
+source = "builtin:handoff"
+scope = "user"
+
+[commands.grill]
+source = "builtin:grill"
+scope = "project"
+
+[tooling]
+shell_proxy = "rtk"
+code_intel = "graphify"
+
+[tmp]
+dir = ".tmp"
+
+[settings.opencode]
+model = "anthropic/claude-opus-5-5"
+
+[tui.opencode]
+theme = { name = "gruvbox", mode = "system" }
+
+[subagents.nav-agent]
+source = "local:nav-agent"
+scope = "project"
+targets = ["opencode"]
+
+[plugins.opencode.quota]
+source = "@slkiser/opencode-quota"
+
+[plugins.opencode.permission-observer]
+source = "permission-observer"
+
+[plugins.opencode.hud]
+
+[subagents.homonto.opencode]
+model = "anthropic/claude-opus-5-5"
+[subagents.onto-explorer.opencode]
+model = "anthropic/claude-haiku-5-5"
+[subagents.onto-implementer.opencode]
+model = "anthropic/claude-sonnet-5-5"
+[subagents.onto-reviewer.opencode]
+model = "anthropic/claude-opus-5-5"
+[subagents.onto-skeptic.opencode]
+model = "anthropic/claude-opus-5-5"
+variant = "high"
+[subagents.h-spike.opencode]
+model = "anthropic/claude-sonnet-5-5"
+[subagents.h-review.opencode]
+model = "anthropic/claude-opus-5-5"
+-- repo/homonto/subagents/nav-agent.md --
+---
+description: my own agent
+---
+Route the user to the right change.
+-- step2/repo/homonto.toml --
+[engines.onto]
+source = "builtin:onto"
+scope = "project"
+
+[workflows.h]
+source = "builtin:h"
+scope = "project"
+
+[skills.handoff]
+source = "builtin:handoff"
+scope = "user"
+
+[commands.grill]
+source = "builtin:grill"
+scope = "project"
+
+[tooling]
+shell_proxy = "rtk"
+code_intel = "graphify"
+
+[tmp]
+dir = ".tmp"
+
+[settings.opencode]
+model = "anthropic/claude-opus-5-5"
+
+[tui.opencode]
+theme = { name = "gruvbox", mode = "system" }
+
+[plugins.opencode.quota]
+source = "@slkiser/opencode-quota"
+
+[plugins.opencode.permission-observer]
+source = "permission-observer"
+
+[plugins.opencode.hud]
+
+[subagents.homonto.opencode]
+model = "anthropic/claude-opus-5-5"
+[subagents.onto-explorer.opencode]
+model = "anthropic/claude-haiku-5-5"
+[subagents.onto-implementer.opencode]
+model = "anthropic/claude-sonnet-5-5"
+[subagents.onto-reviewer.opencode]
+model = "anthropic/claude-opus-5-5"
+[subagents.onto-skeptic.opencode]
+model = "anthropic/claude-opus-5-5"
+variant = "high"
+[subagents.h-spike.opencode]
+model = "anthropic/claude-sonnet-5-5"
+[subagents.h-review.opencode]
+model = "anthropic/claude-opus-5-5"

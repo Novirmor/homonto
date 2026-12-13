@@ -18,6 +18,7 @@ import (
 	"github.com/Novirmor/homonto/internal/integrationrecord"
 	"github.com/Novirmor/homonto/internal/schema"
 	"github.com/Novirmor/homonto/internal/workcli"
+	"github.com/Novirmor/homonto/internal/writepoint"
 	"gopkg.in/yaml.v3"
 )
 
@@ -357,7 +358,7 @@ func Save(path string, s State) error {
 		return fmt.Errorf("onto-state: refusing to overwrite future schema_version %d", s.SchemaVersion)
 	}
 	s.SchemaVersion = CurrentSchemaVersion
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+	if err := writepoint.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return fmt.Errorf("onto-state: failed to create directory for %s: %w", path, err)
 	}
 	b, err := Marshal(s)

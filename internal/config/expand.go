@@ -103,7 +103,7 @@ func sameResource(a, b Resource) bool {
 }
 
 // effectiveTargets normalizes a targets list for placement comparison:
-// omitted/empty means all supported tools (opencode is the only adapter).
+// empty defaults to OpenCode after applying the harness defaults.
 func effectiveTargets(t []string) []string {
 	if len(t) == 0 {
 		return []string{"opencode"}

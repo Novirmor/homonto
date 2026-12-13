@@ -4,10 +4,10 @@
 
 1. [Installation](installation.md) — mise (recommended), the installer,
    release archives, or Go.
-2. [Getting started](getting-started.md) — scaffold, plan, apply, and run one
-   change through each engine, with real output.
+2. [Getting started](getting-started.md) — install `onto` and `to` on
+   OpenCode 2, or [start with Claude Code](claude-code.md#turn-it-on).
 3. [Concepts](concepts.md) — the mental model and a glossary.
-4. [Examples](examples.md) — 25 copy-ready configs and sessions.
+4. [Examples](examples.md) — configs and command sessions.
 
 ## Configure
 
@@ -20,7 +20,8 @@
 | [Secrets](secrets.md) | `${pass:…}` and `${ENV}` references |
 | [Projection and state](projection-and-state.md) | How apply writes, drift vs. pending, adoption, pruning, snapshots |
 | [Remote sources](remote-sources.md) | Pinned, verified `remote:` installs |
-| [OpenCode integration](opencode.md) | Workflow plugin, status panel, GitHub draft tools, terminal settings, supported version |
+| [OpenCode 2](opencode.md) | Workflow plugin, background service, status panel, GitHub drafts and terminal settings |
+| [Claude Code](claude-code.md) | Project trust, hooks, MCP server, status line and permissions |
 
 ## Work
 

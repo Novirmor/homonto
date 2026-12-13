@@ -36,7 +36,7 @@ All three binaries are stamped v0.38.0. The embedded catalog is 0.38.0
 **Upgrade:** install matching v0.38.0 binaries, run `homonto plan` and
 `homonto apply`, then reload OpenCode. Existing public configuration, installed
 resource names and workflow record formats are unchanged by the source-layout
-refactor. OpenCode 2 remains the only supported harness.
+refactor. This tag targeted OpenCode 2 only.
 
 **Automated release gate:** race tests, vulnerability scanning, all nine Docker
 E2E suites, and release packaging are required before tagging. The release
@@ -49,11 +49,9 @@ the V1↔V2 migration smoke. These checks were waived by the owner for v0.38.0 o
 
 ## Known limitations
 
-homonto is young and deliberately narrow. For the 0.x line:
-
-- **OpenCode 2 is the only target.** Claude Code and Codex support was removed
-  in v0.13.0; a config naming them fails at load and names the key. Support for
-  other harnesses is architecture only (ADR 0082).
+- **Harness requirements.** OpenCode 2 runtime tools need a bound local
+  service. Claude Code needs project trust for hooks and the MCP server.
+  Headless clients without native questions cannot approve GitHub drafts.
 - **`opencode.jsonc` comments are not preserved** by an apply that rewrites
   the file; it is written back as normalized JSON. No-op and link-only applies
   leave it alone.
@@ -64,7 +62,7 @@ homonto is young and deliberately narrow. For the 0.x line:
   never re-resolves a pin to newer content on its own.
 - **Secrets need `pass` or an environment variable** at apply time
   (`${pass:…}` / `${ENV}`). MCP configuration and its secrets are managed
-  directly in OpenCode, outside homonto.
+  directly in your harness, apart from homonto's own Claude Code MCP server.
 - **After moving or renaming a repository, run `homonto apply` again.**
   Project links are relative; reapplying refreshes absolute config bindings and
   user-scoped references. Foreign links are never adopted silently.

@@ -242,31 +242,6 @@ func TestDoctorReportsPrimaryAgentHealthy(t *testing.T) {
 	}
 }
 
-// TestHomontoPrimaryRendersViaToFramework: the shared homonto primary renders
-// mode: primary with its full delegation topology — both frameworks'
-// specialists — even when only the to framework is declared (ADR 0045).
-func TestHomontoPrimaryRendersViaToFramework(t *testing.T) {
-	home := t.TempDir()
-	repo := t.TempDir()
-	doc := toFrameworkTOML
-	if err := os.WriteFile(filepath.Join(repo, "homonto.toml"), []byte(doc), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	e := buildEngine(t, home, repo)
-	if err := e.Apply(context.Background(), mustPlan(t, e)); err != nil {
-		t.Fatalf("apply: %v", err)
-	}
-	agent, err := os.ReadFile(filepath.Join(e.SubagentDir(), "homonto.opencode.md"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, want := range []string{"mode: primary", "steps: 1200", `"to-implementer": allow`, `"to-reviewer": allow`, `"onto-implementer": allow`} {
-		if !strings.Contains(string(agent), want) {
-			t.Errorf("homonto primary missing %q:\n%s", want, agent)
-		}
-	}
-}
-
 const noFrameworkTOML = `
 [engines.no]
 source = "builtin:no"
@@ -304,66 +279,17 @@ func TestFrameworkAgentsAllowDeclaredRepoDirectories(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			want := fmt.Sprintf("    %q: allow", filepath.ToSlash(filepath.Join(sibling, "**")))
+			want := filepath.ToSlash(filepath.Join(sibling, "**"))
 			for _, agentName := range tc.agents {
-				data, err := os.ReadFile(filepath.Join(e.SubagentDir(), agentName+".opencode.md"))
-				if err != nil {
-					t.Fatal(err)
-				}
-				if !strings.Contains(string(data), "external_directory:") || !strings.Contains(string(data), want) {
-					t.Errorf("%s missing declared-repo access %q:\n%s", agentName, want, data)
+				p := projectedPermissions(t, filepath.Join(e.SubagentDir(), agentName+".opencode.md"))
+				if p["external_directory"].Exact(want) != "allow" {
+					t.Errorf("%s missing declared-repo access %q", agentName, want)
 				}
 			}
 			for _, agentName := range tc.untrusted {
-				data, err := os.ReadFile(filepath.Join(e.SubagentDir(), agentName+".opencode.md"))
-				if err != nil {
-					t.Fatal(err)
-				}
-				if !strings.Contains(string(data), want) || !strings.Contains(string(data), "  edit: deny") || !strings.Contains(string(data), "  bash: deny") {
-					t.Errorf("%s must read declared repositories while denying edits and shell:\n%s", agentName, data)
-				}
-			}
-		})
-	}
-}
-
-func TestFrameworkAgentsDenyExternalDirectoriesWithoutDeclaredRepos(t *testing.T) {
-	for _, tc := range []struct {
-		name      string
-		framework string
-		trusted   []string
-		untrusted []string
-	}{
-		{"onto", ontoFrameworkTOML, []string{"homonto", "onto-implementer"}, []string{"onto-explorer", "onto-reviewer", "onto-skeptic"}},
-		{"to", toFrameworkTOML, []string{"homonto", "to-implementer"}, []string{"to-explorer", "to-reviewer", "to-skeptic"}},
-		{"no", noFrameworkTOML, []string{"no-implementer"}, []string{"no-reviewer", "no-skeptic"}},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			home := t.TempDir()
-			repo := t.TempDir()
-			if err := os.WriteFile(filepath.Join(repo, "homonto.toml"), []byte(tc.framework), 0o644); err != nil {
-				t.Fatal(err)
-			}
-			e := buildEngine(t, home, repo)
-			if err := e.Apply(context.Background(), mustPlan(t, e)); err != nil {
-				t.Fatal(err)
-			}
-			for _, agentName := range tc.trusted {
-				data, err := os.ReadFile(filepath.Join(e.SubagentDir(), agentName+".opencode.md"))
-				if err != nil {
-					t.Fatal(err)
-				}
-				if !strings.Contains(string(data), "  external_directory:\n    \"*\": deny") {
-					t.Errorf("%s must deny undeclared external directories:\n%s", agentName, data)
-				}
-			}
-			for _, agentName := range tc.untrusted {
-				data, err := os.ReadFile(filepath.Join(e.SubagentDir(), agentName+".opencode.md"))
-				if err != nil {
-					t.Fatal(err)
-				}
-				if !strings.Contains(string(data), "  external_directory:\n    \"*\": deny") || !strings.Contains(string(data), "  edit: deny") || !strings.Contains(string(data), "  bash: deny") {
-					t.Errorf("%s must deny undeclared directories, edits and shell:\n%s", agentName, data)
+				p := projectedPermissions(t, filepath.Join(e.SubagentDir(), agentName+".opencode.md"))
+				if p["external_directory"].Exact(want) != "allow" || p["edit"].Exact("*") != "deny" || p["shell"].Exact("*") != "deny" {
+					t.Errorf("%s must read declared repositories while denying edits and shell", agentName)
 				}
 			}
 		})
@@ -464,7 +390,7 @@ func TestApplyRerendersSubagentPatternsWhenShellProxyChanges(t *testing.T) {
 			}
 			for _, prefix := range []string{"", "rtk ", "rtk proxy "} {
 				for _, pattern := range []string{"./scripts/task-check.sh"} {
-					want := fmt.Sprintf("    %q: allow", prefix+pattern)
+					want := fmt.Sprintf("resource: %q, effect: allow", prefix+pattern)
 					if prefix == "rtk " || (prefix != "" && resolved != "rtk") {
 						if strings.Contains(text, want) {
 							t.Errorf("%s must only proxy unknown executable %s", agent, pattern)
@@ -482,7 +408,7 @@ func TestApplyRerendersSubagentPatternsWhenShellProxyChanges(t *testing.T) {
 					action = "deny"
 				}
 				for _, pattern := range protected {
-					want := fmt.Sprintf("    %q: %s", prefix+pattern, action)
+					want := fmt.Sprintf("resource: %q, effect: %s", prefix+pattern, action)
 					if !strings.Contains(text, want) {
 						t.Errorf("%s missing %s", agent, want)
 					}
@@ -492,18 +418,18 @@ func TestApplyRerendersSubagentPatternsWhenShellProxyChanges(t *testing.T) {
 					patterns = append(patterns, "git reset *", "git worktree remove*")
 				}
 				for _, pattern := range patterns {
-					want := fmt.Sprintf("    %q: ask", prefix+pattern)
+					want := fmt.Sprintf("resource: %q, effect: ask", prefix+pattern)
 					if !strings.Contains(text, want) {
 						t.Errorf("%s missing protected exception %s with proxy %q", agent, want, proxy)
 					}
 				}
 			}
-			for _, want := range []string{`"*": allow`} {
+			for _, want := range []string{`action: shell, resource: "*", effect: allow`} {
 				if !strings.Contains(text, want) {
 					t.Errorf("%s missing %s", agent, want)
 				}
 			}
-			for _, forbidden := range []string{`"*;*": ask`, `"*&&*": ask`, `"gh *": deny`, `"git branch *": deny`, `"git checkout *": deny`} {
+			for _, forbidden := range []string{`"*;*", effect: ask`, `"*&&*", effect: ask`, `"gh *", effect: deny`, `"git branch *", effect: deny`, `"git checkout *", effect: deny`} {
 				if strings.Contains(text, forbidden) {
 					t.Errorf("%s unexpectedly grants %s", agent, forbidden)
 				}
@@ -512,67 +438,5 @@ func TestApplyRerendersSubagentPatternsWhenShellProxyChanges(t *testing.T) {
 	}
 	if fingerprints["none"] == fingerprints["rtk"] {
 		t.Fatal("tooling selection must change the subagent render fingerprint")
-	}
-}
-
-// TestHWorkflowRendersCoordinatorAndReadonlyWorkers ensures h projects only
-// its shared coordinator and its two read-only workers.
-func TestHWorkflowRendersCoordinatorAndReadonlyWorkers(t *testing.T) {
-	home := t.TempDir()
-	repo := t.TempDir()
-	sibling := filepath.Join(t.TempDir(), "service-a")
-	if err := os.MkdirAll(filepath.Join(sibling, ".git"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	doc := hFrameworkTOML + "\n[repos]\nservice-a = " + fmt.Sprintf("%q", sibling) + "\n"
-	if err := os.WriteFile(filepath.Join(repo, "homonto.toml"), []byte(doc), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	e := buildEngine(t, home, repo)
-	if err := e.Apply(context.Background(), mustPlan(t, e)); err != nil {
-		t.Fatalf("apply: %v", err)
-	}
-
-	primary, err := os.ReadFile(filepath.Join(e.SubagentDir(), "homonto.opencode.md"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, want := range []string{"mode: primary", `"h-spike": allow`, `"h-review": allow`, "external_directory:", "webfetch: allow", "websearch: allow", `"*": allow`, `"gh pr merge*": ask`, `"onto bypass*": ask`} {
-		if !strings.Contains(string(primary), want) {
-			t.Errorf("homonto primary (via h) missing %q:\n%s", want, primary)
-		}
-	}
-	for _, obsolete := range []string{`"git push *": ask`, `"gh pr comment*": ask`, `"gh api*": ask`} {
-		if strings.Contains(string(primary), obsolete) {
-			t.Errorf("coordinator must trust task-authorized delivery, found %s", obsolete)
-		}
-	}
-	for _, deniedSetter := range []string{`"onto set verify-result*": deny`, `"onto set close-confirmed*": deny`, `"onto set proposal-approved*": deny`, `"onto set approach-confirmed*": deny`} {
-		if strings.Contains(string(primary), deniedSetter) {
-			t.Errorf("homonto must be able to record routine workflow evidence, but rendered %q:\n%s", deniedSetter, primary)
-		}
-	}
-	for _, worker := range []string{"h-spike", "h-review"} {
-		data, err := os.ReadFile(filepath.Join(e.SubagentDir(), worker+".opencode.md"))
-		if err != nil {
-			t.Fatal(err)
-		}
-		rendered := string(data)
-		if !strings.Contains(rendered, fmt.Sprintf("    %q: allow", filepath.ToSlash(filepath.Join(sibling, "**")))) {
-			t.Errorf("%s must read the declared repository:\n%s", worker, rendered)
-		}
-		for _, want := range []string{"edit: deny", "bash: deny", "webfetch: allow", "websearch: allow"} {
-			if !strings.Contains(rendered, want) {
-				t.Errorf("%s missing %s in its permission map:\n%s", worker, want, rendered)
-			}
-		}
-		if !strings.Contains(rendered, "task: deny") {
-			t.Errorf("%s must not spawn:\n%s", worker, rendered)
-		}
-	}
-	for _, absent := range []string{"onto-implementer", "to-implementer", "onto-reviewer", "to-reviewer"} {
-		if _, err := os.Stat(filepath.Join(e.SubagentDir(), absent+".opencode.md")); !os.IsNotExist(err) {
-			t.Errorf("h must not install %s, stat error = %v", absent, err)
-		}
 	}
 }

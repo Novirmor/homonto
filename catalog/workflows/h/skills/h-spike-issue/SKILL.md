@@ -33,7 +33,7 @@ posting a spike comment or require a publication dialog before implementation.
 ## Required order
 
 When publication is requested, prefer the shared
-[OpenCode draft flow](../homonto/references/publication.md#opencode-comment-and-review-drafts)
+[draft flow](../homonto/references/publication.md#comment-and-review-drafts)
 if its tools are available. Its exact preview and native question replace the
 manual offer/post steps below, not the research or citation checks. Do not add
 a second publication dialog.
@@ -49,7 +49,7 @@ a second publication dialog.
    [repository identity contract](../h-review-pr/references/context-pack.md#repository-identity)
    before declaring a mismatch. A missing or unauthenticated `gh` is a
    blocker — unlike tooling preflight, there is no degraded path without
-   GitHub. Config/OpenCode may be non-Git; schema 2 requires the matching `[repos]`
+   GitHub. The config root may be non-Git; schema 2 requires the matching `[repos]`
    alias rather than configRoot's origin. Legacy schemas 0/1 also admit the
    implicit config source, including an empty `[repos]`, under the same canonical
    host/repository-ID checks. Missing or ambiguous source scope

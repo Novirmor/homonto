@@ -1,6 +1,6 @@
 # Authorize GitHub drafts by session and approval
 
-- **Status:** Accepted
+- **Status:** Superseded by [0099](0099-keep-github-draft-tools-with-the-coordinator.md) (the tools are coordinator-only)
 - **Date:** 2026-09-16
 
 ## Context

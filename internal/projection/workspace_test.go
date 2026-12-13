@@ -12,7 +12,6 @@ import (
 
 	"github.com/Novirmor/homonto/internal/catalog"
 	"github.com/Novirmor/homonto/internal/workspace"
-	"gopkg.in/yaml.v3"
 )
 
 func TestWorkspaceProjectionAndPermissions(t *testing.T) {
@@ -70,64 +69,38 @@ func TestWorkspaceProjectionAndPermissions(t *testing.T) {
 			checkPermissions := func(e *Projector, parent, oldParent string) {
 				t.Helper()
 				for _, name := range []string{"homonto", "h-review"} {
-					data, err := os.ReadFile(filepath.Join(e.SubagentDir(), name+".opencode.md"))
-					if err != nil {
-						t.Fatal(err)
-					}
-					var fm struct {
-						Permission map[string]any `yaml:"permission"`
-					}
-					if err := yaml.Unmarshal(bytes.Split(data, []byte("---\n"))[1], &fm); err != nil {
-						t.Fatal(err)
-					}
+					p := projectedPermissions(t, filepath.Join(e.SubagentDir(), name+".opencode.md"))
 					if name == "h-review" {
-						if fm.Permission["edit"] != "deny" || fm.Permission["bash"] != "deny" {
-							t.Errorf("read-only %s permissions = %#v", name, fm.Permission)
+						if p["edit"].Exact("*") != "deny" || p["shell"].Exact("*") != "deny" {
+							t.Errorf("read-only %s permissions = %#v", name, p)
 						}
 					}
-					dirs, ok := fm.Permission["external_directory"].(map[string]any)
-					if !ok || dirs["*"] != "deny" {
-						t.Fatalf("%s must deny undeclared directories: %#v", name, fm.Permission)
+					dirs := p["external_directory"]
+					if dirs.Exact("*") != "deny" {
+						t.Fatalf("%s must deny undeclared directories: %#v", name, p)
 					}
 					for _, source := range sources {
-						if dirs[filepath.ToSlash(filepath.Join(source, "**"))] != "allow" {
+						if dirs.Exact(filepath.ToSlash(filepath.Join(source, "**"))) != "allow" {
 							t.Errorf("%s missing source grant %s", name, source)
 						}
 					}
 					// Read-only roles read records as evidence, even outside the
 					// project; only writers are denied them.
-					wantRecords := "allow"
-					if wantRecords != "" && dirs[filepath.ToSlash(filepath.Join(records, "**"))] != wantRecords {
-						t.Errorf("%s workflow rule = %#v, want %s", name, dirs, wantRecords)
-					}
-					if name != "homonto" && name != "h-review" {
-						edits, ok := fm.Permission["edit"].(map[string]any)
-						if !ok || edits[filepath.ToSlash(filepath.Join(records, "**"))] != "deny" {
-							t.Errorf("%s native edit can write workflow records inside a host workspace", name)
-						}
-						// These agents are installed at the non-Git control root, not
-						// in either source checkout. OpenCode's worktree is "/".
-						for _, host := range []string{string(filepath.Separator)} {
-							rel, err := filepath.Rel(host, records)
-							if err != nil {
-								t.Fatal(err)
-							}
-							if edits[filepath.ToSlash(filepath.Join(rel, "**"))] != "deny" {
-								t.Errorf("%s missing host-relative record deny from %s", name, host)
-							}
-						}
+					if dirs.Exact(filepath.ToSlash(filepath.Join(records, "**"))) != "allow" {
+						t.Errorf("%s must be able to read records: %#v", name, dirs)
 					}
 					if parent != "" {
 						for _, alias := range []string{"a", "b"} {
-							if dirs[filepath.ToSlash(filepath.Join(parent, alias, "**"))] != "allow" {
+							if dirs.Exact(filepath.ToSlash(filepath.Join(parent, alias, "**"))) != "allow" {
 								t.Errorf("%s missing bounded worktree grant for %s", name, alias)
 							}
 						}
-						if dirs[filepath.ToSlash(filepath.Join(parent, "**"))] != nil {
+						if dirs.Exact(filepath.ToSlash(filepath.Join(parent, "**"))) != "" {
 							t.Errorf("%s granted entire worktrees parent", name)
 						}
 					}
-					for pattern := range dirs {
+					for _, rule := range dirs {
+						pattern := rule.Resource
 						if oldParent != "" && strings.HasPrefix(pattern, oldParent+"/") {
 							t.Errorf("%s retained old worktrees grant %s", name, pattern)
 						}

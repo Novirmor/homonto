@@ -1,0 +1,16 @@
+A skill moves from user to project scope, then is removed: each apply moves
+or prunes the links the config no longer declares.
+-- repo/homonto.toml --
+harnesses = ["opencode", "claude"]
+
+[skills.handoff]
+source = "builtin:handoff"
+scope = "user"
+-- step2/repo/homonto.toml --
+harnesses = ["opencode", "claude"]
+
+[skills.handoff]
+source = "builtin:handoff"
+scope = "project"
+-- step3/repo/homonto.toml --
+harnesses = ["opencode", "claude"]

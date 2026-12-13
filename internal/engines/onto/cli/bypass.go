@@ -10,6 +10,7 @@ import (
 	"github.com/Novirmor/homonto/internal/bypasslog"
 	"github.com/Novirmor/homonto/internal/engines/onto/state"
 	"github.com/Novirmor/homonto/internal/workspace"
+	"github.com/Novirmor/homonto/internal/writepoint"
 	"github.com/spf13/cobra"
 )
 
@@ -124,18 +125,18 @@ func bypassArchive(cmd *cobra.Command, root, changeDir string, st ontostate.Stat
 	} else if !os.IsNotExist(err) {
 		return fmt.Errorf("onto bypass: checking archive target: %w", err)
 	}
-	if err := os.MkdirAll(filepath.Dir(archiveDir), 0o755); err != nil {
+	if err := writepoint.MkdirAll(filepath.Dir(archiveDir), 0o755); err != nil {
 		return fmt.Errorf("onto bypass: creating archive directory: %w", err)
 	}
 	if err := workspace.CheckArchiveTarget(cmd.Context(), changeDir, archiveDir); err != nil {
 		return err
 	}
-	if err := os.Rename(changeDir, archiveDir); err != nil {
+	if err := writepoint.Rename(changeDir, archiveDir); err != nil {
 		return fmt.Errorf("onto bypass: moving %s to %s: %w", changeDir, archiveDir, err)
 	}
 	st.Archived = true
 	if err := ontostate.Save(filepath.Join(archiveDir, "onto-state.yaml"), st); err != nil {
-		if rollbackErr := os.Rename(archiveDir, changeDir); rollbackErr != nil {
+		if rollbackErr := writepoint.Rename(archiveDir, changeDir); rollbackErr != nil {
 			return fmt.Errorf("onto bypass: recording archived flag failed (%v) and move rollback failed (%v)", err, rollbackErr)
 		}
 		return fmt.Errorf("onto bypass: recording archived flag: %w", err)
@@ -146,7 +147,7 @@ func bypassArchive(cmd *cobra.Command, root, changeDir string, st ontostate.Stat
 
 func bypassLock(root string) (func(), error) {
 	path := filepath.Join(changesDir(root), ".onto-bypass.lock")
-	f, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+	f, err := writepoint.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
 	if err != nil {
 		if os.IsExist(err) {
 			return nil, fmt.Errorf("onto bypass: another bypass is in progress (lock held at %s)", path)
@@ -155,7 +156,7 @@ func bypassLock(root string) (func(), error) {
 	}
 	_, _ = fmt.Fprintf(f, "pid=%d\n", os.Getpid())
 	_ = f.Close()
-	return func() { _ = os.Remove(path) }, nil
+	return func() { _ = writepoint.Remove(path) }, nil
 }
 
 func ontoBypassSkipped(target string) []string {

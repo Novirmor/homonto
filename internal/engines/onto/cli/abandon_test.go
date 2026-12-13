@@ -18,51 +18,6 @@ func loadChangeState(t *testing.T, dir, name string) ontostate.State {
 	return st
 }
 
-func TestAbandon_MarksChangeLeavingPhase(t *testing.T) {
-	dir := prepWorkspace(t)
-	seedChange(t, dir, "feature-x", "build")
-	commitAll(t, dir, "seed")
-
-	if _, err := runOnto(t, "abandon", "feature-x", "--dir", dir); err != nil {
-		t.Fatalf("abandon: %v", err)
-	}
-	st := loadChangeState(t, dir, "feature-x")
-	if !st.Abandoned {
-		t.Error("Abandoned = false, want true")
-	}
-	if st.Phase != "build" {
-		t.Errorf("Phase = %q, want unchanged build", st.Phase)
-	}
-}
-
-func TestAdvance_RefusesAbandonedChange(t *testing.T) {
-	dir := prepWorkspace(t)
-	seedChange(t, dir, "feature-x", "design")
-	if _, err := runOnto(t, "set", "isolation", "feature-x", "branch", "--dir", dir); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := runOnto(t, "abandon", "feature-x", "--dir", dir); err != nil {
-		t.Fatal(err)
-	}
-	commitAll(t, dir, "seed abandoned")
-
-	cmd := NewRootCmd()
-	var out bytes.Buffer
-	cmd.SetOut(&out)
-	cmd.SetErr(&out)
-	cmd.SetArgs([]string{"advance", "feature-x", "--dir", dir})
-	err := cmd.Execute()
-	if err == nil {
-		t.Fatal("advance on abandoned change = nil, want error")
-	}
-	if !contains(err.Error(), "abandon") {
-		t.Errorf("error = %q, want mention of abandon", err.Error())
-	}
-	if st := loadChangeState(t, dir, "feature-x"); st.Phase != "design" {
-		t.Errorf("Phase = %q, want unchanged design", st.Phase)
-	}
-}
-
 func TestAbandon_RefusesArchivedChange(t *testing.T) {
 	dir := prepWorkspace(t)
 	seedChange(t, dir, "feature-x", "close")

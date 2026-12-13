@@ -117,7 +117,7 @@ func TestOpenCodeCLINativeProjectionAlongsideV1ServerConfig(t *testing.T) {
 		}
 	}
 	server := readCLIFile(t, a.cfgFile())
-	if gjson.Get(server, "model").String() != "provider/model" || gjson.Get(server, "plugin.0").String() != "example-plugin" || gjson.Get(server, "plugins").Exists() {
+	if gjson.Get(server, "model").String() != "provider/model" || gjson.Get(server, "plugins.0").String() != "example-plugin" || gjson.Get(server, "plugin").Exists() {
 		t.Fatalf("V1 server shape changed: %s", server)
 	}
 	obs, err := a.ObserveHashes(st)

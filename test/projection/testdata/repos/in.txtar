@@ -1,0 +1,49 @@
+Schema 2 with a sibling repository, worktrees, the to engine and h: per-repo state partitions,
+a skill linked into the sibling, another kept in the config repo, agent
+access to both, and an undeclared sibling left untouched.
+-- repo/homonto.toml --
+schema_version = 2
+harnesses = ["opencode", "claude"]
+
+[repos]
+app = "."
+api = "../api"
+
+[worktrees]
+dir = "../execution"
+
+[engines.to]
+source = "builtin:to"
+scope = "project"
+
+[workflows.h]
+source = "builtin:h"
+scope = "project"
+
+[skills.handoff]
+source = "builtin:handoff"
+scope = "project"
+repo = "api"
+
+[skills.grilling]
+source = "builtin:grilling"
+scope = "project"
+
+[subagents.homonto.opencode]
+model = "anthropic/claude-opus-5-5"
+[subagents.to-explorer.opencode]
+model = "anthropic/claude-haiku-5-5"
+[subagents.to-implementer.opencode]
+model = "anthropic/claude-sonnet-5-5"
+[subagents.to-reviewer.opencode]
+model = "anthropic/claude-opus-5-5"
+[subagents.to-skeptic.opencode]
+model = "anthropic/claude-opus-5-5"
+[subagents.h-spike.opencode]
+model = "anthropic/claude-sonnet-5-5"
+[subagents.h-review.opencode]
+model = "anthropic/claude-opus-5-5"
+-- api/README.md --
+api
+-- other/README.md --
+not declared

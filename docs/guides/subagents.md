@@ -1,7 +1,7 @@
 # Subagents and permissions
 
 A **subagent** is an agent definition — a Markdown file with YAML frontmatter
-— that homonto projects into OpenCode's agent directory. This page covers
+— that homonto installs in a harness's agent directory. This page covers
 declaring them, the file format, how homonto renders permissions, and what the
 shipped agents are allowed to do. What each shipped agent is *for* is in the
 [catalog](catalog.md#subagents).
@@ -34,7 +34,7 @@ digest = "sha256:<64 hex>"
 | `mode` | `link` | `link`: symlink to the source. `copy`: a real managed file. |
 | `repo` | — | A `[repos]` alias (project scope only). |
 | `digest` | — | Required for `remote:`. |
-| `targets` | every tool | Only `"opencode"` is valid. |
+| `targets` | `harnesses` or `["opencode"]` | `"opencode"`, `"claude"` or both. Claude Code uses `.claude/agents/` or `~/.claude/agents/`. |
 
 Packages install their own agents; never redeclare a package agent in a
 `[subagents.<name>]` table with a `source` — the names collide. Tune it
@@ -52,8 +52,9 @@ instead (below).
 
 ## Models
 
-Every **builtin** agent needs a `[subagents.<name>.opencode]` block with a
-`model`, whether a package installed it or you declared it:
+For **OpenCode 2**, set a model on each builtin agent. `no-skeptic` can
+inherit `no-reviewer`'s model and variant. For **Claude Code**, an agent can
+inherit the session model or use a [Claude override](claude-code.md#turn-it-on).
 
 ```toml
 [subagents.onto-skeptic.opencode]
@@ -63,9 +64,9 @@ steps = 120
 ```
 
 A block without a `source` *tunes* an installed agent rather than declaring
-one. `model` and `variant` render as separate frontmatter fields (`variant`
-selects a provider option such as `high` or `max`; it is not part of the model
-ID). `steps` overrides the iteration budget and must be positive. OpenCode has
+one. Keep `model` and `variant` separate in TOML. OpenCode receives a single
+`model: "anthropic/claude-opus-5-5#high"` in the generated file.
+`steps` overrides the iteration budget and must be positive. OpenCode has
 no effort setting; declaring one is an error.
 
 `local:` and `remote:` agents are projected **verbatim** and may not carry
@@ -89,10 +90,10 @@ When a frontmatter `name` is present it must match the installed name.
 ## The neutral `homonto:` block
 
 Catalog agents describe their capabilities once, tool-neutrally, in a
-`homonto:` frontmatter block. Apply renders it into OpenCode's `permission:`
-map and writes the result next to the source as `<name>.opencode.md`; the
-projected link points at that rendered file. The block is stripped from the
-output. Files without a `homonto:` block are projected unchanged.
+`homonto:` frontmatter block. Apply replaces it with OpenCode's ordered
+`permissions` list or [Claude Code's tool lists and hook policy](claude-code.md).
+The link points to `<name>.opencode.md` or `<name>.claude.md` next to the
+catalog source. Files without a `homonto:` block are projected unchanged.
 
 ```yaml
 ---
@@ -100,15 +101,15 @@ name: my-agent
 description: …
 mode: subagent
 homonto:
-  read_only: false     # true → edit: deny
-  bash: true           # false → bash: deny (and no shell rules allowed)
+  read_only: false     # true denies edits
+  bash: true           # false denies shell and forbids shell rules
   bash_default: ask    # allow | ask — the shell baseline
   bash_allow: ["git status", "git diff *"]
   bash_ask:   ["git push *"]
   bash_deny:  ["onto bypass*"]
   network: true        # webfetch/websearch allow (false → deny)
-  dialogs: false       # false → question: deny
-  spawn: []            # [] → task: deny; [a, b] → only those
+  dialogs: false       # false denies questions
+  spawn: []            # [] denies delegation; [a, b] allows only those
   primary: false       # true → mode: primary
   steps: 60
 ---
@@ -116,21 +117,29 @@ homonto:
 
 | Neutral field | Rendered OpenCode permission |
 |---|---|
-| `read_only: true` | `edit: deny` |
-| `bash: false` | `bash: deny` |
-| `bash_default: allow` | Bash `*: allow` baseline with no generic composition asks |
-| `bash_default: ask` (or omitted with rules present) | Bash `*: ask` baseline plus composition guards |
+| `read_only: true` | Deny `edit` on `*` |
+| `bash: false` | Deny `shell` on `*` |
+| `bash_default: allow` | Allow `shell` by default without generic composition prompts |
+| `bash_default: ask` (or omitted with rules present) | Ask for `shell` by default and guard compound commands |
 | `bash_allow` | Command-pattern allows |
 | `bash_allow_add` (config) | Exact allows appended after `bash_allow` |
 | `bash_ask` | Protected asks, after all allows |
 | `bash_deny` | Final denies |
 | `network` | `webfetch` / `websearch` allow or deny (omitted → host default) |
-| `dialogs` | `question: allow` / `deny` |
-| `spawn` | `task:` limited to the named agents (`[]` → deny) |
+| `dialogs` | Allow or deny `question` |
+| `spawn` | Deny `subagent` on `*`, then allow the named agents |
 | `primary` | `mode: primary` |
 | `steps` | `steps:` |
 
-Ordering matters: protected asks and final denies come **after** the allows
+The last matching rule wins. For example, `spawn: [audit]` adds these rules:
+
+```yaml
+permissions:
+  - {action: subagent, resource: "*", effect: deny}
+  - {action: subagent, resource: "audit", effect: allow}
+```
+
+Protected asks and final denies come **after** the allows
 (including `bash_allow_add`), so nothing you add can override them. These are
 command-pattern checks; they do not inspect what a script does.
 
@@ -175,7 +184,7 @@ releases; workflow runs; repository admin).
 
 ### Read-only specialists
 
-`edit: deny`, `bash: deny`, `question: deny`, `task: deny`. They can read
+OpenCode denies `edit`, `shell`, `question` and `subagent`. They can read
 files and the web. They return findings, `Questions:`, and
 `Evidence requests:`; the coordinator runs any probe they need. Because they
 cannot change anything, the coordinator runs many at once.
@@ -188,25 +197,25 @@ wrappers, and OpenCode may evaluate parsed commands separately. Saved OpenCode
 approvals can satisfy an `ask` but never override a `deny`; homonto neither
 imports nor deletes them. Shell permission is not publication authority: the
 skills still require verification and explicit approval of shown review
-drafts. For stricter execution, write your own agent with
-`bash_default: ask` and a reviewed `bash_allow` list.
+drafts. For stricter execution in a local agent, use the harness's native
+permissions, for example a `shell` rule that asks by default followed by
+specific exceptions.
 
 ## Repository and records access
 
 When `[repos]` is declared, apply gives each builtin coordinator and
 implementer an OpenCode `external_directory` rule: deny every external path
 first, then allow the declared repositories, their namespaces under
-`worktrees.dir`, and the selected skill roots. Only the coordinator gets the
-workflow records root; implementers are explicitly **denied** edits there,
+`worktrees.dir`, and the selected skill roots. The coordinator and read-only
+specialists can read workflow records. Implementers are **denied** edits there,
 even when records sit inside an allowed repository. Read-only specialists may
 read declared paths. Custom agents receive no rules.
 
 Records-edit denies are written relative to the projection's launch directory
 for paths inside it (OpenCode V2 reports in-instance edits relative to it) and
-absolute for paths outside. They cover the paths OpenCode reports for `edit`,
-`write`, and `apply_patch`; OpenCode v1.18.29's `apply_patch` omits a move's
-destination, so an in-workspace move into records is not guaranteed blocked.
-The coordinator-owns-records rule binds implementers regardless.
+absolute for paths outside. They cover paths the host reports for `edit`.
+Implementers must never move files into records, even if a tool omits a
+destination from its permission request.
 
 OpenCode matches paths lexically, not through `realpath`, so a symlink in a
 declared repository can lead outside it. Declare only trusted repositories.

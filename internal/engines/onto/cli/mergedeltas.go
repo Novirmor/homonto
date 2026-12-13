@@ -15,6 +15,7 @@ import (
 	"github.com/Novirmor/homonto/internal/fsutil"
 	"github.com/Novirmor/homonto/internal/workcli"
 	"github.com/Novirmor/homonto/internal/workspace"
+	"github.com/Novirmor/homonto/internal/writepoint"
 	"github.com/spf13/cobra"
 )
 
@@ -195,7 +196,7 @@ func runMergeDeltas(cmd *cobra.Command, root, name string) error {
 	}
 
 	// Commit: write the merged living specs, then record close.merged.
-	if err := os.MkdirAll(specsDir, 0o755); err != nil {
+	if err := writepoint.MkdirAll(specsDir, 0o755); err != nil {
 		return fmt.Errorf("onto merge-deltas: %w", err)
 	}
 	for _, r := range results {

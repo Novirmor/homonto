@@ -12,6 +12,7 @@ import (
 	"github.com/Novirmor/homonto/internal/integrationrecord"
 	"github.com/Novirmor/homonto/internal/workcli"
 	"github.com/Novirmor/homonto/internal/workspace"
+	"github.com/Novirmor/homonto/internal/writepoint"
 	"github.com/spf13/cobra"
 )
 
@@ -236,7 +237,7 @@ func runClose(cmd *cobra.Command, root, name string) error {
 	if err := workcli.ValidateWorkflowPath(root, archiveDir); err != nil {
 		return fmt.Errorf("onto close: unsafe archive path: %w", err)
 	}
-	if err := os.MkdirAll(ontoArchiveDir(root), 0o755); err != nil {
+	if err := writepoint.MkdirAll(ontoArchiveDir(root), 0o755); err != nil {
 		return fmt.Errorf("onto close: creating archive directory: %w", err)
 	}
 	// Move FIRST, then record archived:true inside the moved directory. The old

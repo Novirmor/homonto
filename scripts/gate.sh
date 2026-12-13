@@ -46,6 +46,9 @@ fi
 step "go build ./..."
 go build ./...
 
+step "test lane inventory (test/lanes.txt)"
+go run ./test/lanes check
+
 step "go test ./..."
 go test ./... -count=1
 

@@ -1,0 +1,604 @@
+-- plan 1 --
+opencode:
+  + command.h-continue-batch = $ROOT/repo/.opencode/command/h-continue-batch.md -> ../../.homonto/catalog/commands/h-continue-batch.md
+  + command.h-continue-pr = $ROOT/repo/.opencode/command/h-continue-pr.md -> ../../.homonto/catalog/commands/h-continue-pr.md
+  + command.h-resolve-conflicts = $ROOT/repo/.opencode/command/h-resolve-conflicts.md -> ../../.homonto/catalog/commands/h-resolve-conflicts.md
+  + command.h-resolve-issue = $ROOT/repo/.opencode/command/h-resolve-issue.md -> ../../.homonto/catalog/commands/h-resolve-issue.md
+  + command.h-review-batch = $ROOT/repo/.opencode/command/h-review-batch.md -> ../../.homonto/catalog/commands/h-review-batch.md
+  + command.h-review-pr = $ROOT/repo/.opencode/command/h-review-pr.md -> ../../.homonto/catalog/commands/h-review-pr.md
+  + command.h-spike-issue = $ROOT/repo/.opencode/command/h-spike-issue.md -> ../../.homonto/catalog/commands/h-spike-issue.md
+  + skill.h-continue-batch = $ROOT/repo/.opencode/skills/h-continue-batch -> ../../.homonto/catalog/skills/h-continue-batch
+  + skill.h-continue-pr = $ROOT/repo/.opencode/skills/h-continue-pr -> ../../.homonto/catalog/skills/h-continue-pr
+  + skill.h-resolve-conflicts = $ROOT/repo/.opencode/skills/h-resolve-conflicts -> ../../.homonto/catalog/skills/h-resolve-conflicts
+  + skill.h-resolve-issue = $ROOT/repo/.opencode/skills/h-resolve-issue -> ../../.homonto/catalog/skills/h-resolve-issue
+  + skill.h-review-batch = $ROOT/repo/.opencode/skills/h-review-batch -> ../../.homonto/catalog/skills/h-review-batch
+  + skill.h-review-pr = $ROOT/repo/.opencode/skills/h-review-pr -> ../../.homonto/catalog/skills/h-review-pr
+  + skill.h-spike-issue = $ROOT/repo/.opencode/skills/h-spike-issue -> ../../.homonto/catalog/skills/h-spike-issue
+  + skill.homonto = $ROOT/repo/.opencode/skills/homonto -> ../../.homonto/catalog/skills/homonto
+  + subagent.h-review = $ROOT/repo/.opencode/agent/h-review.md -> ../../.homonto/catalog/subagents/h-review.md
+  + subagent.h-spike = $ROOT/repo/.opencode/agent/h-spike.md -> ../../.homonto/catalog/subagents/h-spike.md
+  + subagent.homonto = $ROOT/repo/.opencode/agent/homonto.md -> ../../.homonto/catalog/subagents/homonto.md
+-- repo/.homonto/catalog/commands/h-continue-batch.md (catalog) --
+-- repo/.homonto/catalog/commands/h-continue-pr.md (catalog) --
+-- repo/.homonto/catalog/commands/h-resolve-conflicts.md (catalog) --
+-- repo/.homonto/catalog/commands/h-resolve-issue.md (catalog) --
+-- repo/.homonto/catalog/commands/h-review-batch.md (catalog) --
+-- repo/.homonto/catalog/commands/h-review-pr.md (catalog) --
+-- repo/.homonto/catalog/commands/h-spike-issue.md (catalog) --
+-- repo/.homonto/catalog/plugins/homonto-hud/index.ts (catalog) --
+-- repo/.homonto/catalog/plugins/homonto-hud/tui.tsx (catalog) --
+-- repo/.homonto/catalog/plugins/homonto-hud/v2.ts (catalog) --
+-- repo/.homonto/catalog/plugins/homonto-workflow/authorization.ts (catalog) --
+-- repo/.homonto/catalog/plugins/homonto-workflow/binding.json --
+{
+  "version": 1,
+  "configPath": "$ROOT/repo/homonto.toml",
+  "configRoot": "$ROOT/repo",
+  "coordinator": "homonto",
+  "githubEnabled": true
+}
+-- repo/.homonto/catalog/plugins/homonto-workflow/compat.ts (catalog) --
+-- repo/.homonto/catalog/plugins/homonto-workflow/index.ts (catalog) --
+-- repo/.homonto/catalog/plugins/homonto-workflow/rpc.ts (catalog) --
+-- repo/.homonto/catalog/plugins/homonto-workflow/runtime.ts (catalog) --
+-- repo/.homonto/catalog/plugins/homonto-workflow/tui.tsx (catalog) --
+-- repo/.homonto/catalog/plugins/homonto-workflow/v2.ts (catalog) --
+-- repo/.homonto/catalog/plugins/permission-observer/index.ts (catalog) --
+-- repo/.homonto/catalog/plugins/permission-observer/v2.ts (catalog) --
+-- repo/.homonto/catalog/skills/h-continue-batch/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/h-continue-pr/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/h-resolve-conflicts/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/h-resolve-issue/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/h-resolve-issue/references/autonomy.md (catalog) --
+-- repo/.homonto/catalog/skills/h-review-batch/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/h-review-pr/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/h-review-pr/references/context-pack.md (catalog) --
+-- repo/.homonto/catalog/skills/h-review-pr/references/draft-format.md (catalog) --
+-- repo/.homonto/catalog/skills/h-spike-issue/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/homonto/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/homonto/references/autonomy.md (catalog) --
+-- repo/.homonto/catalog/skills/homonto/references/debugging.md (catalog) --
+-- repo/.homonto/catalog/skills/homonto/references/execution.md (catalog) --
+-- repo/.homonto/catalog/skills/homonto/references/final-skeptic.md (catalog) --
+-- repo/.homonto/catalog/skills/homonto/references/publication.md (catalog) --
+-- repo/.homonto/catalog/skills/homonto/references/review-triage.md (catalog) --
+-- repo/.homonto/catalog/skills/homonto/references/workflow-selection.md (catalog) --
+-- repo/.homonto/catalog/skills/homonto/references/workspace-policy.md (catalog) --
+-- repo/.homonto/catalog/subagents/h-review.md (frontmatter) --
+name: h-review
+description: Use to review a GitHub pull request from a supplied context packet — metadata, diff, linked issues, checks, and existing review threads — and report findings ranked by severity. Read-only, so several may run concurrently — across PRs, or on one PR with a distinct lens each.
+mode: subagent
+# Neutral capability intent rendered by internal/agentfm (ADR 0035): the
+# reviewer denies edits and shell commands, spawns nothing, and receives the
+# full context packet from its coordinator — it never touches GitHub itself,
+# so concurrent reviews cannot mutate the workspace or post anything. The
+# installer picks its model ([subagents.h-review.<tool>]).
+homonto:
+  steps: 120
+  read_only: true
+  bash: false
+  network: true
+  dialogs: false
+  spawn: []
+-- repo/.homonto/catalog/subagents/h-review.opencode.md (frontmatter) --
+name: "h-review"
+description: Use to review a GitHub pull request from a supplied context packet — metadata, diff, linked issues, checks, and existing review threads — and report findings ranked by severity. Read-only, so several may run concurrently — across PRs, or on one PR with a distinct lens each.
+mode: subagent
+model: "anthropic/claude-opus-5-5"
+steps: 120
+permissions:
+  - {action: edit, resource: "*", effect: deny}
+  - {action: shell, resource: "*", effect: deny}
+  - {action: webfetch, resource: "*", effect: allow}
+  - {action: websearch, resource: "*", effect: allow}
+  - {action: external_directory, resource: "*", effect: deny}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-continue-batch/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-continue-pr/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-resolve-issue/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-review-batch/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-review-pr/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-spike-issue/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/homonto/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-continue-batch/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-continue-pr/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-resolve-conflicts/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-resolve-issue/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-review-batch/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-review-pr/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-spike-issue/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/homonto/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/docs/**", effect: allow}
+  - {action: question, resource: "*", effect: deny}
+  - {action: subagent, resource: "*", effect: deny}
+  - {action: homonto_status, resource: "*", effect: deny}
+  - {action: homonto_handoff, resource: "*", effect: deny}
+  - {action: homonto_read, resource: "*", effect: deny}
+  - {action: homonto_github_draft, resource: "*", effect: deny}
+  - {action: homonto_github_status, resource: "*", effect: deny}
+  - {action: homonto_github_publish, resource: "*", effect: deny}
+  - {action: homonto_github_read, resource: "*", effect: deny}
+-- repo/.homonto/catalog/subagents/h-spike.md (frontmatter) --
+name: h-spike
+description: Use to research a GitHub issue or open question read-only — investigate the codebase against a supplied issue packet and return findings, candidate code paths, unknowns, risks, and a workflow recommendation. Read-only, so dispatch one per independent question concurrently.
+mode: subagent
+# Neutral capability intent rendered by internal/agentfm (ADR 0035): the
+# spiker denies edits and shell commands. The coordinator supplies authoritative
+# GitHub context; supporting web research grants no workspace write handle.
+# The installer picks its model ([subagents.h-spike.<tool>]).
+homonto:
+  steps: 120
+  read_only: true
+  bash: false
+  network: true
+  dialogs: false
+  spawn: []
+-- repo/.homonto/catalog/subagents/h-spike.opencode.md (frontmatter) --
+name: "h-spike"
+description: Use to research a GitHub issue or open question read-only — investigate the codebase against a supplied issue packet and return findings, candidate code paths, unknowns, risks, and a workflow recommendation. Read-only, so dispatch one per independent question concurrently.
+mode: subagent
+model: "anthropic/claude-sonnet-5-5"
+steps: 120
+permissions:
+  - {action: edit, resource: "*", effect: deny}
+  - {action: shell, resource: "*", effect: deny}
+  - {action: webfetch, resource: "*", effect: allow}
+  - {action: websearch, resource: "*", effect: allow}
+  - {action: external_directory, resource: "*", effect: deny}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-continue-batch/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-continue-pr/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-resolve-issue/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-review-batch/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-review-pr/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-spike-issue/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/homonto/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-continue-batch/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-continue-pr/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-resolve-conflicts/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-resolve-issue/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-review-batch/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-review-pr/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-spike-issue/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/homonto/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/docs/**", effect: allow}
+  - {action: question, resource: "*", effect: deny}
+  - {action: subagent, resource: "*", effect: deny}
+  - {action: homonto_status, resource: "*", effect: deny}
+  - {action: homonto_handoff, resource: "*", effect: deny}
+  - {action: homonto_read, resource: "*", effect: deny}
+  - {action: homonto_github_draft, resource: "*", effect: deny}
+  - {action: homonto_github_status, resource: "*", effect: deny}
+  - {action: homonto_github_publish, resource: "*", effect: deny}
+  - {action: homonto_github_read, resource: "*", effect: deny}
+-- repo/.homonto/catalog/subagents/homonto.md (frontmatter) --
+name: homonto
+description: Coordinates the selected onto, to, or no engine and independent h workflows, with parent-owned commits, integration, and publication.
+mode: subagent
+# Primary agent: in OpenCode this is a Tab-cycled entry mode (in Claude Code the
+# session runs as it through the project `agent` setting) that every /onto,
+# /to, and /h-* command routes into (agent: homonto). homonto renders the
+# per-tool frontmatter from this neutral block (internal/agentfm).
+homonto:
+  primary: true
+  steps: 1200
+  dialogs: true
+  read_only: false
+  network: true
+  spawn: [onto-implementer, onto-explorer, onto-reviewer, onto-skeptic, to-implementer, to-explorer, to-reviewer, to-skeptic, no-implementer, no-reviewer, no-skeptic, h-spike, h-review]
+  # Trusted general shell, not a script sandbox. Exceptions match requests only.
+  bash_default: allow
+  bash_ask: [
+    "onto -*", "to -*",
+    "onto bypass*", "to bypass*",
+    "git push --force*", "git push * --force*", "git push -f*", "git push * -f*",
+    "git -* push --force*", "git -* push * --force*", "git -* push -f*", "git -* push * -f*",
+    "git push --delete*", "git push * --delete*", "git push -d*", "git push * -d*",
+    "git -* push --delete*", "git -* push * --delete*", "git -* push -d*", "git -* push * -d*",
+    "git push --mirror*", "git push * --mirror*", "git -* push --mirror*", "git -* push * --mirror*",
+    "gh pr merge*", "gh pr lock*", "gh pr unlock*",
+    "gh -* pr merge*", "gh -* pr lock*", "gh -* pr unlock*",
+    "gh issue delete*", "gh issue transfer*", "gh issue lock*", "gh issue unlock*",
+    "gh -* issue delete*", "gh -* issue transfer*", "gh -* issue lock*", "gh -* issue unlock*",
+    "gh release create*", "gh release edit*", "gh release delete*", "gh release upload*",
+    "gh -* release create*", "gh -* release edit*", "gh -* release delete*", "gh -* release upload*",
+    "gh run cancel*", "gh run delete*", "gh workflow run*", "gh workflow enable*", "gh workflow disable*",
+    "gh -* run cancel*", "gh -* run delete*", "gh -* workflow run*", "gh -* workflow enable*", "gh -* workflow disable*",
+    "gh repo create*", "gh repo delete*", "gh repo edit*", "gh repo archive*", "gh repo rename*",
+    "gh -* repo create*", "gh -* repo delete*", "gh -* repo edit*", "gh -* repo archive*", "gh -* repo rename*",
+    "rm -r*", "rm -R*", "rm -f*", "rm --recursive*", "rm --force*",
+    "rm * -r*", "rm * -R*", "rm * -f*", "rm * --recursive*", "rm * --force*",
+    "sudo", "sudo *", "doas", "doas *", "dd", "dd *", "mkfs", "mkfs *", "mkfs.*",
+    "homonto snapshot undo*", "homonto -* snapshot undo*", "homonto snapshot recover*", "homonto -* snapshot recover*",
+    "homonto workspace recover*", "homonto -* workspace recover*",
+    "homonto cache gc*", "homonto -* cache gc*", "homonto worktree remove*", "homonto -* worktree remove*"
+  ]
+-- repo/.homonto/catalog/subagents/homonto.opencode.md (frontmatter) --
+name: "homonto"
+description: Coordinates the selected onto, to, or no engine and independent h workflows, with parent-owned commits, integration, and publication.
+mode: primary
+model: "anthropic/claude-opus-5-5"
+steps: 1200
+permissions:
+  - {action: shell, resource: "*", effect: allow}
+  - {action: shell, resource: "onto -*", effect: ask}
+  - {action: shell, resource: "to -*", effect: ask}
+  - {action: shell, resource: "onto bypass*", effect: ask}
+  - {action: shell, resource: "to bypass*", effect: ask}
+  - {action: shell, resource: "git push --force*", effect: ask}
+  - {action: shell, resource: "git push * --force*", effect: ask}
+  - {action: shell, resource: "git push -f*", effect: ask}
+  - {action: shell, resource: "git push * -f*", effect: ask}
+  - {action: shell, resource: "git -* push --force*", effect: ask}
+  - {action: shell, resource: "git -* push * --force*", effect: ask}
+  - {action: shell, resource: "git -* push -f*", effect: ask}
+  - {action: shell, resource: "git -* push * -f*", effect: ask}
+  - {action: shell, resource: "git push --delete*", effect: ask}
+  - {action: shell, resource: "git push * --delete*", effect: ask}
+  - {action: shell, resource: "git push -d*", effect: ask}
+  - {action: shell, resource: "git push * -d*", effect: ask}
+  - {action: shell, resource: "git -* push --delete*", effect: ask}
+  - {action: shell, resource: "git -* push * --delete*", effect: ask}
+  - {action: shell, resource: "git -* push -d*", effect: ask}
+  - {action: shell, resource: "git -* push * -d*", effect: ask}
+  - {action: shell, resource: "git push --mirror*", effect: ask}
+  - {action: shell, resource: "git push * --mirror*", effect: ask}
+  - {action: shell, resource: "git -* push --mirror*", effect: ask}
+  - {action: shell, resource: "git -* push * --mirror*", effect: ask}
+  - {action: shell, resource: "gh pr merge*", effect: ask}
+  - {action: shell, resource: "gh pr lock*", effect: ask}
+  - {action: shell, resource: "gh pr unlock*", effect: ask}
+  - {action: shell, resource: "gh -* pr merge*", effect: ask}
+  - {action: shell, resource: "gh -* pr lock*", effect: ask}
+  - {action: shell, resource: "gh -* pr unlock*", effect: ask}
+  - {action: shell, resource: "gh issue delete*", effect: ask}
+  - {action: shell, resource: "gh issue transfer*", effect: ask}
+  - {action: shell, resource: "gh issue lock*", effect: ask}
+  - {action: shell, resource: "gh issue unlock*", effect: ask}
+  - {action: shell, resource: "gh -* issue delete*", effect: ask}
+  - {action: shell, resource: "gh -* issue transfer*", effect: ask}
+  - {action: shell, resource: "gh -* issue lock*", effect: ask}
+  - {action: shell, resource: "gh -* issue unlock*", effect: ask}
+  - {action: shell, resource: "gh release create*", effect: ask}
+  - {action: shell, resource: "gh release edit*", effect: ask}
+  - {action: shell, resource: "gh release delete*", effect: ask}
+  - {action: shell, resource: "gh release upload*", effect: ask}
+  - {action: shell, resource: "gh -* release create*", effect: ask}
+  - {action: shell, resource: "gh -* release edit*", effect: ask}
+  - {action: shell, resource: "gh -* release delete*", effect: ask}
+  - {action: shell, resource: "gh -* release upload*", effect: ask}
+  - {action: shell, resource: "gh run cancel*", effect: ask}
+  - {action: shell, resource: "gh run delete*", effect: ask}
+  - {action: shell, resource: "gh workflow run*", effect: ask}
+  - {action: shell, resource: "gh workflow enable*", effect: ask}
+  - {action: shell, resource: "gh workflow disable*", effect: ask}
+  - {action: shell, resource: "gh -* run cancel*", effect: ask}
+  - {action: shell, resource: "gh -* run delete*", effect: ask}
+  - {action: shell, resource: "gh -* workflow run*", effect: ask}
+  - {action: shell, resource: "gh -* workflow enable*", effect: ask}
+  - {action: shell, resource: "gh -* workflow disable*", effect: ask}
+  - {action: shell, resource: "gh repo create*", effect: ask}
+  - {action: shell, resource: "gh repo delete*", effect: ask}
+  - {action: shell, resource: "gh repo edit*", effect: ask}
+  - {action: shell, resource: "gh repo archive*", effect: ask}
+  - {action: shell, resource: "gh repo rename*", effect: ask}
+  - {action: shell, resource: "gh -* repo create*", effect: ask}
+  - {action: shell, resource: "gh -* repo delete*", effect: ask}
+  - {action: shell, resource: "gh -* repo edit*", effect: ask}
+  - {action: shell, resource: "gh -* repo archive*", effect: ask}
+  - {action: shell, resource: "gh -* repo rename*", effect: ask}
+  - {action: shell, resource: "rm -r*", effect: ask}
+  - {action: shell, resource: "rm -R*", effect: ask}
+  - {action: shell, resource: "rm -f*", effect: ask}
+  - {action: shell, resource: "rm --recursive*", effect: ask}
+  - {action: shell, resource: "rm --force*", effect: ask}
+  - {action: shell, resource: "rm * -r*", effect: ask}
+  - {action: shell, resource: "rm * -R*", effect: ask}
+  - {action: shell, resource: "rm * -f*", effect: ask}
+  - {action: shell, resource: "rm * --recursive*", effect: ask}
+  - {action: shell, resource: "rm * --force*", effect: ask}
+  - {action: shell, resource: "sudo", effect: ask}
+  - {action: shell, resource: "sudo *", effect: ask}
+  - {action: shell, resource: "doas", effect: ask}
+  - {action: shell, resource: "doas *", effect: ask}
+  - {action: shell, resource: "dd", effect: ask}
+  - {action: shell, resource: "dd *", effect: ask}
+  - {action: shell, resource: "mkfs", effect: ask}
+  - {action: shell, resource: "mkfs *", effect: ask}
+  - {action: shell, resource: "mkfs.*", effect: ask}
+  - {action: shell, resource: "homonto snapshot undo*", effect: ask}
+  - {action: shell, resource: "homonto -* snapshot undo*", effect: ask}
+  - {action: shell, resource: "homonto snapshot recover*", effect: ask}
+  - {action: shell, resource: "homonto -* snapshot recover*", effect: ask}
+  - {action: shell, resource: "homonto workspace recover*", effect: ask}
+  - {action: shell, resource: "homonto -* workspace recover*", effect: ask}
+  - {action: shell, resource: "homonto cache gc*", effect: ask}
+  - {action: shell, resource: "homonto -* cache gc*", effect: ask}
+  - {action: shell, resource: "homonto worktree remove*", effect: ask}
+  - {action: shell, resource: "homonto -* worktree remove*", effect: ask}
+  - {action: shell, resource: "rtk onto -*", effect: ask}
+  - {action: shell, resource: "rtk proxy onto -*", effect: ask}
+  - {action: shell, resource: "rtk to -*", effect: ask}
+  - {action: shell, resource: "rtk proxy to -*", effect: ask}
+  - {action: shell, resource: "rtk onto bypass*", effect: ask}
+  - {action: shell, resource: "rtk proxy onto bypass*", effect: ask}
+  - {action: shell, resource: "rtk to bypass*", effect: ask}
+  - {action: shell, resource: "rtk proxy to bypass*", effect: ask}
+  - {action: shell, resource: "rtk git push --force*", effect: ask}
+  - {action: shell, resource: "rtk proxy git push --force*", effect: ask}
+  - {action: shell, resource: "rtk git push * --force*", effect: ask}
+  - {action: shell, resource: "rtk proxy git push * --force*", effect: ask}
+  - {action: shell, resource: "rtk git push -f*", effect: ask}
+  - {action: shell, resource: "rtk proxy git push -f*", effect: ask}
+  - {action: shell, resource: "rtk git push * -f*", effect: ask}
+  - {action: shell, resource: "rtk proxy git push * -f*", effect: ask}
+  - {action: shell, resource: "rtk git -* push --force*", effect: ask}
+  - {action: shell, resource: "rtk proxy git -* push --force*", effect: ask}
+  - {action: shell, resource: "rtk git -* push * --force*", effect: ask}
+  - {action: shell, resource: "rtk proxy git -* push * --force*", effect: ask}
+  - {action: shell, resource: "rtk git -* push -f*", effect: ask}
+  - {action: shell, resource: "rtk proxy git -* push -f*", effect: ask}
+  - {action: shell, resource: "rtk git -* push * -f*", effect: ask}
+  - {action: shell, resource: "rtk proxy git -* push * -f*", effect: ask}
+  - {action: shell, resource: "rtk git push --delete*", effect: ask}
+  - {action: shell, resource: "rtk proxy git push --delete*", effect: ask}
+  - {action: shell, resource: "rtk git push * --delete*", effect: ask}
+  - {action: shell, resource: "rtk proxy git push * --delete*", effect: ask}
+  - {action: shell, resource: "rtk git push -d*", effect: ask}
+  - {action: shell, resource: "rtk proxy git push -d*", effect: ask}
+  - {action: shell, resource: "rtk git push * -d*", effect: ask}
+  - {action: shell, resource: "rtk proxy git push * -d*", effect: ask}
+  - {action: shell, resource: "rtk git -* push --delete*", effect: ask}
+  - {action: shell, resource: "rtk proxy git -* push --delete*", effect: ask}
+  - {action: shell, resource: "rtk git -* push * --delete*", effect: ask}
+  - {action: shell, resource: "rtk proxy git -* push * --delete*", effect: ask}
+  - {action: shell, resource: "rtk git -* push -d*", effect: ask}
+  - {action: shell, resource: "rtk proxy git -* push -d*", effect: ask}
+  - {action: shell, resource: "rtk git -* push * -d*", effect: ask}
+  - {action: shell, resource: "rtk proxy git -* push * -d*", effect: ask}
+  - {action: shell, resource: "rtk git push --mirror*", effect: ask}
+  - {action: shell, resource: "rtk proxy git push --mirror*", effect: ask}
+  - {action: shell, resource: "rtk git push * --mirror*", effect: ask}
+  - {action: shell, resource: "rtk proxy git push * --mirror*", effect: ask}
+  - {action: shell, resource: "rtk git -* push --mirror*", effect: ask}
+  - {action: shell, resource: "rtk proxy git -* push --mirror*", effect: ask}
+  - {action: shell, resource: "rtk git -* push * --mirror*", effect: ask}
+  - {action: shell, resource: "rtk proxy git -* push * --mirror*", effect: ask}
+  - {action: shell, resource: "rtk gh pr merge*", effect: ask}
+  - {action: shell, resource: "rtk proxy gh pr merge*", effect: ask}
+  - {action: shell, resource: "rtk gh pr lock*", effect: ask}
+  - {action: shell, resource: "rtk proxy gh pr lock*", effect: ask}
+  - {action: shell, resource: "rtk gh pr unlock*", effect: ask}
+  - {action: shell, resource: "rtk proxy gh pr unlock*", effect: ask}
+  - {action: shell, resource: "rtk gh -* pr merge*", effect: ask}
+  - {action: shell, resource: "rtk proxy gh -* pr merge*", effect: ask}
+  - {action: shell, resource: "rtk gh -* pr lock*", effect: ask}
+  - {action: shell, resource: "rtk proxy gh -* pr lock*", effect: ask}
+  - {action: shell, resource: "rtk gh -* pr unlock*", effect: ask}
+  - {action: shell, resource: "rtk proxy gh -* pr unlock*", effect: ask}
+  - {action: shell, resource: "rtk gh issue delete*", effect: ask}
+  - {action: shell, resource: "rtk proxy gh issue delete*", effect: ask}
+  - {action: shell, resource: "rtk gh issue transfer*", effect: ask}
+  - {action: shell, resource: "rtk proxy gh issue transfer*", effect: ask}
+  - {action: shell, resource: "rtk gh issue lock*", effect: ask}
+  - {action: shell, resource: "rtk proxy gh issue lock*", effect: ask}
+  - {action: shell, resource: "rtk gh issue unlock*", effect: ask}
+  - {action: shell, resource: "rtk proxy gh issue unlock*", effect: ask}
+  - {action: shell, resource: "rtk gh -* issue delete*", effect: ask}
+  - {action: shell, resource: "rtk proxy gh -* issue delete*", effect: ask}
+  - {action: shell, resource: "rtk gh -* issue transfer*", effect: ask}
+  - {action: shell, resource: "rtk proxy gh -* issue transfer*", effect: ask}
+  - {action: shell, resource: "rtk gh -* issue lock*", effect: ask}
+  - {action: shell, resource: "rtk proxy gh -* issue lock*", effect: ask}
+  - {action: shell, resource: "rtk gh -* issue unlock*", effect: ask}
+  - {action: shell, resource: "rtk proxy gh -* issue unlock*", effect: ask}
+  - {action: shell, resource: "rtk gh release create*", effect: ask}
+  - {action: shell, resource: "rtk proxy gh release create*", effect: ask}
+  - {action: shell, resource: "rtk gh release edit*", effect: ask}
+  - {action: shell, resource: "rtk proxy gh release edit*", effect: ask}
+  - {action: shell, resource: "rtk gh release delete*", effect: ask}
+  - {action: shell, resource: "rtk proxy gh release delete*", effect: ask}
+  - {action: shell, resource: "rtk gh release upload*", effect: ask}
+  - {action: shell, resource: "rtk proxy gh release upload*", effect: ask}
+  - {action: shell, resource: "rtk gh -* release create*", effect: ask}
+  - {action: shell, resource: "rtk proxy gh -* release create*", effect: ask}
+  - {action: shell, resource: "rtk gh -* release edit*", effect: ask}
+  - {action: shell, resource: "rtk proxy gh -* release edit*", effect: ask}
+  - {action: shell, resource: "rtk gh -* release delete*", effect: ask}
+  - {action: shell, resource: "rtk proxy gh -* release delete*", effect: ask}
+  - {action: shell, resource: "rtk gh -* release upload*", effect: ask}
+  - {action: shell, resource: "rtk proxy gh -* release upload*", effect: ask}
+  - {action: shell, resource: "rtk gh run cancel*", effect: ask}
+  - {action: shell, resource: "rtk proxy gh run cancel*", effect: ask}
+  - {action: shell, resource: "rtk gh run delete*", effect: ask}
+  - {action: shell, resource: "rtk proxy gh run delete*", effect: ask}
+  - {action: shell, resource: "rtk gh workflow run*", effect: ask}
+  - {action: shell, resource: "rtk proxy gh workflow run*", effect: ask}
+  - {action: shell, resource: "rtk gh workflow enable*", effect: ask}
+  - {action: shell, resource: "rtk proxy gh workflow enable*", effect: ask}
+  - {action: shell, resource: "rtk gh workflow disable*", effect: ask}
+  - {action: shell, resource: "rtk proxy gh workflow disable*", effect: ask}
+  - {action: shell, resource: "rtk gh -* run cancel*", effect: ask}
+  - {action: shell, resource: "rtk proxy gh -* run cancel*", effect: ask}
+  - {action: shell, resource: "rtk gh -* run delete*", effect: ask}
+  - {action: shell, resource: "rtk proxy gh -* run delete*", effect: ask}
+  - {action: shell, resource: "rtk gh -* workflow run*", effect: ask}
+  - {action: shell, resource: "rtk proxy gh -* workflow run*", effect: ask}
+  - {action: shell, resource: "rtk gh -* workflow enable*", effect: ask}
+  - {action: shell, resource: "rtk proxy gh -* workflow enable*", effect: ask}
+  - {action: shell, resource: "rtk gh -* workflow disable*", effect: ask}
+  - {action: shell, resource: "rtk proxy gh -* workflow disable*", effect: ask}
+  - {action: shell, resource: "rtk gh repo create*", effect: ask}
+  - {action: shell, resource: "rtk proxy gh repo create*", effect: ask}
+  - {action: shell, resource: "rtk gh repo delete*", effect: ask}
+  - {action: shell, resource: "rtk proxy gh repo delete*", effect: ask}
+  - {action: shell, resource: "rtk gh repo edit*", effect: ask}
+  - {action: shell, resource: "rtk proxy gh repo edit*", effect: ask}
+  - {action: shell, resource: "rtk gh repo archive*", effect: ask}
+  - {action: shell, resource: "rtk proxy gh repo archive*", effect: ask}
+  - {action: shell, resource: "rtk gh repo rename*", effect: ask}
+  - {action: shell, resource: "rtk proxy gh repo rename*", effect: ask}
+  - {action: shell, resource: "rtk gh -* repo create*", effect: ask}
+  - {action: shell, resource: "rtk proxy gh -* repo create*", effect: ask}
+  - {action: shell, resource: "rtk gh -* repo delete*", effect: ask}
+  - {action: shell, resource: "rtk proxy gh -* repo delete*", effect: ask}
+  - {action: shell, resource: "rtk gh -* repo edit*", effect: ask}
+  - {action: shell, resource: "rtk proxy gh -* repo edit*", effect: ask}
+  - {action: shell, resource: "rtk gh -* repo archive*", effect: ask}
+  - {action: shell, resource: "rtk proxy gh -* repo archive*", effect: ask}
+  - {action: shell, resource: "rtk gh -* repo rename*", effect: ask}
+  - {action: shell, resource: "rtk proxy gh -* repo rename*", effect: ask}
+  - {action: shell, resource: "rtk rm -r*", effect: ask}
+  - {action: shell, resource: "rtk proxy rm -r*", effect: ask}
+  - {action: shell, resource: "rtk rm -R*", effect: ask}
+  - {action: shell, resource: "rtk proxy rm -R*", effect: ask}
+  - {action: shell, resource: "rtk rm -f*", effect: ask}
+  - {action: shell, resource: "rtk proxy rm -f*", effect: ask}
+  - {action: shell, resource: "rtk rm --recursive*", effect: ask}
+  - {action: shell, resource: "rtk proxy rm --recursive*", effect: ask}
+  - {action: shell, resource: "rtk rm --force*", effect: ask}
+  - {action: shell, resource: "rtk proxy rm --force*", effect: ask}
+  - {action: shell, resource: "rtk rm * -r*", effect: ask}
+  - {action: shell, resource: "rtk proxy rm * -r*", effect: ask}
+  - {action: shell, resource: "rtk rm * -R*", effect: ask}
+  - {action: shell, resource: "rtk proxy rm * -R*", effect: ask}
+  - {action: shell, resource: "rtk rm * -f*", effect: ask}
+  - {action: shell, resource: "rtk proxy rm * -f*", effect: ask}
+  - {action: shell, resource: "rtk rm * --recursive*", effect: ask}
+  - {action: shell, resource: "rtk proxy rm * --recursive*", effect: ask}
+  - {action: shell, resource: "rtk rm * --force*", effect: ask}
+  - {action: shell, resource: "rtk proxy rm * --force*", effect: ask}
+  - {action: shell, resource: "rtk sudo", effect: ask}
+  - {action: shell, resource: "rtk proxy sudo", effect: ask}
+  - {action: shell, resource: "rtk sudo *", effect: ask}
+  - {action: shell, resource: "rtk proxy sudo *", effect: ask}
+  - {action: shell, resource: "rtk doas", effect: ask}
+  - {action: shell, resource: "rtk proxy doas", effect: ask}
+  - {action: shell, resource: "rtk doas *", effect: ask}
+  - {action: shell, resource: "rtk proxy doas *", effect: ask}
+  - {action: shell, resource: "rtk dd", effect: ask}
+  - {action: shell, resource: "rtk proxy dd", effect: ask}
+  - {action: shell, resource: "rtk dd *", effect: ask}
+  - {action: shell, resource: "rtk proxy dd *", effect: ask}
+  - {action: shell, resource: "rtk mkfs", effect: ask}
+  - {action: shell, resource: "rtk proxy mkfs", effect: ask}
+  - {action: shell, resource: "rtk mkfs *", effect: ask}
+  - {action: shell, resource: "rtk proxy mkfs *", effect: ask}
+  - {action: shell, resource: "rtk mkfs.*", effect: ask}
+  - {action: shell, resource: "rtk proxy mkfs.*", effect: ask}
+  - {action: shell, resource: "rtk homonto snapshot undo*", effect: ask}
+  - {action: shell, resource: "rtk proxy homonto snapshot undo*", effect: ask}
+  - {action: shell, resource: "rtk homonto -* snapshot undo*", effect: ask}
+  - {action: shell, resource: "rtk proxy homonto -* snapshot undo*", effect: ask}
+  - {action: shell, resource: "rtk homonto snapshot recover*", effect: ask}
+  - {action: shell, resource: "rtk proxy homonto snapshot recover*", effect: ask}
+  - {action: shell, resource: "rtk homonto -* snapshot recover*", effect: ask}
+  - {action: shell, resource: "rtk proxy homonto -* snapshot recover*", effect: ask}
+  - {action: shell, resource: "rtk homonto workspace recover*", effect: ask}
+  - {action: shell, resource: "rtk proxy homonto workspace recover*", effect: ask}
+  - {action: shell, resource: "rtk homonto -* workspace recover*", effect: ask}
+  - {action: shell, resource: "rtk proxy homonto -* workspace recover*", effect: ask}
+  - {action: shell, resource: "rtk homonto cache gc*", effect: ask}
+  - {action: shell, resource: "rtk proxy homonto cache gc*", effect: ask}
+  - {action: shell, resource: "rtk homonto -* cache gc*", effect: ask}
+  - {action: shell, resource: "rtk proxy homonto -* cache gc*", effect: ask}
+  - {action: shell, resource: "rtk homonto worktree remove*", effect: ask}
+  - {action: shell, resource: "rtk proxy homonto worktree remove*", effect: ask}
+  - {action: shell, resource: "rtk homonto -* worktree remove*", effect: ask}
+  - {action: shell, resource: "rtk proxy homonto -* worktree remove*", effect: ask}
+  - {action: webfetch, resource: "*", effect: allow}
+  - {action: websearch, resource: "*", effect: allow}
+  - {action: external_directory, resource: "*", effect: deny}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-continue-batch/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-continue-pr/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-resolve-issue/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-review-batch/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-review-pr/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-spike-issue/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/homonto/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-continue-batch/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-continue-pr/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-resolve-conflicts/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-resolve-issue/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-review-batch/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-review-pr/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-spike-issue/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/homonto/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/docs/**", effect: allow}
+  - {action: question, resource: "*", effect: allow}
+  - {action: subagent, resource: "*", effect: deny}
+  - {action: subagent, resource: "onto-implementer", effect: allow}
+  - {action: subagent, resource: "onto-explorer", effect: allow}
+  - {action: subagent, resource: "onto-reviewer", effect: allow}
+  - {action: subagent, resource: "onto-skeptic", effect: allow}
+  - {action: subagent, resource: "to-implementer", effect: allow}
+  - {action: subagent, resource: "to-explorer", effect: allow}
+  - {action: subagent, resource: "to-reviewer", effect: allow}
+  - {action: subagent, resource: "to-skeptic", effect: allow}
+  - {action: subagent, resource: "no-implementer", effect: allow}
+  - {action: subagent, resource: "no-reviewer", effect: allow}
+  - {action: subagent, resource: "no-skeptic", effect: allow}
+  - {action: subagent, resource: "h-spike", effect: allow}
+  - {action: subagent, resource: "h-review", effect: allow}
+  - {action: homonto_status, resource: "*", effect: allow}
+  - {action: homonto_handoff, resource: "*", effect: allow}
+  - {action: homonto_read, resource: "*", effect: allow}
+  - {action: homonto_github_draft, resource: "*", effect: allow}
+  - {action: homonto_github_status, resource: "*", effect: allow}
+  - {action: homonto_github_publish, resource: "*", effect: allow}
+  - {action: homonto_github_read, resource: "*", effect: allow}
+-- repo/.homonto/remote.lock.json --
+{
+  "remotes": []
+}
+-- repo/.homonto/state.json (state) --
+schemaVersion 3
+opencode command.h-continue-batch {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-continue-batch","scope":"project"}
+opencode command.h-continue-pr {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-continue-pr","scope":"project"}
+opencode command.h-resolve-conflicts {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-resolve-conflicts","scope":"project"}
+opencode command.h-resolve-issue {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-resolve-issue","scope":"project"}
+opencode command.h-review-batch {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-review-batch","scope":"project"}
+opencode command.h-review-pr {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-review-pr","scope":"project"}
+opencode command.h-spike-issue {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-spike-issue","scope":"project"}
+opencode skill.h-continue-batch {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-continue-batch","scope":"project"}
+opencode skill.h-continue-pr {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-continue-pr","scope":"project"}
+opencode skill.h-resolve-conflicts {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-resolve-conflicts","scope":"project"}
+opencode skill.h-resolve-issue {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-resolve-issue","scope":"project"}
+opencode skill.h-review-batch {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-review-batch","scope":"project"}
+opencode skill.h-review-pr {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-review-pr","scope":"project"}
+opencode skill.h-spike-issue {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-spike-issue","scope":"project"}
+opencode skill.homonto {"kind":"framework","framework":"h","provider":"h","source":"builtin:homonto","scope":"project"}
+opencode subagent.h-review {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-review","scope":"project"}
+opencode subagent.h-spike {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-spike","scope":"project"}
+opencode subagent.homonto {"kind":"framework","framework":"h","provider":"h","source":"builtin:homonto","scope":"project"}
+-- repo/.opencode/agent/h-review.md -> ../../.homonto/catalog/subagents/h-review.opencode.md --
+-- repo/.opencode/agent/h-spike.md -> ../../.homonto/catalog/subagents/h-spike.opencode.md --
+-- repo/.opencode/agent/homonto.md -> ../../.homonto/catalog/subagents/homonto.opencode.md --
+-- repo/.opencode/command/h-continue-batch.md -> ../../.homonto/catalog/commands/h-continue-batch.md --
+-- repo/.opencode/command/h-continue-pr.md -> ../../.homonto/catalog/commands/h-continue-pr.md --
+-- repo/.opencode/command/h-resolve-conflicts.md -> ../../.homonto/catalog/commands/h-resolve-conflicts.md --
+-- repo/.opencode/command/h-resolve-issue.md -> ../../.homonto/catalog/commands/h-resolve-issue.md --
+-- repo/.opencode/command/h-review-batch.md -> ../../.homonto/catalog/commands/h-review-batch.md --
+-- repo/.opencode/command/h-review-pr.md -> ../../.homonto/catalog/commands/h-review-pr.md --
+-- repo/.opencode/command/h-spike-issue.md -> ../../.homonto/catalog/commands/h-spike-issue.md --
+-- repo/.opencode/plugins/homonto-workflow-context -> ../../.homonto/catalog/plugins/homonto-workflow --
+-- repo/.opencode/skills/h-continue-batch -> ../../.homonto/catalog/skills/h-continue-batch --
+-- repo/.opencode/skills/h-continue-pr -> ../../.homonto/catalog/skills/h-continue-pr --
+-- repo/.opencode/skills/h-resolve-conflicts -> ../../.homonto/catalog/skills/h-resolve-conflicts --
+-- repo/.opencode/skills/h-resolve-issue -> ../../.homonto/catalog/skills/h-resolve-issue --
+-- repo/.opencode/skills/h-review-batch -> ../../.homonto/catalog/skills/h-review-batch --
+-- repo/.opencode/skills/h-review-pr -> ../../.homonto/catalog/skills/h-review-pr --
+-- repo/.opencode/skills/h-spike-issue -> ../../.homonto/catalog/skills/h-spike-issue --
+-- repo/.opencode/skills/homonto -> ../../.homonto/catalog/skills/homonto --
+-- repo/homonto.toml --
+[workflows.h]
+source = "builtin:h"
+scope = "project"
+
+[subagents.homonto.opencode]
+model = "anthropic/claude-opus-5-5"
+[subagents.h-spike.opencode]
+model = "anthropic/claude-sonnet-5-5"
+[subagents.h-review.opencode]
+model = "anthropic/claude-opus-5-5"

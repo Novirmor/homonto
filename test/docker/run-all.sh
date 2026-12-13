@@ -1,10 +1,11 @@
 #!/bin/sh
-# Runs all triple-binary Docker E2E suites against disposable state, printing
+# Runs the Docker suites (now only the release-packaging smoke; everything else
+# moved into the test lanes, ADR 0098) against disposable state, printing
 # per-suite output and a final PASS/FAIL summary. Exits non-zero if any suite
 # fails. Invoked as the image ENTRYPOINT by scripts/docker-test.sh (and CI).
 set -u
 DIR="$(cd "$(dirname "$0")" && pwd)"
-SUITES="homonto-core homonto-expanded multi-repo workspace-layout onto-lifecycle to-lifecycle h-surface release-packaging v015-surface"
+SUITES="release-packaging"
 
 summary=""
 fails=0

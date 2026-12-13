@@ -22,6 +22,7 @@ import (
 	"github.com/Novirmor/homonto/internal/schema"
 	"github.com/Novirmor/homonto/internal/tomlutil"
 	"github.com/Novirmor/homonto/internal/workflowroot"
+	"github.com/Novirmor/homonto/internal/writepoint"
 	"github.com/pelletier/go-toml/v2"
 	"gopkg.in/yaml.v3"
 )
@@ -345,7 +346,7 @@ func lockWorktreeLifecyclePath(l Layout, path string) (func(), error) {
 	if err := realWorktreePath(guardianRoot, true); err != nil {
 		return nil, err
 	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+	if err := writepoint.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return nil, fmt.Errorf("worktree: creating lock directory %s: %w", filepath.Dir(path), err)
 	}
 	lock, err := applylock.AcquirePath(path, guardianRoot)
@@ -1050,15 +1051,16 @@ func createWorktree(l Layout, workflow, change, repo, base, branch, role, identi
 	if err := saveWorktreeRegistry(l, r); err != nil {
 		return w, err
 	}
-	if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
+	if err := writepoint.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
 		return w, err
 	}
 	if err := realWorktreePath(dest, true); err != nil {
 		return w, err
 	}
-	if err := os.Mkdir(dest, 0o755); err != nil {
+	if err := writepoint.Mkdir(dest, 0o755); err != nil {
 		return w, fmt.Errorf("worktree: ownership: reserving destination: %w", err)
 	}
+	writepoint.Before("git worktree add", dest)
 	args := []string{"-c", "core.hooksPath=" + os.DevNull, "worktree", "add"}
 	if role == "receiver" {
 		args = append(args, "--", dest, branch)
@@ -1079,7 +1081,7 @@ func createWorktree(l Layout, workflow, change, repo, base, branch, role, identi
 	if err := realWorktreePath(ownerPath, false); err != nil {
 		return w, err
 	}
-	f, err := os.OpenFile(ownerPath, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	f, err := writepoint.OpenFile(ownerPath, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
 		return w, fmt.Errorf("worktree: ownership: creating token: %w", err)
 	}
@@ -1195,6 +1197,7 @@ func RemoveWorktreeRole(l Layout, workflow, change, repo, role string, yes bool,
 	if err != nil {
 		return w, err
 	}
+	writepoint.Before("git worktree remove", w.Path)
 	if _, err := worktreeGit(authority, "worktree", "remove", "--", w.Path); err != nil {
 		// Git's non-force removal is the final dirty/locked-worktree guard.
 		r.Entries[index].Status = "ready"

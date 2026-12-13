@@ -1,0 +1,56 @@
+homonto's own plugins configured on both harnesses with the to engine: the
+OpenCode HUD, and on Claude Code the status line and permission suggestions.
+The second apply turns the runtime off on Claude Code, which keeps only the
+policy hook.
+-- repo/homonto.toml --
+harnesses = ["opencode", "claude"]
+
+[engines.to]
+source = "builtin:to"
+scope = "project"
+
+[plugins.opencode.homonto]
+
+[plugins.opencode.hud]
+
+[plugins.claude.homonto]
+config = { status_line = true, permission_suggestions = true }
+
+[plugins.claude.hud]
+
+[subagents.homonto.opencode]
+model = "anthropic/claude-opus-5-5"
+[subagents.to-explorer.opencode]
+model = "anthropic/claude-haiku-5-5"
+[subagents.to-implementer.opencode]
+model = "anthropic/claude-sonnet-5-5"
+[subagents.to-reviewer.opencode]
+model = "anthropic/claude-opus-5-5"
+[subagents.to-skeptic.opencode]
+model = "anthropic/claude-opus-5-5"
+-- step2/repo/homonto.toml --
+harnesses = ["opencode", "claude"]
+
+[engines.to]
+source = "builtin:to"
+scope = "project"
+
+[plugins.opencode.homonto]
+
+[plugins.opencode.hud]
+
+[plugins.claude.homonto]
+enabled = false
+
+[plugins.claude.hud]
+
+[subagents.homonto.opencode]
+model = "anthropic/claude-opus-5-5"
+[subagents.to-explorer.opencode]
+model = "anthropic/claude-haiku-5-5"
+[subagents.to-implementer.opencode]
+model = "anthropic/claude-sonnet-5-5"
+[subagents.to-reviewer.opencode]
+model = "anthropic/claude-opus-5-5"
+[subagents.to-skeptic.opencode]
+model = "anthropic/claude-opus-5-5"

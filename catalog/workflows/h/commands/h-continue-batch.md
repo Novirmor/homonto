@@ -7,7 +7,7 @@ agent: homonto
 
 Load and follow the `h-continue-batch` skill. If it is unavailable, say the
 required skill is unavailable, direct the user to install or reapply the `h`
-GitHub skill bundle (declare `[workflows.h]` if needed and run `homonto apply`),
+workflow skill bundle (declare `[workflows.h]` if needed and run `homonto apply`),
 and stop.
 
 `$ARGUMENTS` is a repository URL, optionally followed by `limit N` and/or

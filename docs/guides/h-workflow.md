@@ -1,12 +1,10 @@
-# The h GitHub workflow
+# The h workflow: project tickets and GitHub PRs
 
-`h` brings GitHub issues and pull requests into the coordinator: research an
-issue, resolve it into a PR, review a PR, continue a PR from its feedback,
-resolve its merge conflicts, or review or continue a batch. It is a workflow
-package, not an engine — it uses an installed engine only when resolving an
-issue. `h` is GitHub-only; other issue trackers can be referenced through
-optional user-owned [project context](project-context.md) with portable skills
-([ADR 0094](../adr/0094-read-project-context-instead-of-owning-tracker-providers.md)).
+Research a ticket, implement it locally or deliver a PR/MR. The ticket can
+live somewhere other than the code. See [project examples](project-context.md#ticket-intake-and-delivery-for-h)
+and [ADR 0109](../adr/0109-separate-ticket-intake-from-delivery.md).
+The five commands for reviewing, continuing and resolving conflicts on
+existing PRs use GitHub. Only resolving a ticket requires an installed engine.
 
 ## Install
 
@@ -29,55 +27,57 @@ scope  = "project"
 # … plus its agents' model blocks
 ```
 
-Requirements: `gh` on PATH and authenticated (`gh auth status`), and a local
-checkout whose `origin` is the issue's or PR's repository (renamed and
-transferred repositories are resolved by GitHub repository ID). In schema 2,
-that checkout must be a declared `[repos]` alias; the config directory itself
-may be non-Git.
+In schema 2, select a declared `[repos]` alias; the config directory may be
+non-Git. Local Markdown needs no tracker tool. Other trackers use your
+existing reader. GitHub operations require authenticated `gh` and the matching
+checkout (renames and transfers are resolved by repository ID).
 
 ## The commands
 
 | Command | Input | Endpoint | Writes code | Publishes |
 |---|---|---|---|---|
-| `/h-spike-issue` | issue | Implementation brief | never | optional issue comment, after you approve the shown draft |
-| `/h-resolve-issue` | issue | Verified PR closing the issue | yes, via an engine | push + PR, after verification |
+| `/h-spike-issue` | ticket | Implementation brief | never | optional GitHub comment after draft approval |
+| `/h-resolve-issue` | ticket | Verified local integration or PR/MR | yes, via an engine | remote delivery only, after verification |
 | `/h-review-pr` | PR | Review draft | never | review/comment, after you approve the shown draft |
 | `/h-continue-pr` | PR | Verified fixes on the same PR | yes, directly | push to the PR branch + one summary comment, after verification |
 | `/h-resolve-conflicts` | PR | Verified conflict resolution, or an evidenced no-op | conflicts only, directly | normal push to the same PR head; no comments by default |
 | `/h-review-batch` | repo or PR list | Drafts for every PR | never | after one decision over all drafts |
 | `/h-continue-batch` | repo or PR list | Continuation or blocker for every PR | yes, directly | per-PR push and summary after verification |
 
-Issue references: `https://github.com/OWNER/REPO/issues/N` or
-`OWNER/REPO#N`. PR references: a URL, `OWNER/REPO#N`, a number, or a unique
+Ticket references: a project-relative Markdown path, a project-defined key
+or URL, `https://github.com/OWNER/REPO/issues/N` or `OWNER/REPO#N`. A bare
+number needs a unique project mapping. PR references: a URL, `OWNER/REPO#N`, a number, or a unique
 head branch.
 
 ### `/h-spike-issue` — research only
 
 ```text
 /h-spike-issue acme/notes#42
+/h-spike-issue .scratch/search/issues/01-index.md
 ```
 
-1. Validate the reference; preflight `gh` and the repository match.
+1. Validate the reference and source scope; check `gh` only for GitHub tickets.
 2. Fetch the issue, comments, and linked context.
 3. Dispatch `h-spike` workers — one per independent question — with the issue
    packet. They are read-only and return findings with file:line citations.
 4. Check every citation against the code.
 5. Present the brief: findings, candidate code paths, unknowns, risks, a
    proposed approach, and which workflow fits.
-6. Offer to post it as a comment. Nothing is posted unless you approve the
-   exact draft.
+6. Only for GitHub, offer to post it as a comment after exact draft approval.
+   Other tickets are read-only: the brief stays in the conversation.
 
 Never edits code, creates branches or workflow state, or pushes.
 
-### `/h-resolve-issue` — issue to verified PR
+### `/h-resolve-issue` — ticket to verified change
 
 ```text
 /h-resolve-issue https://github.com/acme/notes/issues/42
+/h-resolve-issue APP-123
 ```
 
 ```text
-spike (research endpoint) ─▶ choose engine ─▶ open change ─▶ implement ─▶ verify
-   ─▶ push branch ─▶ open one PR "Fixes #42" ─▶ record integration ─▶ report URL + evidence
+spike → confirm delivery and engine → implement → review and verify
+      → integrate locally or deliver a PR/MR → report evidence
 ```
 
 1. **Spike first**, always — "the issue looks tiny" is not a reason to skip.
@@ -87,13 +87,26 @@ spike (research endpoint) ─▶ choose engine ─▶ open change ─▶ impleme
    and full `onto` paths and asks once.
 3. **Run it** under the chosen engine's full contract (see
    [onto](onto-workflow.md), [to](to-workflow.md), [no](no-workflow.md)).
-4. **Publish** only after verification passes: push the branch (never
-   force), open one PR whose body closes the issue (or reuse the exact PR
-   from an interrupted run), and record onto's `pr:` receipt when applicable.
+4. **Deliver** under the agreed policy, preserving required records and receipts.
 
-Invocation authorizes the spike, the engine run, the push, and the PR. It
-doesn't authorize skipping the spike, pushing before verification, or
-force-pushing.
+#### Delivery
+
+Your request and project policy determine the endpoint. Without either,
+GitHub issues keep their GitHub PR default; for other tickets the coordinator
+asks once. A resumed task keeps its recorded target.
+
+- **Local:** complete local integration and report the commits and check
+  results. No push, draft or PR. Normal base selection still applies: if a
+  new `to` or `onto` task has no upstream, the coordinator asks how to
+  proceed before using the branch as it is.
+- **PR/MR:** after verification, push the pinned commit without force.
+  Reuse one exact open match or create one request per changed repository.
+  Only a GitHub PR in the confirmed GitHub issue repository gets a closing
+  directive. For another host, supply an authenticated tool that can verify
+  canonical repository IDs, enumerate all matches, create requests and read
+  back their URL, head commit and base. Missing evidence blocks delivery;
+  the workflow won't silently switch hosts or finish locally. This is
+  project-provided tooling, not a built-in GitLab or Jira client.
 
 ### `/h-review-pr` — review with full context
 
@@ -184,7 +197,7 @@ verification, push and reporting safeguards of `/h-continue-pr`.
 - Review comments and spike briefs: posted only after **explicit approval of
   the exact draft shown**. A permission prompt, an earlier approval, or shell
   access never counts.
-- `h-resolve-issue`, `h-continue-pr` and `h-continue-batch` publish as part of their invocation,
+- Remote `h-resolve-issue`, `h-continue-pr` and `h-continue-batch` publish as part of their invocation,
   but only after the applicable verification has passed.
 - `h-resolve-conflicts` authorizes only its verified same-PR push, not comments,
   reviews, thread resolution, or merging the PR.
@@ -213,6 +226,6 @@ drafts. The tools don't push or create PRs. See
 
 | Agent | Role |
 |---|---|
-| `homonto` | Fetches all GitHub context, dispatches workers, validates their output, owns every publication. |
+| `homonto` | Fetches ticket and PR context, dispatches workers, validates their output, owns every publication. |
 | `h-spike` | Read-only issue or conflict-intent research from a supplied packet; one per question. |
 | `h-review` | Read-only PR review from a supplied context pack; conflict-only work uses a bounded resolution packet. One per PR or lens. |

@@ -1,7 +1,7 @@
 name = "h"
 kind = "workflow"
 version = "0.16.2"
-description = "Standalone GitHub workflow skill bundle — spike, resolve, review, continue, conflict resolution, batch review and continuation"
+description = "Standalone workflow skill bundle for project tickets and GitHub pull requests — spike, resolve, review, continue, conflict resolution and batches"
 
 [dependencies]
 frameworks = []

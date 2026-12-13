@@ -107,6 +107,7 @@ opencode:
 -- repo/.homonto/catalog/skills/h-review-pr/references/context-pack.md (catalog) --
 -- repo/.homonto/catalog/skills/h-review-pr/references/draft-format.md (catalog) --
 -- repo/.homonto/catalog/skills/h-spike-issue/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/h-spike-issue/references/tickets.md (catalog) --
 -- repo/.homonto/catalog/skills/handoff/SKILL.md (catalog) --
 -- repo/.homonto/catalog/skills/homonto/SKILL.md (catalog) --
 -- repo/.homonto/catalog/skills/homonto/references/autonomy.md (catalog) --
@@ -230,11 +231,11 @@ permissions:
   - {action: homonto_github_read, resource: "*", effect: deny}
 -- repo/.homonto/catalog/subagents/h-spike.md (frontmatter) --
 name: h-spike
-description: Use to research a GitHub issue or open question read-only — investigate the codebase against a supplied issue packet and return findings, candidate code paths, unknowns, risks, and a workflow recommendation. Read-only, so dispatch one per independent question concurrently.
+description: Research a project ticket or open question read-only. Investigate the codebase against a supplied packet and return findings, candidate code paths, unknowns, risks, and a workflow recommendation.
 mode: subagent
 # Neutral capability intent rendered by internal/agentfm (ADR 0035): the
 # spiker denies edits and shell commands. The coordinator supplies authoritative
-# GitHub context; supporting web research grants no workspace write handle.
+# ticket context; supporting web research grants no workspace write handle.
 # The installer picks its model ([subagents.h-spike.<tool>]).
 homonto:
   steps: 120
@@ -245,7 +246,7 @@ homonto:
   spawn: []
 -- repo/.homonto/catalog/subagents/h-spike.opencode.md (frontmatter) --
 name: "h-spike"
-description: Use to research a GitHub issue or open question read-only — investigate the codebase against a supplied issue packet and return findings, candidate code paths, unknowns, risks, and a workflow recommendation. Read-only, so dispatch one per independent question concurrently.
+description: Research a project ticket or open question read-only. Investigate the codebase against a supplied packet and return findings, candidate code paths, unknowns, risks, and a workflow recommendation.
 mode: subagent
 model: "anthropic/claude-sonnet-5-5"
 steps: 120

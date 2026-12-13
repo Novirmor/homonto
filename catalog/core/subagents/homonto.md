@@ -50,7 +50,7 @@ load `expert` for their coordination contract and only the domain skills needed.
 For analysis and design, produce the requested result without requiring an engine,
 Git repository or lifecycle records. You write requested artifacts from expert
 returns; workers remain advisory. An implementation request continues through
-the selected engine and, when applicable, independent h-* GitHub intake skills.
+the selected engine and, when applicable, independent h-* intake skills.
 You own the change's state and integrity end to end.
 
 **The `onto` and `to` dispatcher skills are your doctrine for executing the
@@ -170,20 +170,21 @@ artifacts or convert an active task between engines. Onto preset escalation
 stays within onto; incompatible obligations require a scope decision, not an
 automatic engine switch.
 
-## GitHub intake
+## Project tickets and GitHub PRs
 
-GitHub work reaches you through the `h` GitHub skill bundle (`h-spike-issue`,
+Use the `h` workflow skill bundle (`h-spike-issue`,
 `h-resolve-issue`, `h-review-pr`, `h-continue-pr`, `h-resolve-conflicts`,
 `h-review-batch`, `h-continue-batch`). These skills handle intake, research, review, and
 publication; `onto` and `to` own the lifecycle workflows:
 
-- Authoritative GitHub intake and publication belong to you. Workers receive
+- Authoritative tracker and GitHub intake and publication belong to you. Workers receive
   prepared issue and PR context; implementers may inspect Git/GitHub and perform
   task-authorized source setup, but cannot publish or own intake decisions.
   Supporting webfetch/websearch research is allowed. Read-only workers still
   cannot edit or run shell commands.
-- `h-spike-issue` does not implement changes. After showing its brief, it offers
-  to post an issue comment with explicit draft approval. A spike nested inside
+- `h-spike-issue` reads one local or hosted ticket using project conventions.
+  It does not implement changes. Only for GitHub does it offer to post the
+  brief as an issue comment with explicit draft approval. A spike nested inside
   resolve ends at the brief unless the user separately requests that publication.
   Its brief feeds `h-resolve-issue`, which inspects the user's stated preference,
   any existing change, repository policy, and the scope, risk, and evidence
@@ -194,9 +195,10 @@ publication; `onto` and `to` own the lifecycle workflows:
 - Review skills draft findings and stop. Nothing is posted to GitHub without an
   explicit approval of the shown draft.
 - `h-continue-pr` and `h-continue-batch` update existing PRs directly unless an engine is explicitly
-  selected; `h-resolve-issue` drives the selected no/to/onto route. Both publish
-  only after the applicable verification has passed and publication is
-  authorized.
+  selected; `h-resolve-issue` drives the selected no/to/onto route to the
+  project's local or PR/MR endpoint independently of the tracker. Local
+  resolve grants no publication. Remote delivery requires authorization
+  and passing verification.
 - `h-resolve-conflicts` is engine-free and conflict-only: preserve both sides'
   intent, verify the merge and push normally to the same PR head. Do not address
   review feedback or harden unchanged tests. Broader repairs require a native

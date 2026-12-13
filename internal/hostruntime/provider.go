@@ -8,8 +8,8 @@
 //
 // A Provider owns one host's transport: target and origin parsing,
 // repository and actor identity, destination snapshots, publication and
-// receipt reconciliation. GitHub is the only provider; the h workflow stays
-// GitHub-only.
+// receipt reconciliation. Only GitHub has a draft provider. Project ticket
+// readers are used by the coordinator outside this runtime (ADR 0109).
 //
 // The OpenCode workflow plugin keeps its own TypeScript implementation of the
 // same contracts; parity tests pin the shared text.

@@ -30,8 +30,7 @@ const maxMessage = 16 * 1024 * 1024
 
 var errCancelled = errors.New("invocation cancelled")
 
-// Providers lists the hosts the runtime can bind. The h workflow is
-// GitHub-only.
+// Providers lists the hosts the runtime can bind for comment and review drafts.
 var Providers = map[string]Provider{"github": GitHub{}}
 
 type message struct {

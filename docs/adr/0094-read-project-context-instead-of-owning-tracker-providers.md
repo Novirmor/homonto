@@ -1,6 +1,6 @@
 # Read project context instead of owning tracker providers
 
-- **Status:** Accepted
+- **Status:** Partially superseded by 0109 (GitHub-only scope of h)
 - **Date:** 2026-12-09
 
 ## Context

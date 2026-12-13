@@ -1,5 +1,5 @@
 ---
-description: Spike a GitHub issue — research and an implementation brief, optionally posted as an approved issue comment; no code changes.
+description: Research a project ticket and return an implementation brief without changing code.
 agent: homonto
 ---
 
@@ -7,14 +7,14 @@ agent: homonto
 
 Load and follow the `h-spike-issue` skill. If it is unavailable, say the
 required skill is unavailable, direct the user to install or reapply the `h`
-GitHub skill bundle (declare `[workflows.h]` if needed and run `homonto apply`),
+workflow skill bundle (declare `[workflows.h]` if needed and run `homonto apply`),
 and stop.
 
-`$ARGUMENTS` is the GitHub issue to spike: one issue URL
-(`https://github.com/OWNER/REPO/issues/NUMBER`) or `OWNER/REPO#NUMBER`.
+`$ARGUMENTS` identifies one project ticket: a local Markdown path, a tracker
+key or URL, or `OWNER/REPO#NUMBER`.
 
 This command is research. It never edits code, creates branches, starts
-workflow state, or pushes. After presenting the brief, offer to post it as an
+workflow state, or pushes. Only for GitHub, after presenting the brief, offer to post it as an
 issue comment; posting requires explicit approval of the shown draft. Pending
 or declined approval leaves it unpublished. Skip the offer if the user requested
 no posting.

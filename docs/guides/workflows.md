@@ -14,12 +14,12 @@ with domain review supplementing its existing review passes.
 
 | | **onto** | **to** | **no** | **h** |
 |---|---|---|---|---|
-| Kind | engine | engine | engine | workflow (GitHub) |
+| Kind | engine | engine | engine | workflow |
 | Phases | `open → design → build → verify → close` (+ `light` preset) | `plan → do → done` | none | per skill |
 | Binary | `onto` (owns state, enforces gates) | `to` (owns state, light gates) | — | — |
 | Records | `changes/<name>/`: proposal, design, delta specs, tasks, plan, verification, evidence, notes; living `specs/`, `adr/`, `guides/` | `tasks/<name>/plan.md` | none (optional shared task bookkeeping) | none of its own |
 | Verification | evidence tokens, scenario evidence, `verify-result`, ≥2 skeptics, receipt-bound integration | real verify + ≥1 skeptic, recorded as a self-asserted `--verified` | model-chosen verification + reviewer + configured final skeptics | per engine used |
-| Best for | work someone else must resume, review, or audit | fast solo/small-team work that still wants real verification | quick implementation + review with no records | issues and PRs on GitHub |
+| Best for | work someone else must resume, review, or audit | fast solo/small-team work that still wants real verification | quick implementation + review with no records | project tickets and GitHub PRs |
 | Cost per change | highest | low | lowest | — |
 | Escalation | preset → full onto automatically | none inside a task (start a new onto task) | none | — |
 
@@ -187,8 +187,8 @@ adjacent risks.
 
 ### Publication is explicit
 
-- `h-resolve-issue` and `h-continue-pr` publish (push, PR, summary comment)
-  as part of their invocation — but only after verification passes.
+- `h-resolve-issue` delivers locally or publishes a verified PR/MR according
+  to project policy. `h-continue-pr` pushes verified changes and a summary.
 - `h-resolve-conflicts` resolves only merge conflicts and authorizes its verified
   same-PR push; no comments, thread resolution or PR merge by default.
 - Review comments and spike briefs are posted only after you approve the
@@ -233,5 +233,5 @@ homonto workflow cleanup list    # what finished work can be cleaned up
 - [onto workflow](onto-workflow.md) · [onto reference](onto-reference.md)
 - [to workflow](to-workflow.md) · [to reference](to-reference.md)
 - [no engine](no-workflow.md)
-- [h GitHub workflow](h-workflow.md)
+- [h workflow](h-workflow.md)
 - [Principles](principles.md) — YAGNI and KISS as the skills apply them

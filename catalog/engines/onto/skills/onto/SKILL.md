@@ -82,7 +82,7 @@ hand-edit state or use a backward phase write.
 
 Respect a preset's recorded open/design setup even if empty scaffolds derive
 build. Phase completion loads the next phase in this invocation; implementation
-checkoffs alone are not completion. GitHub intake carries its authorized delivery
+checkoffs alone are not completion. Ticket intake carries its authorized delivery
 target and integration mode into the workflow before close; publication still
 uses the [shared contract](../homonto/references/publication.md).
 

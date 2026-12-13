@@ -1,4 +1,4 @@
-# h GitHub skill autonomy
+# h skill autonomy
 
 Follow the shared [autonomous workflow policy](../../homonto/references/autonomy.md).
 Its [workspace and dirty-work policy](../../homonto/references/workspace-policy.md)
@@ -33,7 +33,7 @@ the review it records; it need not claim personal user approval.
 ## Workflow selection
 
 Keep configRoot (possibly non-Git) as the workflow command root using
-`--dir "<configRoot>"`, even when source commands run elsewhere. Match issue/PR
+`--dir "<configRoot>"`, even when source commands run elsewhere. Match GitHub issue/PR
 repository identity against declared `[repos]` source aliases, not configRoot's
 origin. Inspect inventories and records at workflow.root and select the matching
 alias explicitly; a bare issue number or branch name across repos is not unique
@@ -113,7 +113,8 @@ Do not use open-web tools, scripts, or wrappers to evade permissions. Patterns
 cannot sandbox scripts or wrappers, constrain all shell directory access, or
 recognize every risky tool; these are known host-enforcement limits, not grants.
 
-Resolve authorizes its verified push and PR creation; continue authorizes its
+Local resolve grants no publication. PR/MR resolve authorizes its verified
+push and PR/MR creation; continue authorizes its
 verified push, summary comment, and demonstrably addressed thread resolutions.
 Neither needs a second conversational publication approval for those actions.
 Review and spike publication are different: only explicit approval of the shown draft

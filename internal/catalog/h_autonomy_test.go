@@ -24,8 +24,8 @@ func TestHSkillBundleNamingAndEntryPoints(t *testing.T) {
 	if !ok {
 		t.Fatal("missing h bundle manifest")
 	}
-	if !strings.Contains(h.Description, "GitHub workflow skill bundle") || strings.Contains(h.Description, "GitHub intake workflows") {
-		t.Errorf("h description must identify a GitHub workflow skill bundle: %q", h.Description)
+	if !strings.Contains(h.Description, "project tickets and GitHub pull requests") {
+		t.Errorf("h description must distinguish ticket and PR scope: %q", h.Description)
 	}
 	entries := []string{"h-spike-issue", "h-resolve-issue", "h-review-pr", "h-continue-pr", "h-resolve-conflicts", "h-review-batch", "h-continue-batch"}
 	if len(h.Skills) != len(entries)+1 || len(h.Commands) != len(entries) {
@@ -38,7 +38,7 @@ func TestHSkillBundleNamingAndEntryPoints(t *testing.T) {
 			}
 			command := hPromptText(t, "commands/"+name+".md")
 			for _, want := range []string{
-				"required skill is unavailable", "install or reapply the `h` GitHub skill bundle",
+				"required skill is unavailable", "install or reapply the `h` workflow skill bundle",
 				"[workflows.h]", "homonto apply",
 			} {
 				if !strings.Contains(command, want) {
@@ -55,8 +55,8 @@ func TestHSkillBundleNamingAndEntryPoints(t *testing.T) {
 func TestHomontoDistinguishesHSkillsFromLifecycleWorkflows(t *testing.T) {
 	text := hPromptText(t, "subagents/homonto.md")
 	for _, want := range []string{
-		"`h` GitHub skill bundle", "`onto` and `to` own the lifecycle workflows",
-		"h-* GitHub intake skills", "Review skills draft findings",
+		"`h` workflow skill bundle", "`onto` and `to` own the lifecycle workflows",
+		"h-* intake skills", "Review skills draft findings",
 	} {
 		if !strings.Contains(text, want) {
 			t.Errorf("coordinator missing skill/workflow distinction %q", want)
@@ -110,7 +110,7 @@ func TestHAutonomySuccessEndpoints(t *testing.T) {
 		endpoint string
 	}{
 		{"h-spike-issue", "a citation-checked implementation brief in conversation"},
-		{"h-resolve-issue", "one verified PR closing the issue"},
+		{"h-resolve-issue", "verified local integration or a verified PR/MR"},
 		{"h-continue-pr", "verified fixes are pushed to the existing PR head"},
 		{"h-resolve-conflicts", "verified conflict-resolution commits are pushed to the existing PR head"},
 		{"h-review-pr", "a validated draft shown with verification and residual risks"},
@@ -148,7 +148,7 @@ func TestHAutonomyRoutingTrustAndSafety(t *testing.T) {
 		{
 			"skills/h-resolve-issue/references/autonomy.md",
 			[]string{
-				"# h GitHub skill autonomy",
+				"# h skill autonomy",
 				"[autonomous workflow policy](../../homonto/references/autonomy.md)",
 				"repair in-scope causes, re-run the required evidence, and continue",
 				"bounded retries", "reconcile remote state before retrying a mutation",
@@ -201,7 +201,7 @@ func TestHAutonomyRoutingTrustAndSafety(t *testing.T) {
 		{
 			"skills/h-review-pr/references/context-pack.md",
 			[]string{
-				"[h GitHub skill autonomy](../../h-resolve-issue/references/autonomy.md)",
+				"[h skill autonomy](../../h-resolve-issue/references/autonomy.md)",
 				"canonical repository `id` and host", "A mismatch is a blocker", "headRefOid",
 				"API queries and mutations use the trusted coordinator shell", "required draft-approval gates",
 				"no redundant user dialog when allowed by configured permissions",
@@ -272,6 +272,53 @@ func TestHAutonomyInputAndPublication(t *testing.T) {
 			if !strings.Contains(text, want) {
 				t.Errorf("%s missing %q", tc.file, want)
 			}
+		}
+	}
+}
+
+// Both entry points must reach the same routing contract, even without an
+// engine installed for spike. These test shipped guidance, not live services.
+func TestHProjectTicketsAndDelivery(t *testing.T) {
+	for _, name := range []string{"h-spike-issue", "h-resolve-issue"} {
+		command := hPromptText(t, "commands/"+name+".md")
+		if !strings.Contains(command, "local Markdown path, a tracker key or URL") {
+			t.Errorf("%s still restricts ticket input", name)
+		}
+	}
+	for file, required := range map[string][]string{
+		"skills/h-spike-issue/SKILL.md": {
+			"[project tickets](references/tickets.md)", "skip GitHub steps 2–3",
+			"For non-GitHub tickets stop here",
+		},
+		"skills/h-spike-issue/references/tickets.md": {
+			"docs/agents/issue-tracker.md", "Never infer a tracker from Git origin",
+			"reject traversal or symlink escapes", "project and full relative path",
+			"instance, project and stable ID", "selects source aliases separately",
+			"no comment, status change, file append or GitHub draft",
+			"native GitHub issue retains its GitHub PR default", "ask once for local or PR/MR",
+			"Preserve the recorded target on resume", "never downgrade to local or switch hosts",
+		},
+		"skills/h-resolve-issue/SKILL.md": {
+			"[project tickets](../h-spike-issue/references/tickets.md)",
+			"Only PR/MR delivery authorizes the verified push", "Skip remote publication",
+			"`no-reviewer` results", "`to-done` through archive", "`integration: merge` while active",
+		},
+		"skills/homonto/references/publication.md": {
+			"exact open head/base match", "Missing evidence or unsupported operations block delivery",
+			"For local delivery or any other tracker omit closing directives entirely",
+		},
+	} {
+		text := hPromptText(t, file)
+		for _, want := range required {
+			if !strings.Contains(text, want) {
+				t.Errorf("%s missing ticket contract %q", file, want)
+			}
+		}
+	}
+	for _, file := range []string{"subagents/homonto.md", "skills/h-resolve-issue/references/autonomy.md", "skills/homonto/references/publication.md"} {
+		text := hPromptText(t, file)
+		if !strings.Contains(text, "Local resolve grants no publication") || strings.Contains(text, "Resolve authorizes its verified push") {
+			t.Errorf("%s must scope publication to remote delivery", file)
 		}
 	}
 }

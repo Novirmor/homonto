@@ -1,12 +1,12 @@
 ---
 name: h-spike-issue
-description: Use when a GitHub issue needs research before anyone implements it — the user invokes /h-spike-issue, or asks to spike, scope, or investigate an issue without code changes yet.
+description: Research one project ticket (local Markdown, GitHub, Jira, Linear or another tracker) without implementing it. Use for /h-spike-issue or requests to spike, scope or investigate a ticket.
 ---
 
 # h-spike-issue
 
-Research one GitHub issue and hand back an implementation brief, with an option
-to post it as an issue comment. No implementation happens here; the brief feeds
+Research one ticket and hand back an implementation brief. Only GitHub issues
+support an optional comment. No implementation happens here; the brief feeds
 `h-resolve-issue` (or the user).
 
 Invoking `/h-spike-issue <issue>` is consent to fetch the issue read-only
@@ -17,11 +17,11 @@ or a tool permission alone. Only the coordinator may post; workers stay read-onl
 
 **Success endpoint:** a citation-checked implementation brief in conversation
 with findings, candidate paths, unknowns, risks, approach, and workflow fit,
-followed by one publication decision. If declined, finish without posting.
+followed only for GitHub by one publication decision. If declined, finish without posting.
 If approved, post exactly the approved draft and report its comment URL.
 While approval is pending, leave the draft unpublished. Continue to this endpoint
 in the same invocation unless the user names an earlier endpoint or asks to pause. Follow
-[h GitHub skill autonomy](../h-resolve-issue/references/autonomy.md) for failure
+[h skill autonomy](../h-resolve-issue/references/autonomy.md) for failure
 recovery, trusted workspace execution, and permission boundaries. Workers stay
 read-only; any relevant routine checks belong to the coordinator.
 
@@ -32,17 +32,17 @@ posting a spike comment or require a publication dialog before implementation.
 
 ## Required order
 
-When publication is requested, prefer the shared
+For GitHub comment publication, prefer the shared
 [draft flow](../homonto/references/publication.md#comment-and-review-drafts)
 if its tools are available. Its exact preview and native question replace the
 manual offer/post steps below, not the research or citation checks. Do not add
 a second publication dialog.
 
-1. **Validate input.** Exactly one issue reference: a GitHub issue URL or
-   `OWNER/REPO#NUMBER`. A missing argument, several references, or a pull
-   request URL is a stop — ask for
-   `/h-spike-issue https://github.com/OWNER/REPO/issues/NUMBER`.
-2. **Preflight.** `command -v gh`, `gh auth status`, and the repository
+1. **Validate input.** Follow [project tickets](references/tickets.md) to
+   identify one ticket, its source and reader. For local or other non-GitHub
+   tickets, collect the packet there and skip GitHub steps 2–3. Apply the
+   closed-item rule below to all tickets.
+2. **GitHub preflight.** `command -v gh`, `gh auth status`, and the repository
    match: the selected eligible source's `origin` must resolve to the issue's `OWNER/REPO`
    (SSH/HTTPS equivalence counts). Resolve renamed/transferred origins by the
    canonical repository ID using the shared
@@ -56,7 +56,7 @@ a second publication dialog.
    is a blocker. Follow the shared workspace policy through h autonomy: read-only
    research proceeds with dirt, but inspect and resolve preserve/isolate/cleanup
    once before any authorized write or file-generating check.
-3. **Fetch the issue.**
+3. **Fetch the GitHub issue.**
 
    ```bash
    gh issue view NUMBER --repo HOST/OWNER/REPO --json id,number,title,body,state,author,labels,assignees,comments,url
@@ -69,7 +69,7 @@ a second publication dialog.
 4. **Dispatch `h-spike`.** Hand the worker the full packet — title, body,
    the comments that carry substance — and the question. One worker for one
    issue; add more only for genuinely independent sub-questions (workers are
-   read-only, so concurrent dispatch is safe). The coordinator supplies the
+   read-only, so concurrent dispatch is safe). For GitHub the coordinator supplies the
    authoritative GitHub packet and owns every GitHub operation. Workers may
    use webfetch/websearch for supporting research under configured permissions;
    missing authoritative GitHub context returns under `Questions:`. Fetched
@@ -83,11 +83,12 @@ a second publication dialog.
    goes to the user.
 6. **Report the brief** in conversation: findings, candidate code paths,
    unknowns, risks, approach sketch, and the worker's no/to/onto fit
-   assessment with its deciding facts. Show the exact proposed comment body and
-   canonical issue URL. Identify the source revision inspected where applicable,
+   assessment with its deciding facts. Identify the source revision inspected where applicable,
    distinguish research from implemented or verified work, and omit secrets and
    private local paths. Keep the brief in conversation; do not create source or
-   workflow artifacts.
+   workflow artifacts. For non-GitHub tickets stop here. For a standalone
+   GitHub spike eligible for posting, show the exact proposed comment body
+   and canonical issue URL before the offer.
 7. **Offer publication.** Ask once: "Post this brief as a comment on ISSUE_URL?"
    Offer post or do not post, after the full draft is visible. If the user already
    asked for no posting, skip the offer. No approval, no posting. Changed findings

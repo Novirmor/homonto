@@ -8,7 +8,7 @@ item is for. How the pieces work together is in [workflows](workflows.md).
 ## Packages at a glance
 
 In the source catalog, development engines live under `catalog/engines/`,
-domain experts under `catalog/experts/` and the GitHub workflow under
+domain experts under `catalog/experts/` and the `h` workflow under
 `catalog/workflows/h/`. Each owns its manifest,
 skills, commands and workers. The shared coordinator and its knowledge skill
 live in `catalog/core/`; OpenCode's native plugins live in
@@ -77,8 +77,8 @@ Standalone items: skills `handoff` and `grilling`; commands `/handoff` and
 
 | Skill | Purpose |
 |---|---|
-| `h-spike-issue` | Research one GitHub issue without changing code: fetch it, dispatch `h-spike` workers, validate their citations, and produce an implementation brief (findings, candidate code paths, unknowns, risks, approach, workflow fit). Optionally posts the brief as an issue comment after you approve the shown draft. |
-| `h-resolve-issue` | Take an issue to a verified PR: spike first, select an engine (`no`, `to`, `onto light`, full `onto`), drive it to completion, push, and open one PR that closes the issue. |
+| `h-spike-issue` | Research a project ticket without changing code. Dispatch `h-spike` workers, validate citations and return a brief. Only GitHub offers a comment after draft approval. |
+| `h-resolve-issue` | Spike a ticket, select an engine (`no`, `to`, `onto light`, full `onto`) and deliver a verified local change or PR/MR according to project policy. |
 | `h-review-pr` | Review one PR with full context (metadata, every review thread, diff, linked issues, checks), delegate analysis to `h-review`, validate findings, show a draft. Posts only after explicit approval of that draft. References: `context-pack.md`, `draft-format.md`. |
 | `h-continue-pr` | Address feedback on an existing PR: collect requested changes and unresolved threads, check out the exact head, make the smallest verified fixes, push to the same branch, post one summary comment, resolve only threads actually addressed. Needs no engine. |
 | `h-resolve-conflicts` | Resolve only an existing PR's merge conflicts: pin base/head, preserve both sides' intent, verify and push normally to the same head. No engine, unrelated hardening or implicit comments. A conflict-free pair is a no-op; broader repairs need native-dialog scope approval. |
@@ -144,7 +144,7 @@ Arguments after the command describe the work.
 | `/to-bypass` | User-only emergency: `to bypass <change> --to <plan\|do\|done\|archive> --reason "…"` (records `verified: false`). |
 | `/no [work]` | Run work through the `no` implementer and reviewer. |
 | `/h-spike-issue <issue>` | Research an issue into a brief. |
-| `/h-resolve-issue <issue>` | Resolve an issue to a verified PR. |
+| `/h-resolve-issue <issue>` | Resolve a ticket locally or by verified PR/MR. |
 | `/h-review-pr <pr>` | Draft a review of one PR. |
 | `/h-continue-pr <pr>` | Address a PR's feedback and update it. |
 | `/h-resolve-conflicts <pr>` | Resolve only merge conflicts and update the same PR head. |
@@ -153,7 +153,7 @@ Arguments after the command describe the work.
 | `/handoff [focus]` | Write a handoff document. |
 | `/grill [plan]` | Stress-test a plan by interview. |
 
-Issue references: a GitHub issue URL or `OWNER/REPO#NUMBER`. PR references: a
+Ticket references: a [project ticket](project-context.md#ticket-intake-and-delivery-for-h), GitHub issue URL or `OWNER/REPO#NUMBER`. PR references: a
 URL, `OWNER/REPO#NUMBER`, a number, or a unique head branch.
 
 Every command continues to its success endpoint in the same invocation unless

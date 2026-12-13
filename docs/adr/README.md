@@ -115,8 +115,8 @@ numbering: [`../agents/adr.md`](../agents/adr.md).
 | [0090](0090-apply-final-skeptic-policy-to-onto-and-no.md) | Apply final skeptic policy to onto and no | Partially superseded by 0092 |
 | [0091](0091-verify-squash-pr-recovery-with-github.md) | Verify squash PR recovery with GitHub | Accepted |
 | [0092](0092-override-final-skeptic-per-engine.md) | Override final skeptic policy per engine | Accepted |
-| [0093](0093-separate-core-projection-from-development-engines.md) | Separate core projection from development engines | Accepted |
-| [0094](0094-read-project-context-instead-of-owning-tracker-providers.md) | Read project context instead of owning tracker providers | Accepted |
+| [0093](0093-separate-core-projection-from-development-engines.md) | Separate core projection from development engines | Partially superseded by 0109 |
+| [0094](0094-read-project-context-instead-of-owning-tracker-providers.md) | Read project context instead of owning tracker providers | Partially superseded by 0109 |
 | [0095](0095-support-claude-code-as-an-experimental-harness.md) | Support Claude Code as an experimental harness | Accepted |
 | [0096](0096-declare-homontos-runtime-and-hud-as-plugins.md) | Declare homonto's runtime and HUD as plugins on every harness | Accepted |
 | [0097](0097-run-opencodes-workflow-plugin-on-the-go-runtime.md) | Run OpenCode's workflow plugin on the Go runtime | Accepted |
@@ -131,3 +131,4 @@ numbering: [`../agents/adr.md`](../agents/adr.md).
 | [0106](0106-keep-domain-experts-advisory.md) | Keep domain experts advisory | Accepted |
 | [0107](0107-scope-expert-dispatch-to-each-harness.md) | Scope expert dispatch to each harness | Accepted |
 | [0108](0108-support-antigravity-harness.md) | Support Antigravity as a native harness | Accepted |
+| [0109](0109-separate-ticket-intake-from-delivery.md) | Separate ticket intake from delivery in h | Accepted |

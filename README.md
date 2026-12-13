@@ -4,12 +4,12 @@
 
 Choose a workflow for the job: `onto` for changes that need an evidence
 trail, `to` for a short plan and verified implementation, `no` for work
-without records, or `h` for GitHub issues and pull requests.
+without records, or `h` for [project tickets and GitHub PRs](docs/guides/h-workflow.md).
 
 ```text
 /onto-light search crashes on an empty query
 /to add a --json flag to the list command
-/h-resolve-issue 142
+/h-resolve-issue acme/notes#142
 ```
 
 Describe workflows, skills, commands, agents, plugins and settings in
@@ -173,7 +173,7 @@ findings into an implementation task. You can also install `/handoff` and `/gril
   shared coordination and workspace contracts.
 - **Engines** (`onto`, `to`, `no`) own development methods and their general
   skills and workers. Only `onto` and `to` need companion executables.
-- **Workflows** own concrete processes; `h` is the GitHub workflow.
+- **Workflows** own concrete processes; `h` reads [local or hosted tickets](docs/guides/project-context.md#ticket-intake-and-delivery-for-h) and handles GitHub PRs.
 - **Integrations** connect the same Go runtime to OpenCode 2 through a
   project plugin and to Claude Code through hooks and an MCP server.
 - **Independent skills** (`grilling`, `handoff`, `/grill`, `/handoff`) can be

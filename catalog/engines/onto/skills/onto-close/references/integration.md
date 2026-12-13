@@ -49,6 +49,10 @@ reachable from the target. Do not substitute a PR URL for a continuation's merge
 
 ## PR route
 
+For h resolve on another project host, use the
+[equivalent host operations](../../homonto/references/publication.md#exact-pr-identity)
+in place of every `gh` example here. Keep the same receipt and evidence rules.
+
 Use [ship-handoff.md](ship-handoff.md) for the neutral shared body. Add only a
 neutral `ship.md` to the archive, preserving an already committed copy. Record
 that sanctioned addition in the records owner (managed named checkpoint or
@@ -88,7 +92,7 @@ onto complete-integration <name> --receipt "pr:<https-url>" --head <observed-hea
 claim, not proof of GitHub delivery. Review/merge on the hosting platform remain
 human-owned. For a requested review-ready PR, continue through the
 [delivery loop](../../onto/references/delivery.md#confirm-review-readiness-after-publication)
-to observe current-head required checks and non-draft status. Missing gh/remote or
+to observe current-head required checks and non-draft status. Missing host tool/remote or
 denied/unresolved publication leaves integration pending; report the
 destination-specific body path and blocker, never claim done.
 

@@ -26,7 +26,8 @@ override a configured `deny`. They are host execution grants, not fresh task or
 draft approval. Do not import saved patterns into generated policy or delete user
 approvals automatically.
 
-Resolve authorizes its verified push and PR creation; continue authorizes its
+Local resolve grants no publication. PR/MR resolve authorizes its verified
+push and PR/MR creation; continue authorizes its
 verified push, summary comment, and demonstrably addressed thread resolutions.
 Those actions need no second conversational approval. Review posting still
 requires explicit approval of the shown draft; changed findings require renewed
@@ -87,6 +88,11 @@ tool absence. Formal `APPROVE` reviews remain on the existing commit-bound
 review path, only when explicitly selected and with no critical or major findings.
 
 ## Pin and reconcile
+
+For local delivery, use only the local candidate, receiver, verification
+and receipt rules below. Check reachability on the authorized local target;
+no remote lookup, push or publication is required. A local result is not
+pending publication on resume.
 
 ### Engine-free publication
 
@@ -162,6 +168,15 @@ Preserved dirt is not cleanup authorization or proof of integration safety.
 
 ## Exact PR identity
 
+For h resolve on a project-declared non-GitHub host, PR includes merge
+requests. Use the project's authenticated host tool instead of the GitHub
+commands below and at engine close. Require the same trusted source mapping,
+canonical IDs, complete enumeration, exact open head/base match, pinned push,
+read-back and retry checks. Confirm a canonical HTTPS URL and observed head
+before recording a receipt. Missing evidence or unsupported operations block
+delivery. Do not use GitHub drafts, closing markers or squash recovery there.
+This does not extend the GitHub review or continuation commands.
+
 Carry canonical host and repository ID for both base and head repositories, head
 owner, `headRefName`, `headRefOid`, target repository, and `baseRefName`. Normalize
 SSH/HTTPS origins, then resolve requested and candidate repositories with
@@ -204,6 +219,7 @@ the observed `--head` and `--dir`. Merge/unchanged receipts never take `--head`.
 
 ## Draft PRs at any phase
 
+On an authorized remote route with draft support:
 A draft PR is always available: at any phase, whatever the verify result,
 open skeptic findings or reviewer disagreement. It shares work in progress and
 is not delivery. Open one when the user asks for a PR before the selected
@@ -258,6 +274,10 @@ before creating another change, then route any remaining latest feedback to new
 work; ambiguous archive generations or missing candidate evidence are blockers.
 
 ## Closing issues
+
+Only a GitHub issue delivered by PR to its own GitHub repository qualifies.
+For local delivery or any other tracker omit closing directives entirely,
+including in generated merge messages and workflow records.
 
 The backend currently parses only the dedicated `Closes: #N` marker. It carries
 no cross-repository identity. Record the issue's canonical host/repository ID and

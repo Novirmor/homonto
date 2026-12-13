@@ -85,7 +85,8 @@ func (b Binding) desiredPluginFiles() map[string]string {
 		return out
 	}
 	out["projplugin.plugin"] = mustJSONPretty(map[string]any{
-		"name": "homonto",
+		"name":    "homonto",
+		"version": "1.0.0",
 	})
 
 	cmd := b.HookCommand()
@@ -102,7 +103,7 @@ func (b Binding) desiredPluginFiles() map[string]string {
 			},
 			"PostToolUse": []any{
 				map[string]any{
-					"matcher": "ask_question|invoke_subagent|run_command|mcp__.*",
+					"matcher": "ask_question|invoke_subagent|run_command|call_mcp_tool|mcp_.*",
 					"hooks": []any{
 						map[string]any{"type": "command", "command": cmd, "timeout": 10},
 					},
@@ -138,6 +139,8 @@ func (b Binding) desiredPluginFiles() map[string]string {
 				},
 			},
 		})
+	}
+	if b.Coordinator != "" {
 		out["projplugin.rules"] = coordinatorRules(b)
 	}
 	return out
@@ -150,12 +153,12 @@ func coordinatorRules(b Binding) string {
 	}
 	return strings.TrimSpace(`# Homonto on Antigravity
 
-You are the ` + coord + ` coordinator. Follow the homonto workflow rules:
-- Use ` + "`ask_question`" + ` for all user decisions and publication approvals.
-- Use ` + "`define_subagent`" + ` and ` + "`invoke_subagent`" + ` to dispatch workers defined under ` + "`.agents/plugins/homonto/agents/`" + `.
-- Read-only workers (explorers, reviewers, skeptics) must be defined with ` + "`EnableWriteTools: false`" + ` and ` + "`EnableMCPTools: false`" + `.
-- Only the coordinator may call ` + "`homonto_*`" + ` MCP tools, commit, or publish.
-- Workflow commands live under ` + "`.agents/plugins/homonto/commands/`" + ` and skills under ` + "`.agents/skills/`" + `.
+You are the `+coord+` coordinator. Follow the homonto workflow rules:
+- Use `+"`ask_question`"+` for all user decisions and publication approvals.
+- Read the installed coordinator instructions and expert inventory in `+"`.agents/plugins/homonto/agents/"+coord+".md`"+`.
+- Use `+"`invoke_subagent`"+` with the installed worker type. Never redefine a worker.
+- Only the coordinator may call `+"`homonto_*`"+` MCP tools, commit, or publish.
+- Workflow commands live under `+"`.agents/plugins/homonto/skills/`"+` and skills under `+"`.agents/skills/`"+`.
 `) + "\n"
 }
 

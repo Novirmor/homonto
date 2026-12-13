@@ -229,15 +229,16 @@ func (b *Base) commandSource(entry config.NamedResource) string {
 }
 
 // CommandFileLinks builds the desired managed command symlinks for the fileproj
-// contract (destination is <name>.md).
+// contract using the harness's native command layout.
 func (b *Base) CommandFileLinks() []fileproj.Link {
 	var out []fileproj.Link
 	for _, e := range b.Commands {
+		file := resourcepath.CommandFile(b.Tool, e.Name)
 		inact := ""
 		if d := b.InactiveCommandsDir(e.Resource.Scope); d != "" {
-			inact = filepath.Join(d, e.Name+".md")
+			inact = filepath.Join(d, file)
 		}
-		dst := filepath.Join(b.CommandsDir(e.Resource.Scope), e.Name+".md")
+		dst := filepath.Join(b.CommandsDir(e.Resource.Scope), file)
 		src, err := b.linkTarget(b.commandSource(e), dst)
 		if err != nil {
 			continue

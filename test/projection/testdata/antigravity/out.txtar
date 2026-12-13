@@ -1,19 +1,19 @@
 -- plan 1 --
 antigravity:
-  + command.grill = $ROOT/repo/.agents/plugins/homonto/commands/grill.md -> ../../../../.homonto/catalog/commands/grill.md
-  + command.h-continue-batch = $ROOT/repo/.agents/plugins/homonto/commands/h-continue-batch.md -> ../../../../.homonto/catalog/commands/h-continue-batch.md
-  + command.h-continue-pr = $ROOT/repo/.agents/plugins/homonto/commands/h-continue-pr.md -> ../../../../.homonto/catalog/commands/h-continue-pr.md
-  + command.h-resolve-conflicts = $ROOT/repo/.agents/plugins/homonto/commands/h-resolve-conflicts.md -> ../../../../.homonto/catalog/commands/h-resolve-conflicts.md
-  + command.h-resolve-issue = $ROOT/repo/.agents/plugins/homonto/commands/h-resolve-issue.md -> ../../../../.homonto/catalog/commands/h-resolve-issue.md
-  + command.h-review-batch = $ROOT/repo/.agents/plugins/homonto/commands/h-review-batch.md -> ../../../../.homonto/catalog/commands/h-review-batch.md
-  + command.h-review-pr = $ROOT/repo/.agents/plugins/homonto/commands/h-review-pr.md -> ../../../../.homonto/catalog/commands/h-review-pr.md
-  + command.h-spike-issue = $ROOT/repo/.agents/plugins/homonto/commands/h-spike-issue.md -> ../../../../.homonto/catalog/commands/h-spike-issue.md
-  + command.to = $ROOT/repo/.agents/plugins/homonto/commands/to.md -> ../../../../.homonto/catalog/commands/to.md
-  + command.to-bypass = $ROOT/repo/.agents/plugins/homonto/commands/to-bypass.md -> ../../../../.homonto/catalog/commands/to-bypass.md
-  + command.to-do = $ROOT/repo/.agents/plugins/homonto/commands/to-do.md -> ../../../../.homonto/catalog/commands/to-do.md
-  + command.to-done = $ROOT/repo/.agents/plugins/homonto/commands/to-done.md -> ../../../../.homonto/catalog/commands/to-done.md
-  + command.to-no-slop = $ROOT/repo/.agents/plugins/homonto/commands/to-no-slop.md -> ../../../../.homonto/catalog/commands/to-no-slop.md
-  + command.to-plan = $ROOT/repo/.agents/plugins/homonto/commands/to-plan.md -> ../../../../.homonto/catalog/commands/to-plan.md
+  + command.grill = $ROOT/repo/.agents/plugins/homonto/skills/grill/SKILL.md -> ../../../../../.homonto/catalog/commands/grill.md
+  + command.h-continue-batch = $ROOT/repo/.agents/plugins/homonto/skills/h-continue-batch/SKILL.md -> ../../../../../.homonto/catalog/commands/h-continue-batch.md
+  + command.h-continue-pr = $ROOT/repo/.agents/plugins/homonto/skills/h-continue-pr/SKILL.md -> ../../../../../.homonto/catalog/commands/h-continue-pr.md
+  + command.h-resolve-conflicts = $ROOT/repo/.agents/plugins/homonto/skills/h-resolve-conflicts/SKILL.md -> ../../../../../.homonto/catalog/commands/h-resolve-conflicts.md
+  + command.h-resolve-issue = $ROOT/repo/.agents/plugins/homonto/skills/h-resolve-issue/SKILL.md -> ../../../../../.homonto/catalog/commands/h-resolve-issue.md
+  + command.h-review-batch = $ROOT/repo/.agents/plugins/homonto/skills/h-review-batch/SKILL.md -> ../../../../../.homonto/catalog/commands/h-review-batch.md
+  + command.h-review-pr = $ROOT/repo/.agents/plugins/homonto/skills/h-review-pr/SKILL.md -> ../../../../../.homonto/catalog/commands/h-review-pr.md
+  + command.h-spike-issue = $ROOT/repo/.agents/plugins/homonto/skills/h-spike-issue/SKILL.md -> ../../../../../.homonto/catalog/commands/h-spike-issue.md
+  + command.to = $ROOT/repo/.agents/plugins/homonto/skills/to/SKILL.md -> ../../../../../.homonto/catalog/commands/to.md
+  + command.to-bypass = $ROOT/repo/.agents/plugins/homonto/skills/to-bypass/SKILL.md -> ../../../../../.homonto/catalog/commands/to-bypass.md
+  + command.to-do = $ROOT/repo/.agents/plugins/homonto/skills/to-do/SKILL.md -> ../../../../../.homonto/catalog/commands/to-do.md
+  + command.to-done = $ROOT/repo/.agents/plugins/homonto/skills/to-done/SKILL.md -> ../../../../../.homonto/catalog/commands/to-done.md
+  + command.to-no-slop = $ROOT/repo/.agents/plugins/homonto/skills/to-no-slop/SKILL.md -> ../../../../../.homonto/catalog/commands/to-no-slop.md
+  + command.to-plan = $ROOT/repo/.agents/plugins/homonto/skills/to-plan/SKILL.md -> ../../../../../.homonto/catalog/commands/to-plan.md
   + projplugin.hooks = $ROOT/repo/.agents/plugins/homonto/hooks.json
   + projplugin.mcp = $ROOT/repo/.agents/plugins/homonto/mcp_config.json
   + projplugin.plugin = $ROOT/repo/.agents/plugins/homonto/plugin.json
@@ -50,20 +50,6 @@ antigravity:
 -- repo/.agents/plugins/homonto/agents/to-implementer.md -> ../../../../.homonto/catalog/subagents/to-implementer.antigravity.md --
 -- repo/.agents/plugins/homonto/agents/to-reviewer.md -> ../../../../.homonto/catalog/subagents/to-reviewer.antigravity.md --
 -- repo/.agents/plugins/homonto/agents/to-skeptic.md -> ../../../../.homonto/catalog/subagents/to-skeptic.antigravity.md --
--- repo/.agents/plugins/homonto/commands/grill.md -> ../../../../.homonto/catalog/commands/grill.md --
--- repo/.agents/plugins/homonto/commands/h-continue-batch.md -> ../../../../.homonto/catalog/commands/h-continue-batch.md --
--- repo/.agents/plugins/homonto/commands/h-continue-pr.md -> ../../../../.homonto/catalog/commands/h-continue-pr.md --
--- repo/.agents/plugins/homonto/commands/h-resolve-conflicts.md -> ../../../../.homonto/catalog/commands/h-resolve-conflicts.md --
--- repo/.agents/plugins/homonto/commands/h-resolve-issue.md -> ../../../../.homonto/catalog/commands/h-resolve-issue.md --
--- repo/.agents/plugins/homonto/commands/h-review-batch.md -> ../../../../.homonto/catalog/commands/h-review-batch.md --
--- repo/.agents/plugins/homonto/commands/h-review-pr.md -> ../../../../.homonto/catalog/commands/h-review-pr.md --
--- repo/.agents/plugins/homonto/commands/h-spike-issue.md -> ../../../../.homonto/catalog/commands/h-spike-issue.md --
--- repo/.agents/plugins/homonto/commands/to-bypass.md -> ../../../../.homonto/catalog/commands/to-bypass.md --
--- repo/.agents/plugins/homonto/commands/to-do.md -> ../../../../.homonto/catalog/commands/to-do.md --
--- repo/.agents/plugins/homonto/commands/to-done.md -> ../../../../.homonto/catalog/commands/to-done.md --
--- repo/.agents/plugins/homonto/commands/to-no-slop.md -> ../../../../.homonto/catalog/commands/to-no-slop.md --
--- repo/.agents/plugins/homonto/commands/to-plan.md -> ../../../../.homonto/catalog/commands/to-plan.md --
--- repo/.agents/plugins/homonto/commands/to.md -> ../../../../.homonto/catalog/commands/to.md --
 -- repo/.agents/plugins/homonto/hooks.json --
 {
   "homonto-policy": {
@@ -76,7 +62,7 @@ antigravity:
             "type": "command"
           }
         ],
-        "matcher": "ask_question|invoke_subagent|run_command|mcp__.*"
+        "matcher": "ask_question|invoke_subagent|run_command|call_mcp_tool|mcp_.*"
       }
     ],
     "PreToolUse": [
@@ -136,17 +122,32 @@ antigravity:
 }
 -- repo/.agents/plugins/homonto/plugin.json --
 {
-  "name": "homonto"
+  "name": "homonto",
+  "version": "1.0.0"
 }
 -- repo/.agents/plugins/homonto/rules/AGENTS.md --
 # Homonto on Antigravity
 
 You are the homonto coordinator. Follow the homonto workflow rules:
 - Use `ask_question` for all user decisions and publication approvals.
-- Use `define_subagent` and `invoke_subagent` to dispatch workers defined under `.agents/plugins/homonto/agents/`.
-- Read-only workers (explorers, reviewers, skeptics) must be defined with `EnableWriteTools: false` and `EnableMCPTools: false`.
+- Read the installed coordinator instructions and expert inventory in `.agents/plugins/homonto/agents/homonto.md`.
+- Use `invoke_subagent` with the installed worker type. Never redefine a worker.
 - Only the coordinator may call `homonto_*` MCP tools, commit, or publish.
-- Workflow commands live under `.agents/plugins/homonto/commands/` and skills under `.agents/skills/`.
+- Workflow commands live under `.agents/plugins/homonto/skills/` and skills under `.agents/skills/`.
+-- repo/.agents/plugins/homonto/skills/grill/SKILL.md -> ../../../../../.homonto/catalog/commands/grill.md --
+-- repo/.agents/plugins/homonto/skills/h-continue-batch/SKILL.md -> ../../../../../.homonto/catalog/commands/h-continue-batch.md --
+-- repo/.agents/plugins/homonto/skills/h-continue-pr/SKILL.md -> ../../../../../.homonto/catalog/commands/h-continue-pr.md --
+-- repo/.agents/plugins/homonto/skills/h-resolve-conflicts/SKILL.md -> ../../../../../.homonto/catalog/commands/h-resolve-conflicts.md --
+-- repo/.agents/plugins/homonto/skills/h-resolve-issue/SKILL.md -> ../../../../../.homonto/catalog/commands/h-resolve-issue.md --
+-- repo/.agents/plugins/homonto/skills/h-review-batch/SKILL.md -> ../../../../../.homonto/catalog/commands/h-review-batch.md --
+-- repo/.agents/plugins/homonto/skills/h-review-pr/SKILL.md -> ../../../../../.homonto/catalog/commands/h-review-pr.md --
+-- repo/.agents/plugins/homonto/skills/h-spike-issue/SKILL.md -> ../../../../../.homonto/catalog/commands/h-spike-issue.md --
+-- repo/.agents/plugins/homonto/skills/to-bypass/SKILL.md -> ../../../../../.homonto/catalog/commands/to-bypass.md --
+-- repo/.agents/plugins/homonto/skills/to-do/SKILL.md -> ../../../../../.homonto/catalog/commands/to-do.md --
+-- repo/.agents/plugins/homonto/skills/to-done/SKILL.md -> ../../../../../.homonto/catalog/commands/to-done.md --
+-- repo/.agents/plugins/homonto/skills/to-no-slop/SKILL.md -> ../../../../../.homonto/catalog/commands/to-no-slop.md --
+-- repo/.agents/plugins/homonto/skills/to-plan/SKILL.md -> ../../../../../.homonto/catalog/commands/to-plan.md --
+-- repo/.agents/plugins/homonto/skills/to/SKILL.md -> ../../../../../.homonto/catalog/commands/to.md --
 -- repo/.agents/skills/h-continue-batch -> ../../.homonto/catalog/skills/h-continue-batch --
 -- repo/.agents/skills/h-continue-pr -> ../../.homonto/catalog/skills/h-continue-pr --
 -- repo/.agents/skills/h-resolve-conflicts -> ../../.homonto/catalog/skills/h-resolve-conflicts --
@@ -228,9 +229,9 @@ You are the homonto coordinator. Follow the homonto workflow rules:
 -- repo/.homonto/catalog/subagents/h-review.antigravity.md (frontmatter) --
 name: "h-review"
 description: Use to review a GitHub pull request from a supplied context packet — metadata, diff, linked issues, checks, and existing review threads — and report findings ranked by severity. Read-only, so several may run concurrently — across PRs, or on one PR with a distinct lens each.
-enable_write_tools: false
-enable_mcp_tools: false
-enable_subagent_tools: false
+mainAgent: false
+subagent: true
+tools: [read_file, send_message, search_web]
 homonto_policy (decoded):
   external:
     "$ROOT/home/.gemini/config/skills/handoff"
@@ -286,9 +287,9 @@ homonto:
 -- repo/.homonto/catalog/subagents/h-spike.antigravity.md (frontmatter) --
 name: "h-spike"
 description: Use to research a GitHub issue or open question read-only — investigate the codebase against a supplied issue packet and return findings, candidate code paths, unknowns, risks, and a workflow recommendation. Read-only, so dispatch one per independent question concurrently.
-enable_write_tools: false
-enable_mcp_tools: false
-enable_subagent_tools: false
+mainAgent: false
+subagent: true
+tools: [read_file, send_message, search_web]
 homonto_policy (decoded):
   external:
     "$ROOT/home/.gemini/config/skills/handoff"
@@ -342,10 +343,9 @@ homonto:
   spawn: []
 -- repo/.homonto/catalog/subagents/homonto.antigravity.md (frontmatter) --
 name: "homonto"
-description: Coordinates the selected onto, to, or no engine and independent h workflows, with parent-owned commits, integration, and publication.
-enable_write_tools: true
-enable_mcp_tools: true
-enable_subagent_tools: true
+description: Coordinates domain experts, standalone analysis and design, the selected onto, to, or no engine, and independent h workflows.
+mainAgent: true
+subagent: false
 homonto_policy (decoded):
   bash:
     allow *
@@ -667,22 +667,15 @@ homonto_policy (decoded):
     "$ROOT/repo/docs"
   scoped: true
   spawn:
-    "onto-implementer"
-    "onto-explorer"
-    "onto-reviewer"
-    "onto-skeptic"
-    "to-implementer"
+    "h-review"
+    "h-spike"
     "to-explorer"
+    "to-implementer"
     "to-reviewer"
     "to-skeptic"
-    "no-implementer"
-    "no-reviewer"
-    "no-skeptic"
-    "h-spike"
-    "h-review"
 -- repo/.homonto/catalog/subagents/homonto.md (frontmatter) --
 name: homonto
-description: Coordinates the selected onto, to, or no engine and independent h workflows, with parent-owned commits, integration, and publication.
+description: Coordinates domain experts, standalone analysis and design, the selected onto, to, or no engine, and independent h workflows.
 mode: subagent
 # Primary agent: in OpenCode this is a Tab-cycled entry mode (in Claude Code the
 # session runs as it through the project `agent` setting) that every /onto,
@@ -725,9 +718,9 @@ homonto:
 -- repo/.homonto/catalog/subagents/to-explorer.antigravity.md (frontmatter) --
 name: "to-explorer"
 description: Use to answer questions about how a codebase works or to locate where behavior lives, by reading across many files and returning conclusions rather than raw dumps. Read-only, so several may run concurrently — dispatch one per question rather than serializing them.
-enable_write_tools: false
-enable_mcp_tools: false
-enable_subagent_tools: false
+mainAgent: false
+subagent: true
+tools: [read_file, send_message, search_web]
 homonto_policy (decoded):
   external:
     "$ROOT/home/.gemini/config/skills/handoff"
@@ -781,9 +774,9 @@ homonto:
 -- repo/.homonto/catalog/subagents/to-implementer.antigravity.md (frontmatter) --
 name: "to-implementer"
 description: Execute one implementation assignment in one repository, run its verification, and return edits and evidence. Independent repositories may run concurrently; each checkout has one writer. It does not plan, delegate, commit, or publish.
-enable_write_tools: true
-enable_mcp_tools: false
-enable_subagent_tools: false
+mainAgent: false
+subagent: true
+tools: [read_file, send_message, write_file, edit_file, run_command, search_web]
 homonto_policy (decoded):
   bash:
     allow *
@@ -1342,9 +1335,9 @@ homonto:
 name: "to-reviewer"
 description: Use to review the implementer's diff for correctness, security, and clarity before it lands; reports findings ranked by severity. Read-only, so several may run concurrently on one diff — give each a distinct lens instead of dispatching the same review twice.
 model: "flash"
-enable_write_tools: false
-enable_mcp_tools: false
-enable_subagent_tools: false
+mainAgent: false
+subagent: true
+tools: [read_file, send_message, search_web]
 homonto_policy (decoded):
   external:
     "$ROOT/home/.gemini/config/skills/handoff"
@@ -1398,9 +1391,9 @@ homonto:
 -- repo/.homonto/catalog/subagents/to-skeptic.antigravity.md (frontmatter) --
 name: "to-skeptic"
 description: Use in to-done to attack the "it works" claim from a fresh context before archiving. Read-only, so several may run concurrently, each with a distinct lens. Every completed pass must describe the unchanged final candidate — a verdict invalidated by later code changes is rerun against the new candidate.
-enable_write_tools: false
-enable_mcp_tools: false
-enable_subagent_tools: false
+mainAgent: false
+subagent: true
+tools: [read_file, send_message, search_web]
 homonto_policy (decoded):
   external:
     "$ROOT/home/.gemini/config/skills/handoff"

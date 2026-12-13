@@ -89,7 +89,9 @@ func leafName(kind Kind, tool string) (string, bool) {
 		switch tool {
 		case "opencode":
 			return "command", true
-		case "claude", "antigravity":
+		case "antigravity":
+			return "skills", true
+		case "claude":
 			return "commands", true
 		}
 	case Subagent:
@@ -101,6 +103,15 @@ func leafName(kind Kind, tool string) (string, bool) {
 		}
 	}
 	return "", false
+}
+
+// CommandFile is relative to the command root. Antigravity only discovers
+// plugin skills, not standalone command documents.
+func CommandFile(tool, name string) string {
+	if tool == "antigravity" {
+		return filepath.Join(name, "SKILL.md")
+	}
+	return name + ".md"
 }
 
 // OtherScope returns the opposite scope, used to locate a resource's

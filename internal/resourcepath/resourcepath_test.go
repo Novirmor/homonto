@@ -28,8 +28,8 @@ func TestDir(t *testing.T) {
 
 		{"antigravity skill user", Skill, "antigravity", "user", "/h", "/p", "/h/.gemini/config/skills"},
 		{"antigravity skill project", Skill, "antigravity", "project", "/h", "/p", "/p/.agents/skills"},
-		{"antigravity command user", Command, "antigravity", "user", "/h", "/p", "/h/.gemini/config/plugins/homonto/commands"},
-		{"antigravity command project", Command, "antigravity", "project", "/h", "/p", "/p/.agents/plugins/homonto/commands"},
+		{"antigravity command user", Command, "antigravity", "user", "/h", "/p", "/h/.gemini/config/plugins/homonto/skills"},
+		{"antigravity command project", Command, "antigravity", "project", "/h", "/p", "/p/.agents/plugins/homonto/skills"},
 		{"antigravity subagent user", Subagent, "antigravity", "user", "/h", "/p", "/h/.gemini/config/plugins/homonto/agents"},
 		{"antigravity subagent project", Subagent, "antigravity", "project", "/h", "/p", "/p/.agents/plugins/homonto/agents"},
 

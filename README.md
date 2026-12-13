@@ -209,6 +209,7 @@ Details: [workflows](docs/guides/workflows.md).
 | `homonto explain [kind] [name]` | Why a resource exists and where it came from. |
 | `homonto update` | Bring installed catalog content to this binary's version. |
 | `homonto workspace …`, `homonto worktree …` | Multi-repository records, worktrees, tasks. |
+| `homonto factory serve`, `homonto factory run` | Parallel agent orchestrator, worktree queue, and web cockpit. |
 
 Full references: [homonto](docs/guides/cli-reference.md) ·
 [onto](docs/guides/onto-reference.md) · [to](docs/guides/to-reference.md).
@@ -228,6 +229,7 @@ Full references: [homonto](docs/guides/cli-reference.md) ·
 | [Catalog](docs/guides/catalog.md) | Every skill, command, and agent |
 | [Workflows](docs/guides/workflows.md) | onto, to, no, h — choosing and behavior |
 | [Workspaces](docs/guides/workspaces.md) | Several repositories and worktrees |
+| [Factory](docs/guides/factory.md) | Parallel agent orchestrator, queue, and web cockpit |
 | [Troubleshooting](docs/guides/troubleshooting.md) | Symptoms and fixes |
 
 Everything else: [docs index](docs/guides/README.md).

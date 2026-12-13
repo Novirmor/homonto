@@ -48,6 +48,6 @@ func NewRootCmd() *cobra.Command {
 	})
 	root.AddCommand(planCmd(), applyCmd(), updateCmd(), statusCmd(), doctorCmd(), initCmd(), cacheCmd(), explainCmd(), permissionsCmd(), snapshotCmd(), workflowCmd())
 	root.AddCommand(workspaceCmd(), worktreeCmd(), tmpCmd())
-	root.AddCommand(finalSkepticCmd(), runtimeCmd())
+	root.AddCommand(finalSkepticCmd(), runtimeCmd(), factoryCmd())
 	return root
 }

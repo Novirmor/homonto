@@ -71,6 +71,7 @@ unit       internal/cli/coverage_test.go
 projection internal/cli/doctor_json_test.go
 unit       internal/cli/exitcode_test.go
 projection internal/cli/explain_test.go
+unit       internal/cli/factory_test.go
 projection internal/cli/final_skeptic_test.go
 unit       internal/cli/noargs_test.go
 projection internal/cli/permissions_test.go
@@ -175,6 +176,12 @@ engine     internal/engines/to/cli/workspace_test.go
 unit       internal/engines/to/state/parents_test.go
 unit       internal/engines/to/state/state_test.go
 unit       internal/evidence/evidence_test.go
+unit       internal/factory/pipeline/pipeline_test.go
+unit       internal/factory/runner/runner_test.go
+engine     internal/factory/scheduler/scheduler_test.go
+safety     internal/factory/server/server_test.go
+unit       internal/factory/store/store_test.go
+engine     internal/factory/worktree/worktree_test.go
 unit       internal/fsutil/fsutil_failure_test.go
 unit       internal/fsutil/fsutil_test.go
 unit       internal/fsutil/writecontrolplane_test.go

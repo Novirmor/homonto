@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>homonto factory</title>
+    <script type="module" crossorigin src="/assets/index-B5wzGlrp.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-C6w3QtMe.css">
+  </head>
+  <body class="h-screen overflow-hidden antialiased" x-data="cockpit" x-init="init()" x-cloak>
+    <div class="flex h-full w-full">
+      <!-- Sidebar -->
+      <aside class="flex w-80 shrink-0 flex-col border-r bg-[var(--card)]">
+        <!-- Brand + Theme -->
+        <div class="flex items-center justify-between border-b px-4 py-3">
+          <div class="flex items-center gap-2">
+            <span class="inline-flex h-6 w-6 items-center justify-center rounded-md bg-[var(--primary)] text-xs font-bold text-[var(--primary-foreground)]">H</span>
+            <span class="text-sm font-semibold tracking-tight">homonto factory</span>
+          </div>
+          <button @click="toggleTheme()" class="shadcn-btn shadcn-btn-secondary px-2 py-1 text-xs" title="Toggle theme">
+            <span x-text="dark ? 'Light' : 'Dark'"></span>
+          </button>
+        </div>
+
+        <!-- Project selector -->
+        <div class="border-b px-3 py-2.5">
+          <div class="flex items-center gap-1.5">
+            <select
+              x-model="projectId"
+              @change="selectProject(projectId)"
+              class="shadcn-input w-full px-2.5 py-1.5 text-xs font-medium"
+            >
+              <template x-for="p in projects" :key="p.id">
+                <option :value="p.id" x-text="p.name + ' (' + p.id + ')'"></option>
+              </template>
+            </select>
+            <button @click="showAddProject = !showAddProject" class="shadcn-btn shadcn-btn-secondary px-2.5 py-1.5 text-xs" title="Add project">+</button>
+          </div>
+          <div x-show="showAddProject" class="mt-2 flex gap-1.5">
+            <input
+              x-model="newProjectPath"
+              @keydown.enter="addProject()"
+              placeholder="/path/to/repo"
+              class="shadcn-input w-full px-2 py-1 text-xs"
+            />
+            <button @click="addProject()" class="shadcn-btn shadcn-btn-primary px-2.5 py-1 text-xs">Add</button>
+          </div>
+        </div>
+
+        <!-- Task Composer -->
+        <div class="border-b p-3 space-y-2">
+          <textarea
+            x-model="taskText"
+            @keydown.meta.enter="submitTask()"
+            @keydown.ctrl.enter="submitTask()"
+            rows="3"
+            placeholder="Describe a task for the agent… (⌘/Ctrl+Enter)"
+            class="shadcn-input w-full resize-none px-2.5 py-2 text-xs"
+          ></textarea>
+          <div class="grid grid-cols-2 gap-1.5">
+            <select x-model="workflow" class="shadcn-input px-2 py-1 text-xs">
+              <template x-for="w in workflows" :key="w.name">
+                <option :value="w.name" x-text="w.name"></option>
+              </template>
+            </select>
+            <select x-model="runner" class="shadcn-input px-2 py-1 text-xs">
+              <template x-for="rn in runners" :key="rn">
+                <option :value="rn" x-text="rn"></option>
+              </template>
+            </select>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 text-xs text-[var(--muted-foreground)]">
+              <label class="flex items-center gap-1">
+                <span>Variants</span>
+                <select x-model.number="variants" class="shadcn-input px-1.5 py-0.5 text-xs">
+                  <option value="1">1×</option>
+                  <option value="2">2×</option>
+                  <option value="3">3×</option>
+                </select>
+              </label>
+              <label class="flex items-center gap-1 cursor-pointer">
+                <input type="checkbox" x-model="dryRun" class="rounded" />
+                <span>Dry-run</span>
+              </label>
+            </div>
+            <button
+              @click="submitTask()"
+              :disabled="submitting || !taskText.trim() || !projectId"
+              class="shadcn-btn shadcn-btn-primary text-xs"
+            >
+              <span x-text="submitting ? 'Starting…' : 'Run'"></span>
+            </button>
+          </div>
+          <p x-show="error" x-text="error" class="text-xs text-[var(--destructive)]"></p>
+        </div>
+
+        <!-- Run filter tabs -->
+        <div class="flex border-b px-3 pt-2 text-xs font-medium">
+          <button
+            @click="listFilter = 'active'"
+            :class="listFilter === 'active' ? 'border-b-2 border-[var(--primary)] text-[var(--foreground)]' : 'text-[var(--muted-foreground)]'"
+            class="pb-2 pr-4"
+          >
+            Active (<span x-text="needsYouRuns.length + workingRuns.length + recentRuns.length"></span>)
+          </button>
+          <button
+            @click="listFilter = 'archived'"
+            :class="listFilter === 'archived' ? 'border-b-2 border-[var(--primary)] text-[var(--foreground)]' : 'text-[var(--muted-foreground)]'"
+            class="pb-2"
+          >
+            Archived (<span x-text="archivedRuns.length"></span>)
+          </button>
+        </div>
+
+        <!-- Run list -->
+        <div class="flex-1 overflow-y-auto p-2 space-y-3">
+          <template x-if="listFilter === 'active'">
+            <div class="space-y-3">
+              <template x-for="group in [
+                { label: 'Needs you', items: needsYouRuns },
+                { label: 'Working', items: workingRuns },
+                { label: 'Recent', items: recentRuns }
+              ]" :key="group.label">
+                <div x-show="group.items.length > 0" class="space-y-1">
+                  <div class="px-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]" x-text="group.label"></div>
+                  <template x-for="r in group.items" :key="r.id">
+                    <button
+                      @click="selectRun(r.id)"
+                      :class="selectedRunId === r.id ? 'bg-[var(--accent)]' : 'hover:bg-[var(--accent)]/60'"
+                      class="w-full rounded-md px-2.5 py-2 text-left transition-colors"
+                    >
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="truncate text-xs font-medium" x-text="r.title"></span>
+                        <span class="rounded border px-1.5 py-0.5 text-[10px] font-medium" :class="statusBadgeClass(r.status)" x-text="r.status"></span>
+                      </div>
+                      <div class="mt-1 flex items-center gap-2 text-[11px] text-[var(--muted-foreground)]">
+                        <span x-text="r.workflow"></span>
+                        <span>·</span>
+                        <span x-text="r.runner"></span>
+                        <template x-if="r.groupId">
+                          <span class="rounded bg-[var(--secondary)] px-1 text-[10px]" x-text="'v' + (r.variant || 1)"></span>
+                        </template>
+                      </div>
+                    </button>
+                  </template>
+                </div>
+              </template>
+              <div x-show="needsYouRuns.length + workingRuns.length + recentRuns.length === 0" class="px-2 py-6 text-center text-xs text-[var(--muted-foreground)]">
+                No runs yet — describe a task above.
+              </div>
+            </div>
+          </template>
+
+          <template x-if="listFilter === 'archived'">
+            <div class="space-y-1">
+              <template x-for="r in archivedRuns" :key="r.id">
+                <button
+                  @click="selectRun(r.id)"
+                  :class="selectedRunId === r.id ? 'bg-[var(--accent)]' : 'hover:bg-[var(--accent)]/60'"
+                  class="w-full rounded-md px-2.5 py-2 text-left"
+                >
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="truncate text-xs font-medium" x-text="r.title"></span>
+                    <span class="rounded border px-1.5 py-0.5 text-[10px]" :class="statusBadgeClass(r.status)" x-text="r.status"></span>
+                  </div>
+                </button>
+              </template>
+            </div>
+          </template>
+        </div>
+      </aside>
+
+      <!-- Main Pane -->
+      <main class="flex flex-1 flex-col overflow-hidden">
+        <template x-if="!selectedRun">
+          <div class="flex flex-1 items-center justify-center p-8 text-center">
+            <div class="max-w-md space-y-2">
+              <h2 class="text-lg font-semibold">homonto factory</h2>
+              <p class="text-sm text-[var(--muted-foreground)]">
+                Select a run from the sidebar or start a new task in an isolated git worktree.
+              </p>
+            </div>
+          </div>
+        </template>
+
+        <template x-if="selectedRun">
+          <div class="flex flex-1 flex-col overflow-hidden">
+            <!-- Header -->
+            <header class="border-b px-6 py-4 space-y-3">
+              <div class="flex flex-wrap items-start justify-between gap-3">
+                <div class="space-y-1">
+                  <div class="flex items-center gap-2">
+                    <h1 class="text-base font-semibold" x-text="selectedRun.title"></h1>
+                    <span class="rounded border px-2 py-0.5 text-xs font-medium" :class="statusBadgeClass(selectedRun.status)" x-text="selectedRun.status"></span>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-3 text-xs text-[var(--muted-foreground)]">
+                    <span>ID: <code x-text="selectedRun.id"></code></span>
+                    <span>Workflow: <strong x-text="selectedRun.workflow"></strong></span>
+                    <span>Runner: <strong x-text="selectedRun.runner"></strong></span>
+                    <template x-if="selectedRun.branch">
+                      <span>Branch: <code x-text="selectedRun.branch"></code></span>
+                    </template>
+                    <template x-if="selectedRun.tokensUsed">
+                      <span>Tokens: <strong x-text="selectedRun.tokensUsed"></strong></span>
+                    </template>
+                    <template x-if="selectedRun.prUrl">
+                      <a :href="selectedRun.prUrl" target="_blank" class="underline text-[var(--foreground)]">Draft PR ↗</a>
+                    </template>
+                  </div>
+                </div>
+
+                <!-- Actions -->
+                <div class="flex flex-wrap items-center gap-2">
+                  <button x-show="selectedRun.status === 'queued'" @click="runFirstSelected()" class="shadcn-btn shadcn-btn-secondary">Run First</button>
+                  <button x-show="selectedRun.status === 'queued' || selectedRun.status === 'running'" @click="cancelSelected()" class="shadcn-btn shadcn-btn-destructive">Cancel</button>
+                  <button x-show="selectedRun.status === 'review' && !selectedRun.prUrl" @click="createDraftPR()" class="shadcn-btn shadcn-btn-primary">Create Draft PR</button>
+                  <button x-show="!selectedRun.archived" @click="archiveSelected(true)" class="shadcn-btn shadcn-btn-secondary">Archive</button>
+                  <button x-show="selectedRun.archived" @click="archiveSelected(false)" class="shadcn-btn shadcn-btn-secondary">Unarchive</button>
+                  <button x-show="selectedRun.worktreePath" @click="removeWorktreeSelected()" class="shadcn-btn shadcn-btn-secondary">Remove Worktree</button>
+                </div>
+              </div>
+
+              <!-- Steps rail -->
+              <div class="flex flex-wrap items-center gap-2">
+                <template x-for="st in selectedRun.steps || []" :key="st.id">
+                  <div class="inline-flex items-center gap-1.5 rounded-md border bg-[var(--secondary)] px-2.5 py-1 text-xs">
+                    <span x-text="st.status === 'done' ? '✓' : st.status === 'running' ? '●' : st.status === 'failed' ? '✗' : '○'"></span>
+                    <span class="font-medium" x-text="st.id"></span>
+                    <span class="text-[10px] text-[var(--muted-foreground)]" x-text="'×' + st.attempts"></span>
+                  </div>
+                </template>
+              </div>
+
+              <div x-show="selectedRun.error" class="rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-600 dark:text-red-400" x-text="selectedRun.error"></div>
+            </header>
+
+            <!-- Tabs -->
+            <div class="flex border-b px-6 text-xs font-medium">
+              <button @click="mainTab = 'log'" :class="mainTab === 'log' ? 'border-b-2 border-[var(--primary)] text-[var(--foreground)]' : 'text-[var(--muted-foreground)]'" class="py-2.5 pr-5">Live Log</button>
+              <button @click="mainTab = 'diff'; loadDiff()" :class="mainTab === 'diff' ? 'border-b-2 border-[var(--primary)] text-[var(--foreground)]' : 'text-[var(--muted-foreground)]'" class="py-2.5 pr-5">Diff</button>
+              <button x-show="selectedRun.groupId" @click="mainTab = 'variants'" :class="mainTab === 'variants' ? 'border-b-2 border-[var(--primary)] text-[var(--foreground)]' : 'text-[var(--muted-foreground)]'" class="py-2.5 pr-5">Variants</button>
+              <button @click="mainTab = 'workflows'" :class="mainTab === 'workflows' ? 'border-b-2 border-[var(--primary)] text-[var(--foreground)]' : 'text-[var(--muted-foreground)]'" class="py-2.5">Workflows</button>
+            </div>
+
+            <!-- Tab Content -->
+            <div class="flex-1 overflow-y-auto p-6">
+              <!-- Live Log -->
+              <div x-show="mainTab === 'log'" class="space-y-2 font-mono text-xs">
+                <template x-for="ev in events" :key="ev.seq">
+                  <div class="shadcn-card flex items-start gap-3 px-3 py-2">
+                    <span class="shrink-0 text-[var(--muted-foreground)]" x-text="formatTime(ev.timestamp)"></span>
+                    <span class="shrink-0 rounded bg-[var(--secondary)] px-1.5 py-0.5 text-[10px]" x-text="ev.type"></span>
+                    <div class="min-w-0 flex-1 whitespace-pre-wrap break-words">
+                      <template x-if="ev.toolName">
+                        <span class="font-semibold" x-text="ev.toolName + ' ' + (ev.toolArgs || '')"></span>
+                      </template>
+                      <template x-if="ev.text">
+                        <span x-text="ev.text"></span>
+                      </template>
+                      <template x-if="ev.error">
+                        <span class="text-[var(--destructive)]" x-text="ev.error"></span>
+                      </template>
+                    </div>
+                  </div>
+                </template>
+                <div x-show="events.length === 0" class="text-xs text-[var(--muted-foreground)]">Waiting for events…</div>
+              </div>
+
+              <!-- Diff -->
+              <div x-show="mainTab === 'diff'">
+                <pre class="shadcn-card overflow-x-auto p-4 font-mono text-xs whitespace-pre" x-text="diffText || '(empty diff)'"></pre>
+              </div>
+
+              <!-- Variants -->
+              <div x-show="mainTab === 'variants'" class="grid gap-4 md:grid-cols-3">
+                <template x-for="vr in variantGroupRuns" :key="vr.id">
+                  <div class="shadcn-card p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                      <span class="text-sm font-semibold" x-text="'Variant ' + (vr.variant || 1)"></span>
+                      <span class="rounded border px-2 py-0.5 text-xs" :class="statusBadgeClass(vr.status)" x-text="vr.status"></span>
+                    </div>
+                    <div class="text-xs text-[var(--muted-foreground)] space-y-1">
+                      <div>ID: <code x-text="vr.id"></code></div>
+                      <div>Branch: <code x-text="vr.branch || '-'"></code></div>
+                      <div>Tokens: <span x-text="vr.tokensUsed || 0"></span></div>
+                    </div>
+                    <button
+                      @click="pickWinner(vr.groupId || '', vr.id)"
+                      class="shadcn-btn shadcn-btn-primary w-full"
+                    >
+                      Pick Winner
+                    </button>
+                  </div>
+                </template>
+              </div>
+
+              <!-- Workflows -->
+              <div x-show="mainTab === 'workflows'" class="grid gap-3 md:grid-cols-2">
+                <template x-for="w in workflows" :key="w.name">
+                  <div class="shadcn-card p-4 space-y-2">
+                    <div class="flex items-center justify-between">
+                      <span class="text-sm font-semibold" x-text="w.name"></span>
+                      <span class="rounded bg-[var(--secondary)] px-2 py-0.5 text-[10px]" x-text="w.builtin ? 'builtin' : 'yaml'"></span>
+                    </div>
+                    <p class="text-xs text-[var(--muted-foreground)]" x-text="w.description || ''"></p>
+                    <div class="flex flex-wrap gap-1.5 pt-1">
+                      <template x-for="s in w.steps" :key="s.id">
+                        <span class="rounded border px-2 py-0.5 text-[11px]" x-text="s.id + (s.command ? ' (cmd)' : ' (agent)')"></span>
+                      </template>
+                    </div>
+                  </div>
+                </template>
+              </div>
+            </div>
+          </div>
+        </template>
+      </main>
+    </div>
+  </body>
+</html>

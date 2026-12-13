@@ -161,3 +161,10 @@ tasks:
   clean:
     desc: Remove build and coverage output
     cmd: rm -rf {{.BIN}} dist cover.out
+
+  factory-ui:
+    desc: Build the homonto factory web cockpit into internal/factory/web/dist
+    dir: internal/factory/web
+    cmds:
+      - npm ci
+      - npm run build

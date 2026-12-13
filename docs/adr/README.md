@@ -131,3 +131,4 @@ numbering: [`../agents/adr.md`](../agents/adr.md).
 | [0106](0106-keep-domain-experts-advisory.md) | Keep domain experts advisory | Accepted |
 | [0107](0107-scope-expert-dispatch-to-each-harness.md) | Scope expert dispatch to each harness | Accepted |
 | [0108](0108-support-antigravity-harness.md) | Support Antigravity as a native harness | Accepted |
+| [0109](0109-homonto-factory-orchestrator.md) | Add homonto factory orchestrator and embedded web cockpit | Accepted |

@@ -53,7 +53,7 @@ opencode:
 -- home/.config/opencode/cli.json --
 {"theme": {"mode": "system", "name": "gruvbox"}}
 -- home/.config/opencode/opencode.jsonc --
-{"plugin": [
+{"plugins": [
 	"@slkiser/opencode-quota",
 	"$ROOT/repo/.homonto/catalog/plugins/permission-observer"
 ], "model": "anthropic/claude-opus-5-5"}

@@ -355,10 +355,9 @@ func validatePlugins(c *Config) error {
 			if strings.TrimSpace(pl.Source) == "" {
 				return fmt.Errorf("parse config: %s plugin %q has an empty source", tool.name, declName)
 			}
-			// OpenCode plugins are a plain array on disk with no per-plugin
-			// config slot, so a declared config could project nowhere. Reject it.
+			// homonto owns string memberships, never package/options objects.
 			if tool.name == "plugins.opencode" && len(pl.Config) > 0 {
-				return fmt.Errorf("parse config: %s plugin %q declares config, but OpenCode has no per-plugin config on disk (its plugins are a plain array); remove config", tool.name, declName)
+				return fmt.Errorf("parse config: %s plugin %q declares config; homonto manages string entries only; configure package and options directly in opencode.jsonc instead", tool.name, declName)
 			}
 			if prev, dup := seenSource[pl.Source]; dup {
 				return fmt.Errorf("parse config: %s plugins %q and %q share source %q", tool.name, prev, declName, pl.Source)
@@ -369,25 +368,17 @@ func validatePlugins(c *Config) error {
 	return nil
 }
 
-// validateMarketplaces checks that each marketplace declaration carries the
-// locator fields its source kind requires.
-// validateSettingsAndTUI rejects settings keys that homonto itself manages in
-// the same tool file — they would collide with its own writes: opencode
-// projects MCPs and plugins as the `mcp` and `plugin` structures in
-// opencode.jsonc.
+// validateSettingsAndTUI keeps plugins and user-owned MCP servers out of settings.
 func validateSettingsAndTUI(c *Config) error {
 	for _, k := range slices.Sorted(maps.Keys(c.Settings.OpenCode)) {
 		if err := validateKey("settings.opencode", k); err != nil {
 			return err
 		}
-		if k == "plugins" {
-			return fmt.Errorf("parse config: settings.opencode key %q is reserved: native V2 plugins can override homonto's managed plugin array; use [plugins.opencode]", k)
+		if k == "plugins" || k == "plugin" {
+			return fmt.Errorf("parse config: settings.opencode key %q is reserved; use [plugins.opencode]", k)
 		}
 		if k == "mcp" {
 			return fmt.Errorf("parse config: settings.opencode key \"mcp\" is not accepted: MCP servers are bring-your-own (ADR 0085); configure them in OpenCode's opencode.jsonc")
-		}
-		if k == "plugin" {
-			return fmt.Errorf("parse config: settings.opencode key %q is reserved (homonto manages %s there); rename it", k, k)
 		}
 		if k == "model_variant" {
 			return fmt.Errorf("parse config: settings.opencode key %q is unsupported by OpenCode; configure variant on an agent instead", k)

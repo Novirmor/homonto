@@ -229,7 +229,7 @@ type ModelRoute struct {
 }
 
 // Plugin is one declared plugin. Source is homonto's own plugin name or, on
-// OpenCode, the npm package / local plugin path placed in its `plugin` array.
+// OpenCode, the npm package / local plugin directory placed in `plugins`.
 type Plugin struct {
 	Source  string         `toml:"source"`
 	Enabled *bool          `toml:"enabled"` // nil == true (default enabled)

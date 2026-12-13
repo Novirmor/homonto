@@ -106,10 +106,10 @@ claude:
   - subagent.to-skeptic
 -- home/.config/opencode/opencode.jsonc --
 {
-	"theme":  "tokyonight",
-	"plugin": ["my-plugin", "@slkiser/opencode-quota"],
-	"mcp":    {"mine": {"type": "local", "command": ["mine-mcp"]}},
-	"model":  "anthropic/claude-opus-5-5"
+	"theme":   "tokyonight",
+	"mcp":     {"mine": {"type": "local", "command": ["mine-mcp"]}},
+	"plugins": ["my-plugin", "@slkiser/opencode-quota"],
+	"model":   "anthropic/claude-opus-5-5"
 }
 -- repo/.claude/agents/mine.md --
 ---

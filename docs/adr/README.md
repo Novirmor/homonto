@@ -101,7 +101,7 @@ numbering: [`../agents/adr.md`](../agents/adr.md).
 | [0076](0076-separate-conflict-only-pr-resolution.md) | Separate conflict-only PR resolution | Accepted |
 | [0077](0077-hand-worker-permission-blocks-to-the-coordinator.md) | Hand worker permission blocks to the coordinator | Accepted |
 | [0078](0078-merge-onto-presets-into-light.md) | Merge onto fix and tweak into onto light | Partially superseded by 0090 |
-| [0079](0079-drop-the-opencode-1-workflow-plugin.md) | Drop the OpenCode 1 workflow plugin | Accepted |
+| [0079](0079-drop-the-opencode-1-workflow-plugin.md) | Drop the OpenCode 1 workflow plugin | Partially superseded by 0104 |
 | [0080](0080-freeze-workspace-migration.md) | Freeze workspace migration | Superseded by 0081 |
 | [0081](0081-support-only-the-live-version.md) | Support only the live version | Accepted |
 | [0082](0082-support-harnesses-natively-in-tiers.md) | Support harnesses natively, in tiers | Accepted |
@@ -126,3 +126,4 @@ numbering: [`../agents/adr.md`](../agents/adr.md).
 | [0101](0101-merge-homontos-claude-code-project-settings-with-yours.md) | Merge homonto's Claude Code project settings with yours | Partially superseded by 0102 |
 | [0102](0102-track-claude-project-settings-by-value.md) | Track Claude project settings by value | Accepted |
 | [0103](0103-verify-interrupted-writes-before-removal.md) | Verify interrupted writes before removal | Accepted |
+| [0104](0104-project-native-opencode-2-configuration.md) | Project native OpenCode 2 configuration | Accepted |

@@ -934,7 +934,7 @@ func TestPluginOnlyConfigMaterializesAndRepairsDirectoryProjection(t *testing.T)
 			t.Fatal(err)
 		}
 		var cfg struct {
-			Plugin []string `json:"plugin"`
+			Plugin []string `json:"plugins"`
 		}
 		if err := json.Unmarshal(data, &cfg); err != nil {
 			t.Fatal(err)

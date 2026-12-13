@@ -27,10 +27,8 @@ type Adapter struct {
 	cliConfigHome string
 }
 
-// catalogPluginNames are the bundled plugin names homonto materializes as
-// owned catalog content and projects by their materialized path when a
-// config declares them by bare name (ADR 0029).
-var catalogPluginNames = map[string]bool{"permission-observer": true, "homonto-workflow": true}
+// Only the observer is registered globally. Runtime plugins are project links.
+const observerPlugin = "permission-observer"
 
 // New builds an OpenCode adapter at user scope. home is $HOME; content holds
 // owned skills. Use WithProjectRoot to install project-scope skills.
@@ -127,10 +125,7 @@ func (a *Adapter) cliFile() string {
 }
 
 // desiredSettings maps each [settings.opencode] key to its setting.* state key
-// (explicit settings always live in the global opencode.jsonc). homonto no
-// longer derives a default main/small_model from any route — an operator who
-// wants a specific model declares it via [settings.opencode], and otherwise
-// OpenCode uses its own default.
+// (explicit settings always live in the global opencode.jsonc).
 func (a *Adapter) desiredSettings(c *config.Config) map[string]string {
 	out := map[string]string{}
 	for k, v := range c.Settings.OpenCode {
@@ -139,10 +134,7 @@ func (a *Adapter) desiredSettings(c *config.Config) map[string]string {
 	return out
 }
 
-// desiredProjectSettings is the project-level counterpart of desiredSettings.
-// homonto no longer derives any main/small_model key from a route, so today
-// this returns nothing — kept as a hook so the projsetting.* state namespace
-// stays pruned cleanly and a future project-scoped setting has a home.
+// Keep pruning previously managed project settings.
 func (a *Adapter) desiredProjectSettings(c *config.Config) map[string]string {
 	return map[string]string{}
 }
@@ -236,21 +228,6 @@ func (a *Adapter) Plan(c *config.Config, st *state.State) (adapter.ChangeSet, er
 			if config.IsOwnPlugin(src) {
 				continue // linked into .opencode/plugins by the workflow runtime (ADR 0096)
 			}
-			// A bare bundled plugin name projects as its materialized catalog
-			// path (owned content, ADR 0029); anything else is the user's own
-			// specifier (npm package or their own path), passed through.
-			entry := src
-			if a.PluginCatalogRoot != "" {
-				if _, ok := catalogPluginNames[src]; ok {
-					// homonto-workflow keeps its removed V1 entry path (ADR 0079)
-					// only so a recorded legacy entry still matches for pruning;
-					// config rejects declaring it.
-					entry = filepath.Join(a.PluginCatalogRoot, src, "plugin.ts")
-					if src == "permission-observer" {
-						entry = filepath.Join(a.PluginCatalogRoot, src)
-					}
-				}
-			}
 			previous, inState := st.Get("opencode", "plugin."+src)
 			if !pl.IsEnabled() {
 				// Disabled: ensure absent, but only ever remove a homonto-managed
@@ -267,11 +244,19 @@ func (a *Adapter) Plan(c *config.Config, st *state.State) (adapter.ChangeSet, er
 				}
 				continue
 			}
-			if inState && catalogPluginNames[src] && a.PluginCatalogRoot != "" && previous.Desired != structproj.MustJSON(entry) {
+			entry := src
+			if src == observerPlugin && a.PluginCatalogRoot != "" {
+				entry = filepath.Join(a.PluginCatalogRoot, src)
+			}
+			if err := checkPluginArray(doc, entry); err != nil {
+				return adapter.ChangeSet{}, err
+			}
+			moved := inState && src == observerPlugin && previous.Desired != structproj.MustJSON(entry)
+			if moved || (pluginKey(doc) == "plugin" && arrayHas(doc, "plugin", entry)) {
 				cs.Changes = append(cs.Changes, adapter.Change{Action: "update", Key: "plugin." + src, New: structproj.MustJSON(entry), Cause: adapter.CauseDeclare})
 				continue
 			}
-			if arrayHas(doc, "plugin", entry) {
+			if arrayHas(doc, "plugins", entry) {
 				// Present on disk. If recorded, steady-state noop; otherwise adopt it
 				// into state so pruning and drift can see it (plugin names are plain,
 				// never secret-bearing).
@@ -433,20 +418,9 @@ func (a *Adapter) ObserveHashes(st *state.State) (map[string]string, error) {
 		case hasPrefix(key, "plugin."):
 			// Plugins are array membership with no scalar to re-hash: presence
 			// means unchanged by definition, so return the key's own Applied.
-			// The doc holds the RESOLVED entry (a bundled plugin's materialized
-			// path), so check that, not the bare state key.
-			entry := trim(key, "plugin.")
-			if a.PluginCatalogRoot != "" && catalogPluginNames[entry] {
-				if entry == "permission-observer" {
-					entry = filepath.Join(a.PluginCatalogRoot, entry)
-				} else {
-					entry = filepath.Join(a.PluginCatalogRoot, entry, "plugin.ts")
-				}
-			}
-			if arrayHas(doc, "plugin", entry) {
-				if e, ok := st.Get("opencode", key); ok {
-					out[key] = e.Applied
-				}
+			e, _ := st.Get("opencode", key)
+			if arrayHas(doc, pluginKey(doc), recordedPlugin(key, e.Desired)) {
+				out[key] = e.Applied
 			}
 		case hasPrefix(key, "subagentcopy."):
 			// A copy-mode subagent lives on disk as a real file; its Applied is the
@@ -533,7 +507,7 @@ func (a *Adapter) Apply(cfg *config.Config, cs adapter.ChangeSet, res *secret.Re
 					elem = fmt.Sprintf("%v", v)
 				}
 			}
-			next, rerr := jsonutil.RemoveArrayElem(doc, "plugin", elem)
+			next, rerr := jsonutil.RemoveArrayElem(doc, pluginKey(doc), elem)
 			if rerr != nil {
 				return rerr
 			}
@@ -551,20 +525,28 @@ func (a *Adapter) Apply(cfg *config.Config, cs adapter.ChangeSet, res *secret.Re
 			if err != nil {
 				return err
 			}
-			// A bundled source used to resolve to a directory. Retire only its
-			// recorded membership when the same source now resolves to plugin.ts.
-			if previous, ok := st.Get("opencode", c.Key); ok && catalogPluginNames[trim(c.Key, "plugin.")] && previous.Desired != "" && previous.Desired != c.New {
+			entry := fmt.Sprint(val)
+			if err := checkPluginArray(doc, entry); err != nil {
+				return err
+			}
+			if pluginKey(doc) == "plugin" {
+				if doc, err = promotePlugins(doc); err != nil {
+					return err
+				}
+			}
+			// Retire only the recorded path when the observer moves.
+			if previous, ok := st.Get("opencode", c.Key); ok && c.Key == "plugin."+observerPlugin && previous.Desired != "" && previous.Desired != c.New {
 				old, err := res.ResolveJSON(previous.Desired)
 				if err != nil {
 					return err
 				}
-				if doc, err = jsonutil.RemoveArrayElem(doc, "plugin", fmt.Sprintf("%v", old)); err != nil {
+				if doc, err = jsonutil.RemoveArrayElem(doc, "plugins", fmt.Sprint(old)); err != nil {
 					return err
 				}
 			}
 			// The element is the RESOLVED entry (c.New): a bundled plugin
 			// projects its materialized path, not the bare name.
-			if doc, err = jsonutil.EnsureArrayElem(doc, "plugin", fmt.Sprintf("%v", val)); err != nil {
+			if doc, err = jsonutil.EnsureArrayElem(doc, "plugins", entry); err != nil {
 				return err
 			}
 			docChanged = true

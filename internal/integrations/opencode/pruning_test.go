@@ -93,9 +93,9 @@ func TestOpenCodeRemovedPluginIsRemovedFromArray(t *testing.T) {
 	}
 	raw, _ := os.ReadFile(filepath.Join(dir, "opencode.jsonc"))
 	doc, _ := jsonutil.Standardize(raw)
-	arr := gjson.GetBytes(doc, "plugin").Array()
+	arr := gjson.GetBytes(doc, "plugins").Array()
 	if len(arr) != 1 || arr[0].String() != "existing" {
-		t.Fatalf("plugin array after prune = %s", gjson.GetBytes(doc, "plugin").Raw)
+		t.Fatalf("plugin array after prune = %s", gjson.GetBytes(doc, "plugins").Raw)
 	}
 	if _, ok := st.Get("opencode", "plugin.@x/quota"); ok {
 		t.Fatal("state still records the removed plugin")

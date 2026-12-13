@@ -57,7 +57,7 @@ func TestOpenCodeProjectsSettingAndPreservesKeys(t *testing.T) {
 	if gjson.GetBytes(doc, "share").String() != "manual" {
 		t.Fatalf("setting not projected: %s", doc)
 	}
-	if plugins := gjson.GetBytes(doc, "plugin").Array(); len(plugins) != 2 {
+	if plugins := gjson.GetBytes(doc, "plugins").Array(); len(plugins) != 2 || gjson.GetBytes(doc, "plugin").Exists() {
 		t.Fatalf("plugin array = %v", plugins)
 	}
 
@@ -139,7 +139,7 @@ func TestOpenCodeAdoptOnlyApplyLeavesFileByteIdentical(t *testing.T) {
 	dir := filepath.Join(home, ".config", "opencode")
 	os.MkdirAll(dir, 0o755)
 	cfgPath := filepath.Join(dir, "opencode.jsonc")
-	original := "{\n  // keep me: a real JSONC comment\n  \"theme\": \"x\",\n  \"plugin\": [\"existing\"]\n}\n"
+	original := "{\n  // keep me: a real JSONC comment\n  \"theme\": \"x\",\n  \"plugins\": [\"existing\"]\n}\n"
 	os.WriteFile(cfgPath, []byte(original), 0o644)
 
 	a := New(home, t.TempDir())

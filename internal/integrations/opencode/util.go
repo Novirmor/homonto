@@ -1,23 +1,67 @@
 package opencode
 
 import (
+	"fmt"
 	"path/filepath"
 	"strings"
 
 	"github.com/Novirmor/homonto/internal/adapter"
 	"github.com/Novirmor/homonto/internal/adapter/baseadapter"
 	"github.com/Novirmor/homonto/internal/adapter/fileproj"
+	"github.com/Novirmor/homonto/internal/jsonutil"
 	"github.com/Novirmor/homonto/internal/state"
 	"github.com/tidwall/gjson"
 )
 
 func arrayHas(doc []byte, path, elem string) bool {
 	for _, v := range gjson.GetBytes(doc, path).Array() {
-		if v.String() == elem {
+		if v.Type == gjson.String && v.Str == elem {
 			return true
 		}
 	}
 	return false
+}
+
+// OpenCode gives the native array precedence, even when it is empty.
+func pluginKey(doc []byte) string {
+	if !gjson.GetBytes(doc, "plugins").Exists() && gjson.GetBytes(doc, "plugin").Exists() {
+		return "plugin"
+	}
+	return "plugins"
+}
+
+func recordedPlugin(key, desired string) string {
+	if v := gjson.Parse(desired); v.Type == gjson.String {
+		return v.Str
+	}
+	return trim(key, "plugin.")
+}
+
+func checkPluginArray(doc []byte, entry string) error {
+	key := pluginKey(doc)
+	list := gjson.GetBytes(doc, key)
+	if list.Exists() && !list.IsArray() {
+		return fmt.Errorf("opencode: %s is not an array", key)
+	}
+	for i, v := range list.Array() {
+		if key == "plugin" && v.Type != gjson.String {
+			return fmt.Errorf("opencode: migrate plugin[%d] to the native plugins array before applying; only string entries can be moved automatically", i)
+		}
+		if v.IsObject() && v.Get("package").String() == entry {
+			return fmt.Errorf("opencode: plugins[%d] already configures %q; remove the duplicate homonto declaration or manage it as a string", i, entry)
+		}
+	}
+	return nil
+}
+
+// Move the entire checked string list so adding a managed plugin never
+// shadows user entries. Never merge a shadowed list into an existing one.
+func promotePlugins(doc []byte) ([]byte, error) {
+	doc, err := jsonutil.SetJSON(doc, "plugins", gjson.GetBytes(doc, "plugin").Value())
+	if err != nil {
+		return nil, err
+	}
+	return jsonutil.DeleteJSON(doc, "plugin")
 }
 
 func hasPrefix(s, p string) bool { return strings.HasPrefix(s, p) }

@@ -170,9 +170,7 @@ func TestLoadRejectsClaudePlugins(t *testing.T) {
 	}
 }
 
-// TestLoadRejectsOpenCodePluginConfig: OpenCode has no per-plugin config on disk
-// (its plugins are a plain array), so a [plugins.opencode.<name>.config] table
-// cannot project. Load must fail naming the plugin.
+// homonto manages plugin strings only. Load must fail naming the plugin.
 func TestLoadRejectsOpenCodePluginConfig(t *testing.T) {
 	doc := "[plugins.opencode.q]\nsource = \"q\"\n" +
 		"[plugins.opencode.q.config]\nfoo = \"bar\"\n"

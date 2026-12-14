@@ -22,8 +22,8 @@ func finalSkepticCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			cmd.Println(cfg.Workflow.FinalSkepticFor(engine))
-			return nil
+			_, err = fmt.Fprintln(cmd.OutOrStdout(), cfg.Workflow.FinalSkepticFor(engine))
+			return err
 		},
 	}
 }

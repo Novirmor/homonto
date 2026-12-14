@@ -3,10 +3,30 @@ package cli
 import (
 	"bytes"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 )
+
+func TestFinalSkepticStdout(t *testing.T) {
+	const helper = "HOMONTO_FINAL_SKEPTIC_TEST_CONFIG"
+	if cfg := os.Getenv(helper); cfg != "" {
+		os.Exit(Execute([]string{"final-skeptic", "no", "--config", cfg}))
+	}
+	cfg := filepath.Join(t.TempDir(), "homonto.toml")
+	if err := os.WriteFile(cfg, []byte("[workflow.final_skeptic_by_engine]\nno='auto'\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command(os.Args[0], "-test.run=^TestFinalSkepticStdout$")
+	cmd.Env = append(os.Environ(), helper+"="+cfg)
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	out, err := cmd.Output()
+	if err != nil || string(out) != "auto\n" || stderr.Len() != 0 {
+		t.Fatalf("final-skeptic: %v, stdout %q, stderr %q", err, out, stderr.String())
+	}
+}
 
 func TestFinalSkepticCommand(t *testing.T) {
 	for _, tc := range []struct {

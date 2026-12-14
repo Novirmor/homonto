@@ -388,8 +388,8 @@ t20_guided_project_setup() {
   config="$s/homonto.toml"
   expect_exit "t20: guided project setup" 0
   expect_stderr "t20: configures a new project" "Configured homonto.toml"
-  expect_stderr "t20: h is standalone" "standalone h GitHub workflow"
-  expect_not_stderr "t20: h is not an engine" "h GitHub engine"
+  expect_stderr "t20: h is standalone" "standalone h workflow for project tickets and GitHub PRs"
+  expect_not_stderr "t20: h is not an engine" "h engine"
   expect_stderr "t20: lifecycle choices are named" "Lifecycle workflows to configure"
   expect_stderr "t20: model scope is disclosed" "global OpenCode settings"
   expect_next_steps present "t20: selected h commands are advertised" "/h-*"

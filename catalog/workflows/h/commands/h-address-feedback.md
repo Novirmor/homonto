@@ -1,13 +1,13 @@
 ---
-description: Continue a GitHub PR — address feedback, verify fixes, and update the same PR without requiring an engine.
+description: Address feedback on a GitHub PR, verify fixes and update the same PR without requiring an engine.
 agent: homonto
 ---
 
-# /h-continue-pr
+# /h-address-feedback
 
-Load and follow the `h-continue-pr` skill. If it is unavailable, say the
+Load and follow the `h-address-feedback` skill. If it is unavailable, say the
 required skill is unavailable, direct the user to install or reapply the `h`
-GitHub skill bundle (declare `[workflows.h]` if needed and run `homonto apply`),
+workflow skill bundle (declare `[workflows.h]` if needed and run `homonto apply`),
 and stop.
 
 `$ARGUMENTS` is one unambiguous PR reference: a GitHub PR URL,

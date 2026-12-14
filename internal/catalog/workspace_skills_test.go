@@ -218,7 +218,7 @@ func TestWorkspaceSkillsContracts(t *testing.T) {
 			"homonto workspace checkpoint --path tasks/<name>/plan.md",
 			"Managed `to done` automatically checkpoints",
 		}},
-		{"skills/h-resolve-issue/SKILL.md", []string{
+		{"skills/h-resolve-ticket/SKILL.md", []string{
 			"The config root may be non-Git", "never require configRoot's origin to match",
 			"--dir \"<configRoot>\"", "--repo <alias> --receipt",
 		}},
@@ -239,7 +239,7 @@ func TestWorkspaceSkillsContracts(t *testing.T) {
 }
 
 func TestWorkspaceSkillsCreationBases(t *testing.T) {
-	for _, name := range []string{"onto-open", "onto-light", "to", "to-plan", "h-resolve-issue"} {
+	for _, name := range []string{"onto-open", "onto-light", "to", "to-plan", "h-resolve-ticket"} {
 		text := hPromptText(t, "skills/"+name+"/SKILL.md")
 		if !strings.Contains(text, "--base <alias>=<local-branch>") {
 			t.Errorf("%s must select per-repo bases at creation", name)

@@ -1,6 +1,6 @@
 # Separate core projection from development engines
 
-- **Status:** Accepted
+- **Status:** Partially superseded by 0109 (GitHub-only scope of h)
 - **Date:** 2026-12-08
 
 ## Context

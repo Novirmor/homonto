@@ -8,7 +8,7 @@ item is for. How the pieces work together is in [workflows](workflows.md).
 ## Packages at a glance
 
 In the source catalog, development engines live under `catalog/engines/`,
-domain experts under `catalog/experts/` and the GitHub workflow under
+domain experts under `catalog/experts/` and the `h` workflow under
 `catalog/workflows/h/`. Each owns its manifest,
 skills, commands and workers. The shared coordinator and its knowledge skill
 live in `catalog/core/`; OpenCode's native plugins live in
@@ -21,7 +21,7 @@ names and paths do not depend on their source directory.
 | `onto` | `[engines.onto]` | `homonto`, `onto`, `onto-open`, `onto-design`, `onto-build`, `onto-verify`, `onto-close`, `onto-light`, `onto-no-slop` | `/onto`, `/onto-open`, `/onto-design`, `/onto-build`, `/onto-verify`, `/onto-close`, `/onto-light`, `/onto-no-slop`, `/onto-bypass` | `homonto`, `onto-explorer`, `onto-implementer`, `onto-reviewer`, `onto-skeptic` | `onto` |
 | `to` | `[engines.to]` | `homonto`, `to`, `to-plan`, `to-do`, `to-done`, `to-no-slop` | `/to`, `/to-plan`, `/to-do`, `/to-done`, `/to-no-slop`, `/to-bypass` | `homonto`, `to-explorer`, `to-implementer`, `to-reviewer`, `to-skeptic` | `to` |
 | `no` | `[engines.no]` | `no`, `homonto` | `/no` | `no-implementer`, `no-reviewer`, `no-skeptic` | — |
-| `h` | `[workflows.h]` | `homonto`, `h-spike-issue`, `h-resolve-issue`, `h-review-pr`, `h-continue-pr`, `h-resolve-conflicts`, `h-review-batch`, `h-continue-batch` | `/h-spike-issue`, `/h-resolve-issue`, `/h-review-pr`, `/h-continue-pr`, `/h-resolve-conflicts`, `/h-review-batch`, `/h-continue-batch` | `homonto`, `h-spike`, `h-review` | — |
+| `h` | `[workflows.h]` | `homonto`, `h-grill`, `h-wayfinder`, `h-spec`, `h-tickets`, `h-spike-ticket`, `h-resolve-ticket`, `h-review-pr`, `h-address-feedback`, `h-resolve-conflicts`, `h-review-batch`, `h-address-feedback-batch` | `/h-grill`, `/h-wayfinder`, `/h-spec`, `/h-tickets`, `/h-spike-ticket`, `/h-resolve-ticket`, `/h-review-pr`, `/h-address-feedback`, `/h-resolve-conflicts`, `/h-review-batch`, `/h-address-feedback-batch` | `homonto`, `h-spike`, `h-review` | — |
 
 [Expert packages](experts.md#built-ins) add `/expert` and a domain shortcut:
 `/architecture`, `/ui-design`, `/database-design` or `/security-review`.
@@ -71,19 +71,23 @@ Standalone items: skills `handoff` and `grilling`; commands `/handoff` and
 
 | Skill | Purpose |
 |---|---|
-| `no` | Inventory of the two `no` workers. Its `references/execution.md` is the coordination contract for `/no` and for `h-resolve-issue` when `no` is chosen: one implementer per repository, parent-owned commits, review before delivery, optional shared workspace-task bookkeeping. |
+| `no` | Inventory of the `no` workers. Its `references/execution.md` is the coordination contract for `/no` and for `h-resolve-ticket` when `no` is chosen: one implementer per repository, parent-owned commits, review before delivery, optional shared workspace-task bookkeeping. |
 
 ### h workflow
 
 | Skill | Purpose |
 |---|---|
-| `h-spike-issue` | Research one GitHub issue without changing code: fetch it, dispatch `h-spike` workers, validate their citations, and produce an implementation brief (findings, candidate code paths, unknowns, risks, approach, workflow fit). Optionally posts the brief as an issue comment after you approve the shown draft. |
-| `h-resolve-issue` | Take an issue to a verified PR: spike first, select an engine (`no`, `to`, `onto light`, full `onto`), drive it to completion, push, and open one PR that closes the issue. |
+| `h-grill` | Interview about product, domain, frameworks and architecture. Capture agreed definitions and decisions in project docs or drafts. |
+| `h-wayfinder` | Map an uncertain goal or resume one unblocked decision. |
+| `h-spec` | Synthesize behavior, constraints, acceptance criteria and verification from agreed inputs. |
+| `h-tickets` | Split agreed work into verifiable tickets with coverage and dependencies. |
+| `h-spike-ticket` | Research a project ticket without changing code. Dispatch `h-spike` workers, validate citations and return a brief. Only GitHub offers a comment after draft approval. |
+| `h-resolve-ticket` | Spike a ticket, select an engine (`no`, `to`, `onto light`, full `onto`) and deliver a verified local change or PR/MR according to project policy. |
 | `h-review-pr` | Review one PR with full context (metadata, every review thread, diff, linked issues, checks), delegate analysis to `h-review`, validate findings, show a draft. Posts only after explicit approval of that draft. References: `context-pack.md`, `draft-format.md`. |
-| `h-continue-pr` | Address feedback on an existing PR: collect requested changes and unresolved threads, check out the exact head, make the smallest verified fixes, push to the same branch, post one summary comment, resolve only threads actually addressed. Needs no engine. |
+| `h-address-feedback` | Address feedback on an existing PR: collect requested changes and unresolved threads, check out the exact head, make the smallest verified fixes, push to the same branch, post one summary comment, resolve only threads actually addressed. Needs no engine. |
 | `h-resolve-conflicts` | Resolve only an existing PR's merge conflicts: pin base/head, preserve both sides' intent, verify and push normally to the same head. No engine, unrelated hardening or implicit comments. A conflict-free pair is a no-op; broader repairs need native-dialog scope approval. |
 | `h-review-batch` | Review many open PRs (default 10, filter by author) or a list: one `h-review` worker per PR, all drafts shown together, one publication decision. |
-| `h-continue-batch` | Address feedback on a batch of PRs, taking their relationships into account and preserving per-PR verification and publication safeguards. |
+| `h-address-feedback-batch` | Address feedback on a batch of PRs, taking their relationships into account and preserving per-PR verification and publication safeguards. |
 
 ### Standalone
 
@@ -143,17 +147,21 @@ Arguments after the command describe the work.
 | `/to-no-slop [artifact]` | De-slop a to prose artifact. |
 | `/to-bypass` | User-only emergency: `to bypass <change> --to <plan\|do\|done\|archive> --reason "…"` (records `verified: false`). |
 | `/no [work]` | Run work through the `no` implementer and reviewer. |
-| `/h-spike-issue <issue>` | Research an issue into a brief. |
-| `/h-resolve-issue <issue>` | Resolve an issue to a verified PR. |
+| `/h-grill [design]` | Interview and document project decisions. |
+| `/h-wayfinder <goal or map>` | Chart a map or work through a decision. |
+| `/h-spec [source]` | Write one testable project spec. |
+| `/h-tickets [source]` | Prepare an ordered backlog with blocking links. |
+| `/h-spike-ticket <ticket>` | Research a ticket into a brief. |
+| `/h-resolve-ticket <ticket>` | Resolve a ticket locally or by verified PR/MR. |
 | `/h-review-pr <pr>` | Draft a review of one PR. |
-| `/h-continue-pr <pr>` | Address a PR's feedback and update it. |
+| `/h-address-feedback <pr>` | Address a PR's feedback and update it. |
 | `/h-resolve-conflicts <pr>` | Resolve only merge conflicts and update the same PR head. |
 | `/h-review-batch <repo-url \| prs…> [limit N] [author USER]` | Draft reviews for many PRs. |
-| `/h-continue-batch <repo-url \| prs…> [limit N] [author USER]` | Continue many PRs. |
+| `/h-address-feedback-batch <repo-url \| prs…> [limit N] [author USER]` | Address feedback across PRs. |
 | `/handoff [focus]` | Write a handoff document. |
 | `/grill [plan]` | Stress-test a plan by interview. |
 
-Issue references: a GitHub issue URL or `OWNER/REPO#NUMBER`. PR references: a
+Ticket references: a [project ticket](project-context.md#ticket-intake-and-delivery-for-h), GitHub issue URL or `OWNER/REPO#NUMBER`. PR references: a
 URL, `OWNER/REPO#NUMBER`, a number, or a unique head branch.
 
 Every command continues to its success endpoint in the same invocation unless

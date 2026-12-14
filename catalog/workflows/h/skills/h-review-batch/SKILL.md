@@ -19,7 +19,7 @@ final table with reviewed/failed/posted counts and any posted URLs. While
 approval is pending, leave all drafts unpublished. Continue to this endpoint
 in the same invocation unless the user names an earlier endpoint or asks to
 pause. Follow
-[h GitHub skill autonomy](../h-resolve-issue/references/autonomy.md) for failure
+[h skill autonomy](../h-resolve-ticket/references/autonomy.md) for failure
 recovery, trusted workspace execution, and permission boundaries; it never
 replaces explicit approval of the shown drafts.
 
@@ -112,7 +112,9 @@ retain the explicit shown-draft approval path below rather than truncating them.
    a new review and approval for that PR; unaffected approved drafts proceed.
    Include reviewed OIDs in every body; report each URL and each failure exactly.
 11. **Report.** Counts (reviewed, failed, posted), the table, posted comment
-    URLs, and residual risks.
+     URLs, and residual risks. Keep the validated findings keyed by PR URL
+     and reviewed base/head for an explicitly requested `/h-address-feedback-batch`.
+     Never start fixes as part of review.
 
 ## Common mistakes
 

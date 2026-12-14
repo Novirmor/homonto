@@ -94,7 +94,7 @@ adapters ([ADR 0093](../adr/0093-separate-core-projection-from-development-engin
   and owns shared coordination and workspace contracts.
 - **Engines** (`onto`, `to`, `no`) own development methods, their skills, and
   their specialist workers.
-- **Workflows** (`h`) own concrete external processes (GitHub issues and PRs).
+- **Workflows** (`h`) coordinate project tickets and GitHub PRs.
 - **Integrations** adapt homonto to OpenCode 2 and Claude Code and own
   native rendering, diagnostics, and runtime plugins.
 - **Independent skills** (`grilling`, `handoff`) install without an engine or

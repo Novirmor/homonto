@@ -52,6 +52,14 @@ denied or dismissed, report the pending decision without assuming an answer.
 - **Go deepest where it's riskiest.** Spend questions on the decisions that are
   expensive to reverse or that everything downstream rests on. Skip the ones
   that are cheap to change later, and say you're skipping them.
+- **Probe technical choices too.** Inspect manifests, lockfiles, deployment
+  constraints, tests and accepted ADRs first. For engineering plans ask about
+  unresolved technology, runtime, framework and architecture trade-offs.
+  Compare the current stack with a concrete alternative: what constraint
+  justifies a dependency or service boundary? Who owns the data, what fails
+  on retry, and how would we test or roll back the choice? For a new project
+  propose a stack based on constraints. Ask only the applicable questions,
+  one at a time; don't reopen settled choices without new evidence.
 
 ## Track and close
 

@@ -1,13 +1,17 @@
 -- plan 1 --
 claude:
   + command.grill = $ROOT/repo/.claude/commands/grill.md -> ../../.homonto/catalog/commands/grill.md
-  + command.h-continue-batch = $ROOT/repo/.claude/commands/h-continue-batch.md -> ../../.homonto/catalog/commands/h-continue-batch.md
-  + command.h-continue-pr = $ROOT/repo/.claude/commands/h-continue-pr.md -> ../../.homonto/catalog/commands/h-continue-pr.md
+  + command.h-address-feedback = $ROOT/repo/.claude/commands/h-address-feedback.md -> ../../.homonto/catalog/commands/h-address-feedback.md
+  + command.h-address-feedback-batch = $ROOT/repo/.claude/commands/h-address-feedback-batch.md -> ../../.homonto/catalog/commands/h-address-feedback-batch.md
+  + command.h-grill = $ROOT/repo/.claude/commands/h-grill.md -> ../../.homonto/catalog/commands/h-grill.md
   + command.h-resolve-conflicts = $ROOT/repo/.claude/commands/h-resolve-conflicts.md -> ../../.homonto/catalog/commands/h-resolve-conflicts.md
-  + command.h-resolve-issue = $ROOT/repo/.claude/commands/h-resolve-issue.md -> ../../.homonto/catalog/commands/h-resolve-issue.md
+  + command.h-resolve-ticket = $ROOT/repo/.claude/commands/h-resolve-ticket.md -> ../../.homonto/catalog/commands/h-resolve-ticket.md
   + command.h-review-batch = $ROOT/repo/.claude/commands/h-review-batch.md -> ../../.homonto/catalog/commands/h-review-batch.md
   + command.h-review-pr = $ROOT/repo/.claude/commands/h-review-pr.md -> ../../.homonto/catalog/commands/h-review-pr.md
-  + command.h-spike-issue = $ROOT/repo/.claude/commands/h-spike-issue.md -> ../../.homonto/catalog/commands/h-spike-issue.md
+  + command.h-spec = $ROOT/repo/.claude/commands/h-spec.md -> ../../.homonto/catalog/commands/h-spec.md
+  + command.h-spike-ticket = $ROOT/repo/.claude/commands/h-spike-ticket.md -> ../../.homonto/catalog/commands/h-spike-ticket.md
+  + command.h-tickets = $ROOT/repo/.claude/commands/h-tickets.md -> ../../.homonto/catalog/commands/h-tickets.md
+  + command.h-wayfinder = $ROOT/repo/.claude/commands/h-wayfinder.md -> ../../.homonto/catalog/commands/h-wayfinder.md
   + command.onto = $ROOT/repo/.claude/commands/onto.md -> ../../.homonto/catalog/commands/onto.md
   + command.onto-build = $ROOT/repo/.claude/commands/onto-build.md -> ../../.homonto/catalog/commands/onto-build.md
   + command.onto-bypass = $ROOT/repo/.claude/commands/onto-bypass.md -> ../../.homonto/catalog/commands/onto-bypass.md
@@ -34,13 +38,17 @@ claude:
   + projsetting.permissions.ask = ["mcp__homonto__homonto_github_publish"]
   + projsetting.permissions.deny = ["Bash(homonto runtime:*)"]
   + setting.model = "sonnet"
-  + skill.h-continue-batch = $ROOT/repo/.claude/skills/h-continue-batch -> ../../.homonto/catalog/skills/h-continue-batch
-  + skill.h-continue-pr = $ROOT/repo/.claude/skills/h-continue-pr -> ../../.homonto/catalog/skills/h-continue-pr
+  + skill.h-address-feedback = $ROOT/repo/.claude/skills/h-address-feedback -> ../../.homonto/catalog/skills/h-address-feedback
+  + skill.h-address-feedback-batch = $ROOT/repo/.claude/skills/h-address-feedback-batch -> ../../.homonto/catalog/skills/h-address-feedback-batch
+  + skill.h-grill = $ROOT/repo/.claude/skills/h-grill -> ../../.homonto/catalog/skills/h-grill
   + skill.h-resolve-conflicts = $ROOT/repo/.claude/skills/h-resolve-conflicts -> ../../.homonto/catalog/skills/h-resolve-conflicts
-  + skill.h-resolve-issue = $ROOT/repo/.claude/skills/h-resolve-issue -> ../../.homonto/catalog/skills/h-resolve-issue
+  + skill.h-resolve-ticket = $ROOT/repo/.claude/skills/h-resolve-ticket -> ../../.homonto/catalog/skills/h-resolve-ticket
   + skill.h-review-batch = $ROOT/repo/.claude/skills/h-review-batch -> ../../.homonto/catalog/skills/h-review-batch
   + skill.h-review-pr = $ROOT/repo/.claude/skills/h-review-pr -> ../../.homonto/catalog/skills/h-review-pr
-  + skill.h-spike-issue = $ROOT/repo/.claude/skills/h-spike-issue -> ../../.homonto/catalog/skills/h-spike-issue
+  + skill.h-spec = $ROOT/repo/.claude/skills/h-spec -> ../../.homonto/catalog/skills/h-spec
+  + skill.h-spike-ticket = $ROOT/repo/.claude/skills/h-spike-ticket -> ../../.homonto/catalog/skills/h-spike-ticket
+  + skill.h-tickets = $ROOT/repo/.claude/skills/h-tickets -> ../../.homonto/catalog/skills/h-tickets
+  + skill.h-wayfinder = $ROOT/repo/.claude/skills/h-wayfinder -> ../../.homonto/catalog/skills/h-wayfinder
   + skill.handoff = $ROOT/home/.claude/skills/handoff -> $ROOT/repo/.homonto/catalog/skills/handoff
   + skill.homonto = $ROOT/repo/.claude/skills/homonto -> ../../.homonto/catalog/skills/homonto
   + skill.onto = $ROOT/repo/.claude/skills/onto -> ../../.homonto/catalog/skills/onto
@@ -69,13 +77,17 @@ claude:
 -- repo/.claude/agents/onto-reviewer.md -> ../../.homonto/catalog/subagents/onto-reviewer.claude.md --
 -- repo/.claude/agents/onto-skeptic.md -> ../../.homonto/catalog/subagents/onto-skeptic.claude.md --
 -- repo/.claude/commands/grill.md -> ../../.homonto/catalog/commands/grill.md --
--- repo/.claude/commands/h-continue-batch.md -> ../../.homonto/catalog/commands/h-continue-batch.md --
--- repo/.claude/commands/h-continue-pr.md -> ../../.homonto/catalog/commands/h-continue-pr.md --
+-- repo/.claude/commands/h-address-feedback-batch.md -> ../../.homonto/catalog/commands/h-address-feedback-batch.md --
+-- repo/.claude/commands/h-address-feedback.md -> ../../.homonto/catalog/commands/h-address-feedback.md --
+-- repo/.claude/commands/h-grill.md -> ../../.homonto/catalog/commands/h-grill.md --
 -- repo/.claude/commands/h-resolve-conflicts.md -> ../../.homonto/catalog/commands/h-resolve-conflicts.md --
--- repo/.claude/commands/h-resolve-issue.md -> ../../.homonto/catalog/commands/h-resolve-issue.md --
+-- repo/.claude/commands/h-resolve-ticket.md -> ../../.homonto/catalog/commands/h-resolve-ticket.md --
 -- repo/.claude/commands/h-review-batch.md -> ../../.homonto/catalog/commands/h-review-batch.md --
 -- repo/.claude/commands/h-review-pr.md -> ../../.homonto/catalog/commands/h-review-pr.md --
--- repo/.claude/commands/h-spike-issue.md -> ../../.homonto/catalog/commands/h-spike-issue.md --
+-- repo/.claude/commands/h-spec.md -> ../../.homonto/catalog/commands/h-spec.md --
+-- repo/.claude/commands/h-spike-ticket.md -> ../../.homonto/catalog/commands/h-spike-ticket.md --
+-- repo/.claude/commands/h-tickets.md -> ../../.homonto/catalog/commands/h-tickets.md --
+-- repo/.claude/commands/h-wayfinder.md -> ../../.homonto/catalog/commands/h-wayfinder.md --
 -- repo/.claude/commands/onto-build.md -> ../../.homonto/catalog/commands/onto-build.md --
 -- repo/.claude/commands/onto-bypass.md -> ../../.homonto/catalog/commands/onto-bypass.md --
 -- repo/.claude/commands/onto-close.md -> ../../.homonto/catalog/commands/onto-close.md --
@@ -134,13 +146,17 @@ claude:
 		"deny": ["Bash(homonto runtime:*)"]
 	}
 }
--- repo/.claude/skills/h-continue-batch -> ../../.homonto/catalog/skills/h-continue-batch --
--- repo/.claude/skills/h-continue-pr -> ../../.homonto/catalog/skills/h-continue-pr --
+-- repo/.claude/skills/h-address-feedback -> ../../.homonto/catalog/skills/h-address-feedback --
+-- repo/.claude/skills/h-address-feedback-batch -> ../../.homonto/catalog/skills/h-address-feedback-batch --
+-- repo/.claude/skills/h-grill -> ../../.homonto/catalog/skills/h-grill --
 -- repo/.claude/skills/h-resolve-conflicts -> ../../.homonto/catalog/skills/h-resolve-conflicts --
--- repo/.claude/skills/h-resolve-issue -> ../../.homonto/catalog/skills/h-resolve-issue --
+-- repo/.claude/skills/h-resolve-ticket -> ../../.homonto/catalog/skills/h-resolve-ticket --
 -- repo/.claude/skills/h-review-batch -> ../../.homonto/catalog/skills/h-review-batch --
 -- repo/.claude/skills/h-review-pr -> ../../.homonto/catalog/skills/h-review-pr --
--- repo/.claude/skills/h-spike-issue -> ../../.homonto/catalog/skills/h-spike-issue --
+-- repo/.claude/skills/h-spec -> ../../.homonto/catalog/skills/h-spec --
+-- repo/.claude/skills/h-spike-ticket -> ../../.homonto/catalog/skills/h-spike-ticket --
+-- repo/.claude/skills/h-tickets -> ../../.homonto/catalog/skills/h-tickets --
+-- repo/.claude/skills/h-wayfinder -> ../../.homonto/catalog/skills/h-wayfinder --
 -- repo/.claude/skills/homonto -> ../../.homonto/catalog/skills/homonto --
 -- repo/.claude/skills/onto -> ../../.homonto/catalog/skills/onto --
 -- repo/.claude/skills/onto-build -> ../../.homonto/catalog/skills/onto-build --
@@ -151,13 +167,17 @@ claude:
 -- repo/.claude/skills/onto-open -> ../../.homonto/catalog/skills/onto-open --
 -- repo/.claude/skills/onto-verify -> ../../.homonto/catalog/skills/onto-verify --
 -- repo/.homonto/catalog/commands/grill.md (catalog) --
--- repo/.homonto/catalog/commands/h-continue-batch.md (catalog) --
--- repo/.homonto/catalog/commands/h-continue-pr.md (catalog) --
+-- repo/.homonto/catalog/commands/h-address-feedback-batch.md (catalog) --
+-- repo/.homonto/catalog/commands/h-address-feedback.md (catalog) --
+-- repo/.homonto/catalog/commands/h-grill.md (catalog) --
 -- repo/.homonto/catalog/commands/h-resolve-conflicts.md (catalog) --
--- repo/.homonto/catalog/commands/h-resolve-issue.md (catalog) --
+-- repo/.homonto/catalog/commands/h-resolve-ticket.md (catalog) --
 -- repo/.homonto/catalog/commands/h-review-batch.md (catalog) --
 -- repo/.homonto/catalog/commands/h-review-pr.md (catalog) --
--- repo/.homonto/catalog/commands/h-spike-issue.md (catalog) --
+-- repo/.homonto/catalog/commands/h-spec.md (catalog) --
+-- repo/.homonto/catalog/commands/h-spike-ticket.md (catalog) --
+-- repo/.homonto/catalog/commands/h-tickets.md (catalog) --
+-- repo/.homonto/catalog/commands/h-wayfinder.md (catalog) --
 -- repo/.homonto/catalog/commands/onto-build.md (catalog) --
 -- repo/.homonto/catalog/commands/onto-bypass.md (catalog) --
 -- repo/.homonto/catalog/commands/onto-close.md (catalog) --
@@ -187,16 +207,23 @@ claude:
 -- repo/.homonto/catalog/plugins/homonto-workflow/v2.ts (catalog) --
 -- repo/.homonto/catalog/plugins/permission-observer/index.ts (catalog) --
 -- repo/.homonto/catalog/plugins/permission-observer/v2.ts (catalog) --
--- repo/.homonto/catalog/skills/h-continue-batch/SKILL.md (catalog) --
--- repo/.homonto/catalog/skills/h-continue-pr/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/h-address-feedback-batch/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/h-address-feedback/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/h-grill/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/h-grill/references/interview.md (catalog) --
 -- repo/.homonto/catalog/skills/h-resolve-conflicts/SKILL.md (catalog) --
--- repo/.homonto/catalog/skills/h-resolve-issue/SKILL.md (catalog) --
--- repo/.homonto/catalog/skills/h-resolve-issue/references/autonomy.md (catalog) --
+-- repo/.homonto/catalog/skills/h-resolve-ticket/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/h-resolve-ticket/references/autonomy.md (catalog) --
 -- repo/.homonto/catalog/skills/h-review-batch/SKILL.md (catalog) --
 -- repo/.homonto/catalog/skills/h-review-pr/SKILL.md (catalog) --
 -- repo/.homonto/catalog/skills/h-review-pr/references/context-pack.md (catalog) --
 -- repo/.homonto/catalog/skills/h-review-pr/references/draft-format.md (catalog) --
--- repo/.homonto/catalog/skills/h-spike-issue/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/h-spec/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/h-spec/references/planning.md (catalog) --
+-- repo/.homonto/catalog/skills/h-spike-ticket/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/h-spike-ticket/references/tickets.md (catalog) --
+-- repo/.homonto/catalog/skills/h-tickets/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/h-wayfinder/SKILL.md (catalog) --
 -- repo/.homonto/catalog/skills/handoff/SKILL.md (catalog) --
 -- repo/.homonto/catalog/skills/homonto/SKILL.md (catalog) --
 -- repo/.homonto/catalog/skills/homonto/references/autonomy.md (catalog) --
@@ -252,13 +279,17 @@ maxTurns: 120
 homonto_policy (decoded):
   external:
     "$ROOT/home/.claude/skills/handoff"
-    "$ROOT/repo/.claude/skills/h-continue-batch"
-    "$ROOT/repo/.claude/skills/h-continue-pr"
+    "$ROOT/repo/.claude/skills/h-address-feedback"
+    "$ROOT/repo/.claude/skills/h-address-feedback-batch"
+    "$ROOT/repo/.claude/skills/h-grill"
     "$ROOT/repo/.claude/skills/h-resolve-conflicts"
-    "$ROOT/repo/.claude/skills/h-resolve-issue"
+    "$ROOT/repo/.claude/skills/h-resolve-ticket"
     "$ROOT/repo/.claude/skills/h-review-batch"
     "$ROOT/repo/.claude/skills/h-review-pr"
-    "$ROOT/repo/.claude/skills/h-spike-issue"
+    "$ROOT/repo/.claude/skills/h-spec"
+    "$ROOT/repo/.claude/skills/h-spike-ticket"
+    "$ROOT/repo/.claude/skills/h-tickets"
+    "$ROOT/repo/.claude/skills/h-wayfinder"
     "$ROOT/repo/.claude/skills/homonto"
     "$ROOT/repo/.claude/skills/onto"
     "$ROOT/repo/.claude/skills/onto-build"
@@ -268,13 +299,17 @@ homonto_policy (decoded):
     "$ROOT/repo/.claude/skills/onto-no-slop"
     "$ROOT/repo/.claude/skills/onto-open"
     "$ROOT/repo/.claude/skills/onto-verify"
-    "$ROOT/repo/.homonto/catalog/skills/h-continue-batch"
-    "$ROOT/repo/.homonto/catalog/skills/h-continue-pr"
+    "$ROOT/repo/.homonto/catalog/skills/h-address-feedback"
+    "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch"
+    "$ROOT/repo/.homonto/catalog/skills/h-grill"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts"
-    "$ROOT/repo/.homonto/catalog/skills/h-resolve-issue"
+    "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket"
     "$ROOT/repo/.homonto/catalog/skills/h-review-batch"
     "$ROOT/repo/.homonto/catalog/skills/h-review-pr"
-    "$ROOT/repo/.homonto/catalog/skills/h-spike-issue"
+    "$ROOT/repo/.homonto/catalog/skills/h-spec"
+    "$ROOT/repo/.homonto/catalog/skills/h-spike-ticket"
+    "$ROOT/repo/.homonto/catalog/skills/h-tickets"
+    "$ROOT/repo/.homonto/catalog/skills/h-wayfinder"
     "$ROOT/repo/.homonto/catalog/skills/handoff"
     "$ROOT/repo/.homonto/catalog/skills/homonto"
     "$ROOT/repo/.homonto/catalog/skills/onto"
@@ -305,19 +340,23 @@ homonto:
   spawn: []
 -- repo/.homonto/catalog/subagents/h-spike.claude.md (frontmatter) --
 name: "h-spike"
-description: Use to research a GitHub issue or open question read-only — investigate the codebase against a supplied issue packet and return findings, candidate code paths, unknowns, risks, and a workflow recommendation. Read-only, so dispatch one per independent question concurrently.
+description: Research a project ticket or open question read-only. Investigate the codebase against a supplied packet and return findings, candidate code paths, unknowns, risks, and a workflow recommendation.
 disallowedTools: Edit, Write, MultiEdit, NotebookEdit, Bash, AskUserQuestion, Agent, Task, mcp__homonto
 maxTurns: 120
 homonto_policy (decoded):
   external:
     "$ROOT/home/.claude/skills/handoff"
-    "$ROOT/repo/.claude/skills/h-continue-batch"
-    "$ROOT/repo/.claude/skills/h-continue-pr"
+    "$ROOT/repo/.claude/skills/h-address-feedback"
+    "$ROOT/repo/.claude/skills/h-address-feedback-batch"
+    "$ROOT/repo/.claude/skills/h-grill"
     "$ROOT/repo/.claude/skills/h-resolve-conflicts"
-    "$ROOT/repo/.claude/skills/h-resolve-issue"
+    "$ROOT/repo/.claude/skills/h-resolve-ticket"
     "$ROOT/repo/.claude/skills/h-review-batch"
     "$ROOT/repo/.claude/skills/h-review-pr"
-    "$ROOT/repo/.claude/skills/h-spike-issue"
+    "$ROOT/repo/.claude/skills/h-spec"
+    "$ROOT/repo/.claude/skills/h-spike-ticket"
+    "$ROOT/repo/.claude/skills/h-tickets"
+    "$ROOT/repo/.claude/skills/h-wayfinder"
     "$ROOT/repo/.claude/skills/homonto"
     "$ROOT/repo/.claude/skills/onto"
     "$ROOT/repo/.claude/skills/onto-build"
@@ -327,13 +366,17 @@ homonto_policy (decoded):
     "$ROOT/repo/.claude/skills/onto-no-slop"
     "$ROOT/repo/.claude/skills/onto-open"
     "$ROOT/repo/.claude/skills/onto-verify"
-    "$ROOT/repo/.homonto/catalog/skills/h-continue-batch"
-    "$ROOT/repo/.homonto/catalog/skills/h-continue-pr"
+    "$ROOT/repo/.homonto/catalog/skills/h-address-feedback"
+    "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch"
+    "$ROOT/repo/.homonto/catalog/skills/h-grill"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts"
-    "$ROOT/repo/.homonto/catalog/skills/h-resolve-issue"
+    "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket"
     "$ROOT/repo/.homonto/catalog/skills/h-review-batch"
     "$ROOT/repo/.homonto/catalog/skills/h-review-pr"
-    "$ROOT/repo/.homonto/catalog/skills/h-spike-issue"
+    "$ROOT/repo/.homonto/catalog/skills/h-spec"
+    "$ROOT/repo/.homonto/catalog/skills/h-spike-ticket"
+    "$ROOT/repo/.homonto/catalog/skills/h-tickets"
+    "$ROOT/repo/.homonto/catalog/skills/h-wayfinder"
     "$ROOT/repo/.homonto/catalog/skills/handoff"
     "$ROOT/repo/.homonto/catalog/skills/homonto"
     "$ROOT/repo/.homonto/catalog/skills/onto"
@@ -348,11 +391,11 @@ homonto_policy (decoded):
   scoped: true
 -- repo/.homonto/catalog/subagents/h-spike.md (frontmatter) --
 name: h-spike
-description: Use to research a GitHub issue or open question read-only — investigate the codebase against a supplied issue packet and return findings, candidate code paths, unknowns, risks, and a workflow recommendation. Read-only, so dispatch one per independent question concurrently.
+description: Research a project ticket or open question read-only. Investigate the codebase against a supplied packet and return findings, candidate code paths, unknowns, risks, and a workflow recommendation.
 mode: subagent
 # Neutral capability intent rendered by internal/agentfm (ADR 0035): the
 # spiker denies edits and shell commands. The coordinator supplies authoritative
-# GitHub context; supporting web research grants no workspace write handle.
+# ticket context; supporting web research grants no workspace write handle.
 # The installer picks its model ([subagents.h-spike.<tool>]).
 homonto:
   steps: 120
@@ -655,13 +698,17 @@ homonto_policy (decoded):
     ask rtk proxy homonto -* worktree remove*
   external:
     "$ROOT/home/.claude/skills/handoff"
-    "$ROOT/repo/.claude/skills/h-continue-batch"
-    "$ROOT/repo/.claude/skills/h-continue-pr"
+    "$ROOT/repo/.claude/skills/h-address-feedback"
+    "$ROOT/repo/.claude/skills/h-address-feedback-batch"
+    "$ROOT/repo/.claude/skills/h-grill"
     "$ROOT/repo/.claude/skills/h-resolve-conflicts"
-    "$ROOT/repo/.claude/skills/h-resolve-issue"
+    "$ROOT/repo/.claude/skills/h-resolve-ticket"
     "$ROOT/repo/.claude/skills/h-review-batch"
     "$ROOT/repo/.claude/skills/h-review-pr"
-    "$ROOT/repo/.claude/skills/h-spike-issue"
+    "$ROOT/repo/.claude/skills/h-spec"
+    "$ROOT/repo/.claude/skills/h-spike-ticket"
+    "$ROOT/repo/.claude/skills/h-tickets"
+    "$ROOT/repo/.claude/skills/h-wayfinder"
     "$ROOT/repo/.claude/skills/homonto"
     "$ROOT/repo/.claude/skills/onto"
     "$ROOT/repo/.claude/skills/onto-build"
@@ -671,13 +718,17 @@ homonto_policy (decoded):
     "$ROOT/repo/.claude/skills/onto-no-slop"
     "$ROOT/repo/.claude/skills/onto-open"
     "$ROOT/repo/.claude/skills/onto-verify"
-    "$ROOT/repo/.homonto/catalog/skills/h-continue-batch"
-    "$ROOT/repo/.homonto/catalog/skills/h-continue-pr"
+    "$ROOT/repo/.homonto/catalog/skills/h-address-feedback"
+    "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch"
+    "$ROOT/repo/.homonto/catalog/skills/h-grill"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts"
-    "$ROOT/repo/.homonto/catalog/skills/h-resolve-issue"
+    "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket"
     "$ROOT/repo/.homonto/catalog/skills/h-review-batch"
     "$ROOT/repo/.homonto/catalog/skills/h-review-pr"
-    "$ROOT/repo/.homonto/catalog/skills/h-spike-issue"
+    "$ROOT/repo/.homonto/catalog/skills/h-spec"
+    "$ROOT/repo/.homonto/catalog/skills/h-spike-ticket"
+    "$ROOT/repo/.homonto/catalog/skills/h-tickets"
+    "$ROOT/repo/.homonto/catalog/skills/h-wayfinder"
     "$ROOT/repo/.homonto/catalog/skills/handoff"
     "$ROOT/repo/.homonto/catalog/skills/homonto"
     "$ROOT/repo/.homonto/catalog/skills/onto"
@@ -747,13 +798,17 @@ maxTurns: 120
 homonto_policy (decoded):
   external:
     "$ROOT/home/.claude/skills/handoff"
-    "$ROOT/repo/.claude/skills/h-continue-batch"
-    "$ROOT/repo/.claude/skills/h-continue-pr"
+    "$ROOT/repo/.claude/skills/h-address-feedback"
+    "$ROOT/repo/.claude/skills/h-address-feedback-batch"
+    "$ROOT/repo/.claude/skills/h-grill"
     "$ROOT/repo/.claude/skills/h-resolve-conflicts"
-    "$ROOT/repo/.claude/skills/h-resolve-issue"
+    "$ROOT/repo/.claude/skills/h-resolve-ticket"
     "$ROOT/repo/.claude/skills/h-review-batch"
     "$ROOT/repo/.claude/skills/h-review-pr"
-    "$ROOT/repo/.claude/skills/h-spike-issue"
+    "$ROOT/repo/.claude/skills/h-spec"
+    "$ROOT/repo/.claude/skills/h-spike-ticket"
+    "$ROOT/repo/.claude/skills/h-tickets"
+    "$ROOT/repo/.claude/skills/h-wayfinder"
     "$ROOT/repo/.claude/skills/homonto"
     "$ROOT/repo/.claude/skills/onto"
     "$ROOT/repo/.claude/skills/onto-build"
@@ -763,13 +818,17 @@ homonto_policy (decoded):
     "$ROOT/repo/.claude/skills/onto-no-slop"
     "$ROOT/repo/.claude/skills/onto-open"
     "$ROOT/repo/.claude/skills/onto-verify"
-    "$ROOT/repo/.homonto/catalog/skills/h-continue-batch"
-    "$ROOT/repo/.homonto/catalog/skills/h-continue-pr"
+    "$ROOT/repo/.homonto/catalog/skills/h-address-feedback"
+    "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch"
+    "$ROOT/repo/.homonto/catalog/skills/h-grill"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts"
-    "$ROOT/repo/.homonto/catalog/skills/h-resolve-issue"
+    "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket"
     "$ROOT/repo/.homonto/catalog/skills/h-review-batch"
     "$ROOT/repo/.homonto/catalog/skills/h-review-pr"
-    "$ROOT/repo/.homonto/catalog/skills/h-spike-issue"
+    "$ROOT/repo/.homonto/catalog/skills/h-spec"
+    "$ROOT/repo/.homonto/catalog/skills/h-spike-ticket"
+    "$ROOT/repo/.homonto/catalog/skills/h-tickets"
+    "$ROOT/repo/.homonto/catalog/skills/h-wayfinder"
     "$ROOT/repo/.homonto/catalog/skills/handoff"
     "$ROOT/repo/.homonto/catalog/skills/homonto"
     "$ROOT/repo/.homonto/catalog/skills/onto"
@@ -1270,13 +1329,17 @@ homonto_policy (decoded):
     "$ROOT/repo/docs"
   external:
     "$ROOT/home/.claude/skills/handoff"
-    "$ROOT/repo/.claude/skills/h-continue-batch"
-    "$ROOT/repo/.claude/skills/h-continue-pr"
+    "$ROOT/repo/.claude/skills/h-address-feedback"
+    "$ROOT/repo/.claude/skills/h-address-feedback-batch"
+    "$ROOT/repo/.claude/skills/h-grill"
     "$ROOT/repo/.claude/skills/h-resolve-conflicts"
-    "$ROOT/repo/.claude/skills/h-resolve-issue"
+    "$ROOT/repo/.claude/skills/h-resolve-ticket"
     "$ROOT/repo/.claude/skills/h-review-batch"
     "$ROOT/repo/.claude/skills/h-review-pr"
-    "$ROOT/repo/.claude/skills/h-spike-issue"
+    "$ROOT/repo/.claude/skills/h-spec"
+    "$ROOT/repo/.claude/skills/h-spike-ticket"
+    "$ROOT/repo/.claude/skills/h-tickets"
+    "$ROOT/repo/.claude/skills/h-wayfinder"
     "$ROOT/repo/.claude/skills/homonto"
     "$ROOT/repo/.claude/skills/onto"
     "$ROOT/repo/.claude/skills/onto-build"
@@ -1286,13 +1349,17 @@ homonto_policy (decoded):
     "$ROOT/repo/.claude/skills/onto-no-slop"
     "$ROOT/repo/.claude/skills/onto-open"
     "$ROOT/repo/.claude/skills/onto-verify"
-    "$ROOT/repo/.homonto/catalog/skills/h-continue-batch"
-    "$ROOT/repo/.homonto/catalog/skills/h-continue-pr"
+    "$ROOT/repo/.homonto/catalog/skills/h-address-feedback"
+    "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch"
+    "$ROOT/repo/.homonto/catalog/skills/h-grill"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts"
-    "$ROOT/repo/.homonto/catalog/skills/h-resolve-issue"
+    "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket"
     "$ROOT/repo/.homonto/catalog/skills/h-review-batch"
     "$ROOT/repo/.homonto/catalog/skills/h-review-pr"
-    "$ROOT/repo/.homonto/catalog/skills/h-spike-issue"
+    "$ROOT/repo/.homonto/catalog/skills/h-spec"
+    "$ROOT/repo/.homonto/catalog/skills/h-spike-ticket"
+    "$ROOT/repo/.homonto/catalog/skills/h-tickets"
+    "$ROOT/repo/.homonto/catalog/skills/h-wayfinder"
     "$ROOT/repo/.homonto/catalog/skills/handoff"
     "$ROOT/repo/.homonto/catalog/skills/homonto"
     "$ROOT/repo/.homonto/catalog/skills/onto"
@@ -1368,13 +1435,17 @@ maxTurns: 120
 homonto_policy (decoded):
   external:
     "$ROOT/home/.claude/skills/handoff"
-    "$ROOT/repo/.claude/skills/h-continue-batch"
-    "$ROOT/repo/.claude/skills/h-continue-pr"
+    "$ROOT/repo/.claude/skills/h-address-feedback"
+    "$ROOT/repo/.claude/skills/h-address-feedback-batch"
+    "$ROOT/repo/.claude/skills/h-grill"
     "$ROOT/repo/.claude/skills/h-resolve-conflicts"
-    "$ROOT/repo/.claude/skills/h-resolve-issue"
+    "$ROOT/repo/.claude/skills/h-resolve-ticket"
     "$ROOT/repo/.claude/skills/h-review-batch"
     "$ROOT/repo/.claude/skills/h-review-pr"
-    "$ROOT/repo/.claude/skills/h-spike-issue"
+    "$ROOT/repo/.claude/skills/h-spec"
+    "$ROOT/repo/.claude/skills/h-spike-ticket"
+    "$ROOT/repo/.claude/skills/h-tickets"
+    "$ROOT/repo/.claude/skills/h-wayfinder"
     "$ROOT/repo/.claude/skills/homonto"
     "$ROOT/repo/.claude/skills/onto"
     "$ROOT/repo/.claude/skills/onto-build"
@@ -1384,13 +1455,17 @@ homonto_policy (decoded):
     "$ROOT/repo/.claude/skills/onto-no-slop"
     "$ROOT/repo/.claude/skills/onto-open"
     "$ROOT/repo/.claude/skills/onto-verify"
-    "$ROOT/repo/.homonto/catalog/skills/h-continue-batch"
-    "$ROOT/repo/.homonto/catalog/skills/h-continue-pr"
+    "$ROOT/repo/.homonto/catalog/skills/h-address-feedback"
+    "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch"
+    "$ROOT/repo/.homonto/catalog/skills/h-grill"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts"
-    "$ROOT/repo/.homonto/catalog/skills/h-resolve-issue"
+    "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket"
     "$ROOT/repo/.homonto/catalog/skills/h-review-batch"
     "$ROOT/repo/.homonto/catalog/skills/h-review-pr"
-    "$ROOT/repo/.homonto/catalog/skills/h-spike-issue"
+    "$ROOT/repo/.homonto/catalog/skills/h-spec"
+    "$ROOT/repo/.homonto/catalog/skills/h-spike-ticket"
+    "$ROOT/repo/.homonto/catalog/skills/h-tickets"
+    "$ROOT/repo/.homonto/catalog/skills/h-wayfinder"
     "$ROOT/repo/.homonto/catalog/skills/handoff"
     "$ROOT/repo/.homonto/catalog/skills/homonto"
     "$ROOT/repo/.homonto/catalog/skills/onto"
@@ -1425,13 +1500,17 @@ maxTurns: 120
 homonto_policy (decoded):
   external:
     "$ROOT/home/.claude/skills/handoff"
-    "$ROOT/repo/.claude/skills/h-continue-batch"
-    "$ROOT/repo/.claude/skills/h-continue-pr"
+    "$ROOT/repo/.claude/skills/h-address-feedback"
+    "$ROOT/repo/.claude/skills/h-address-feedback-batch"
+    "$ROOT/repo/.claude/skills/h-grill"
     "$ROOT/repo/.claude/skills/h-resolve-conflicts"
-    "$ROOT/repo/.claude/skills/h-resolve-issue"
+    "$ROOT/repo/.claude/skills/h-resolve-ticket"
     "$ROOT/repo/.claude/skills/h-review-batch"
     "$ROOT/repo/.claude/skills/h-review-pr"
-    "$ROOT/repo/.claude/skills/h-spike-issue"
+    "$ROOT/repo/.claude/skills/h-spec"
+    "$ROOT/repo/.claude/skills/h-spike-ticket"
+    "$ROOT/repo/.claude/skills/h-tickets"
+    "$ROOT/repo/.claude/skills/h-wayfinder"
     "$ROOT/repo/.claude/skills/homonto"
     "$ROOT/repo/.claude/skills/onto"
     "$ROOT/repo/.claude/skills/onto-build"
@@ -1441,13 +1520,17 @@ homonto_policy (decoded):
     "$ROOT/repo/.claude/skills/onto-no-slop"
     "$ROOT/repo/.claude/skills/onto-open"
     "$ROOT/repo/.claude/skills/onto-verify"
-    "$ROOT/repo/.homonto/catalog/skills/h-continue-batch"
-    "$ROOT/repo/.homonto/catalog/skills/h-continue-pr"
+    "$ROOT/repo/.homonto/catalog/skills/h-address-feedback"
+    "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch"
+    "$ROOT/repo/.homonto/catalog/skills/h-grill"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts"
-    "$ROOT/repo/.homonto/catalog/skills/h-resolve-issue"
+    "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket"
     "$ROOT/repo/.homonto/catalog/skills/h-review-batch"
     "$ROOT/repo/.homonto/catalog/skills/h-review-pr"
-    "$ROOT/repo/.homonto/catalog/skills/h-spike-issue"
+    "$ROOT/repo/.homonto/catalog/skills/h-spec"
+    "$ROOT/repo/.homonto/catalog/skills/h-spike-ticket"
+    "$ROOT/repo/.homonto/catalog/skills/h-tickets"
+    "$ROOT/repo/.homonto/catalog/skills/h-wayfinder"
     "$ROOT/repo/.homonto/catalog/skills/handoff"
     "$ROOT/repo/.homonto/catalog/skills/homonto"
     "$ROOT/repo/.homonto/catalog/skills/onto"
@@ -1481,13 +1564,17 @@ homonto:
 -- repo/.homonto/state.json (state) --
 schemaVersion 3
 claude command.grill {"kind":"direct"}
-claude command.h-continue-batch {"kind":"direct"}
-claude command.h-continue-pr {"kind":"direct"}
+claude command.h-address-feedback {"kind":"direct"}
+claude command.h-address-feedback-batch {"kind":"direct"}
+claude command.h-grill {"kind":"direct"}
 claude command.h-resolve-conflicts {"kind":"direct"}
-claude command.h-resolve-issue {"kind":"direct"}
+claude command.h-resolve-ticket {"kind":"direct"}
 claude command.h-review-batch {"kind":"direct"}
 claude command.h-review-pr {"kind":"direct"}
-claude command.h-spike-issue {"kind":"direct"}
+claude command.h-spec {"kind":"direct"}
+claude command.h-spike-ticket {"kind":"direct"}
+claude command.h-tickets {"kind":"direct"}
+claude command.h-wayfinder {"kind":"direct"}
 claude command.onto {"kind":"direct"}
 claude command.onto-build {"kind":"direct"}
 claude command.onto-bypass {"kind":"direct"}
@@ -1514,13 +1601,17 @@ claude projsetting.permissions.allow {"kind":"direct"}
 claude projsetting.permissions.ask {"kind":"direct"}
 claude projsetting.permissions.deny {"kind":"direct"}
 claude setting.model {"kind":"direct"}
-claude skill.h-continue-batch {"kind":"direct"}
-claude skill.h-continue-pr {"kind":"direct"}
+claude skill.h-address-feedback {"kind":"direct"}
+claude skill.h-address-feedback-batch {"kind":"direct"}
+claude skill.h-grill {"kind":"direct"}
 claude skill.h-resolve-conflicts {"kind":"direct"}
-claude skill.h-resolve-issue {"kind":"direct"}
+claude skill.h-resolve-ticket {"kind":"direct"}
 claude skill.h-review-batch {"kind":"direct"}
 claude skill.h-review-pr {"kind":"direct"}
-claude skill.h-spike-issue {"kind":"direct"}
+claude skill.h-spec {"kind":"direct"}
+claude skill.h-spike-ticket {"kind":"direct"}
+claude skill.h-tickets {"kind":"direct"}
+claude skill.h-wayfinder {"kind":"direct"}
 claude skill.handoff {"kind":"direct"}
 claude skill.homonto {"kind":"direct"}
 claude skill.onto {"kind":"direct"}

@@ -204,9 +204,13 @@ func TestHWorkflowInstallsOnlyItsOwnResources(t *testing.T) {
 		t.Fatalf("expand h: %v", err)
 	}
 	wantSkills := map[string]bool{
-		"h-spike-issue": false, "h-resolve-issue": false, "h-review-pr": false,
-		"h-continue-pr": false, "h-resolve-conflicts": false, "h-review-batch": false, "h-continue-batch": false,
+		"h-grill": false, "h-wayfinder": false, "h-spec": false, "h-tickets": false,
+		"h-spike-ticket": false, "h-resolve-ticket": false, "h-review-pr": false,
+		"h-address-feedback": false, "h-resolve-conflicts": false, "h-review-batch": false, "h-address-feedback-batch": false,
 		"homonto": false,
+	}
+	if len(skills) != len(wantSkills) {
+		t.Errorf("h expanded %d skills, want %d", len(skills), len(wantSkills))
 	}
 	for _, skill := range skills {
 		if seen, ok := wantSkills[skill.Name]; ok {
@@ -247,8 +251,8 @@ func TestHWorkflowInstallsOnlyItsOwnResources(t *testing.T) {
 	for _, cmd := range cmds {
 		gotCmds[cmd.Name] = true
 	}
-	for _, want := range []string{"h-spike-issue", "h-resolve-issue", "h-review-pr", "h-continue-pr", "h-resolve-conflicts", "h-review-batch", "h-continue-batch"} {
-		if !gotCmds[want] {
+	for want := range wantSkills {
+		if want != "homonto" && !gotCmds[want] {
 			t.Errorf("h expansion missing command %q", want)
 		}
 	}

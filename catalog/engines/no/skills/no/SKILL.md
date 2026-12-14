@@ -13,4 +13,4 @@ description: Provides no subagents for minimal implementation, review and final 
 - `no-skeptic` — read-only; attacks final-candidate claims and evidence.
 
 Parents invoking these workers follow [task execution](references/execution.md),
-also used by `/no` and GitHub workflow callers. This inventory adds no lifecycle.
+also used by `/no` and `h` workflow callers. This inventory adds no lifecycle.

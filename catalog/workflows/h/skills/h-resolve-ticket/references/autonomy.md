@@ -1,4 +1,4 @@
-# h GitHub skill autonomy
+# h skill autonomy
 
 Follow the shared [autonomous workflow policy](../../homonto/references/autonomy.md).
 Its [workspace and dirty-work policy](../../homonto/references/workspace-policy.md)
@@ -24,7 +24,7 @@ Apart from the new-change workflow selection below, ask only for
 genuinely missing material intent, ambiguous change matches, unattributed dirty work
 that conflicts with safe progress, or a scope change, waiver, destructive
 recovery, or external commitment not already authorized.
-Nontrusted feedback still needs the scope decision required by `h-continue-pr`;
+Nontrusted feedback still needs the scope decision required by `h-address-feedback`;
 trusting execution does not authorize implementing every request in PR text.
 Never discard unrelated work, force-push, rewrite history, bypass verification
 gates, or fabricate evidence. Record routine workflow evidence after performing
@@ -32,8 +32,11 @@ the review it records; it need not claim personal user approval.
 
 ## Workflow selection
 
+Planning commands do not select an engine. Resolve checks the ticket's
+implementation scope and dependencies before selecting one.
+
 Keep configRoot (possibly non-Git) as the workflow command root using
-`--dir "<configRoot>"`, even when source commands run elsewhere. Match issue/PR
+`--dir "<configRoot>"`, even when source commands run elsewhere. Match GitHub issue/PR
 repository identity against declared `[repos]` source aliases, not configRoot's
 origin. Inspect inventories and records at workflow.root and select the matching
 alias explicitly; a bare issue number or branch name across repos is not unique
@@ -63,7 +66,7 @@ The spike brief informs the recommendation; it is not an extra approval gate.
 Check the selected workflow's tooling before driving it; missing required
 tooling is a blocker, not permission to silently substitute another workflow.
 
-Continuation is engine-optional. Follow `h-continue-pr` directly without engine
+Continuation is engine-optional. Follow `h-address-feedback` directly without engine
 selection or lifecycle creation unless the user explicitly selects an engine.
 If an existing selected task has pending delivery, reconcile its recorded
 candidate first under the publication contract; do not silently abandon it or
@@ -113,7 +116,8 @@ Do not use open-web tools, scripts, or wrappers to evade permissions. Patterns
 cannot sandbox scripts or wrappers, constrain all shell directory access, or
 recognize every risky tool; these are known host-enforcement limits, not grants.
 
-Resolve authorizes its verified push and PR creation; continue authorizes its
+Local resolve grants no publication. PR/MR resolve authorizes its verified
+push and PR/MR creation; continue authorizes its
 verified push, summary comment, and demonstrably addressed thread resolutions.
 Neither needs a second conversational publication approval for those actions.
 Review and spike publication are different: only explicit approval of the shown draft

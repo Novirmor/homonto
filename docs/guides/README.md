@@ -32,7 +32,7 @@
 | [onto workflow](onto-workflow.md) | The evidence-gated lifecycle, phase by phase |
 | [to workflow](to-workflow.md) | The minimal plan → do → done loop |
 | [no engine](no-workflow.md) | Implement and review without records |
-| [h GitHub workflow](h-workflow.md) | Issues and pull requests |
+| [h workflow](h-workflow.md) | Project tickets, local delivery and GitHub PRs |
 | [Workspaces](workspaces.md) | Several repositories, worktrees, managed records, workspace tasks |
 | [Cleaning up terminal workflows](workflow-cleanup.md) | Archive abandoned records and remove finished worktrees safely |
 | [Principles](principles.md) | YAGNI and KISS as the skills apply them |

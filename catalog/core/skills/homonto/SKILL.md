@@ -83,7 +83,7 @@ add a repo declaration rather than approving an arbitrary directory at runtime.
   skips design and skeptics for bounded work.
 - **to** serves focused solo work with less ceremony: `plan -> do -> done`.
 - **no** provides an implementer and reviewer without a binary or lifecycle.
-- **h** is an independently installed GitHub workflow bundle.
+- **h** is an independently installed workflow for project tickets and GitHub PRs.
 
 All engines may coexist at installation. Pick exactly one per task using
 [new-change workflow selection](references/workflow-selection.md)

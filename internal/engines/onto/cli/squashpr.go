@@ -91,8 +91,15 @@ func validateSquashPR(root, dir, receipt string, entry integrationrecord.Entry) 
 	if err := isAncestor(dir, sha, "refs/heads/"+entry.BaseBranch); err != nil {
 		return "", fmt.Errorf("squash commit is not on receiving branch: %w", err)
 	}
-	paths, err := changedPaths(dir, pr.Head.SHA, sha)
-	if err != nil || len(paths) != 0 {
+	// Compare tree IDs directly: diff.ignoreSubmodules can hide changed gitlinks.
+	treeCtx, cancelTrees := context.WithTimeout(context.Background(), gitCmdTimeout)
+	defer cancelTrees()
+	output, err := gitAt(treeCtx, dir, "rev-parse", "--revs-only", "--end-of-options", pr.Head.SHA+"^{tree}", sha+"^{tree}").Output()
+	if err != nil {
+		return "", fmt.Errorf("cannot resolve PR and squash trees: %w", err)
+	}
+	trees := strings.Fields(string(output))
+	if len(trees) != 2 || !fullCommitID.MatchString(trees[0]) || trees[0] != trees[1] {
 		return "", fmt.Errorf("squash tree differs from verified PR head")
 	}
 	return "squash-pr:" + url + "#" + sha, nil

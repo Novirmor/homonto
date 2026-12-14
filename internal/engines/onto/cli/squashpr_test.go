@@ -82,6 +82,16 @@ func TestSquashPRReceipt(t *testing.T) {
 	if _, err := validateSquashPR(l.ConfigRoot, dir, receipt, entry); err == nil {
 		t.Fatal("accepted different squash tree")
 	}
+	// An extra gitlink must invalidate recovery even if normal diffs hide it.
+	runGit(t, dir, "read-tree", squash)
+	runGit(t, dir, "update-index", "--add", "--cacheinfo", "160000,"+base+",dep")
+	runGit(t, dir, "commit", "-m", "different submodule")
+	withDep, _ := resolveCommit(dir, "HEAD")
+	response(head, withDep, "main", "closed", "acme/repo", true)
+	runGit(t, dir, "config", "diff.ignoreSubmodules", "all")
+	if _, err := validateSquashPR(l.ConfigRoot, dir, receipt, entry); err == nil {
+		t.Fatal("accepted squash with an unverified submodule")
+	}
 	response(head, squash, "main", "closed", "acme/repo", true)
 	runGit(t, dir, "update-ref", "refs/heads/main", base)
 	if _, err := validateSquashPR(l.ConfigRoot, dir, receipt, entry); err == nil {

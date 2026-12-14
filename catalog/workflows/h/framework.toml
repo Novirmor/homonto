@@ -1,6 +1,6 @@
 name = "h"
 kind = "workflow"
-version = "0.16.2"
+version = "0.17.0"
 description = "Standalone workflow skill bundle for project tickets and GitHub pull requests — interviews, decision maps, specs, tickets, spike, resolve, review, feedback and conflicts"
 
 [dependencies]

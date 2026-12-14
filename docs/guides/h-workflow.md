@@ -32,11 +32,21 @@ non-Git. Local Markdown needs no tracker tool. Other trackers use your
 existing reader. GitHub operations require authenticated `gh` and the matching
 checkout (renames and transfers are resolved by repository ID).
 
-**Upgrading:** run `homonto plan`, `homonto apply` and reload your harness.
-Replace `h-spike-issue` and `h-resolve-issue` in personal shortcuts with
-`h-spike-ticket` and `h-resolve-ticket`. Replace `h-continue-pr` and
-`h-continue-batch` with `h-address-feedback` and `h-address-feedback-batch`.
-There are no aliases. The `[workflows.h]` declaration stays the same.
+### Upgrading from v0.38.x
+
+Keep `[workflows.h]`. Update shortcuts and project instructions before
+reapplying: the old command names have no aliases.
+
+| Previous command | v0.39.0 replacement |
+| --- | --- |
+| `/h-spike-issue` | `/h-spike-ticket` |
+| `/h-resolve-issue` | `/h-resolve-ticket` |
+| `/h-continue-pr` | `/h-address-feedback` |
+| `/h-continue-batch` | `/h-address-feedback-batch` |
+
+Run `homonto plan` to review the removed and added commands and skills.
+Run `homonto apply`, reload your harness and check that all 11 commands
+below are available.
 
 ## The commands
 
@@ -64,6 +74,11 @@ head branch.
 These are independent commands. If you already have a spec, start with
 `/h-tickets`. If you already have one actionable ticket, skip planning.
 No planning command opens a change, commits, pushes or starts implementation.
+
+Thanks to [Matt Pocock](https://github.com/mattpocock) for the
+[planning skills](https://github.com/mattpocock/skills/tree/7dd7987c1ed67ba8703b93955830fc755546ec21/skills/engineering)
+that inspired this workflow. In `h`, you can carry decisions from an interview
+into a spec, then keep the acceptance criteria and blockers with each ticket.
 
 ### One design question or a map?
 

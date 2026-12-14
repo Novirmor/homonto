@@ -253,6 +253,14 @@ verified by their conformance and end-to-end test suites. Releases follow
 [`docs/release-checklist.md`](docs/release-checklist.md); history is in
 [`CHANGELOG.md`](CHANGELOG.md).
 
+## Acknowledgments
+
+Thank you to [Matt Pocock](https://github.com/mattpocock) for sharing
+[his skills](https://github.com/mattpocock/skills). His approach to asking
+design questions and turning decisions into tickets inspired the
+[`h` planning workflow](docs/guides/h-workflow.md#planning). The standalone
+`grilling` and `handoff` skills are adapted from his MIT-licensed work.
+
 ## License
 
 [MIT](LICENSE)

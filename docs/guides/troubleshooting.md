@@ -90,7 +90,17 @@ moves. Run `homonto apply`; it reports
 
 ## Scripting
 
-**Captured nothing.** Output is on stderr; add `2>&1`.
+**Captured nothing.** Human-readable output such as `homonto version` goes
+to stderr. Use `homonto version 2>&1` to capture it. For machine-readable
+results, keep diagnostics separate. For example, from the config root:
+
+```sh
+policy=$(homonto final-skeptic to) || exit 1
+printf 'Final review policy: %s\n' "$policy"
+```
+
+If this prints an empty policy, check `homonto version`. Versions before
+v0.39.0 printed the policy to stderr.
 
 **Exit codes.** `plan --exit-code`: `2` pending. `status --exit-code`: `2`
 pending, `3` drift. `onto doctor --quiet` / `to doctor --quiet`: non-zero on
@@ -170,6 +180,22 @@ problem, run `homonto workspace recover`, inspect state, then continue.
 **`worktree remove` refuses although `git status` is clean.** Check for
 ignored files, submodule changes, `assume-unchanged` / `skip-worktree`
 entries, and whether the target branch locally contains the worktree HEAD.
+
+## Planning and tickets
+
+**`/h-continue-pr` disappeared.** Use `/h-address-feedback`. Four commands
+were [renamed in v0.39.0](h-workflow.md#upgrading-from-v038x). If you only
+see the old names, check `homonto version`, run `homonto plan` and
+`homonto apply` in the config root, then reload the harness.
+
+**`/h-grill` works but `/h-resolve-ticket` asks for an engine.** Only
+implementation needs `no`, `to` or `onto`. [Add an engine](h-workflow.md#install)
+and reapply, or use `/h-spike-ticket` for a research brief.
+
+**`/h-tickets` returned drafts instead of creating issues.** Check the
+[project's tracker and delivery instructions](project-context.md#ticket-intake-and-delivery-for-h).
+A reader alone cannot create tickets. Provide a destination and an available
+writer, then approve the proposed batch.
 
 ## OpenCode
 

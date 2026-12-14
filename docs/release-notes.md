@@ -60,7 +60,8 @@ before applying. Keep `variant` separate in TOML.
 
 OpenCode remains the default. To add [Claude Code](https://github.com/Novirmor/homonto/blob/v0.39.0/docs/guides/claude-code.md),
 set `harnesses = ["opencode", "claude"]` at the top of your config and
-configure Claude agent models. Run `homonto plan`, review the changes, run
+optionally set Claude agent models (they inherit the session model by default).
+Run `homonto plan`, review the changes, run
 `homonto apply` and reload the harness. Start Claude Code in the config root
 and trust the project to enable hooks and MCP.
 

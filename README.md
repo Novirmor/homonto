@@ -87,6 +87,10 @@ Other ways — interactive installer, release archives, `go install`:
 
 ## Quick start
 
+Want to explore an idea before writing code? [Try a planning conversation](docs/guides/h-workflow.md#install)
+with just `homonto` and your harness. Already using `h`? Check the
+[four renamed commands](docs/guides/h-workflow.md#upgrading-from-v038x).
+
 Install `homonto` and `to` on `PATH` for this example. In a Git repository:
 
 ```sh
@@ -227,6 +231,8 @@ Full references: [homonto](docs/guides/cli-reference.md) ·
 | [Configuration](docs/guides/configuration.md) | Every field |
 | [Catalog](docs/guides/catalog.md) | Every skill, command, and agent |
 | [Workflows](docs/guides/workflows.md) | onto, to, no, h — choosing and behavior |
+| [Planning and tickets](docs/guides/h-workflow.md) | From a design question to verified delivery or PR feedback |
+| [Domain experts](docs/guides/experts.md) | Ask for architecture, UI/UX, database or security advice |
 | [Workspaces](docs/guides/workspaces.md) | Several repositories and worktrees |
 | [Troubleshooting](docs/guides/troubleshooting.md) | Symptoms and fixes |
 

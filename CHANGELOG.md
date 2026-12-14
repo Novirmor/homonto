@@ -98,8 +98,8 @@ All three binaries are stamped v0.39.0. The embedded catalog is 0.39.0
 
 **Upgrade:** install matching v0.39.0 binaries and keep `[workflows.h]` if
 already configured. OpenCode remains the default. To add Claude Code, set
-`harnesses = ["opencode", "claude"]` at the top of the config and configure
-the Claude agent models. Run `homonto plan`, review the removals and additions,
+`harnesses = ["opencode", "claude"]` at the top of the config. Claude agents
+inherit the session model by default. Run `homonto plan`, review the changes,
 then run `homonto apply` and reload the harness. For Claude Code, start `claude`
 in the config root and trust the project to enable hooks and MCP.
 

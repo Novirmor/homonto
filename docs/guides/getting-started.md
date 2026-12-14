@@ -8,7 +8,9 @@ You need `homonto`, `onto`, and `to` installed ([installation](installation.md))
 and a Git repository to work in. OpenCode itself is only needed to *use* what
 homonto projects.
 
-> All three binaries print to **stderr**. Use `2>&1` when piping.
+For a shorter introduction without an engine, [try a planning conversation
+with `h`](h-workflow.md#install). For scripts, see [which output stream to
+capture](troubleshooting.md#scripting).
 
 ## 1. Scaffold
 

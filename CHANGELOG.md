@@ -5,7 +5,31 @@ release page for a tag shows only that release's notes
 ([`docs/release-notes.md`](docs/release-notes.md)) plus the generated commit
 list. Release candidates are folded into their stable release.
 
-## Unreleased
+## v0.39.0 — Claude Code, domain experts and project-aware ticket delivery
+
+All three binaries are stamped v0.39.0. The embedded catalog is 0.39.0
+(onto 0.29.3, to 0.26.3, h 0.17.0, no 0.4.2 and four experts at 0.1.0).
+
+- The [h workflow](docs/guides/h-workflow.md) adds four planning commands:
+  `/h-grill`, `/h-wayfinder`, `/h-spec` and `/h-tickets`. Use them without
+  an engine. Resolve tickets from Markdown, GitHub or project-defined trackers
+  using existing tools. Choose local delivery or a verified PR/MR separately
+  from ticket intake. Existing PR operations remain GitHub-specific.
+- **Breaking (h):** four commands were renamed without aliases. Update shortcuts
+  and project instructions before reapplying:
+
+  | Previous command | Replacement |
+  | --- | --- |
+  | `/h-spike-issue` | `/h-spike-ticket` |
+  | `/h-resolve-issue` | `/h-resolve-ticket` |
+  | `/h-continue-pr` | `/h-address-feedback` |
+  | `/h-continue-batch` | `/h-address-feedback-batch` |
+
+- [Antigravity](docs/guides/antigravity.md) support is experimental. It adds
+  native agents and a session-bound MCP server for Antigravity CLI 1.5.22+.
+- Squash PR recovery compares Git tree IDs directly, including submodule
+  changes hidden by Git diff settings. `homonto final-skeptic` now writes the
+  resolved policy to stdout so scripts can capture it.
 
 - [Domain experts](docs/guides/experts.md) for OpenCode 2 and Claude Code:
   use `/expert` and the architecture, UI/UX, database and security shortcuts
@@ -72,9 +96,15 @@ list. Release candidates are folded into their stable release.
   tool, worker dispatch, `.opencode/` or `.claude/` projections) instead of
   OpenCode's alone.
 
-**Upgrade:** nothing changes for OpenCode-only configs. To try Claude Code,
-add `harnesses`, run `homonto apply`, then start `claude` in the config root
-once and trust the folder.
+**Upgrade:** install matching v0.39.0 binaries and keep `[workflows.h]` if
+already configured. OpenCode remains the default. To add Claude Code, set
+`harnesses = ["opencode", "claude"]` at the top of the config. Claude agents
+inherit the session model by default. Run `homonto plan`, review the changes,
+then run `homonto apply` and reload the harness. For Claude Code, start `claude`
+in the config root and trust the project to enable hooks and MCP.
+
+Thanks to [Matt Pocock](https://github.com/mattpocock/skills) for sharing the
+planning skills that inspired the new `h` commands.
 
 ## v0.38.0 — separate core, engines, workflows and harness integrations
 

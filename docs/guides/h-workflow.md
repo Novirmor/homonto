@@ -8,6 +8,14 @@ existing PRs use GitHub. Only resolving a ticket requires an installed engine.
 
 ## Install
 
+Choose **one** starting config for `homonto.toml`. Both install all 11
+commands. You can plan, research a ticket or review a PR with just `h`.
+Add an engine when you want `/h-resolve-ticket` to implement a change.
+
+**OpenCode 2:** replace the example model IDs with ones your provider offers.
+If an engine already declares `[subagents.homonto.opencode]`, reuse it rather
+than defining the same table twice.
+
 ```toml
 [workflows.h]
 source = "builtin:h"
@@ -19,24 +27,89 @@ model = "anthropic/claude-opus-5-5"
 model = "anthropic/claude-sonnet-5-5"
 [subagents.h-review.opencode]
 model = "anthropic/claude-opus-5-5"
+```
 
-# Needed for /h-resolve-ticket — at least one engine:
+**Claude Code:** agents inherit the session model. Put `harnesses` before
+the first table. To use both harnesses, add `harnesses = ["opencode", "claude"]`
+at the top of the OpenCode example instead.
+
+```toml
+harnesses = ["claude"]
+
+[workflows.h]
+source = "builtin:h"
+scope  = "project"
+```
+
+**Optional: implement tickets with `to`.** If you already use `no`, `to`
+or `onto`, keep your engine. Otherwise install the matching `to` binary and
+append the following to your config. For Claude Code alone, stop after
+`scope = "project"`.
+
+```toml
 [engines.to]
 source = "builtin:to"
-scope  = "project"
-# … plus its agents' model blocks
+scope = "project"
+
+[subagents.to-explorer.opencode]
+model = "anthropic/claude-haiku-5-5"
+[subagents.to-implementer.opencode]
+model = "anthropic/claude-sonnet-5-5"
+[subagents.to-reviewer.opencode]
+model = "anthropic/claude-opus-5-5"
+[subagents.to-skeptic.opencode]
+model = "anthropic/claude-opus-5-5"
 ```
+
+From the folder containing `homonto.toml`, run these in your terminal:
+
+```sh
+homonto plan
+homonto apply
+homonto plan
+```
+
+The second plan should report no changes. Open or reload your harness in
+that folder. For [Claude Code](claude-code.md#turn-it-on), trust the project
+to enable hooks and MCP.
+
+### Try a first conversation
+
+Paste this into the harness, not your shell. No issue tracker, GitHub
+account or development engine is needed for this example.
+
+```text
+/h-grill We want to search notes by title. Help me decide what an empty query should return. Keep the discussion in chat.
+```
+
+Once you agree on a behavior, try `/h-spec Turn our decision into acceptance
+criteria. Keep the draft in chat.` If the decision was “show all notes”, a
+testable criterion might be: “With three visible notes, clearing the search
+field restores all three in their original order.” Use `/h-tickets` when
+you want to split a spec into work items.
+
+### Before using a real ticket
 
 In schema 2, select a declared `[repos]` alias; the config directory may be
 non-Git. Local Markdown needs no tracker tool. Other trackers use your
 existing reader. GitHub operations require authenticated `gh` and the matching
 checkout (renames and transfers are resolved by repository ID).
 
-**Upgrading:** run `homonto plan`, `homonto apply` and reload your harness.
-Replace `h-spike-issue` and `h-resolve-issue` in personal shortcuts with
-`h-spike-ticket` and `h-resolve-ticket`. Replace `h-continue-pr` and
-`h-continue-batch` with `h-address-feedback` and `h-address-feedback-batch`.
-There are no aliases. The `[workflows.h]` declaration stays the same.
+### Upgrading from v0.38.x
+
+Keep `[workflows.h]`. Update shortcuts and project instructions before
+reapplying: the old command names have no aliases.
+
+| Previous command | v0.39.0 replacement |
+| --- | --- |
+| `/h-spike-issue` | `/h-spike-ticket` |
+| `/h-resolve-issue` | `/h-resolve-ticket` |
+| `/h-continue-pr` | `/h-address-feedback` |
+| `/h-continue-batch` | `/h-address-feedback-batch` |
+
+Run `homonto plan` to review the removed and added commands and skills.
+Run `homonto apply`, reload your harness and check that all 11 commands
+below are available.
 
 ## The commands
 
@@ -64,6 +137,11 @@ head branch.
 These are independent commands. If you already have a spec, start with
 `/h-tickets`. If you already have one actionable ticket, skip planning.
 No planning command opens a change, commits, pushes or starts implementation.
+
+Thanks to [Matt Pocock](https://github.com/mattpocock) for the
+[planning skills](https://github.com/mattpocock/skills/tree/7dd7987c1ed67ba8703b93955830fc755546ec21/skills/engineering)
+that inspired this workflow. In `h`, you can carry decisions from an interview
+into a spec, then keep the acceptance criteria and blockers with each ticket.
 
 ### One design question or a map?
 

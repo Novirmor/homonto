@@ -49,7 +49,7 @@ release's three archives. `-g` writes your global config
 
 ```toml
 [tools]
-"github:Novirmor/homonto" = { version = "0.34.0", matching = "homonto_" }
+"github:Novirmor/homonto" = { version = "0.39.0", matching = "homonto_" }
 ```
 
 Without `-g`, the same entry goes into the current directory's `mise.toml`,
@@ -80,9 +80,9 @@ to      = { version = "latest", matching_regex = "^to_" }
 
 ```sh
 mise install
-homonto version     # homonto v0.34.0
-onto version        # onto v0.34.0
-to version          # to v0.34.0
+homonto version     # check that all three report the same release
+onto version
+to version
 ```
 
 Why the anchors matter: `onto_` and `to_` are substrings of `homonto_`, so an
@@ -113,15 +113,15 @@ match (`onto doctor` and `to doctor` report skew):
 
 ```toml
 [tools]
-homonto = { version = "0.34.0", matching_regex = "^homonto_" }
-onto    = { version = "0.34.0", matching_regex = "^onto_" }
-to      = { version = "0.34.0", matching_regex = "^to_" }
+homonto = { version = "0.39.0", matching_regex = "^homonto_" }
+onto    = { version = "0.39.0", matching_regex = "^onto_" }
+to      = { version = "0.39.0", matching_regex = "^to_" }
 ```
 
 Single-binary form:
 
 ```sh
-mise use -g 'github:Novirmor/homonto[matching=homonto_]@0.34.0'
+mise use -g 'github:Novirmor/homonto[matching=homonto_]@0.39.0'
 ```
 
 List published versions:
@@ -212,7 +212,7 @@ bash install.sh </dev/null
 ## Release archives
 
 ```sh
-TAG=v0.34.0
+TAG=v0.39.0  # use a published tag
 OS=linux        # linux | darwin | windows
 ARCH=amd64      # amd64 | arm64
 BASE=https://github.com/Novirmor/homonto/releases/download/$TAG
@@ -252,21 +252,49 @@ From a clone, `task install` installs all three with version stamps (see
 repository root, `go build .` collides with it; build to an explicit path
 instead: `go build -o ./bin/homonto .`.
 
+## Upgrading to v0.39.0
+
+1. Install the same release of `homonto` and any engine binaries you use.
+   [Verify the versions](#verify) in the project directory, where a local
+   mise pin can override your global installation.
+2. Before applying, check the changes that affect your setup:
+
+   | If you use… | What to check |
+   |---|---|
+   | `h` | Keep `[workflows.h]`. Update [four renamed commands](h-workflow.md#upgrading-from-v038x) in shortcuts and project instructions. |
+   | OpenCode plugins | [Convert entries with options](opencode.md#other-plugins) before moving to `plugins`. |
+   | A custom agent that publishes GitHub drafts | Hand publication to the coordinator. Workers can prepare drafts for review. |
+   | Claude Code | [Enable Claude Code](claude-code.md#turn-it-on) if desired. Existing configs still default to OpenCode. |
+
+3. In each folder containing a managed `homonto.toml`, run:
+
+   ```sh
+   homonto plan
+   homonto apply
+   homonto plan
+   homonto doctor
+   ```
+
+   Review the first plan before confirming. For `h`, removal of the old
+   command names is expected. The second plan should report no changes.
+   Reload the harness. If it still shows old commands, see
+   [Planning and tickets](troubleshooting.md#planning-and-tickets).
+
 ## Verify
 
 ```console
 $ homonto version
-homonto v0.34.0
+homonto v0.39.0
 $ onto version
-onto v0.34.0
+onto v0.39.0
 $ to version
-to v0.34.0
+to v0.39.0
 ```
 
 `homonto --version`, `onto --version`, and `to --version` work too.
 
-All three print human output to **stderr** (the CLI library's default).
-Redirect with `2>&1` when capturing output in scripts.
+These version commands print to **stderr**. Capture them with `2>&1`.
+For other commands, see [Scripting](troubleshooting.md#scripting).
 
 ## Shell completion
 

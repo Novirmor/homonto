@@ -17,35 +17,53 @@ Windows on amd64 and arm64. Each binary is a separate archive, and one
 [installation guide](https://github.com/Novirmor/homonto/blob/main/docs/guides/installation.md).
 Earlier releases: [CHANGELOG.md](https://github.com/Novirmor/homonto/blob/main/CHANGELOG.md).
 
-### v0.38.0 — separate core, engines, workflows and harness integrations
+### v0.39.0 — Claude Code, domain experts and project-aware ticket delivery
 
-All three binaries are stamped v0.38.0. The embedded catalog is 0.38.0
-(onto 0.29.2, to 0.26.2, h 0.16.2, and no 0.4.1).
+All three binaries are stamped v0.39.0. The embedded catalog is 0.39.0
+(onto 0.29.3, to 0.26.3, h 0.17.0, no 0.4.2 and four experts at 0.1.0).
 
-- Separate configuration projection and shared coordination from the development
-  engines. `onto`, `to`, `no` and the GitHub-only `h` workflow own their catalog
-  resources; OpenCode owns native rendering, diagnostics and runtime plugins.
-- Keep standalone skills independent and document optional user-owned project
-  context for domain terminology, issue trackers and triage conventions. No
-  new tracker provider or expert package kind is introduced.
-- Allow per-engine final skeptic policies in `[workflow.final_skeptic_by_engine]`.
-  An omitted override falls back to the shared policy or that engine's existing
-  default. The reviewer's model remains the fallback for an unpinned no-skeptic.
-- Build with Go 1.26.12, which includes fixes for recent net/http advisories.
+- **Plan before implementing.** Use `/h-grill` to work through a design,
+  `/h-wayfinder` to map decisions, `/h-spec` to define testable requirements
+  and `/h-tickets` to split the work. Start at any step without an engine.
+- **Choose delivery separately from ticket intake.** Read Markdown, GitHub
+  issues or project trackers through existing tools. Resolve a ticket locally
+  or through a verified PR/MR. Existing PR operations remain GitHub-specific.
+- **Use Claude Code alongside OpenCode 2.** Both use the same Go runtime for
+  workflow context, handoffs and GitHub drafts. Antigravity CLI 1.5.22+
+  support is experimental; live dispatch and approvals still need verification.
+- **Consult domain experts.** Ask for architecture, UI/UX, database or security
+  advice with `/expert`, with or without a development engine.
+- **Recovery and CLI fixes.** Squash recovery checks exact Git tree IDs even
+  when Git hides submodule changes. `homonto final-skeptic` now prints its
+  result to stdout. Interrupted workflow creation and transfers can be retried.
 
-**Upgrade:** install matching v0.38.0 binaries, run `homonto plan` and
-`homonto apply`, then reload OpenCode. Existing public configuration, installed
-resource names and workflow record formats are unchanged by the source-layout
-refactor. This tag targeted OpenCode 2 only.
+Thanks to [Matt Pocock](https://github.com/mattpocock) for sharing the
+[planning skills](https://github.com/mattpocock/skills) that inspired `h`'s
+approach to turning design decisions into actionable tickets.
 
-**Automated release gate:** race tests, vulnerability scanning, all nine Docker
-E2E suites, and release packaging are required before tagging. The release
-workflow repeats the complete gate before publishing.
+### Upgrading from v0.38.x
 
-**Manual verification not run for this tag:** the disposable OpenCode 2 host
-smoke, native draft approval and denial on that host, a real GitHub sandbox
-send and reconciliation (including actor, destination and PR changes), and
-the V1↔V2 migration smoke. These checks were waived by the owner for v0.38.0 only.
+Install matching v0.39.0 binaries. Keep `[workflows.h]` and update shortcuts
+and project instructions. These four commands have **no aliases**:
+
+| Previous command | Replacement |
+| --- | --- |
+| `/h-spike-issue` | `/h-spike-ticket` |
+| `/h-resolve-issue` | `/h-resolve-ticket` |
+| `/h-continue-pr` | `/h-address-feedback` |
+| `/h-continue-batch` | `/h-address-feedback-batch` |
+
+**OpenCode:** GitHub draft tools are now coordinator-only. Route publication
+through the coordinator and make `homonto` available on the host's `PATH`.
+Global plugins now use `plugins`. [Convert entries with options](https://github.com/Novirmor/homonto/blob/v0.39.0/docs/guides/opencode.md#other-plugins)
+before applying. Keep `variant` separate in TOML.
+
+OpenCode remains the default. To add [Claude Code](https://github.com/Novirmor/homonto/blob/v0.39.0/docs/guides/claude-code.md),
+set `harnesses = ["opencode", "claude"]` at the top of your config and
+optionally set Claude agent models (they inherit the session model by default).
+Run `homonto plan`, review the changes, run
+`homonto apply` and reload the harness. Start Claude Code in the config root
+and trust the project to enable hooks and MCP.
 
 ## Known limitations
 
@@ -56,7 +74,7 @@ the V1↔V2 migration smoke. These checks were waived by the owner for v0.38.0 o
   the file; it is written back as normalized JSON. No-op and link-only applies
   leave it alone.
 - **The catalog ships only homonto's own content:** the onto, to, and no
-  engines, the h workflow, and standalone skills and commands. Bring
+  engines, the h workflow, experts, and standalone skills and commands. Bring
   third-party packages or agents as a `local:` path or a digest-pinned `remote:`
   source. Standalone local skills and commands are bring-your-own. homonto
   never re-resolves a pin to newer content on its own.

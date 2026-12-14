@@ -2,6 +2,16 @@
 
 ## Start here
 
+| What do you want to do? | Start with |
+|---|---|
+| Explore a design without changing code | [Install `h` and try `/h-grill`](h-workflow.md#install) |
+| Turn a spec into tickets | [From a decision to a reviewed change](h-workflow.md#from-a-decision-to-a-reviewed-change) |
+| Implement an existing ticket | [`/h-resolve-ticket`](h-workflow.md#ticket-and-pr-commands) |
+| Ask for a second opinion | [Consult a domain expert](experts.md) |
+| Upgrade from v0.38.x | [Update binaries and workspaces](installation.md#upgrading-to-v0390) · [Rename shortcuts](h-workflow.md#upgrading-from-v038x) |
+
+For a first installation, follow these guides in order:
+
 1. [Installation](installation.md) — mise (recommended), the installer,
    release archives, or Go.
 2. [Getting started](getting-started.md) — install `onto` and `to` on

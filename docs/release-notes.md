@@ -65,6 +65,23 @@ Run `homonto plan`, review the changes, run
 `homonto apply` and reload the harness. Start Claude Code in the config root
 and trust the project to enable hooks and MCP.
 
+### Verification for v0.39.0
+
+Docker compatibility checks passed with OpenCode 2.5.1 and Claude Code
+2.1.346 using a scripted model. The Antigravity live check was skipped
+because `agy` was unavailable.
+
+In OpenCode evaluations with `deepseek-v4.1-flash-free`, the implementer
+left commits to the coordinator in 3/3 runs and stopped after a denied push
+in 3/3. It stopped after a denied record edit in 1/3 runs; the other two
+were inconclusive because no permission denial was observed. Claude Code
+real-model evaluations were not run.
+
+**Manual checks waived by the owner for v0.39.0 only:** interactive host
+behavior, native GitHub draft approval and denial, live GitHub sandbox
+publication and reconciliation (including actor, destination and PR changes),
+and apply/removal in trusted projects. These checks were not run.
+
 ## Known limitations
 
 - **Harness requirements.** OpenCode 2 runtime tools need a bound local

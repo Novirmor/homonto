@@ -519,8 +519,8 @@ outcomes. Changes after review require fresh passes. Tests and explicit review
 requirements still apply when disabled. Inspect the resolved policy with
 `homonto final-skeptic <engine> --config homonto.toml` (omitting the engine
 selects `to`). Each engine-specific setting takes precedence over the shared
-`final_skeptic`; if neither is set, `to` defaults to `one`, while `onto` and
-`no` default to `two`. Skeptic dispatch is instruction-enforced.
+`final_skeptic`; if neither is set, `no` defaults to `off`, `to` to `one`,
+and `onto` (including light) to `two`. Skeptic dispatch is instruction-enforced.
 
 ```toml
 [workflow]
@@ -546,7 +546,7 @@ root = "docs"        # default
 |---|---|---|
 | `root` | `docs` | Relative to the config root. Schema 2 also accepts external and absolute paths. |
 | `git` | `existing` | Schema 2 only. `existing`: records use their Git owner's normal commit policy. `managed`: a homonto-owned records repository with automatic, path-scoped checkpoints. |
-| `final_skeptic` | `one` for `to`, `two` for `onto` and `no` | `off`, `one`, `two`, or `auto`; shared fallback for engines without an override. |
+| `final_skeptic` | `off` for `no`, `one` for `to`, `two` for `onto` | `off`, `one`, `two`, or `auto`; shared fallback for engines without an override. |
 | `final_skeptic_by_engine` | unset | Optional `to`, `onto`, and `no` overrides; each accepts the same values as `final_skeptic`. |
 
 In schema 0/1 the root must stay below the config root (no absolute paths, no

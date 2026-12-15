@@ -1,6 +1,6 @@
 # Apply final skeptic policy to onto and no
 
-- **Status:** Partially superseded by 0092 (per-engine overrides)
+- **Status:** Partially superseded by 0092 (per-engine overrides) and 0111 (no default)
 - **Date:** 2026-11-11
 
 ## Context

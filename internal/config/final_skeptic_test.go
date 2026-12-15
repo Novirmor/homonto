@@ -38,7 +38,7 @@ func TestFinalSkepticPolicy(t *testing.T) {
 
 func TestFinalSkepticEngineDefaults(t *testing.T) {
 	w := Workflow{}
-	for engine, want := range map[string]string{"to": "one", "onto": "two", "no": "two"} {
+	for engine, want := range map[string]string{"to": "one", "onto": "two", "no": "off"} {
 		if got := w.FinalSkepticFor(engine); got != want {
 			t.Errorf("%s: got %q, want %q", engine, got, want)
 		}
@@ -60,7 +60,9 @@ func TestFinalSkepticEngineOverrides(t *testing.T) {
 	}{
 		{"independent", "[workflow.final_skeptic_by_engine]\nno='off'\nto='one'\nonto='two'\n", map[string]string{"no": "off", "to": "one", "onto": "two"}, ""},
 		{"fallback to shared", "[workflow]\nfinal_skeptic='auto'\n[workflow.final_skeptic_by_engine]\nno='off'\n", map[string]string{"no": "off", "to": "auto", "onto": "auto"}, ""},
-		{"fallback to defaults", "[workflow.final_skeptic_by_engine]\nto='two'\n", map[string]string{"no": "two", "to": "two", "onto": "two"}, ""},
+		{"fallback to defaults", "[workflow.final_skeptic_by_engine]\nto='two'\n", map[string]string{"no": "off", "to": "two", "onto": "two"}, ""},
+		{"no inherits shared policy", "[workflow]\nfinal_skeptic='auto'\n", map[string]string{"no": "auto"}, ""},
+		{"no opts in over shared off", "[workflow]\nfinal_skeptic='off'\n[workflow.final_skeptic_by_engine]\nno='two'\n", map[string]string{"no": "two", "to": "off", "onto": "off"}, ""},
 		{"invalid override", "[workflow.final_skeptic_by_engine]\nno=''\n", nil, "workflow.final_skeptic_by_engine.no"},
 		{"invalid shared even when overridden", "[workflow]\nfinal_skeptic='bad'\n[workflow.final_skeptic_by_engine]\nto='one'\nonto='two'\nno='off'\n", nil, "workflow.final_skeptic"},
 		{"unknown engine", "[workflow.final_skeptic_by_engine]\ntypo='one'\n", nil, "typo"},

@@ -18,7 +18,7 @@ with domain review supplementing its existing review passes.
 | Phases | `open → design → build → verify → close` (+ `light` preset) | `plan → do → done` | none | per skill |
 | Binary | `onto` (owns state, enforces gates) | `to` (owns state, light gates) | — | — |
 | Records | `changes/<name>/`: proposal, design, delta specs, tasks, plan, verification, evidence, notes; living `specs/`, `adr/`, `guides/` | `tasks/<name>/plan.md` | none (optional shared task bookkeeping) | none of its own |
-| Verification | evidence tokens, scenario evidence, `verify-result`, two skeptic passes by default, receipt-bound integration | real checks + one skeptic pass by default, recorded as a self-asserted `--verified` | checks + reviewer + two skeptic passes by default | per engine used |
+| Verification | evidence tokens, scenario evidence, `verify-result`, two skeptic passes by default, receipt-bound integration | real checks + one skeptic pass by default, recorded as a self-asserted `--verified` | checks + reviewer; final skeptic off by default | per engine used |
 | Best for | work someone else must resume, review, or audit | fast solo/small-team work that still wants real verification | quick implementation + review with no records | project tickets and GitHub PRs |
 | Cost per change | highest | low | lowest | — |
 | Escalation | preset → full onto automatically | none inside a task (start a new onto task) | none | — |

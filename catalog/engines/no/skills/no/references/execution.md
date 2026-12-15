@@ -44,9 +44,10 @@ infer consent. Workers return questions to the parent, never prompt the user.
    repos, [coordinate independent assignments](../../homonto/references/execution.md#parallel-repository-assignments)
    around blockers, pause dependents, review candidates in parallel, then review
    combined interfaces and integration evidence. Ask before partial delivery.
-4. After verification (including applicable workspace checks), apply the
-   [final skeptic policy](../../homonto/references/final-skeptic.md) with
-   `no-skeptic`. Neither experts nor skeptics replace `no-reviewer`.
+4. After verification (including applicable workspace checks), resolve the
+   [final skeptic policy](../../homonto/references/final-skeptic.md) for `no`.
+   It defaults to `off`: keep `no-implementer` and `no-reviewer`, and dispatch
+   `no-skeptic` only for required passes. Experts never replace `no-reviewer`.
    [Triage findings](../../homonto/references/review-triage.md), repair in-scope
    defects and recheck affected claims. Repeat verification and all required
    skeptic passes on the new candidate, including after a tree-changing

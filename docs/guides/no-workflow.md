@@ -1,6 +1,6 @@
 # The no engine
 
-`no` is the smallest engine: an implementer, reviewer, skeptic, and a
+`no` is the smallest engine: an implementer, reviewer, optional skeptic and a
 coordination contract. No binary, no phases, no lifecycle records. The model
 chooses how to break down and verify the work.
 
@@ -26,6 +26,18 @@ no separate skeptic model is configured, `no-skeptic` inherits
 the pinned `no-reviewer` model and its variant. It does
 **not** install the `homonto` coordinator; `/no` runs in your current agent.
 Install `onto`, `to`, or `h` alongside to get the coordinator as well.
+
+By default, `no-implementer` implements and `no-reviewer` reviews. Final
+skeptic passes are off unless configured or explicitly required. A shared
+`[workflow].final_skeptic` still applies. To enable one pass specifically
+for `no`, add:
+
+```toml
+[workflow.final_skeptic_by_engine]
+no = "one"
+```
+
+Check the effective setting with `homonto final-skeptic no`.
 
 ## Use
 
@@ -56,7 +68,7 @@ a requested PR, the parent checks what reached the remote before retrying.
  request ─▶ inspect checkouts & dirty work ─▶ (ask once: existing checkout or worktree?)
          ─▶ implementer (one per repository) ─▶ parent reviews evidence, commits
          ─▶ no-reviewer on each repository's candidate ─▶ combined review / integration checks
-         ─▶ configured final skeptics ─▶ deliver to the requested endpoint
+         ─▶ final skeptics if required ─▶ deliver to the requested endpoint
 ```
 
 1. **Scope.** The parent reads the request, the declared roots, and every
@@ -75,8 +87,8 @@ a requested PR, the parent checks what reached the remote before retrying.
    repositories changed; a configured failure can't be replaced by an ad-hoc
    check.
 6. **Skeptic review.** Apply the [final skeptic policy](configuration.md#workflow-records--workflow)
-   using `no-skeptic` (two passes by default); record the outcome in session
-   evidence and handoff. These passes are separate from `no-reviewer`.
+   and record the outcome in session evidence and handoff. `off` skips only
+   `no-skeptic`, not verification or `no-reviewer`.
 7. **Deliver.** Stop at your endpoint: a commit, a pushed branch, a PR
    (publication needs the caller's authority, e.g. `h-resolve-ticket`).
 

@@ -5,6 +5,12 @@ release page for a tag shows only that release's notes
 ([`docs/release-notes.md`](docs/release-notes.md)) plus the generated commit
 list. Release candidates are folded into their stable release.
 
+## Unreleased
+
+- `no` now defaults to `off` for final skeptic passes. Implementation, testing
+  and `no-reviewer` still run. Explicit policies take precedence. To keep the
+  previous two passes, set `no = "two"` in `[workflow.final_skeptic_by_engine]`.
+
 ## v0.39.0 — Claude Code, domain experts and project-aware ticket delivery
 
 All three binaries are stamped v0.39.0. The embedded catalog is 0.39.0

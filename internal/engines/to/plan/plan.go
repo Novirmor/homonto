@@ -1,12 +1,15 @@
-package tocli
+// Package plan reads the to task contract for both the engine and observers.
+package plan
 
 import (
+	"bufio"
 	"fmt"
+	"io"
 	"regexp"
 	"strings"
 )
 
-const finalVerifyLabel = "Final Verify:"
+const FinalVerifyLabel = "Final Verify:"
 
 // checkboxLine and uncheckedTask recognize the task markers shared by doctor,
 // handoff, and the to-do resume loop.
@@ -15,16 +18,16 @@ var (
 	checkboxLine       = regexp.MustCompile(`^\s*[-*+]\s+\[[ xX]\](?:\s+|$)`)
 	uncheckedTask      = regexp.MustCompile(`^\s*[-*+]\s+\[ \](?:\s+|$)`)
 	taskContractField  = regexp.MustCompile(`^\s+[-*]\s+(` + strings.Join(requiredTaskFields, "|") + `):\s*\S`)
-	finalVerifyLine    = regexp.MustCompile(`^\s*` + regexp.QuoteMeta(finalVerifyLabel) + `\s*\S`)
+	finalVerifyLine    = regexp.MustCompile(`^\s*` + regexp.QuoteMeta(FinalVerifyLabel) + `\s*\S`)
 )
 
-type planTaskBlock struct {
-	start int
-	end   int
+type TaskBlock struct {
+	Start, End int
+	Unchecked  bool
 }
 
-func planTaskBlocks(lines []string) []planTaskBlock {
-	blocks := []planTaskBlock{}
+func TaskBlocks(lines []string) []TaskBlock {
+	blocks := []TaskBlock{}
 	for i := 0; i < len(lines); i++ {
 		if !checkboxLine.MatchString(lines[i]) {
 			continue
@@ -37,7 +40,7 @@ func planTaskBlocks(lines []string) []planTaskBlock {
 			}
 			end++
 		}
-		blocks = append(blocks, planTaskBlock{start: i, end: end})
+		blocks = append(blocks, TaskBlock{Start: i, End: end, Unchecked: uncheckedTask.MatchString(lines[i])})
 		i = end - 1
 	}
 	return blocks
@@ -47,30 +50,66 @@ func leadingIndent(line string) int {
 	return len(line) - len(strings.TrimLeft(line, " \t"))
 }
 
-// Keep line numbers stable for diagnostics. Examples and pasted test output
-// in fenced blocks are neither tasks nor completion evidence.
-func planLines(plan string) []string {
+// Examples and pasted output are neither tasks nor completion evidence.
+type section struct {
+	fence string
+}
+
+func (s *section) next(line string) (string, bool) {
+	text := strings.TrimSpace(line)
+	switch {
+	case s.fence != "":
+		if strings.HasPrefix(text, s.fence) && strings.Trim(text, s.fence[:1]) == "" {
+			s.fence = ""
+		}
+	case strings.HasPrefix(text, "```") || strings.HasPrefix(text, "~~~"):
+		s.fence = text[:len(text)-len(strings.TrimLeft(text, text[:1]))]
+	case text == "## Verification":
+		return "", false
+	default:
+		return line, true
+	}
+	return "", true
+}
+
+// Lines preserves line numbers for diagnostics and excerpts.
+func Lines(plan string) []string {
 	lines := strings.Split(plan, "\n")
-	var fence string
+	var s section
 	for i, line := range lines {
-		text := strings.TrimSpace(line)
-		if fence != "" {
-			lines[i] = ""
-			if strings.HasPrefix(text, fence) && strings.Trim(text, fence[:1]) == "" {
-				fence = ""
-			}
-		} else if strings.HasPrefix(text, "```") || strings.HasPrefix(text, "~~~") {
-			fence = text[:len(text)-len(strings.TrimLeft(text, text[:1]))]
-			lines[i] = ""
-		} else if text == "## Verification" {
+		content, ok := s.next(line)
+		if !ok {
 			return lines[:i]
 		}
+		lines[i] = content
 	}
 	return lines
 }
 
-func hasUncheckedTask(plan string) bool {
-	for _, line := range planLines(plan) {
+// Progress streams task counts without retaining every plan in an inventory.
+func Progress(r io.Reader) (completed, total int) {
+	var s section
+	sc := bufio.NewScanner(r)
+	for sc.Scan() {
+		line, ok := s.next(sc.Text())
+		if !ok {
+			break
+		}
+		if checkboxLine.MatchString(line) {
+			total++
+			if !uncheckedTask.MatchString(line) {
+				completed++
+			}
+		}
+	}
+	if sc.Err() != nil {
+		return 0, 0
+	}
+	return completed, total
+}
+
+func HasUncheckedTask(plan string) bool {
+	for _, line := range Lines(plan) {
 		if uncheckedTask.MatchString(line) {
 			return true
 		}
@@ -78,11 +117,11 @@ func hasUncheckedTask(plan string) bool {
 	return false
 }
 
-// planContractFindings checks the plan shape for doctor, handoff and done.
+// Findings checks the plan shape for doctor, handoff and done.
 // Only done requires the tasks to have been checked off.
-func planContractFindings(plan string) []string {
-	lines := planLines(plan)
-	blocks := planTaskBlocks(lines)
+func Findings(plan string) []string {
+	lines := Lines(plan)
+	blocks := TaskBlocks(lines)
 	noChanges := false
 	for _, line := range lines {
 		if reason, ok := strings.CutPrefix(line, "No changes:"); ok {
@@ -99,11 +138,11 @@ func planContractFindings(plan string) []string {
 
 	findings := []string{}
 	for _, block := range blocks {
-		if strings.TrimSpace(checkboxLine.ReplaceAllString(lines[block.start], "")) == "" {
-			findings = append(findings, fmt.Sprintf("plan task on line %d needs an outcome", block.start+1))
+		if strings.TrimSpace(checkboxLine.ReplaceAllString(lines[block.Start], "")) == "" {
+			findings = append(findings, fmt.Sprintf("plan task on line %d needs an outcome", block.Start+1))
 		}
 		present := map[string]bool{}
-		for _, line := range lines[block.start+1 : block.end] {
+		for _, line := range lines[block.Start+1 : block.End] {
 			match := taskContractField.FindStringSubmatch(line)
 			if len(match) > 1 {
 				present[match[1]] = true
@@ -116,7 +155,7 @@ func planContractFindings(plan string) []string {
 			}
 		}
 		if len(missing) > 0 {
-			findings = append(findings, fmt.Sprintf("plan task on line %d is missing %s", block.start+1, strings.Join(missing, ", ")))
+			findings = append(findings, fmt.Sprintf("plan task on line %d is missing %s", block.Start+1, strings.Join(missing, ", ")))
 		}
 	}
 

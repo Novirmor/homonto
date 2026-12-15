@@ -152,11 +152,12 @@ or unsafe root fails the command instead of looking empty.
 
 ### `to handoff`
 
-Identity, phase, the safe next skill, and a plan excerpt: the head, every
+For active records: identity, phase, the safe next skill, and a plan excerpt: the head, every
 unchecked task contract, `Final Verify:`, and bounded notes/verification. A
 missing `plan.md` is reported. `--json` adds the recovery envelope (schema,
 operation id, derived phase, repositories, artifact digests, next argv).
-`--write` persists a metadata-only pack under `.to/handoff/`.
+`--write` persists a metadata-only pack under `.to/handoff/`. For an archived
+generation use [workflow handoff](to-workflow.md#recovering) with its identity.
 
 ### `to doctor`
 

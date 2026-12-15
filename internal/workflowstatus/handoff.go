@@ -13,24 +13,27 @@ import (
 	"unicode/utf8"
 
 	"github.com/Novirmor/homonto/internal/engines/onto/state"
+	toplan "github.com/Novirmor/homonto/internal/engines/to/plan"
 	"github.com/Novirmor/homonto/internal/engines/to/state"
 	"github.com/Novirmor/homonto/internal/fsutil"
 	"github.com/Novirmor/homonto/internal/workspace"
 )
 
 type Handoff struct {
-	SchemaVersion int               `json:"schemaVersion"`
-	ConfigPath    string            `json:"configPath"`
-	ConfigRoot    string            `json:"configRoot"`
-	WorkflowRoot  string            `json:"workflowRoot"`
-	Change        Change            `json:"change"`
-	Sources       map[string]string `json:"sources"`
-	Artifacts     []Artifact        `json:"artifacts"`
-	Decisions     map[string]string `json:"decisions"`
-	Findings      []Finding         `json:"findings"`
-	NextSkill     string            `json:"nextSkill"`
-	Truncated     bool              `json:"truncated"`
-	Note          string            `json:"note"`
+	SchemaVersion   int               `json:"schemaVersion"`
+	ConfigPath      string            `json:"configPath"`
+	ConfigRoot      string            `json:"configRoot"`
+	WorkflowRoot    string            `json:"workflowRoot"`
+	Change          Change            `json:"change"`
+	Sources         map[string]string `json:"sources"`
+	Artifacts       []Artifact        `json:"artifacts"`
+	Decisions       map[string]string `json:"decisions"`
+	Findings        []Finding         `json:"findings"`
+	NextSkill       string            `json:"nextSkill"`
+	RecoveryAction  string            `json:"recoveryAction,omitempty"`
+	CompletionHeads map[string]string `json:"completionHeads,omitempty"`
+	Truncated       bool              `json:"truncated"`
+	Note            string            `json:"note"`
 }
 
 type Artifact struct {
@@ -97,8 +100,8 @@ func ReadHandoff(configPath, workflow, change, identity string) (Handoff, error)
 			out.Sources = sources
 		}
 	}
-	out.readArtifacts(dir)
-	out.NextSkill = handoffNextSkill(out.Change)
+	planReady := out.readArtifacts(dir)
+	out.NextSkill = handoffNextSkill(out.Change, planReady)
 	return out, nil
 }
 
@@ -125,6 +128,18 @@ func (h *Handoff) loadDecisions(dir, identity string) error {
 		}
 		id, name, created = s.ID, s.Change, s.Created
 		h.Decisions["verify.verified"] = strconv.FormatBool(s.Verified)
+		if s.Phase != h.Change.Phase || (s.Phase == tostate.PhaseDone && s.Verified != (h.Change.VerifyResult == "asserted")) {
+			return fmt.Errorf("workflow handoff: selected state changed during read; refresh snapshot")
+		}
+		if s.Phase == tostate.PhaseDone && s.Verified {
+			h.CompletionHeads = s.CompletionHeads
+			h.Decisions["verify.evidenceRecorded"] = strconv.FormatBool(strings.TrimSpace(s.Evidence) != "")
+			if h.Change.Status == "completed" {
+				h.RecoveryAction = "reconcile-delivery"
+			} else {
+				h.RecoveryAction = "complete-archive"
+			}
+		}
 	}
 	if name != h.Change.Name || changeIdentity(dir, id, name, created) != identity {
 		return fmt.Errorf("workflow handoff: selected generation changed during read; refresh snapshot")
@@ -142,7 +157,7 @@ func (h *Handoff) loadDecisions(dir, identity string) error {
 	return nil
 }
 
-func handoffNextSkill(c Change) string {
+func handoffNextSkill(c Change, planReady bool) string {
 	if c.Status == "completed" || c.Status == "abandoned" || c.Status == "bypassed" {
 		return ""
 	}
@@ -160,7 +175,7 @@ func handoffNextSkill(c Change) string {
 			return "onto"
 		}
 	}
-	if c.Phase == tostate.PhaseDo && c.TasksTotal > 0 && c.TasksCompleted == c.TasksTotal {
+	if c.Phase == tostate.PhaseDo && planReady && c.TasksCompleted == c.TasksTotal {
 		return "to-done"
 	}
 	return "to-" + c.Phase
@@ -246,7 +261,7 @@ func readHandoffText(path string, recent bool) (string, bool, error) {
 	return strings.ToValidUTF8(string(b), "�"), truncated, err
 }
 
-func (h *Handoff) readArtifacts(dir string) {
+func (h *Handoff) readArtifacts(dir string) (planReady bool) {
 	taskFile := "plan.md"
 	if h.Change.Workflow == "onto" {
 		taskFile = "tasks.md"
@@ -263,6 +278,9 @@ func (h *Handoff) readArtifacts(dir string) {
 		if err != nil {
 			h.finding("artifact unavailable: " + a.Path + ": " + err.Error())
 		} else {
+			if h.Change.Workflow == "to" && h.Change.Phase == tostate.PhaseDo && name == taskFile && !truncated {
+				planReady = !toplan.HasUncheckedTask(text) && len(toplan.Findings(text)) == 0
+			}
 			limit := remaining
 			switch {
 			case name == taskFile || name == "plan.md":
@@ -287,6 +305,7 @@ func (h *Handoff) readArtifacts(dir string) {
 		h.Truncated = h.Truncated || a.Truncated
 		h.Artifacts = append(h.Artifacts, a)
 	}
+	return planReady
 }
 
 func handoffHead(text string, limit int) string {

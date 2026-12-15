@@ -14,6 +14,7 @@ import (
 
 	"github.com/Novirmor/homonto/internal/bypasslog"
 	"github.com/Novirmor/homonto/internal/engines/onto/state"
+	toplan "github.com/Novirmor/homonto/internal/engines/to/plan"
 	"github.com/Novirmor/homonto/internal/engines/to/state"
 	"github.com/Novirmor/homonto/internal/fsutil"
 	"github.com/Novirmor/homonto/internal/integrationrecord"
@@ -41,6 +42,7 @@ type Change struct {
 	TasksCompleted int      `json:"tasksCompleted"`
 	TasksTotal     int      `json:"tasksTotal"`
 	VerifyResult   string   `json:"verifyResult,omitempty"`
+	Delivery       string   `json:"delivery,omitempty"`
 	Integration    string   `json:"integration,omitempty"`
 	Pending        []string `json:"pending"`
 }
@@ -250,7 +252,7 @@ func readTo(dir string, archived bool, out *Snapshot, bounded bool) {
 		}
 		completed, total := 0, 0
 		if !bounded || handoffEvidenceSafe(changeDir, "to", out) {
-			completed, total = checkboxProgress(filepath.Join(changeDir, "plan.md"))
+			completed, total = toProgress(filepath.Join(changeDir, "plan.md"))
 		}
 		pending := []string{}
 		if state.Phase == tostate.PhaseDo && completed < total {
@@ -275,11 +277,16 @@ func readTo(dir string, archived bool, out *Snapshot, bounded bool) {
 			status = "interrupted"
 			pending = append(pending, "complete interrupted archive")
 		}
-		out.Changes = append(out.Changes, Change{
+		c := Change{
 			Identity: changeIdentity(changeDir, state.ID, state.Change, state.Created), Status: status, Path: recordPath(out, changeDir),
 			Workflow: "to", Name: state.Change, Phase: state.Phase,
 			TasksCompleted: completed, TasksTotal: total, Pending: pending,
-		})
+		}
+		if state.Phase == tostate.PhaseDone && state.Verified {
+			// to records the caller's assertion, but has no delivery receipt.
+			c.VerifyResult, c.Delivery = "asserted", "unknown"
+		}
+		out.Changes = append(out.Changes, c)
 	}
 }
 
@@ -321,6 +328,18 @@ func ontoPending(state ontostate.State, completed, total int) []string {
 		pending = append(pending, "confirm close")
 	}
 	return pending
+}
+
+func toProgress(path string) (completed, total int) {
+	if info, err := os.Lstat(path); err != nil || !info.Mode().IsRegular() {
+		return 0, 0
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return 0, 0
+	}
+	defer f.Close()
+	return toplan.Progress(f)
 }
 
 func checkboxProgress(path string) (completed, total int) {

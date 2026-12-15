@@ -224,9 +224,30 @@ The pack contains the plan head, every unchecked task contract, `Final
 Verify:`, and bounded notes/verification. A fresh session resumes at the
 first unchecked task.
 
-An interrupted `to done` / `to abandon` leaves the change terminal but not
-archived; `to doctor` reports it, and re-running the same finishing command
-completes the move.
+If the session stopped during `to done` or delivery, look up the task across
+active and archived generations. Run both commands from the config root:
+
+```sh
+homonto workflow snapshot --json
+homonto workflow handoff --workflow to --change tune-cache --identity "$ID" --json
+```
+
+Set `ID` to the snapshot `identity` matching the original task. A name can be
+reused. Read the plan at `workflowRoot` + `change.path` to confirm the source,
+candidate and destination. Treat `completionHeads` as a cross-check only.
+
+| Observation | Next step |
+|---|---|
+| All tasks checked, phase `do` | Check `Final Verify:` and complete the configured review. |
+| `recoveryAction: complete-archive` | Recover pending managed history first, inspect `to doctor`, then run `to done tune-cache --verified` to finish the interrupted move. |
+| `recoveryAction: reconcile-delivery` | Check the archive commit, receiving tree and requested destination. Resume only the first missing authorized step. |
+| `abandoned` or `bypassed` | Exclude this generation from verified delivery. |
+
+`completed` describes the archive. `verifyResult: asserted` records the caller's
+claim. Local records leave `delivery: unknown` even if a PR has already merged.
+After a lost creation response, check the known PR number or search all states
+and compare repository IDs, refs and the pinned delivery commit before retrying.
+If the requested endpoint is already satisfied, report what you observed.
 
 ## Growing out of to
 

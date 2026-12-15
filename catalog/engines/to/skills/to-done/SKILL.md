@@ -12,11 +12,11 @@ including workspace roots and dirty-work decisions, even on direct entry.
 
 ## Entry check
 
-For an archived done change, first follow
+For an archived done change with `verified: true`, first follow
 [delivery recovery](../to/references/recovery.md). Validate its recorded candidate
 and evidence, then resume at step 6 or 7 as needed; the active-do checks and
 steps 1–5 below apply only before archive. Never rerun archival or edit the archive
-to record new delivery evidence. An abandoned archive is not completion input.
+to record new delivery evidence. Exclude abandoned and bypassed archives.
 
 For multirepository work, per-repository candidate reviews precede combined
 interface review and matching configured integration checks under the shared

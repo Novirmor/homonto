@@ -5,6 +5,7 @@ import (
 	"os"
 	"strings"
 
+	toplan "github.com/Novirmor/homonto/internal/engines/to/plan"
 	"github.com/Novirmor/homonto/internal/engines/to/state"
 	"github.com/spf13/cobra"
 )
@@ -123,10 +124,10 @@ func checkCompletion(path, evidence string) error {
 		return err
 	}
 	plan := string(data)
-	if hasUncheckedTask(plan) {
+	if toplan.HasUncheckedTask(plan) {
 		return fmt.Errorf("plan.md has unchecked tasks; finish them before archiving")
 	}
-	if findings := planContractFindings(plan); len(findings) > 0 {
+	if findings := toplan.Findings(plan); len(findings) > 0 {
 		return fmt.Errorf("%s", strings.Join(findings, "; "))
 	}
 	if strings.TrimSpace(evidence) == "" {

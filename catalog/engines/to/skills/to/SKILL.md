@@ -138,15 +138,16 @@ Load and follow the sub-skill for the change's phase:
 
 Terminal phases (`done`, `abandoned`) require location-aware recovery before
 declaring archival. If still under active `tasks/<name>`, an interrupted terminal
-move needs `to doctor` and the workflow-specific retry (`to done` with its
-previously verified evidence, or `to abandon` with existing explicit intent).
+move needs `to doctor` and the workflow-specific retry (`to done --verified`
+for a recorded assertion, or `to abandon` with existing explicit intent).
 Recover pending managed history first with `homonto workspace recover`. Never
-assert new verification merely to finish a move. Confirm the archive exists and
-active path is gone, then follow [delivery recovery](references/recovery.md).
-Route done archives to `to-done` at the first missing authorized integration or
-publication step; report completion only after the requested endpoint is observed.
-An abandoned archive is unsuccessful history, never verified completion or
-publication input. Do not resume abandoned work without new explicit user intent.
+assert new verification merely to finish a move. Confirm the same generation
+moved, then follow [delivery recovery](references/recovery.md).
+Route done archives to `to-done` only after confirming verification. Resume at
+the first missing authorized integration or publication step; report completion
+only after the requested endpoint is observed.
+Abandoned and bypassed archives are never verified publication input.
+Do not resume them without new explicit user intent.
 
 After a sub-skill completes its phase, load the next sub-skill and continue in
 the same invocation through the workflow's full success endpoint. Finished plan

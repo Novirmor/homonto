@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/Novirmor/homonto/internal/bypasslog"
+	toplan "github.com/Novirmor/homonto/internal/engines/to/plan"
 	"github.com/Novirmor/homonto/internal/engines/to/state"
 	"github.com/Novirmor/homonto/internal/workcli"
 )
@@ -481,7 +482,7 @@ func TestAuditHandoffSafeArgvAndControlDir(t *testing.T) {
 					t.Fatal(err)
 				}
 				want := []string{"to", "status", "--json", "--dir", root}
-				if len(planContractFindings(plan)) == 0 {
+				if len(toplan.Findings(plan)) == 0 {
 					want = []string{"to", "phase", "x", "--dir", root}
 				}
 				if !reflect.DeepEqual(pack.NextArgv, want) {

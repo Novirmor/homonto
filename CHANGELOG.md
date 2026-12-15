@@ -7,6 +7,9 @@ list. Release candidates are folded into their stable release.
 
 ## Unreleased
 
+- `to` recovery distinguishes a pending archive move from delivery checks.
+  `homonto workflow handoff` exposes the recorded completion commits for the
+  selected generation. `h` checks closed and merged PRs after a lost response.
 - **Breaking (`to`):** first completion now requires `--verified --evidence
   "<command and result>"`, checked task contracts and `Final Verify:` in
   `plan.md`. A task-free plan can explain `No changes:` instead. Interrupted

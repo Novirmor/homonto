@@ -9,13 +9,10 @@ import (
 	"github.com/Novirmor/homonto/internal/engines/to/state"
 )
 
-// TestNextStep_TerminalPhaseIsNone verifies the terminal-phase branch of
-// nextStep (the previously-uncovered default case): a terminal change
-// recommends "none".
-func TestNextStep_TerminalPhaseIsNone(t *testing.T) {
+func TestNextStepTerminalStillActiveNeedsRecovery(t *testing.T) {
 	for _, phase := range []string{tostate.PhaseDone, tostate.PhaseAbandoned} {
-		if got := nextStep("x", phase, ""); !strings.Contains(got, "terminal") || !strings.Contains(got, "none") {
-			t.Errorf("nextStep(%q) = %q, want a 'none — terminal' diagnostic", phase, got)
+		if got := nextStep("x", phase, ""); !strings.Contains(got, "interrupted archive") {
+			t.Errorf("nextStep(%q) = %q, want archive recovery", phase, got)
 		}
 	}
 }

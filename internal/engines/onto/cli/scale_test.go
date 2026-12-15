@@ -84,6 +84,129 @@ func TestScaleSetJSONRecordsMeasurement(t *testing.T) {
 	}
 }
 
+func TestLightScopeReview(t *testing.T) {
+	root := prepWorkspace(t)
+	base, err := resolveCommit(root, "HEAD")
+	if err != nil {
+		t.Fatal(err)
+	}
+	seedCloseState(t, root, ontostate.State{Change: "demo", Workflow: "light", Phase: "verify", BaseRef: base})
+	report := filepath.Join(root, "docs", "changes", "demo", "verification.md")
+	writeFile(t, filepath.Join(root, "source.go"), strings.Repeat("a\n", 200))
+	writeFile(t, filepath.Join(root, "source_test.go"), strings.Repeat("test\n", 300))
+	commitAll(t, root, "at the threshold plus tests")
+	measure := func() string {
+		t.Helper()
+		out, err := runOnto(t, "scale", "demo", "--dir", root, "--json")
+		var result struct {
+			Level     string `json:"level"`
+			TestLines int    `json:"test_lines"`
+			ScopeID   string `json:"scope_id"`
+		}
+		if err != nil || json.Unmarshal([]byte(out), &result) != nil || result.Level != "light" || result.TestLines != 300 {
+			t.Fatalf("scale: %s %v", out, err)
+		}
+		return result.ScopeID
+	}
+	if id := measure(); id != "" {
+		t.Fatalf("tests alone triggered a review: %s", id)
+	}
+	writeFile(t, filepath.Join(root, "source.go"), strings.Repeat("a\n", 201))
+	commitAll(t, root, "over the threshold")
+	pass := func() error {
+		_, err := runOnto(t, "set", "verify-result", "demo", "pass", "--dir", root)
+		return err
+	}
+	if err := pass(); err == nil || !strings.Contains(err.Error(), "Light scope:") {
+		t.Fatalf("unreviewed pass: %v", err)
+	}
+	id := measure()
+	if id == "" {
+		t.Fatal("no scope ID for 201 non-test lines")
+	}
+	reason := "Light scope: " + id + " One internal table, no contract or permission changes.\n"
+	for _, invalid := range []string{"Light scope: " + id + "  \n", "Light scope: " + id + " <reason>\n", reason + reason} {
+		writeFile(t, report, "Result: pass\n"+invalid)
+		if err := pass(); err == nil || !strings.Contains(err.Error(), "Light scope:") {
+			t.Fatalf("accepted invalid rationale %q: %v", invalid, err)
+		}
+	}
+	writeFile(t, report, "Result: pass\n"+reason)
+	commitAll(t, root, "record scope decision")
+	if err := pass(); err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, filepath.Join(root, "source.go"), strings.Repeat("b\n", 201))
+	commitAll(t, root, "different candidate, same size")
+	if err := pass(); err == nil || !strings.Contains(err.Error(), "Light scope:") {
+		t.Fatalf("reused a stale decision: %v", err)
+	}
+}
+
+func TestLightScaleCannotSkipReview(t *testing.T) {
+	root := prepWorkspace(t)
+	base, err := resolveCommit(root, "HEAD")
+	if err != nil {
+		t.Fatal(err)
+	}
+	st := ontostate.State{Change: "demo", Workflow: "light", Phase: "verify", BaseRef: base, BaseBranch: seedBaseBranch(t, root),
+		Verify: ontostate.Verify{Scale: "light", Result: "pass"}, Integration: "pr", CloseConfirmed: "reviewed", Close: ontostate.Close{Merged: true}}
+	seedCloseState(t, root, st)
+	checkoutChangeBranch(t, root, "demo")
+	for _, name := range []string{"a", "b", "c", "d", "e", "f"} {
+		writeFile(t, filepath.Join(root, name), "x\n")
+	}
+	commitAll(t, root, "six files and previously recorded pass")
+	if out, err := runOnto(t, "gate", "demo", "--json", "--dir", root); err != nil || !strings.Contains(out, "Light scope:") {
+		t.Fatalf("gate missed the stale pass: %s %v", out, err)
+	}
+	for _, command := range []string{"advance", "merge-deltas", "close"} {
+		if command == "merge-deltas" {
+			mutateState(t, root, "demo", func(st *ontostate.State) { st.Phase = "close" })
+			commitAll(t, root, "resume close")
+		}
+		if _, err := runOnto(t, command, "demo", "--dir", root); err == nil || !strings.Contains(err.Error(), "Light scope:") {
+			t.Errorf("%s did not recheck light eligibility: %v", command, err)
+		}
+	}
+	if _, err := runOnto(t, "set", "workflow", "demo", "full", "--dir", root); err != nil {
+		t.Fatal(err)
+	}
+	st, err = ontostate.LoadChange(filepath.Join(root, "docs", "changes", "demo"))
+	if err != nil || st.Phase != "design" || st.Verify.Result != "pending" || st.Verify.Scale != "full" {
+		t.Fatalf("escalation failed to reset the pass: %+v %v", st, err)
+	}
+}
+
+func TestLightScopeAcrossRepositories(t *testing.T) {
+	l := explicitWorkspace(t)
+	root := l.ConfigRoot
+	if _, err := runOnto(t, "new", "cross", "--workflow", "light", "--repo", "b,a", "--dir", root); err != nil {
+		t.Fatal(err)
+	}
+	for _, alias := range []string{"b", "a"} {
+		dir := l.Repos[alias]
+		writeFile(t, filepath.Join(dir, "data.tsv"), strings.Repeat("1\n", 101))
+		commitAll(t, dir, "change a table")
+	}
+	changeDir := filepath.Join(l.WorkflowRoot, "changes", "cross")
+	st, err := ontostate.LoadChange(changeDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, err := stateDiffScale(root, st, nil)
+	if err != nil || m.ScopeID == "" || m.Lines != 202 || m.Files != 2 {
+		t.Fatalf("measurement = %+v, %v", m, err)
+	}
+	if _, err := runOnto(t, "set", "verify-result", "cross", "pass", "--dir", root); err == nil || !strings.Contains(err.Error(), m.ScopeID) {
+		t.Fatalf("expected combined review: %v", err)
+	}
+	writeFile(t, filepath.Join(changeDir, "verification.md"), "Result: pass\nLight scope: "+m.ScopeID+" Mirrored lookup data; no contract changes.\n")
+	if _, err := runOnto(t, "set", "verify-result", "cross", "pass", "--dir", root); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestIsTestPath(t *testing.T) {
 	tests := map[string]bool{
 		"internal/x/foo.go":      false,
@@ -110,7 +233,7 @@ func gitRun(t *testing.T, dir string, args ...string) {
 	}
 }
 
-func TestDiffScale_SizeDerivesLevel(t *testing.T) {
+func TestDiffScale_SizeSignalsReview(t *testing.T) {
 	dir := t.TempDir()
 	gitRun(t, dir, "init")
 	gitRun(t, dir, "config", "user.email", "d@e.com")
@@ -123,27 +246,27 @@ func TestDiffScale_SizeDerivesLevel(t *testing.T) {
 		return string(out[:len(out)-1])
 	}()
 
-	// A small change → light.
+	// A small change does not require the additional scope decision.
 	os.WriteFile(filepath.Join(dir, "a.txt"), []byte("one line\n"), 0o644)
 	gitRun(t, dir, "add", "-A")
 	gitRun(t, dir, "commit", "-m", "small")
-	if files, _, level, err := diffScale(dir, base); err != nil || level != "light" || files != 1 {
-		t.Fatalf("small diff = (files=%d level=%s err=%v), want (1, light, nil)", files, level, err)
+	if m, _, err := diffScale(dir, base, "HEAD"); err != nil || m.needsReview() || m.Files != 1 {
+		t.Fatalf("small diff = %+v, %v", m, err)
 	}
 
-	// Many files → full; a _test.go file does not count toward the file gate.
+	// Many files trigger review; a _test.go file does not count toward the signal.
 	for i := 0; i < 8; i++ {
 		os.WriteFile(filepath.Join(dir, "f"+string(rune('a'+i))+".txt"), []byte("x\n"), 0o644)
 	}
 	os.WriteFile(filepath.Join(dir, "z_test.go"), []byte("package z\n"), 0o644)
 	gitRun(t, dir, "add", "-A")
 	gitRun(t, dir, "commit", "-m", "big")
-	files, _, level, err := diffScale(dir, base)
-	if err != nil || level != "full" {
-		t.Fatalf("big diff level = %s (err %v), want full", level, err)
+	m, _, err := diffScale(dir, base, "HEAD")
+	if err != nil || !m.needsReview() {
+		t.Fatalf("big diff = %+v (err %v), want review", m, err)
 	}
-	if files != 9 { // a.txt + 8 f*.txt; z_test.go excluded
-		t.Errorf("non-test file count = %d, want 9 (test file excluded)", files)
+	if m.Files != 9 { // a.txt + 8 f*.txt; z_test.go excluded
+		t.Errorf("non-test file count = %d, want 9 (test file excluded)", m.Files)
 	}
 }
 

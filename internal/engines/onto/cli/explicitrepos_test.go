@@ -105,9 +105,9 @@ func TestExplicitReposManagedLifecycle(t *testing.T) {
 	if err != nil || len(dirt) != 2 || scopedDirtGateError(dirt, "cross") != "" {
 		t.Fatalf("dirt: %+v %v", dirt, err)
 	}
-	files, _, _, err := stateDiffScale(root, st)
-	if err != nil || files != 2 {
-		t.Fatalf("scale files=%d: %v", files, err)
+	measurement, err := stateDiffScale(root, st, nil)
+	if err != nil || measurement.Files != 2 {
+		t.Fatalf("scale files=%d: %v", measurement.Files, err)
 	}
 	for _, field := range []string{"base-ref", "base-branch"} {
 		value := st.RepoBases["a"].BaseRef

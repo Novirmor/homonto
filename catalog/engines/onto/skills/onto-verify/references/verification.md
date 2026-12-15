@@ -4,6 +4,11 @@ Evidence before assertions, always. The `Result:` line is machine-read
 (phase derivation and close entry both key on it) — never omit it, never
 leave it stale.
 
+When `onto scale <name> --json` returns `scope_id`, add a single line
+`Light scope: <scope_id> <reason>` with the actual ID and a concrete explanation
+of why the diff stays within one module and an unchanged contract. Replace it
+after a changed diff. If scope or risk remains unclear, escalate to full.
+
 ## Template
 
 ```markdown

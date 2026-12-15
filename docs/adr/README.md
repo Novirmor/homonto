@@ -100,7 +100,7 @@ numbering: [`../agents/adr.md`](../agents/adr.md).
 | [0075](0075-own-terminal-cleanup-in-the-binaries.md) | Own terminal cleanup in the binaries | Partially superseded by 0086 |
 | [0076](0076-separate-conflict-only-pr-resolution.md) | Separate conflict-only PR resolution | Accepted |
 | [0077](0077-hand-worker-permission-blocks-to-the-coordinator.md) | Hand worker permission blocks to the coordinator | Accepted |
-| [0078](0078-merge-onto-presets-into-light.md) | Merge onto fix and tweak into onto light | Partially superseded by 0090 |
+| [0078](0078-merge-onto-presets-into-light.md) | Merge onto fix and tweak into onto light | Partially superseded by 0090 and 0113 |
 | [0079](0079-drop-the-opencode-1-workflow-plugin.md) | Drop the OpenCode 1 workflow plugin | Partially superseded by 0104 |
 | [0080](0080-freeze-workspace-migration.md) | Freeze workspace migration | Superseded by 0081 |
 | [0081](0081-support-only-the-live-version.md) | Support only the live version | Accepted |
@@ -135,3 +135,4 @@ numbering: [`../agents/adr.md`](../agents/adr.md).
 | [0110](0110-connect-planning-to-ticket-delivery.md) | Connect independent planning commands to ticket delivery | Accepted |
 | [0111](0111-make-no-final-skeptics-opt-in.md) | Make final skepticism opt-in for no | Accepted |
 | [0112](0112-review-each-task-outcome.md) | Review each task outcome before acceptance | Accepted |
+| [0113](0113-reassess-large-light-changes.md) | Reassess large light changes against risk | Accepted |

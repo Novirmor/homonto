@@ -39,6 +39,18 @@ func fileExists(path string) bool {
 // Duplicate markers are contradictory evidence, so they return ok=false just
 // like a missing, unreadable, or malformed report.
 func VerificationResultLine(path string) (line string, ok bool) {
+	return verificationLine(path, "Result:")
+}
+
+// LightScopeReason requires one unambiguous decision for this exact source diff.
+func LightScopeReason(path, scopeID string) bool {
+	line, ok := verificationLine(path, "Light scope:")
+	reason, matches := strings.CutPrefix(line, "Light scope: "+scopeID+" ")
+	reason = strings.TrimSpace(reason)
+	return ok && matches && reason != "" && reason != "<reason>"
+}
+
+func verificationLine(path, prefix string) (line string, ok bool) {
 	f, err := os.Open(path)
 	if err != nil {
 		return "", false
@@ -47,7 +59,7 @@ func VerificationResultLine(path string) (line string, ok bool) {
 	scanner := bufio.NewScanner(f)
 	for scanner.Scan() {
 		trimmed := strings.TrimSpace(scanner.Text())
-		if strings.HasPrefix(trimmed, "Result:") {
+		if strings.HasPrefix(trimmed, prefix) {
 			if ok {
 				return "", false
 			}

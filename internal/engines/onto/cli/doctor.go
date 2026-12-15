@@ -185,6 +185,11 @@ func runDoctor(cmd *cobra.Command, root string) error {
 					}
 				}
 			}
+			if st.Verify.Result == "pass" {
+				if err := checkLightScope(root, changeDir, st, nil); err != nil {
+					findings = append(findings, fmt.Sprintf("%s: %v", name, err))
+				}
+			}
 			phase := st.Phase
 			if skErr := ontostate.ValidateSkeleton(changeDir); skErr != nil {
 				findings = append(findings, fmt.Sprintf("%s: phase %s missing artifact: %v", name, phase, skErr))

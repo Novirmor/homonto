@@ -44,7 +44,7 @@ func closeCmd() *cobra.Command {
 // the reduced guide set. An empty workflow is treated as full (strictest,
 // fail-safe). Each missing token yields an error naming what is absent; the
 // caller archives nothing.
-func passingVerificationEvidence(changeDir string, st ontostate.State) error {
+func passingVerificationEvidence(root, changeDir string, st ontostate.State) error {
 	if st.Verify.Result != "pass" {
 		result := st.Verify.Result
 		if result == "" {
@@ -59,11 +59,11 @@ func passingVerificationEvidence(changeDir string, st ontostate.State) error {
 	if !ontostate.ResultLineIsPass(line) {
 		return fmt.Errorf("verification.md says %q but verify.result=pass; the report and state must agree", line)
 	}
-	return nil
+	return checkLightScope(root, changeDir, st, nil)
 }
 
 func closeEvidenceGate(root, changeDir string, st ontostate.State) error {
-	if err := passingVerificationEvidence(changeDir, st); err != nil {
+	if err := passingVerificationEvidence(root, changeDir, st); err != nil {
 		return fmt.Errorf("onto close: %w", err)
 	}
 	// guides are required only for the full workflow; the reduced light

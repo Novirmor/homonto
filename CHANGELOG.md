@@ -7,6 +7,11 @@ list. Release candidates are folded into their stable release.
 
 ## Unreleased
 
+- `onto light` now treats size as a prompt to reassess risk. Above five
+  non-test files or 200 non-test lines, record the reason for staying light
+  with the `scope_id` from `onto scale --json` in `verification.md`. Existing
+  large changes may need an updated report. Risk or unresolved scope still
+  requires full onto.
 - `no`, `to` and both `onto` workflows now share a task review loop. Light
   uses `onto-implementer` for non-trivial source work when available, and
   checks each outcome with `onto-reviewer` before marking it complete.

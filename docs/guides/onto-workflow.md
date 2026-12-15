@@ -212,8 +212,8 @@ error: onto advance: cannot leave build: tasks.md has unchecked items
 ### verify — try to prove it wrong
 
 ```console
-$ onto scale add-search
-add-search: 1 non-test file(s), 11 changed line(s) → verify-scale light
+$ onto scale fix-empty-query
+fix-empty-query: 1 non-test file(s), 11 changed line(s) (8 in tests) → verify-scale light
 ```
 
 `scale` measures the committed diff since `base-ref`. The skill then applies
@@ -333,8 +333,10 @@ configurable skeptic policy as full onto. Verification stays at
 light scale, and the binary refuses `onto set verify-scale <change> full` for
 a light change. `--to build` walks the gated hops in one call.
 
-When the change outgrows light — more than five non-test files, a new
-capability, or a security-sensitive surface (see
+More than five files or 200 changed lines outside tests and workflow records
+requires a [scope explanation](onto-reference.md#onto-scale-change---json---set)
+to stay light. When a change needs a new capability, touches a sensitive
+surface or its risks remain unclear (see
 [eligibility](workflows.md#preset-eligibility)) — it escalates:
 
 ```console

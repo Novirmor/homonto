@@ -188,12 +188,12 @@ func TestToAgreesWithItsModel(t *testing.T) {
 
 // ontoChange is the model of one onto change.
 type ontoChange struct {
-	workflow, phase            string
-	abandoned                  bool
-	proposal, approach         bool
-	isolation, verifyPass      bool
-	design, plan, verification bool
-	tasks, tasksChecked        bool
+	workflow, phase             string
+	abandoned                   bool
+	proposal, approach          bool
+	isolation, base, verifyPass bool
+	design, plan, verification  bool
+	tasks, tasksChecked         bool
 }
 
 func (c *ontoChange) full() bool { return c.workflow == "full" }
@@ -326,7 +326,13 @@ func ontoModel(rng *rand.Rand) (func() []action, func(*workspace, bool) string, 
 			out = append(out, setter(n, []string{"proposal-approved", n, "approved"}, func(c *ontoChange) bool { return c.proposal }, func(c *ontoChange) { c.proposal = true }, false)...)
 			out = append(out, setter(n, []string{"approach-confirmed", n, "confirmed"}, func(c *ontoChange) bool { return c.approach }, func(c *ontoChange) { c.approach = true }, false)...)
 			out = append(out, setter(n, []string{"isolation", n, "branch"}, func(c *ontoChange) bool { return c.isolation }, func(c *ontoChange) { c.isolation = true }, false)...)
-			out = append(out, setter(n, []string{"verify-result", n, "pass"}, func(c *ontoChange) bool { return c.verifyPass }, func(c *ontoChange) { c.verifyPass = true }, false)...)
+			if c, ok := live(n); ok && !c.full() && !c.base {
+				out = append(out, setter(n, []string{"base-ref", n, "HEAD"}, func(c *ontoChange) bool { return c.base }, func(c *ontoChange) { c.base = true }, false)...)
+				// With no frozen base a light change cannot measure its scope.
+				out = append(out, action{step: cmd("onto", "set", "verify-result", n, "pass"), model: func() bool { return false }})
+			} else {
+				out = append(out, setter(n, []string{"verify-result", n, "pass"}, func(c *ontoChange) bool { return c.verifyPass }, func(c *ontoChange) { c.verifyPass = true }, false)...)
+			}
 			out = append(out, setter(n, []string{"verify-result", n, "fail"}, func(c *ontoChange) bool { return !c.verifyPass }, func(c *ontoChange) { c.verifyPass = false }, true)...)
 			out = append(out, setter(n, []string{"workflow", n, "full"}, func(c *ontoChange) bool { return c.full() }, func(c *ontoChange) {
 				c.workflow, c.phase, c.approach, c.verifyPass = "full", "design", false, false

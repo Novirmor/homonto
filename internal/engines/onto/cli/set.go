@@ -209,6 +209,9 @@ func verifyResultCmd() *cobra.Command {
 						return fmt.Errorf("onto set verify-result: cannot bind the pass to the scoped repositories: %w", err)
 					}
 					st.Verify.Heads = heads
+					if err := checkLightScope(dir, filepath.Join(changesDir(dir), name), *st, heads); err != nil {
+						return fmt.Errorf("onto set verify-result: %w", err)
+					}
 				}
 				if value == "fail" {
 					st.Observed.VerifyRounds++

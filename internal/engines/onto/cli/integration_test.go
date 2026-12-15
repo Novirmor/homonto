@@ -110,8 +110,12 @@ func TestCompleteIntegrationRejectsUnprovenMergeReceipts(t *testing.T) {
 
 func TestCompleteIntegrationRejectsWrongReceiptKind(t *testing.T) {
 	root := prepWorkspace(t)
+	ref, err := resolveCommit(root, "HEAD")
+	if err != nil {
+		t.Fatal(err)
+	}
 	st := ontostate.State{
-		Change: "demo", Workflow: "light", Phase: "close", BaseRef: "abc123",
+		Change: "demo", Workflow: "light", Phase: "close", BaseRef: ref,
 		Verify: ontostate.Verify{Result: "pass"}, Close: ontostate.Close{Merged: true},
 		Integration: "pr", CloseConfirmed: "reviewed",
 	}

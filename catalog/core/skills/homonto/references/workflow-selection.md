@@ -57,13 +57,16 @@ skills use it rather than introducing additional thresholds.
 
 | Path | Fits when | Escalate to full onto when |
 |---|---|---|
-| `onto light` | A bug fix reproduced by a failing test, or a non-bug edit, within one module and at most five non-test files; no new capability, changed spec requirement, or security-sensitive surface | More than five non-test files (or `onto scale` measures `full`), cross-module coordination, architecture/schema/dependency changes, a new public API/capability or changed requirement, or a security-sensitive surface |
+| `onto light` | A bounded bug fix reproduced by a failing test, or a non-bug edit, within one module and an existing contract | Cross-module coordination, architecture/schema/dependency changes, a new public API/capability or changed requirement, a security-sensitive surface, or unresolved scope or risk |
 | Full `onto` | The user requests its record, or design/evidence obligations require it | Already the full path; never downgrade it automatically |
 | `to` | Bounded work without a requirement for onto's design/spec/evidence gates | Ask about incompatible scope; keep this task's selected engine |
 | `no` | Implementation and review without lifecycle records | Ask about incompatible scope; keep this task's selected engine |
 
-Count source/content files, excluding tests and workflow bookkeeping. Test count
-alone never forces escalation. A configuration key addition/removal is assessed
+Inspect the entire diff, including tests. Size prompts reassessment, not automatic
+escalation: above five files or 200 added plus deleted lines, excluding tests and
+workflow bookkeeping, justify the bounded scope in `verification.md` using the
+`scope_id` from `onto scale --json`. Test count alone never forces escalation.
+If the change cannot be shown to fit light, use full. A configuration key addition/removal is assessed
 by its behavior and compatibility impact: a new public contract or migration
 requires full onto; a private implementation detail need not. A small change
 touching a security-sensitive surface (secret resolution, remote fetch/verify,

@@ -62,13 +62,15 @@ Rules behind the diagram:
 
 | Path | Fits when | Upgrades to full onto when |
 |---|---|---|
-| `onto light` | A bug fix reproduced by a failing test, or a non-bug edit (copy, config, docs, prompts, small feature); one module; ≤5 non-test files; no new capability, changed requirement, or security-sensitive surface. Uses the configured final skeptic policy (default two for onto). | >5 non-test files, cross-module, architecture/schema/dependency change, new public API or capability, changed requirement, or a security-sensitive surface |
+| `onto light` | A reproduced bug or bounded edit in one module, within an existing contract. Uses the configured final skeptic policy (default two for onto). | Cross-module coordination, architecture/schema/dependency change, new public API or capability, changed requirement, a security-sensitive surface, or unresolved scope or risk |
 | full `onto` | You ask for its record, or design/evidence obligations require it | never downgraded |
 | `to` | Bounded work without onto's design/spec/evidence requirements | incompatible scope → asks you; stays `to` |
 | `no` | Implementation and review without lifecycle records | incompatible scope → asks you; stays `no` |
 
-Test files and workflow bookkeeping don't count. A security-sensitive change
-gets full verification even when a preset still fits.
+Above five files or 200 changed lines, excluding tests and workflow bookkeeping,
+the coordinator [reassesses the scope](onto-reference.md#onto-scale-change---json---set).
+For example, updating six translations of one message can stay light with a
+reason. A one-line permission change requires full onto.
 
 ### One engine per task
 

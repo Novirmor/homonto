@@ -184,7 +184,7 @@ func addInvalidReceiptGate(root, changeDir, name string, st ontostate.State, gat
 		return nil
 	}
 	if (st.Phase == "verify" || st.Phase == "close") && st.Verify.Result == "pass" {
-		err := passingVerificationEvidence(changeDir, st)
+		err := passingVerificationEvidence(root, changeDir, st)
 		if err == nil && len(st.Verify.Heads) > 0 {
 			err = verifyHeadsIntact(root, st)
 		}

@@ -327,15 +327,32 @@ $ onto gate add-search
 ### `onto scale <change> [--json] [--set]`
 
 ```console
-$ onto scale add-search
-add-search: 1 non-test file(s), 11 changed line(s) → verify-scale light
-$ onto scale add-search --json
-{"files":1,"lines":11,"level":"light","recorded":false}
+$ onto scale fix-empty-query
+fix-empty-query: 1 non-test file(s), 11 changed line(s) (8 in tests) → verify-scale light
+$ onto scale fix-empty-query --json
+{"files":1,"lines":11,"test_lines":8,"level":"light","recorded":false}
 ```
 
-Measures committed non-test changes since `base-ref` (schema 2: each
-selected checkout against its frozen base). More than five non-test files →
-`full`. `--set` records the level.
+Measures the committed diff since `base-ref` (schema 2: sum across the
+selected checkouts against their frozen bases). `files` excludes recognized
+tests. `lines` includes additions and deletions, including `test_lines`.
+Workflow bookkeeping is excluded. `--set` records the workflow's level.
+
+For light, more than five non-test files or more than 200 non-test lines
+adds a `scope_id`. Inspect the whole change, including tests. If the change
+still fits [light](workflows.md#preset-eligibility), include exactly one line
+in `verification.md` using that ID, for example:
+
+```text
+Light scope: <scope_id> Six translations of one existing message; keys, placeholders and access rules are unchanged.
+```
+
+Replace the example ID and explanation. The CLI checks the ID and presence
+of a reason; the coordinator assesses the risk. Reassess after edits: even
+a same-size source change can invalidate the ID. Committing only the report
+does not. An unresolved risk requires `onto set workflow <change> full`.
+Neither skipping `scale` nor setting `verify-scale light` skips this check
+when recording a pass, advancing to close, merging deltas or archiving.
 
 ### `onto dirt [change] [--json]`
 

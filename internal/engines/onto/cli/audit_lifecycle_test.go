@@ -495,8 +495,8 @@ func TestAuditExplicitCombinedInterruptedArchive(t *testing.T) {
 				run("set", "verify-result", "combined", "pass")
 				run("merge-deltas", "combined")
 				commitAll(t, top, "final workflow artifacts")
-				if files, lines, level, err := stateDiffScale(root, st); err != nil || files != 1 || lines != 1 || level != "light" {
-					t.Fatalf("workflow bookkeeping inflated source scale: %d %d %s %v", files, lines, level, err)
+				if m, err := stateDiffScale(root, st, nil); err != nil || m.Files != 1 || m.Lines != 1 || m.Level != "light" {
+					t.Fatalf("workflow bookkeeping inflated source scale: %+v %v", m, err)
 				}
 				st, _ = ontostate.LoadChange(changeDir)
 				entries, err := captureIntegrationEntries(root, st)

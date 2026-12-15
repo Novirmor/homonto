@@ -2,8 +2,12 @@ package ontocli
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/json"
 	"fmt"
+	"maps"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -11,31 +15,37 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// scaleThresholdFiles / scaleThresholdLines are the size gates above which a
-// change verifies at "full" scale. The file gate mirrors the tweak preset's ≤5
-// non-test-file limit, so a change larger than a tweak gets full verification.
+// Size triggers reassessment, not a design requirement (ADR 0113).
 const (
 	scaleThresholdFiles = 5
 	scaleThresholdLines = 200
 )
 
-// diffScale measures the change's diff against its base ref and returns the
-// non-test file count, total changed lines, and the derived level. It shells
-// out to git; a non-repo/parse failure is surfaced by the caller.
-//
-// A missing base ref is an ERROR, not a fallback. The old fallback measured
-// the worktree against HEAD — but the workflow commits per task, so at verify
-// time the tree is clean and a 1000-line change scored {files:0, lines:0} →
-// "light", silently selecting the weakest verification gate on the default
-// path (nothing else requires base-ref to be recorded).
-func diffScale(root, baseRef string, excluded ...string) (files, lines int, level string, err error) {
+type scaleMeasurement struct {
+	Files     int    `json:"files"` // non-test files
+	Lines     int    `json:"lines"` // total, including tests
+	TestLines int    `json:"test_lines"`
+	Level     string `json:"level"`
+	ScopeID   string `json:"scope_id,omitempty"`
+	Recorded  bool   `json:"recorded"`
+}
+
+func (m scaleMeasurement) needsReview() bool {
+	return m.Files > scaleThresholdFiles || m.Lines-m.TestLines > scaleThresholdLines
+}
+
+// Hash Git's raw paths, modes and full blob IDs along with numstat. Equal
+// counts do not identify a candidate, and hashing HEAD would invalidate the
+// decision when its own verification report is committed.
+func diffScale(root, baseRef, head string, excluded ...string) (scaleMeasurement, [32]byte, error) {
+	var m scaleMeasurement
 	if strings.TrimSpace(baseRef) == "" {
-		return 0, 0, "", fmt.Errorf("onto scale: no base ref recorded for this change — the committed diff cannot be measured without one; run `onto set base-ref <change> <ref>` first")
+		return m, [32]byte{}, fmt.Errorf("onto scale: no base ref recorded for this change — the committed diff cannot be measured without one; run `onto set base-ref <change> <ref>` first")
 	}
 	if strings.HasPrefix(baseRef, "-") {
-		return 0, 0, "", fmt.Errorf("onto scale: invalid base ref %q", baseRef)
+		return m, [32]byte{}, fmt.Errorf("onto scale: invalid base ref %q", baseRef)
 	}
-	args := []string{"diff", "--numstat", "-z", "--no-renames", baseRef + "..HEAD", "--"}
+	args := []string{"diff", "--no-color", "--raw", "--no-abbrev", "--numstat", "-z", "--no-renames", "--ignore-submodules=none", baseRef + ".." + head, "--"}
 	if len(excluded) > 0 {
 		args = append(args, ":(top)**")
 		for _, path := range excluded {
@@ -46,40 +56,65 @@ func diffScale(root, baseRef string, excluded ...string) (files, lines int, leve
 	defer cancel()
 	out, err := gitAt(ctx, root, args...).Output()
 	if err != nil {
-		return 0, 0, "", fmt.Errorf("onto scale: git diff failed (is %s a git repo, and is %q a valid ref?): %w", root, baseRef, err)
+		return m, [32]byte{}, fmt.Errorf("onto scale: git diff failed (is %s a git repo, and is %q a valid ref?): %w", root, baseRef, err)
 	}
-	for _, entry := range strings.Split(string(out), "\x00") {
+	// With --no-renames every raw record is a header and one NUL-delimited
+	// path. Consume both before parsing numstat, even for paths with tabs.
+	data := string(out)
+	var rawCount int
+	for strings.HasPrefix(data, ":") {
+		_, rest, ok := strings.Cut(data, "\x00")
+		_, next, complete := strings.Cut(rest, "\x00")
+		if !ok || !complete {
+			return m, [32]byte{}, fmt.Errorf("onto scale: incomplete raw diff")
+		}
+		data = next
+		rawCount++
+	}
+	for data != "" {
+		entry, rest, ok := strings.Cut(data, "\x00")
+		data = rest
 		cols := strings.SplitN(entry, "\t", 3)
-		if len(cols) < 3 {
-			continue
+		if !ok || len(cols) != 3 || cols[2] == "" {
+			return m, [32]byte{}, fmt.Errorf("onto scale: malformed numstat")
 		}
-		path := cols[2]
-		// A binary file shows "-" for add/del; count it as one changed file, no lines.
-		add, _ := strconv.Atoi(cols[0])
-		del, _ := strconv.Atoi(cols[1])
-		lines += add + del
-		if !isTestPath(path) {
-			files++
+		rawCount--
+		var lines int
+		if cols[0] != "-" || cols[1] != "-" { // binary changes have no line count
+			add, addErr := strconv.Atoi(cols[0])
+			del, delErr := strconv.Atoi(cols[1])
+			if addErr != nil || delErr != nil || add < 0 || del < 0 {
+				return m, [32]byte{}, fmt.Errorf("onto scale: invalid numstat counts")
+			}
+			lines = add + del
+		}
+		m.Lines += lines
+		if isTestPath(cols[2]) {
+			m.TestLines += lines
+		} else {
+			m.Files++
 		}
 	}
-	level = "light"
-	if files > scaleThresholdFiles || lines > scaleThresholdLines {
-		level = "full"
+	if rawCount != 0 {
+		return m, [32]byte{}, fmt.Errorf("onto scale: raw diff and numstat disagree")
 	}
-	return files, lines, level, nil
+	return m, sha256.Sum256(out), nil
 }
 
-func stateDiffScale(root string, st ontostate.State) (files, lines int, level string, err error) {
+func stateDiffScale(root string, st ontostate.State, heads map[string]string) (scaleMeasurement, error) {
+	m := scaleMeasurement{Level: "full"}
 	dirs, err := stateSourceDirs(root, st)
 	if err != nil {
-		return 0, 0, "", err
+		return m, err
 	}
 	// Legacy state has only a config-repository diff anchor. Never reuse that
 	// scalar SHA in another object store; retain its shipped measurement.
 	if st.RepoMode != "explicit" {
 		dirs = map[string]string{"": dirs[""]}
 	}
-	for alias, dir := range dirs {
+	scope := sha256.New()
+	for _, alias := range slices.Sorted(maps.Keys(dirs)) {
+		dir := dirs[alias]
 		base := st.BaseRef
 		if st.RepoMode == "explicit" {
 			base = st.RepoBases[alias].BaseRef
@@ -90,22 +125,52 @@ func stateDiffScale(root string, st ontostate.State) (files, lines int, level st
 				excluded = append(excluded, filepath.ToSlash(filepath.Join(prefix, tree)))
 			}
 		}
-		f, l, _, err := diffScale(dir, base, excluded...)
-		if err != nil {
-			return 0, 0, "", fmt.Errorf("repository %s: %w", entryDisplayName(alias), err)
+		head := "HEAD"
+		if heads != nil {
+			head = heads[alias]
+			if !fullCommitID.MatchString(head) {
+				return m, fmt.Errorf("onto scale: missing canonical head for %s", entryDisplayName(alias))
+			}
 		}
-		files += f
-		lines += l
+		part, digest, err := diffScale(dir, base, head, excluded...)
+		if err != nil {
+			return m, fmt.Errorf("repository %s: %w", entryDisplayName(alias), err)
+		}
+		fmt.Fprintf(scope, "%s\x00%s\x00%x\n", alias, base, digest)
+		m.Files += part.Files
+		m.Lines += part.Lines
+		m.TestLines += part.TestLines
 	}
-	level = "light"
-	if files > scaleThresholdFiles || lines > scaleThresholdLines {
-		level = "full"
+	if st.Workflow == "light" && st.Verify.Scale != "full" {
+		m.Level = "light"
+		if m.needsReview() {
+			m.ScopeID = fmt.Sprintf("%x", scope.Sum(nil))
+		}
 	}
-	return files, lines, level, nil
+	return m, nil
 }
 
-// isTestPath reports whether a changed path is a test file (excluded from the
-// file-count gate, mirroring the preset limits that never count tests).
+// checkLightScope is independent of whether the caller ran scale --set.
+// On pass, measure the heads being recorded. Later checks remeasure the live
+// candidate, including on recovery after the archive directory already moved.
+func checkLightScope(root, changeDir string, st ontostate.State, heads map[string]string) error {
+	if st.Workflow != "light" {
+		return nil
+	}
+	if st.Verify.Scale == "full" {
+		return lightFullScale("onto verification", st.Change, st)
+	}
+	m, err := stateDiffScale(root, st, heads)
+	if err != nil {
+		return err
+	}
+	if m.ScopeID != "" && !ontostate.LightScopeReason(filepath.Join(changeDir, "verification.md"), m.ScopeID) {
+		return fmt.Errorf("reassess scope: %d non-test files, %d non-test lines; record `Light scope: %s <reason>` in verification.md or run `onto set workflow %s full`", m.Files, m.Lines-m.TestLines, m.ScopeID, st.Change)
+	}
+	return nil
+}
+
+// isTestPath identifies tests excluded from both size signals.
 func isTestPath(path string) bool {
 	base := filepath.Base(path)
 	if strings.HasSuffix(base, "_test.go") ||
@@ -123,9 +188,7 @@ func isTestPath(path string) bool {
 	return false
 }
 
-// scaleCmd builds "onto scale <change> [--set]": measure the change's diff and
-// derive the verification level (light|full) from it — a measured fact rather
-// than a judgment call (B1). --set records it via verify-scale.
+// scaleCmd reports the workflow's level and any outstanding size signal.
 func scaleCmd() *cobra.Command {
 	var (
 		dir    string
@@ -134,18 +197,17 @@ func scaleCmd() *cobra.Command {
 	)
 	cmd := &cobra.Command{
 		Use:   "scale <change>",
-		Short: "Derive the verification level from the change's measured diff",
+		Short: "Measure the committed diff and flag light changes needing a scope review",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			name := args[0]
 			if err := ontoFramework.ValidChangeName(name); err != nil {
 				return err
 			}
-			var files, lines int
-			var level string
+			var m scaleMeasurement
 			measure := func(st *ontostate.State) error {
 				var err error
-				files, lines, level, err = stateDiffScale(dir, *st)
+				m, err = stateDiffScale(dir, *st, nil)
 				return err
 			}
 			if doSet {
@@ -153,12 +215,13 @@ func scaleCmd() *cobra.Command {
 					if err := measure(st); err != nil {
 						return err
 					}
-					if level == "full" {
+					if m.Level == "full" {
 						if err := lightFullScale("onto scale --set", name, *st); err != nil {
 							return err
 						}
 					}
-					st.Verify.Scale = level
+					st.Verify.Scale = m.Level
+					m.Recorded = true
 					return nil
 				}); err != nil {
 					return err
@@ -176,16 +239,18 @@ func scaleCmd() *cobra.Command {
 				}
 			}
 			if asJSON {
-				fmt.Fprintf(cmd.OutOrStdout(), "{\"files\":%d,\"lines\":%d,\"level\":%q,\"recorded\":%t}\n", files, lines, level, doSet)
-				return nil
+				return json.NewEncoder(cmd.OutOrStdout()).Encode(m)
 			}
-			fmt.Fprintf(cmd.OutOrStdout(), "%s: %d non-test file(s), %d changed line(s) → verify-scale %s%s\n",
-				name, files, lines, level, map[bool]string{true: " (recorded)", false: ""}[doSet])
+			fmt.Fprintf(cmd.OutOrStdout(), "%s: %d non-test file(s), %d changed line(s) (%d in tests) → verify-scale %s%s\n",
+				name, m.Files, m.Lines, m.TestLines, m.Level, map[bool]string{true: " (recorded)", false: ""}[doSet])
+			if m.ScopeID != "" {
+				fmt.Fprintf(cmd.OutOrStdout(), "Reassess risk before pass: record `Light scope: %s <reason>` in verification.md or run `onto set workflow %s full`.\n", m.ScopeID, name)
+			}
 			return nil
 		},
 	}
 	cmd.Flags().StringVar(&dir, "dir", ".", "workspace root containing the change")
-	cmd.Flags().BoolVar(&doSet, "set", false, "record the derived level via verify-scale")
+	cmd.Flags().BoolVar(&doSet, "set", false, "record the workflow's verification level; does not satisfy a scope review")
 	cmd.Flags().BoolVar(&asJSON, "json", false, "emit the measurement as JSON")
 	return cmd
 }

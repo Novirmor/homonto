@@ -82,7 +82,7 @@ func runMergeDeltas(cmd *cobra.Command, root, name string) error {
 	if st.Phase != "close" {
 		return fmt.Errorf("onto merge-deltas: change %q is at phase %q; merge-deltas runs only at close", name, st.Phase)
 	}
-	if err := passingVerificationEvidence(changeDir, st); err != nil {
+	if err := passingVerificationEvidence(root, changeDir, st); err != nil {
 		return fmt.Errorf("onto merge-deltas: %w", err)
 	}
 	if st.RepoMode == "explicit" {

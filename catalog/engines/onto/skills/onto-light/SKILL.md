@@ -173,11 +173,16 @@ the shared eligibility table, not because a check failed.
 
 ### 3. Verify — light scale
 
-Run `onto scale <name> --set
---dir "<configRoot>"`. If it measures `full`, or the diff reaches any risk
-trigger in `onto-verify`'s scale check (a new capability or a security-sensitive
-surface), the change no longer fits light: **escalate** under the rules below.
+Run `onto scale <name> --set --json --dir "<configRoot>"`. Inspect the complete
+diff against the [eligibility table](../homonto/references/workflow-selection.md#eligibility-and-escalation),
+even for a one-line fix. If a risk trigger applies or scope is uncertain,
+**escalate** under the rules below. A `light` result does not assess risk.
 The binary refuses `verify-scale full` for a light change.
+
+When `scope_id` is present, reassess why the change is large. To remain light,
+write exactly one `Light scope: <scope_id> <reason>` line in `verification.md`
+using the returned ID. Name the module, why the contract is unchanged and
+what rules out the risk triggers. Reassess after edits; replace any stale line.
 
 Demonstrate every Acceptance Scenario with fresh command + output in
 `<workflow-root>/changes/<name>/verification.md` (template:
@@ -209,10 +214,9 @@ per repository policy. Light has no guides obligation; a carried legacy
 
 Use the shared [eligibility and escalation table](../homonto/references/workflow-selection.md#eligibility-and-escalation)
 before selection and throughout the change. Escalate automatically to full when
-the work exceeds it, when `onto scale` measures `full`, or when it reaches a
-security-sensitive surface. There are no other file, function, or test-count
-thresholds in this skill. Test count and a private configuration-key edit alone
-do not force escalation; assess behavior, compatibility, and migration obligations.
+the work exceeds the agreed technical boundaries, touches a security-sensitive
+surface or cannot be shown to fit light. Assess behavior, compatibility and
+migration obligations regardless of diff size.
 
 On escalation, run `onto set workflow <name> full`, annotate the proposal's
 first line to `Preset: light (upgraded to full YYYY-MM-DD)`, and create

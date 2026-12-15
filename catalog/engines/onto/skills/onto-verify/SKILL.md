@@ -39,25 +39,21 @@ delivering a partial subset.
 
 ### 1. Scale check → verification mode
 
-**Measure first, then apply the risk override.** Run `onto scale <name>` — it
-measures the `base_ref..HEAD` diff (non-test file count, changed lines) and
-derives `light`/`full` from size (the same >5-non-test-file threshold the light
-escalation gates use). That is the *measured* floor. Then **upgrade to full** on any
-risk trigger below regardless of what the measurement said, and record the final
-level with `onto set verify-scale <name> light|full` (or `onto scale <name>
---set` when size alone decides):
+Run `onto scale <name> --set --json` to record the workflow's level and measure
+the committed diff. Apply the [risk rules](../homonto/references/workflow-selection.md#eligibility-and-escalation)
+regardless of size. A `scope_id` requires the light workflow's reassessment
+and a candidate-specific `Light scope:` line before recording a pass.
 
-- **full** — `workflow: full`, any escalated light change, the measured size is `full`,
+- **full** — `workflow: full`, any escalated light change, unresolved risk,
   a new capability, **or a diff touching a security-sensitive surface** — secret
   resolution, remote fetch/verify, file deletion/pruning, or permission/ownership
   — regardless of file count. Scale keys on risk, not just size: a one-file
   security change is never under-scrutinized. Checks every delta-spec scenario,
   the full design, and the regression suite.
-- **light** — a light change within its limits (≤5 non-test files, by
-  construction under the escalation gates) **and touching no security-sensitive
-  surface**. Checks the changed behavior's scenarios plus the regression suite,
-  with the configured skeptic policy; the report may be brief but never absent. A light change that
-  measures `full` or hits a risk trigger does not verify at full scale in place:
+- **light** — a bounded change within an existing contract in one module.
+  Check the changed behavior's scenarios plus the regression suite, with the
+  configured skeptic policy; the report may be brief but never absent. A light
+  change that hits a risk trigger does not verify at full scale in place:
   it escalates to the full workflow under `onto-light`'s escalation rules, and
   the binary refuses `verify-scale full` for it.
 

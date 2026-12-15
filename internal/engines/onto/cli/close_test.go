@@ -679,12 +679,16 @@ func TestCloseCommand_IntegrationChoiceCarriedThroughClose(t *testing.T) {
 // worktree) archives.
 func TestCloseCommand_TweakClosesWithoutGuides(t *testing.T) {
 	dir := prepWorkspace(t)
+	base, err := resolveCommit(dir, "HEAD")
+	if err != nil {
+		t.Fatal(err)
+	}
 	seedCloseState(t, dir, ontostate.State{
 		Change:         "demo",
 		Workflow:       "light",
 		Phase:          "close",
 		Created:        "2026-07-10",
-		BaseRef:        "abc123",
+		BaseRef:        base,
 		BaseBranch:     seedBaseBranch(t, dir),
 		Verify:         ontostate.Verify{Result: "pass"},
 		Close:          ontostate.Close{Merged: true},

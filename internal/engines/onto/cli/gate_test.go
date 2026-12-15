@@ -1,6 +1,7 @@
 package ontocli
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -8,6 +9,134 @@ import (
 
 	"github.com/Novirmor/homonto/internal/engines/onto/state"
 )
+
+func TestGatePredictsAdvance(t *testing.T) {
+	for _, tc := range []struct {
+		name, phase, issue string
+		blocking           bool
+	}{
+		{"missing design", "design", "missing-design.md", true},
+		{"dependency", "design", "dependencies", true},
+		{"unfinished task", "build", "tasks", true},
+		{"execution choices", "build", "build-mode", false},
+		{"uncommitted source before verify", "build", "dirty-worktree", false},
+		{"uncommitted source at verify", "verify", "dirty-worktree", true},
+		{"stale pass", "verify", "verify-result", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := prepWorkspace(t)
+			seedChange(t, root, "demo", tc.phase)
+			dir := filepath.Join(root, "docs", "changes", "demo")
+			mutateState(t, root, "demo", func(st *ontostate.State) {
+				st.ApproachConfirmed, st.Isolation = "confirmed", "branch"
+				if tc.issue == "dependencies" {
+					st.Deps = []string{"unfinished"}
+				}
+			})
+			writeFile(t, filepath.Join(dir, "tasks.md"), "- [x] done\n")
+			switch tc.issue {
+			case "missing-design.md":
+				if err := os.Remove(filepath.Join(dir, "design.md")); err != nil {
+					t.Fatal(err)
+				}
+			case "tasks":
+				writeFile(t, filepath.Join(dir, "tasks.md"), "- [ ] unfinished\n")
+			}
+			if tc.phase == "verify" {
+				writeFile(t, filepath.Join(dir, "verification.md"), "Result: pass\n")
+				if _, err := runOnto(t, "set", "verify-result", "demo", "pass", "--dir", root); err != nil {
+					t.Fatal(err)
+				}
+			}
+			commitAll(t, root, "prepare change")
+			if tc.issue == "dirty-worktree" || tc.issue == "verify-result" {
+				writeFile(t, filepath.Join(root, "source"), "later edit\n")
+				if tc.issue == "verify-result" {
+					commitAll(t, root, "change verified source")
+				}
+			}
+			out, err := runOnto(t, "gate", "demo", "--json", "--dir", root)
+			var gates []struct {
+				ID       string `json:"id"`
+				Blocking *bool  `json:"blocking"`
+			}
+			if err != nil || json.Unmarshal([]byte(out), &gates) != nil {
+				t.Fatalf("gate: %s %v", out, err)
+			}
+			found, blocked := false, false
+			for _, g := range gates {
+				if g.Blocking == nil {
+					t.Fatalf("unclassified gate: %s", out)
+				}
+				found = found || (g.ID == tc.issue && *g.Blocking == tc.blocking)
+				blocked = blocked || *g.Blocking
+			}
+			if !found || blocked != tc.blocking {
+				t.Errorf("expected %s blocking=%v, got %s", tc.issue, tc.blocking, out)
+			}
+			if _, err := runOnto(t, "advance", "demo", "--dir", root); (err != nil) != tc.blocking {
+				t.Errorf("advance: %v, want blocked=%v", err, tc.blocking)
+			}
+		})
+	}
+}
+
+func TestGateStateAndHandoffDistinguishBlockersFromAdvice(t *testing.T) {
+	root := prepWorkspace(t)
+	seedChange(t, root, "demo", "build")
+	dir := filepath.Join(root, "docs", "changes", "demo")
+	read := func(command string, dst any) {
+		t.Helper()
+		out, err := runOnto(t, command, "demo", "--json", "--dir", root)
+		if err != nil || json.Unmarshal([]byte(out), dst) != nil {
+			t.Fatalf("%s: %s %v", command, out, err)
+		}
+	}
+	for _, checked := range []bool{false, true} {
+		item := "- [ ] unfinished\n"
+		if checked {
+			item = "- [x] done\n"
+		}
+		writeFile(t, filepath.Join(dir, "tasks.md"), item)
+		commitAll(t, root, "update checklist")
+		var gates []pendingGate
+		var state struct {
+			Gates []pendingGate `json:"pending_gates"`
+		}
+		var recovery struct {
+			Gates    []pendingGate `json:"pendingGates"`
+			Next     []string      `json:"nextArgv"`
+			Commands []string      `json:"setCommands"`
+		}
+		read("gate", &gates)
+		read("state", &state)
+		read("handoff", &recovery)
+		want := "build-mode,tdd-mode"
+		if !checked {
+			want = "tasks," + want
+		}
+		for _, entries := range [][]pendingGate{gates, state.Gates} {
+			if strings.Join(gateIDs(entries), ",") != want {
+				t.Fatalf("checked=%v: got %+v, want %s", checked, entries, want)
+			}
+			for _, entry := range entries {
+				if entry.ID == "tasks" {
+					if !entry.Blocking || entry.Kind != "blocker" || entry.SetCommand != "" {
+						t.Errorf("invalid checklist blocker: %+v", entry)
+					}
+				} else if entry.Blocking || entry.Kind != "decision" || entry.SetCommand == "" {
+					t.Errorf("invalid build advice: %+v", entry)
+				}
+			}
+		}
+		if len(recovery.Next) < 2 || recovery.Next[1] != "state" || len(recovery.Commands) != 0 {
+			t.Fatalf("handoff suggested a mutation: %+v", recovery)
+		}
+		if checked && len(recovery.Gates) != 0 || !checked && strings.Join(gateIDs(recovery.Gates), ",") != "tasks" {
+			t.Fatalf("handoff blockers: %+v", recovery.Gates)
+		}
+	}
+}
 
 func gateIDs(gs []pendingGate) []string {
 	var ids []string

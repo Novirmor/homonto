@@ -7,6 +7,10 @@ list. Release candidates are folded into their stable release.
 
 ## Unreleased
 
+- `onto gate` and `onto advance` now check the same phase requirements,
+  including missing artifacts, dependencies and stale verification heads.
+  In `gate --json` and `state --json` filter by `blocking`; only entries
+  with a recording command include `set_command`.
 - `onto light` now treats size as a prompt to reassess risk. Above five
   non-test files or 200 non-test lines, record the reason for staying light
   with the `scope_id` from `onto scale --json` in `verification.md`. Existing

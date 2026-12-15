@@ -2,9 +2,7 @@ package ontocli
 
 import (
 	"fmt"
-	"os"
 	"path/filepath"
-	"strings"
 
 	"github.com/Novirmor/homonto/internal/engines/onto/state"
 	"github.com/spf13/cobra"
@@ -89,18 +87,8 @@ func runAdvanceTo(cmd *cobra.Command, root, name, target string) error {
 	return nil
 }
 
-// runAdvance enforces, in order: ontoFramework.Gate(root);
-// ontoFramework.ValidChangeName(name); that
-// docs/changes/<name>/onto-state.yaml loads; that its phase has a next
-// phase; that every RequiredArtifacts(st.Phase) file — the current phase's
-// cumulative deliverables — is present in the change directory; that, when
-// leaving "build", tasks.md has no unchecked items; that the transition's
-// evidence token is present — leaving "verify" requires verify.result==pass,
-// and entering "build" requires isolation chosen (branch|worktree);
-// and a worktree-dirty check that unconditionally blocks entering "close"
-// (refusing when dirtiness can't even be determined) but only warns for
-// every other transition. Only once all of these pass does it flip the
-// phase and save onto-state.yaml.
+// Re-evaluate the same conditions as gate under the mutation lock. A prior
+// read-only report is never authority to advance a changed workspace.
 func runAdvance(cmd *cobra.Command, root, name string) error {
 	if err := ontoFramework.Gate(root); err != nil {
 		return err
@@ -147,97 +135,13 @@ func runAdvance(cmd *cobra.Command, root, name string) error {
 		return fmt.Errorf("onto advance: %q is at terminal/unknown phase %q; nothing to advance", name, st.Phase)
 	}
 
-	for _, f := range ontostate.RequiredArtifacts(st.Phase, st.Workflow) {
-		if _, statErr := os.Stat(filepath.Join(changeDir, f)); statErr != nil {
-			return fmt.Errorf("onto advance: cannot leave %q: missing %s", st.Phase, f)
+	for _, g := range phaseGates(root, changeDir, name, st) {
+		if g.Blocking {
+			return fmt.Errorf("onto advance: %s", nonEmpty(g.refusal, g.Question))
 		}
-	}
-
-	if st.Phase == "build" {
-		done, tasksErr := ontostate.TasksAllChecked(filepath.Join(changeDir, "tasks.md"))
-		if tasksErr != nil {
-			return tasksErr
+		if g.Kind == "warning" {
+			fmt.Fprintf(cmd.ErrOrStderr(), "warning: %s\n", g.Question)
 		}
-		if !done {
-			return fmt.Errorf("onto advance: cannot leave build: tasks.md has unchecked items")
-		}
-	}
-
-	// Phase-evidence gates: beyond artifact existence and checked tasks,
-	// certain transitions require a recorded evidence token. Leaving verify
-	// requires a passing verification; entering build requires a chosen
-	// isolation so planning work is never committed unisolated. The judgment
-	// review gates (proposal approval, approach confirmation) require their
-	// tokens for full-workflow changes. The binary checks presence, never
-	// content: the token proves a review was recorded, not who made it.
-	// Presets are exempt: their scope gate lives in the preset skill, and
-	// blocking a preset on design-phase tokens would contradict its reason to
-	// exist.
-	full := st.Workflow == "" || st.Workflow == "full"
-	if st.Phase == "open" && full && st.ProposalApproved == "" {
-		return fmt.Errorf("onto advance: cannot leave open: proposal review not recorded (review the proposal, then run `onto set proposal-approved %s \"<evidence>\"`)", name)
-	}
-	if next == "build" && full && st.ApproachConfirmed == "" {
-		return fmt.Errorf("onto advance: cannot enter build: approach selection not recorded (select the approach, then run `onto set approach-confirmed %s \"<evidence>\"`)", name)
-	}
-	if st.Phase == "verify" && st.Verify.Result != "pass" {
-		result := st.Verify.Result
-		if result == "" {
-			result = "unset"
-		}
-		return fmt.Errorf("onto advance: cannot leave verify: missing passing verification (verify.result=%s)", result)
-	}
-	// The state's pass is self-asserted; the report is the evidence. Both must
-	// agree before verify closes — a `Result: fail` (or absent Result line) in
-	// verification.md beside verify.result=pass is a contradiction to fix, not
-	// a technicality to advance past. Prefix match tolerates the accepted-
-	// deviations suffix (`Result: pass (N accepted deviations)`).
-	if st.Phase == "verify" {
-		line, ok := ontostate.VerificationResultLine(filepath.Join(changeDir, "verification.md"))
-		if !ok {
-			return fmt.Errorf("onto advance: cannot leave verify: verification.md must contain exactly one canonical \"Result:\" line — write the report before leaving verify")
-		}
-		if !ontostate.ResultLineIsPass(line) {
-			return fmt.Errorf("onto advance: cannot leave verify: verification.md says %q but verify.result=pass — the report and the state must agree", line)
-		}
-	}
-	if next == "build" {
-		if st.Isolation == "" {
-			return fmt.Errorf("onto advance: cannot enter build: missing isolation (set branch or worktree)")
-		}
-		// A change cannot enter build if it participates in a depends-on cycle —
-		// no valid build order exists (F10). A cycle is a structural fact about the
-		// recorded deps (B1: shape, not judgment). Reuses onto graph's detector.
-		if _, edges, gErr := buildGraph(root); gErr != nil {
-			return fmt.Errorf("onto advance: cannot enter build: reading change graph: %w", gErr)
-		} else {
-			for _, cyc := range detectDepCycles(edges) {
-				for _, member := range cyc {
-					if member == name {
-						return fmt.Errorf("onto advance: cannot enter build: %q is in a dependency cycle: %s → %s",
-							name, strings.Join(cyc, " → "), cyc[0])
-					}
-				}
-			}
-		}
-		if unresolved := ontostate.DepsResolved(root, st.Deps); len(unresolved) > 0 {
-			return fmt.Errorf("onto advance: cannot enter build: unresolved dependencies: %v", unresolved)
-		}
-	}
-
-	if next == "close" {
-		if err := checkLightScope(root, changeDir, st, nil); err != nil {
-			return fmt.Errorf("onto advance: %w", err)
-		}
-		dirt, err := stateWorktreeDirt(root, st)
-		if err != nil {
-			return fmt.Errorf("onto advance: cannot verify scoped worktrees; refusing close: %w", err)
-		}
-		if msg := scopedDirtGateError(dirt, name); msg != "" {
-			return fmt.Errorf("onto advance: dirty worktree blocks close: %s", msg)
-		}
-	} else if dirt, determinable := worktreeDirt(root, name); determinable && len(dirt) > 0 {
-		fmt.Fprintf(cmd.ErrOrStderr(), "warning: worktree has %d uncommitted path(s) (run `onto dirt %s` to classify)\n", len(dirt), name)
 	}
 
 	old := st.Phase

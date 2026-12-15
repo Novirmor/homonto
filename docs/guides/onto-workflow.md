@@ -73,8 +73,9 @@ proposal, design, tasks, and plan.
 | build | + `plan.md`, every `tasks.md` box checked | every box checked (no `plan.md`) |
 | verify | + `verification.md` with one passing `Result:` line, `verify-result pass`, clean source tree | same |
 
-`onto gate <change>` always tells you what's missing and the exact command
-that records it.
+`onto gate <change>` shows what blocks the next phase and labels advisory
+items as non-blocking. Decisions include a recording command. For missing
+files or unchecked tasks, complete the work and run `gate` again.
 
 ## Phase by phase
 

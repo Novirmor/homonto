@@ -80,7 +80,9 @@ observed:                  # observational only — never a gate, never blocking
   by `onto set proposal-approved|approach-confirmed|close-confirmed <change>
   <evidence>`. The binary refuses the transition while the token is empty, so a
   review cannot disappear between sessions. Git records who wrote each token.
-  `onto gate <change> --json` lists pending decisions with the exact setter. The two full-only
+  `onto gate <change> --json` reports blockers, decisions and warnings. Only
+  entries with `blocking: true` prevent the next hop; a structural blocker has
+  no setter. The two full-only
   tokens are not required of the light preset; `close_confirmed` is
   required of every workflow.
 - `deps` names other changes under `<workflow-root>/changes/`; a legacy archive resolves a

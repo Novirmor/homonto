@@ -17,19 +17,21 @@ type gateOption struct {
 	Recommended bool   `json:"recommended,omitempty"`
 }
 
-// pendingGate is a structured, blocking decision derived from a change's phase
-// and state. The coordinator resolves it from repository evidence or asks the
-// user when intent is genuinely missing, then records it with SetCommand.
+// A decision can be useful for execution without blocking the next transition.
+// Structural blockers and warnings have no setter: never invent one for them.
 type pendingGate struct {
 	ID         string       `json:"id"`
+	Kind       string       `json:"kind"`
+	Blocking   bool         `json:"blocking"`
 	Question   string       `json:"question"`
 	Header     string       `json:"header"`
 	Options    []gateOption `json:"options,omitempty"`
-	SetCommand string       `json:"set_command"`
+	SetCommand string       `json:"set_command,omitempty"`
 	// SetArgv is SetCommand as an argv template (no shell parsing): recovery
 	// packs carry it instead of the shell string, and value placeholders stay
 	// literal "<value>" tokens.
 	SetArgv []string `json:"set_argv,omitempty"`
+	refusal string   // CLI diagnostic when a decision's question is not an error message
 }
 
 // pendingGates returns the decisions still unanswered for a change at its current
@@ -50,6 +52,7 @@ func pendingGates(name string, st ontostate.State) []pendingGate {
 				SetCommand: fmt.Sprintf("onto set proposal-approved %s \"<evidence>\"", name),
 				SetArgv:    []string{"onto", "set", "proposal-approved", name, "<value>"},
 				Question:   "Has the proposal been reviewed against the request and grounding?",
+				refusal:    fmt.Sprintf("cannot leave open: proposal review not recorded (review the proposal, then run `onto set proposal-approved %s \"<evidence>\"`)", name),
 			})
 		}
 	case "design":
@@ -59,6 +62,7 @@ func pendingGates(name string, st ontostate.State) []pendingGate {
 				SetCommand: fmt.Sprintf("onto set approach-confirmed %s \"<evidence>\"", name),
 				SetArgv:    []string{"onto", "set", "approach-confirmed", name, "<value>"},
 				Question:   "Has the design approach been selected and its basis recorded?",
+				refusal:    fmt.Sprintf("cannot enter build: approach selection not recorded (select the approach, then run `onto set approach-confirmed %s \"<evidence>\"`)", name),
 			})
 		}
 		if st.Isolation == "" {
@@ -66,6 +70,7 @@ func pendingGates(name string, st ontostate.State) []pendingGate {
 			out = append(out, pendingGate{
 				ID: "isolation", Header: "Isolation", SetCommand: cmd, SetArgv: argv,
 				Question: "How should this change be isolated for build?",
+				refusal:  "cannot enter build: missing isolation (set branch or worktree)",
 				Options: []gateOption{
 					{Value: "branch", Label: "A branch off the base ref", Recommended: true},
 					{Value: "worktree", Label: "A separate git worktree (parallel work / dirty tree)"},
@@ -101,6 +106,7 @@ func pendingGates(name string, st ontostate.State) []pendingGate {
 			out = append(out, pendingGate{
 				ID: "verify-result", Header: "Verify result", SetCommand: cmd, SetArgv: argv,
 				Question: "What is the verification outcome?",
+				refusal:  fmt.Sprintf("cannot leave verify: missing passing verification (verify.result=%s)", nonEmpty(st.Verify.Result, "unset")),
 				Options: []gateOption{
 					{Value: "pass", Label: "All scenarios verified with fresh evidence"},
 					{Value: "fail", Label: "A scenario failed — fix by default; acceptance needs authorization"},
@@ -204,10 +210,7 @@ func addInvalidReceiptGate(root, changeDir, name string, st ontostate.State, gat
 	return gates
 }
 
-// gateCmd builds "onto gate <change> [--json]": a read-only report of the
-// pending decisions for a change, with the exact `onto set` command to record
-// each. The binary owns the schema; skills decide whether evidence settles the
-// decision or user intent is needed.
+// gateCmd reports phase readiness. Only decisions have recording commands.
 func gateCmd() *cobra.Command {
 	var (
 		dir    string
@@ -215,7 +218,7 @@ func gateCmd() *cobra.Command {
 	)
 	cmd := &cobra.Command{
 		Use:   "gate <change>",
-		Short: "Report the pending workflow decisions for a change (read-only)",
+		Short: "Report blockers, pending decisions and warnings for the recorded phase (read-only)",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			name := args[0]
@@ -233,7 +236,7 @@ func gateCmd() *cobra.Command {
 			if st.Change != name {
 				return fmt.Errorf("onto gate: state change %q does not match directory %q", st.Change, name)
 			}
-			gates := addInvalidReceiptGate(dir, changeDir, name, st, pendingGates(name, st))
+			gates := phaseGates(dir, changeDir, name, st)
 			if asJSON {
 				b, err := json.MarshalIndent(gates, "", "  ")
 				if err != nil {
@@ -247,7 +250,11 @@ func gateCmd() *cobra.Command {
 				return nil
 			}
 			for _, g := range gates {
-				fmt.Fprintf(cmd.OutOrStdout(), "[%s] %s\n", g.Header, g.Question)
+				label := g.Header
+				if !g.Blocking {
+					label += " (non-blocking)"
+				}
+				fmt.Fprintf(cmd.OutOrStdout(), "[%s] %s\n", label, g.Question)
 				for _, o := range g.Options {
 					star := " "
 					if o.Recommended {
@@ -255,7 +262,9 @@ func gateCmd() *cobra.Command {
 					}
 					fmt.Fprintf(cmd.OutOrStdout(), "  %s %s — %s\n", star, o.Value, o.Label)
 				}
-				fmt.Fprintf(cmd.OutOrStdout(), "  → %s\n", g.SetCommand)
+				if g.SetCommand != "" {
+					fmt.Fprintf(cmd.OutOrStdout(), "  → %s\n", g.SetCommand)
+				}
 			}
 			return nil
 		},

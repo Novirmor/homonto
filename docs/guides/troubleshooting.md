@@ -112,8 +112,9 @@ findings.
 Declare `[engines.onto]` and apply. `[workflows.h]` alone doesn't install
 onto.
 
-**`advance` refuses.** The message names the gate. `onto gate <change>`
-lists every pending decision with its exact command.
+**`advance` refuses.** Run `onto gate <change>` and resolve the first blocking
+item. Missing `design.md` requires the design itself. A stale verification
+requires fresh checks. Non-blocking build settings do not explain a refusal.
 
 **`advance` to close refuses: dirty worktree.** `onto dirt <change>` shows
 each path classified. Commit this change's own records and resolve `source`

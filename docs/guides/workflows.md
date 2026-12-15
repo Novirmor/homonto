@@ -243,7 +243,7 @@ and understanding what the coordinator does:
 
 ```sh
 onto status                      # active onto changes and derived phases
-onto gate add-search             # what's blocking, with the exact command
+onto gate add-search             # blockers, decisions and warnings
 to status --all                  # to and onto changes together
 homonto workflow snapshot --json # both workflows, machine-readable
 onto doctor --quiet; echo $?     # exit status only, for hooks

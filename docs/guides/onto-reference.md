@@ -18,8 +18,8 @@ Every `onto` command, flag, and gate. Concepts and a worked example:
   also accepts an applied `[engines.to]`.
 - Read-only commands need no install but still read `homonto.toml` for the
   records root and source scope.
-- Output goes to stderr. Exit `0` on success, non-zero on a refused gate or
-  error.
+- `gate --json` and `state --json` write their results to stdout. Exit `0`
+  means the query succeeded. `advance` exits non-zero on a refused transition.
 - Managed records (`workflow.git = "managed"`): each mutation checkpoints its
   own record changes. If a checkpoint fails after the state write, the command
   exits non-zero; run `homonto workspace recover`, then inspect state before
@@ -42,7 +42,7 @@ Every `onto` command, flag, and gate. Concepts and a worked example:
 | `onto evidence record <c>` | yes | Append a structured verification claim. |
 | `onto status` | no | Derived phase of each active change. |
 | `onto state <c>` | no | Full state. |
-| `onto gate <c>` | no | Pending decisions with resolving commands. |
+| `onto gate <c>` | no | Blockers, decisions and warnings for the recorded phase. |
 | `onto scale <c>` | `--set` only | Measure the diff → verification level. |
 | `onto dirt [c]` | no | Classify uncommitted paths. |
 | `onto graph` | no | Dependency graph. |
@@ -108,8 +108,9 @@ this order:
    - leaving open (full): `proposal_approved` non-empty;
    - entering build: `isolation` set; `approach_confirmed` non-empty (full);
      every dependency complete; no dependency cycle;
-   - leaving verify: `verify.result == pass` and exactly one canonical
-     passing `Result:` line in `verification.md`.
+   - leaving verify: `verify.result == pass`, exactly one canonical passing
+     `Result:` line in `verification.md`, valid light scope evidence when
+     required, and no stale recorded verification heads.
 7. **Entering close:** the selected source checkouts are clean and readable
    (see [cleanliness](#source-cleanliness)). Other transitions only warn
    about dirt.
@@ -312,7 +313,27 @@ The full state. JSON includes `derived_phase` (computed from files) and
 
 ### `onto gate <change> [--json]`
 
-Pending decisions, each with options and the command that resolves it:
+For an active change, `gate` checks the same recorded phase as one hop of
+`advance`. Inspect `blocking`, not the number of entries. For example:
+
+```sh
+onto gate add-search --json | jq '.[]? | select(.blocking)'
+```
+
+| `kind` | Meaning |
+|---|---|
+| `blocker` | Work is missing or invalid. Fix the artifact, checklist, dependency or checkout; there is no setter. |
+| `decision` | A recording command is available. `build-mode` and `tdd-mode` guide execution but do not prevent leaving build. |
+| `warning` | Informational. Uncommitted paths warn before entering close becomes the next step; at verify, blocking dirt prevents that transition. |
+
+`state --json` exposes the same entries under `pending_gates`. Recovery JSON
+keeps only blocking entries; when the first one has no setter, `nextArgv`
+points to read-only state inspection. `advance` checks again under lock.
+The install check still applies to mutations. At the final `close` phase,
+`gate` reports missing artifacts, decisions and receipt problems; only
+`onto close` performs the full archive and integration preflight.
+
+Example with two unanswered design decisions:
 
 ```console
 $ onto gate add-search

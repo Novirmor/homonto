@@ -771,7 +771,7 @@ From OpenCode, with the packages installed:
 $ onto status
 csv-export: build — skeleton ok
 
-$ onto gate csv-export --json | jq -r '.[] | "\(.header): \(.set_command)"'
+$ onto gate csv-export --json | jq -r '.[]? | select(.blocking) | "\(.header): \(.set_command // .question)"'
 $ onto state csv-export --json | jq '{phase, derived_phase, pending_gates}'
 $ to status --all --json | jq '.tasks[] | "\(.change) \(.phase)"'
 $ homonto workflow snapshot --json | jq '.'

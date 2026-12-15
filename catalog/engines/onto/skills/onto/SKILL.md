@@ -109,8 +109,12 @@ only assigned source tasks and return edits and evidence. The parent owns all co
 
 ## Completion evidence and next route
 
-Run `onto gate <name> --json` to discover missing evidence tokens. Perform the
-review, then record its result; a token does not imply personal user approval.
+Run `onto gate <name> --json` for the recorded phase. Resolve `blocking: true`
+entries before advancing. A missing artifact, unfinished task or dependency
+needs work, not a dialog. Use `set_argv` only when present and supported by
+evidence. Record build and TDD choices before implementation; do not invent
+them retroactively to clear a non-blocking entry. Perform the review, then
+record its result; a token does not imply personal user approval.
 Select technical defaults from evidence under autonomy. Never invent evidence,
 accept deviations, waive obligations or abandon a change without required intent.
 

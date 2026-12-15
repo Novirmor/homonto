@@ -52,7 +52,7 @@ verification, repairs and the requested endpoint in the same invocation.
 Write `<workflow-root>/changes/<name>/plan.md` from the canonical template
 `references/plan.md`: one `## Task N.M` detail block per `tasks.md` item,
 **numbered to match it**, each with exact file paths, what to do, and how to
-verify it; mark tasks warranting review `(risk: high)`. A task that can't
+verify it; mark tasks needing extra scrutiny `(risk: high)`. A task that can't
 state its verification isn't ready. Follow the shared
 [execution policy](../homonto/references/execution.md) for task granularity,
 focused commits, dispatch fallback and candidate-bound evidence. Split distinct
@@ -105,6 +105,10 @@ name).
 
 ### 3. Execute task by task
 
+Use the shared [task loop](../homonto/references/execution.md#task-loop) in
+both build modes. Review every outcome before checkoff. For an isolated batch,
+review each task on the integrated candidate after the last join.
+
 Apply shared [focused exploration](../homonto/references/execution.md#focused-exploration)
 before dispatching implementation (or writing directly) when ownership, call paths
 or impact remain unclear. Reuse design grounding when still valid rather than
@@ -115,14 +119,13 @@ re-exploring each task; an implementer should not have to guess the contract.
 **`build_mode: subagent`** → follow `references/subagent-protocol.md`: the
 main session coordinates only — one fresh-context implementer agent per
 task in one repository; the coordinator verifies edits, commits and checkoffs against the repository
-(never the agent's report), reviewer agent after `(risk: high)` tasks and
-the final task. If no real dispatch capability exists, fall back to
+(never the agent's report). If no real dispatch capability exists, fall back to
 `build_mode: direct`, record it, announce it.
 
 Substantial workflow-record tasks (specs, ADRs, guides, proposals, plans) use an
 explicit `Owner: coordinator` lane, even in subagent mode. The coordinator
-implements and verifies those named records serially; read-only specialists may
-review them. Never dispatch records edits to a source-only implementer. Split a
+implements and verifies those named records serially and obtains read-only
+review. Never dispatch records edits to a source-only implementer. Split a
 mixed source/records task into linked tasks with distinct owners and roots.
 
 #### Isolation and parallelism
@@ -151,7 +154,7 @@ automatically copies `.env` or dirty input. Read-only specialists may still fan 
    `references/tdd-protocol.md` — the discipline is in its defenses against
    "just this once", not the one-line rule.
    **`tdd: direct`** — implement, then run the task's stated verification.
-2. After verification passes, commit the assigned source/test files in their
+2. After verification and review pass, commit the assigned source/test files in their
    source repo and check off `tasks.md`. In managed mode checkpoint the checkoff
    with `homonto workspace checkpoint --path changes/<name> --message "Record task completion"`.
    Existing combined mode retains one source-plus-checkoff commit per task;
@@ -173,7 +176,7 @@ gets lost. Four rules, no exceptions:
   task's stated scope belong to that task; anything more is a new task.
 - **Check off at landing.** In existing combined direct mode, the `tasks.md`
   checkoff rides the task's implementation commit. In subagent mode, verify and
-  commit the returned source edits, then check off in a separate
+  commit the returned source edits, finish review, then check off in a separate
   coordinator-owned bookkeeping commit before the next dispatch. In managed mode
   use a records checkpoint instead of that manual bookkeeping commit; never put
   workflow records in source commits. For a legacy isolated batch, joins finish

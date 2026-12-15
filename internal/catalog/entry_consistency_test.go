@@ -17,6 +17,23 @@ func TestEntryPathPolicyConsistency(t *testing.T) {
 		forbid []string
 	}{
 		{
+			name: "all engines review task outcomes before acceptance",
+			files: map[string][]string{
+				"skills/homonto/references/execution.md": {
+					"## Task loop", "Direct implementation changes who edits, not who reviews",
+					"the repair and adjacent risks on the new candidate", "before checking off the task or starting dependent work",
+					"Neither a domain expert nor a final skeptic replaces task review",
+				},
+				"skills/no/references/execution.md":                 {"../../homonto/references/execution.md#task-loop", "no-reviewer", "session evidence"},
+				"skills/to-do/SKILL.md":                             {"../homonto/references/execution.md#task-loop", "to-reviewer", "review before checkoff"},
+				"skills/onto-light/SKILL.md":                        {"../homonto/references/execution.md#task-loop", "onto-implementer", "onto-reviewer", "both build modes", "red-to-green"},
+				"skills/onto-build/SKILL.md":                        {"../homonto/references/execution.md#task-loop", "onto-reviewer", "after the last join"},
+				"skills/onto-build/references/subagent-protocol.md": {"For every task, dispatch `onto-reviewer`", "before checkoff"},
+				"skills/onto-build/references/plan.md":              {"Every task gets review"},
+			},
+			forbid: []string{"After any task marked `(risk: high)`", "when it warrants a reviewer", "marks tasks that get a reviewer agent"},
+		},
+		{
 			name: "technical interviews keep decisions separate from implementation",
 			files: map[string][]string{
 				"commands/grill.md":                      {"technology, runtime, framework and architecture", "Keep the record in conversation"},

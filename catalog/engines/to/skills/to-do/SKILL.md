@@ -28,8 +28,9 @@ including workspace roots and dirty-work decisions, even on direct entry.
 
 ## The loop
 
-For each executable unchecked task in `plan.md`, respecting dependencies and
-serial order within its repository; independent repositories may run together:
+Apply the shared [task loop](../homonto/references/execution.md#task-loop) to
+each executable unchecked task in `plan.md`. Respect dependencies and serial
+order within its repository; independent repositories may run together.
 
 Route `Owner: coordinator` records tasks to the coordinator, however substantial.
 It edits and verifies those named workflow records serially and obtains read-only
@@ -69,7 +70,8 @@ source-only implementer to edit records. Source tasks use the loop below.
 4. **Act on findings.** Apply shared [review triage](../homonto/references/review-triage.md).
    Fix confirmed in-scope findings before moving on
    (re-dispatch the implementer for substantial fixes; apply trivial ones
-   directly). Declined findings are recorded with a reason under `## Notes` in
+   directly). Reverify affected behavior and return the repaired candidate to
+   review before checkoff. Declined findings are recorded with a reason under `## Notes` in
    `plan.md` — never silently dropped.
 5. **Check off the task** only when its stated outcome is present and its exact
    verification has the expected result. Resolve technical subagent questions

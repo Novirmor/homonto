@@ -7,6 +7,9 @@ list. Release candidates are folded into their stable release.
 
 ## Unreleased
 
+- `no`, `to` and both `onto` workflows now share a task review loop. Light
+  uses `onto-implementer` for non-trivial source work when available, and
+  checks each outcome with `onto-reviewer` before marking it complete.
 - `no` now defaults to `off` for final skeptic passes. Implementation, testing
   and `no-reviewer` still run. Explicit policies take precedence. To keep the
   previous two passes, set `no = "two"` in `[workflow.final_skeptic_by_engine]`.

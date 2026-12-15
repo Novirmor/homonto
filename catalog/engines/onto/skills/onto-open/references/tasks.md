@@ -1,9 +1,9 @@
 # tasks.md — canonical template
 
 The change's checklist, and the **single source of completion state**. Design
-derives it from the confirmed approach; build checks each item off only after
-its work and verification land. The phase derivation and the build exit gate read these
-checkboxes and nothing else.
+derives it from the confirmed approach. Check off each item only after review
+and after the work and verification land. The phase derivation and build exit
+gate read the checkboxes for task completion.
 
 On a full change, each item's executable detail (files, what to do, how it is
 verified) lives in `plan.md` under a matching `## Task N.M` heading. Same

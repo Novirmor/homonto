@@ -134,3 +134,4 @@ numbering: [`../agents/adr.md`](../agents/adr.md).
 | [0109](0109-separate-ticket-intake-from-delivery.md) | Separate ticket intake from delivery in h | Accepted |
 | [0110](0110-connect-planning-to-ticket-delivery.md) | Connect independent planning commands to ticket delivery | Accepted |
 | [0111](0111-make-no-final-skeptics-opt-in.md) | Make final skepticism opt-in for no | Accepted |
+| [0112](0112-review-each-task-outcome.md) | Review each task outcome before acceptance | Accepted |

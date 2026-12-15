@@ -78,6 +78,26 @@ switches engines; if new obligations don't fit the chosen engine, it asks you
 for a scope decision. (`to promote` and `onto demote` exist as explicit
 manual conversions; see the references.)
 
+## What counts as a completed task?
+
+`no`, `to`, `onto light` and full `onto` use the same [task loop](../adr/0112-review-each-task-outcome.md).
+The unit of review is an observable outcome. For example, an empty-query
+fix and its regression test go to review together, once the test passes.
+
+1. The writer implements the outcome. The coordinator checks the actual diff
+   and the verification results against the original request.
+2. With edits paused, the engine's reviewer checks correctness and completeness.
+   Direct implementation still gets review. If the reviewer is unavailable,
+   the coordinator records the gap and checks directly. An explicit requirement
+   for independent review still blocks completion.
+3. If the writer repairs a defect, the coordinator reruns affected checks and
+   the reviewer rechecks the repair. Only then can dependent work start.
+
+The coordinator follows these instructions even when no CLI tracks the work.
+`no` keeps the result in the session, `to` checks off `plan.md`, and `onto`
+checks off `tasks.md`. Final verification and any configured skeptic passes
+assess the whole change after task review.
+
 ## Who does what
 
 ```text

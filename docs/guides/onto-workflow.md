@@ -200,7 +200,9 @@ Rules the skill enforces:
 - Build work is never committed unisolated (that's why `isolation` gates
   entry).
 - `onto set build-mode <change> direct|subagent` records who edits: the
-  coordinator directly, or implementers.
+  coordinator directly, or implementers. Both modes use the same
+  [task review](workflows.md#what-counts-as-a-completed-task). A high-risk
+  marker focuses the review on a particular risk.
 
 ```console
 $ onto advance add-search
@@ -320,7 +322,10 @@ fix-empty-query: design → build
 `onto light` covers a bounded bug fix or a small non-bug change: copy, config,
 docs, prompts, a small feature. Open-lite writes `proposal.md` + `tasks.md`.
 A bug then builds **starting from a failing test that reproduces it**; other
-testable changes use TDD, and content edits implement then verify.
+testable changes use TDD, and content edits implement then verify. Light uses
+`onto-implementer` for non-trivial source work when available. `onto-reviewer`
+reviews each outcome against its inline contract before checkoff, including
+when the coordinator writes the fix directly.
 
 Light skips design and `plan.md`, is exempt from `proposal-approved` and
 `approach-confirmed`, and still needs `close-confirmed`. It uses the same

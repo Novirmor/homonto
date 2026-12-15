@@ -29,6 +29,9 @@ infer consent. Workers return questions to the parent, never prompt the user.
 
 ## Implement, check and review
 
+Follow the [task loop](../../homonto/references/execution.md#task-loop) for
+each outcome. Keep acceptance in session evidence, without adding a checklist.
+
 1. Give `no-implementer` the outcome, acceptance criteria, verification, engine,
    writable alias, absolute checkout, base and declared read paths. Include any
    consulted expert's skill and findings. Keep one repository per implementer
@@ -40,7 +43,8 @@ infer consent. Workers return questions to the parent, never prompt the user.
    [candidate-bound evidence](../../homonto/references/execution.md#candidate-bound-verification)
    only when coverage and inputs match. Run missing or invalidated checks.
 3. Pause writers in each completed checkout for `no-reviewer`. Give it the
-   criteria, base, candidate and evidence. For multiple
+   criteria, base, candidate and evidence. Resolve findings and recheck repairs
+   before dependent work. For multiple
    repos, [coordinate independent assignments](../../homonto/references/execution.md#parallel-repository-assignments)
    around blockers, pause dependents, review candidates in parallel, then review
    combined interfaces and integration evidence. Ask before partial delivery.

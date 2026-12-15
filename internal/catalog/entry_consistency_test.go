@@ -180,6 +180,54 @@ func TestEntryPathPolicyConsistency(t *testing.T) {
 	}
 }
 
+func TestNoEngineShipsItsSharedExecutionPolicies(t *testing.T) {
+	c, err := New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	entries, err := c.Expand([]string{"no"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for _, entry := range entries {
+		names = append(names, entry.Name)
+	}
+	dir := t.TempDir()
+	if err := c.Materialize(dir, names, "none", "none", "", nil); err != nil {
+		t.Fatal(err)
+	}
+	refs := filepath.Join(dir, "no", "references")
+	contract, err := os.ReadFile(filepath.Join(refs, "execution.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for file, sections := range map[string][]string{
+		"execution.md":     {"Worker availability", "Candidate-bound verification", "Parallel repository assignments"},
+		"final-skeptic.md": {""},
+		"review-triage.md": {""},
+	} {
+		link := "../../homonto/references/" + file
+		data, err := os.ReadFile(filepath.Join(refs, link))
+		if err != nil {
+			t.Error(err)
+			continue
+		}
+		for _, section := range sections {
+			target := link
+			if section != "" {
+				target += "#" + strings.ReplaceAll(strings.ToLower(section), " ", "-")
+				if !strings.Contains(string(data), "# "+section+"\n") {
+					t.Errorf("missing section %q in %s", section, file)
+				}
+			}
+			if !strings.Contains(string(contract), "]("+target+")") {
+				t.Errorf("no execution contract does not reference %s", target)
+			}
+		}
+	}
+}
+
 func TestStandaloneNoCoordinationReferenceMaterializes(t *testing.T) {
 	c, err := New()
 	if err != nil {

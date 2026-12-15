@@ -50,14 +50,10 @@ Ask before partial delivery. Native to completion requirements still apply.
    blocker, not a default. Choose the required number of fresh-context
    `to-skeptic` passes:
    - `off`: zero, intentionally disabled.
-   - `one`: one.
+   - `one`: one covering both claims and gaps.
    - `two`: two independent passes, one for conformance and one for robustness.
-   - `auto`: two if the complete diff from the frozen base touches a
-     security-sensitive surface, public API, schema or dependencies, or spans
-     multiple source repositories. Otherwise zero only for documentation or prose
-     with no executable instructions, configuration or behavior change;
-     otherwise one. If risk or the complete diff cannot be determined, use two.
-     Higher-risk criteria take precedence. Record the criteria and rationale.
+   - `auto`: two for high or unresolved risk. Use the shared [automatic count](../homonto/references/final-skeptic.md#automatic-count)
+     for the full change. Higher-risk criteria take precedence. Record the rationale.
 
    User or applicable policy requirements for independent review override a
    lower count, including `off`. `off` never skips tests, final verification,
@@ -78,7 +74,7 @@ Ask before partial delivery. Native to completion requirements still apply.
    coordinator's earlier tool output is not a pack. Require confirmation that
    it read the pack. Skeptics are read-only; dispatch independent passes
    concurrently when possible, each with a distinct lens.
-    - Only a literal `Status: complete` is a completed pass. Run a blocked,
+   - Only a literal `Status: complete` is a completed pass. Run a blocked,
       missing, or unrecognized status's technical probes and resolve factual
       questions yourself; ask the user only for missing product intent. Then
       re-dispatch against the same candidate with the literal evidence.

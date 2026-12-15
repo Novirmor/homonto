@@ -47,8 +47,9 @@ findings, not footnotes>
 
 ## Adversarial pass
 
-- Conformance skeptic: <verdict summary + findings triaged>
-- Robustness skeptic: <verdict summary + findings triaged>
+- Conformance skeptic: <status, verdict summary + findings triaged>
+- Robustness skeptic: <status, verdict summary + findings triaged>
+<!-- For one combined pass use a single entry covering both lenses. -->
 - Evidence pack: <readable artifact/output paths, base/candidate OIDs, supported
   environments, non-goals and confirmed pack consumption>
 

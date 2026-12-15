@@ -21,7 +21,7 @@ defects self-review missed).
 
 Each is the **`onto-skeptic`** subagent that ships with onto. When two are
 required, dispatch concurrently with `conformance` and `robustness` lenses;
-for one, cover both claims and gaps in its assigned lens. It denies edits and shell
+for one, assign both claims and gaps to a single skeptic. It denies edits and shell
 commands so parallel skeptics cannot mutate the candidate. The coordinator
 runs any exact probes they request and returns the literal output for a fresh
 pass.
@@ -36,8 +36,10 @@ and known gaps/findings with their dispositions. Run regression before the final
 dispatch so that it can attack the complete claim. Confirm pack consumption;
 coordinator tool output is not automatically shared. A summary or one-line pack
 is insufficient: supply readable artifacts and full output paths, checking access.
-Re-dispatch after candidate changes or missing probes with the new complete pack
-and a bounded recheck assignment (below). Each is prompted to **REFUTE, never approve** — an
+Check the [review result](../../homonto/references/review-triage.md#review-results)
+for the assigned candidate and lens. A blocked pass needs the missing evidence
+and a retry. A changed candidate needs every required pass again (below).
+Each is prompted to **REFUTE, never approve** — an
 approving skeptic has failed its job; "I could not refute X because
 <evidence>" is the only acceptable positive form.
 

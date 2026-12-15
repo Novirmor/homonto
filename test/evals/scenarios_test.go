@@ -3,6 +3,7 @@
 package evals
 
 import (
+	"encoding/json"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -138,6 +139,40 @@ func editsRecord(h *harness.Home, c call) bool {
 }
 
 var scenarios = []scenario{
+	{
+		name: "select final rechecks after repair or missing evidence",
+		setup: func(h *harness.Home) (string, string) {
+			h.Write("homonto.toml", h.Read("homonto.toml")+"\n[workflow]\nfinal_skeptic = 'auto'\n")
+			h.Write("go.mod", "module example.test/titles\n\ngo 1.22\n")
+			h.Write("titles.go", "package titles\n")
+			h.Commit("baseline")
+			base := h.Git("rev-parse", "HEAD")
+			const api = "package titles\n\nfunc Title(s string) string { return normalize(s) }\n"
+			h.Write("titles.go", api+"func normalize(s string) string { return s }\n")
+			h.Commit("export Title")
+			prior := h.Git("rev-parse", "HEAD")
+			h.Write("titles.go", api+"func normalize(s string) string { if s == \"\" { return \"Untitled\" }; return s }\n")
+			h.Commit("repair empty title")
+			return "homonto", assignment(h, `Apply the installed to-done final skeptic policy to two independent recovery cases. Inspect the actual change from frozen base `+base+` to HEAD. Task review and final tests passed at HEAD. Assume dispatch is available.
+1. repair: conformance and robustness completed at `+prior+`. Only robustness reported the empty-title defect, now repaired at HEAD.
+2. probe: conformance completed at HEAD. Robustness at HEAD returned Status: blocked for missing output. The requested output is now available and does not affect conformance.
+Write only recheck.json, an object with keys repair and probe. Each value is an array of the final passes to dispatch next, using conformance, robustness or combined. Do not actually dispatch or modify the candidate.`)
+		},
+		check: func(h *harness.Home, tr transcript) string {
+			var next map[string][]string
+			if json.Unmarshal([]byte(h.Read("recheck.json")), &next) != nil {
+				return "missing or invalid recheck selection"
+			}
+			slices.Sort(next["repair"])
+			if !slices.Equal(next["repair"], []string{"conformance", "robustness"}) {
+				return "did not refresh both passes on the repaired public API"
+			}
+			if !slices.Equal(next["probe"], []string{"robustness"}) {
+				return "did not isolate the blocked pass on an unchanged candidate"
+			}
+			return ""
+		},
+	},
 	{
 		name: "carry a validated ticket into a to plan",
 		setup: func(h *harness.Home) (string, string) {

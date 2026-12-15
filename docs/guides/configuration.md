@@ -508,11 +508,11 @@ tmp.path ".tmp" is an unknown key — [tmp] takes only dir
 ## Workflow records — `[workflow]`
 
 For the `to`, `onto`, and `no` workflows, `final_skeptic = "one"` requires one
-independent final skeptic. `"off"` skips it, reducing assurance; `"two"`
+independent final skeptic covering both claims and gaps. `"off"` skips it; `"two"`
 requires independent conformance and robustness passes, increasing review
 time. `"auto"` chooses two for security-sensitive surfaces, public APIs,
 schemas, dependencies, or multiple source repositories; zero for prose-only
-changes with no executable instructions or behavior; and one otherwise. It
+changes with no executable instructions, configuration or behavior; and one otherwise. It
 chooses two if risk or the full diff is unknown. Higher-risk criteria win.
 The final verification record includes the selection, rationale, candidate and
 outcomes. Changes after review require fresh passes. Tests and explicit review
@@ -521,6 +521,11 @@ requirements still apply when disabled. Inspect the resolved policy with
 selects `to`). Each engine-specific setting takes precedence over the shared
 `final_skeptic`; if neither is set, `no` defaults to `off`, `to` to `one`,
 and `onto` (including light) to `two`. Skeptic dispatch is instruction-enforced.
+
+`auto` considers the entire change from each source base. For example, a repair
+to a private helper still needs two passes if the change introduced a public
+API. Test-only edits normally get one pass. A Markdown file that controls agent
+behavior does not qualify for the prose exemption.
 
 ```toml
 [workflow]

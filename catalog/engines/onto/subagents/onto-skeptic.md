@@ -47,8 +47,8 @@ after actually trying to.
 
 ## Your lens
 
-The dispatch names your lens. Attack **only** that lens; the other is another
-skeptic's job, running in parallel with you.
+For a combined pass, attack both claims and gaps. When the coordinator splits
+the lenses, attack only the one assigned to you.
 
 **`conformance` — attack the claims.** For each scenario verdict in the evidence
 table, try to demonstrate the evidence does not hold:
@@ -110,7 +110,11 @@ find what breaks:
 
 ## What to return
 
-1. **Verdict per claim** (conformance lens) — for each scenario: `refuted`
+Start with the literal line `Status: complete` if you finished the assigned
+review, or `Status: blocked` for missing evidence or unresolved intent. Name
+the candidate, lens and evidence read. A completed review can refute a claim.
+
+1. **Verdict per claim** (conformance or combined) — for each scenario: `refuted`
    (with the evidence that breaks it), or `could not refute` (with what you read
    and which supplied evidence held).
 2. **Findings** (either lens) — each with: stable ID, file and line, proposed severity
@@ -120,7 +124,8 @@ find what breaks:
    new gap; suggest a bounded repair or discriminating probe, not a new contract.
 3. **Evidence requests:** — exact probes needed to complete the pass, with the
    expected distinguishing signal; separate missing evidence from proven defects.
-4. **Questions:** — only if unresolved product intent blocks the pass.
+   Use `none` when complete.
+4. **Questions:** — only if unresolved product intent blocks the pass, or `none`.
 
 Rank findings most-severe first. Do not triage them yourself and do not decide
 whether the change ships — the coordinator owns that gate.

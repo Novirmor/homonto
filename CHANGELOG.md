@@ -7,6 +7,9 @@ list. Release candidates are folded into their stable release.
 
 ## Unreleased
 
+- Engine reviewers and skeptics report completed or blocked checks against
+  a specific candidate. Repairs refresh all required final passes; supplying
+  missing evidence preserves unaffected results for the same candidate.
 - Ticket briefs carry accepted decisions, blockers and covered criteria into
   engine tasks and checks. Resuming a spike refreshes stale evidence only.
 - `to` recovery distinguishes a pending archive move from delivery checks.

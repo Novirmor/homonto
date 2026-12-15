@@ -10,6 +10,21 @@ non-goals, accepted decisions and prior finding IDs/dispositions alongside the
 candidate and full evidence pack. Missing evidence is a request to investigate
 or run a discriminating probe, not proof of a defect.
 
+## Review results
+
+For engine task reviews and final skeptic passes, bind the response to the
+assigned candidate (per repo OID or exact uncommitted diff), task or lens and
+evidence read. `Status: complete` means the assigned review finished; triage
+its findings before accepting anything. `Status: blocked` identifies missing
+evidence or intent. Resolve missing, contradictory or stale results before
+counting a review. A failed worker is not an independent review.
+
+Keep one stable finding ID per defect across reviewers and repair rounds.
+Merge duplicates by violated requirement and failure scenario, preserving any
+new evidence. Record the supported scenario, location, impact, severity and
+disposition with a reason or closure check in the existing task record or
+session evidence. Keep evidence requests separate from confirmed defects.
+
 ## Proportionality before repair
 
 Judge each proposed repair against the **current user request**, not the whole
@@ -59,12 +74,21 @@ accepting a lower-severity deviation is justified by a user-owned constraint;
 otherwise repair. An authorized in-scope finding or unfinished check is remaining
 work, not an endpoint or a reason to ask whether to continue.
 
-After repair, provide the new candidate, complete updated pack, stable finding
-IDs, repair evidence and prior dispositions. Required final passes still cover
-the final candidate, focusing fresh investigation on repairs, affected claims
-and adjacent regression risks. Retain unchanged evidence only when provenance
-and inputs permit it; rerun affected configured integration checks. Preserve
-native report/receipt requirements.
+## After a repair
+
+| What changed | What to repeat |
+|---|---|
+| Missing evidence supplied, same candidate | Return the probe and result to the blocked worker. Revisit any other conclusions invalidated by that evidence. Keep independently completed, unaffected work. |
+| Task implementation or tests | Verify affected behavior and return the repair to task review before acceptance. Include dependent tasks and joined interfaces when affected. |
+| Final candidate changed, including a tree-changing integration | Repeat final verification under the engine's rules. Reclassify `auto` on the entire new diff and refresh **every** required final pass. No earlier verdict transfers to the new candidate. |
+
+Apply all relevant rows. For example, a repair after two completed skeptics
+needs task review and then all final passes selected for the new candidate,
+even if only one skeptic found the defect. Supply the complete updated pack,
+stable IDs, repair evidence and prior dispositions. Focus fresh investigation
+on the fix, affected claims and adjacent regression risks. Reuse check output
+only under [candidate-bound verification](execution.md#candidate-bound-verification).
+Preserve native report and receipt requirements.
 
 Do not reopen a dismissed finding without new evidence or changed scope. Expand
 a recheck only when repair impact justifies it, not into an unrestricted new

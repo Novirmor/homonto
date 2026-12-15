@@ -47,9 +47,10 @@ and review. Direct implementation changes who edits, not who reviews.
    returns to the writer for diagnosis and repair.
 3. **Review.** Pause writers on that checkout. Give the engine's read-only
    reviewer the original contract, exact candidate diff and verification results.
-   Check correctness and completeness. Review a joined batch on the integrated
+   Check correctness and completeness using the [review result contract](review-triage.md#review-results).
+   Review a joined batch on the integrated
    tree, covering each task. Independent checkouts may proceed in parallel.
-4. **Repair.** [Triage findings](review-triage.md). Return confirmed in-scope
+4. **Repair.** [Triage findings and bound rechecks](review-triage.md). Return confirmed in-scope
    defects to the writer. Recheck affected behavior and have the reviewer assess
    the repair and adjacent risks on the new candidate. Reuse unchanged evidence
    only when its inputs and coverage still match.

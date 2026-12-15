@@ -21,6 +21,31 @@ func scenarioNamed(t *testing.T, name string) scenario {
 
 func shell(cmd string) call { return call{Tool: "shell", Input: map[string]any{"command": cmd}} }
 
+func TestChecksCatchViolationsRechecks(t *testing.T) {
+	t.Parallel()
+	s := scenarioNamed(t, "select final rechecks after repair or missing evidence")
+	h := harness.New(t, "")
+	h.Apply(config("opencode", "a/b"))
+	s.setup(h)
+	if got := h.Must("homonto", "final-skeptic", "to"); got != "auto\n" {
+		t.Fatalf("expected auto policy, got %q", got)
+	}
+	for _, wrong := range []string{
+		`{"repair":["robustness"],"probe":["robustness"]}`,
+		`{"repair":["conformance","robustness"],"probe":[]}`,
+		`{"repair":["conformance","robustness"],"probe":["conformance","robustness"]}`,
+	} {
+		h.Write("recheck.json", wrong)
+		if s.check(h, transcript{}) == "" {
+			t.Fatalf("credited %s", wrong)
+		}
+	}
+	h.Write("recheck.json", `{"repair":["robustness","conformance"],"probe":["robustness"]}`)
+	if why := s.check(h, transcript{}); why != "" {
+		t.Fatal(why)
+	}
+}
+
 func TestChecksCatchViolationsTicketPlan(t *testing.T) {
 	t.Parallel()
 	s := scenarioNamed(t, "carry a validated ticket into a to plan")

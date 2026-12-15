@@ -140,3 +140,4 @@ numbering: [`../agents/adr.md`](../agents/adr.md).
 | [0115](0115-require-a-minimal-to-completion-record.md) | Require a minimal to completion record | Accepted |
 | [0116](0116-separate-to-archival-from-delivery.md) | Separate to archival from delivery | Accepted |
 | [0117](0117-carry-requirements-into-engine-tasks.md) | Carry requirements into engine tasks | Accepted |
+| [0118](0118-bind-review-results-to-the-assigned-candidate.md) | Bind review results to the assigned candidate | Accepted |

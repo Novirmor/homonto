@@ -100,6 +100,20 @@ The coordinator follows these instructions even when no CLI tracks the work.
 checks off `tasks.md`. Final verification and any configured skeptic passes
 assess the whole change after task review.
 
+### What happens after a finding?
+
+`Status: complete` means the reviewer finished the assigned check. A completed
+review can still identify a blocking defect. The coordinator tracks each
+defect by ID and records the evidence for fixing or dismissing it.
+
+- **Missing evidence:** supply the requested output and retry the blocked
+  pass. Keep other completed reviews if the candidate and their conclusions
+  still hold.
+- **Changed implementation or tests:** verify and review the fix, including
+  affected interfaces and adjacent regressions. If the final candidate changed,
+  repeat final verification and every [required skeptic pass](configuration.md#workflow-records--workflow)
+  on the new candidate. Reassess `auto` against the whole diff.
+
 ## Who does what
 
 ```text

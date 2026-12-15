@@ -95,17 +95,25 @@ func verdict(accepted bool) string {
 // toModel is the to workflow: plan → do → done, or abandon from either.
 func toModel(rng *rand.Rand) (func() []action, func(*workspace, bool) string, func() string) {
 	phase := map[string]string{} // name → plan | do; absent when archived or never made
-	var archived []string        // "name phase" of each archived change, in order
+	checked := map[string]bool{}
+	var archived []string // "name phase" of each archived change, in order
 	names := []string{"alpha", "beta"}
 	actions := func() []action {
 		var out []action
 		for _, n := range names {
+			if phase[n] == "do" && !checked[n] {
+				out = append(out, action{step: file("docs/tasks/"+n+"/plan.md", checkedToPlan), model: func() bool {
+					checked[n] = true
+					return true
+				}})
+			}
 			out = append(out,
 				action{step: cmd("to", "new", n), model: func() bool {
 					if phase[n] != "" {
 						return false
 					}
 					phase[n] = "plan"
+					checked[n] = false
 					return true
 				}},
 				action{step: cmd("to", "phase", n), model: func() bool {
@@ -115,8 +123,9 @@ func toModel(rng *rand.Rand) (func() []action, func(*workspace, bool) string, fu
 					phase[n] = "do"
 					return true
 				}},
-				action{step: cmd("to", "done", n, "--verified"), model: func() bool {
-					if phase[n] != "do" {
+				action{step: cmd("to", "done", n, "--verified"), model: func() bool { return false }},
+				action{step: cmd("to", "done", n, "--verified", "--evidence", "checks passed"), model: func() bool {
+					if phase[n] != "do" || !checked[n] {
 						return false
 					}
 					delete(phase, n)

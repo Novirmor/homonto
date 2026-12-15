@@ -287,6 +287,9 @@ command = ["sh", "-c", 'test -f "$HOMONTO_INTEGRATION_CONTEXT" && grep -F "$PWD"
 		}
 	}
 	evidence := "app.sh prints api cross / web cross"
+	records.write("tasks/cross/plan.md", checkedToPlan)
+	control.ok("homonto", "workspace", "checkpoint", "--path", "tasks/cross/plan.md", "--message", "verified cross")
+	checkpoint("verified cross")
 	control.ok("to", "done", "cross", "--verified", "--evidence", evidence)
 	checkpoint("to done")
 	archived := records.archivedIn("tasks", "cross")

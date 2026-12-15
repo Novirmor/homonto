@@ -13,6 +13,9 @@ including workspace roots and dirty-work decisions, even on direct entry.
 ## Entry check
 
 - `to status --json` shows the change at `phase: do`.
+- For a task-free plan with `No changes:` and `Final Verify:`, verify the
+  premise. If it holds, proceed to `to-done` without inventing edits. Otherwise
+  repair the plan before implementing.
 - `plan.md` has a task list whose entries state a concrete outcome and
   non-empty `Owner:`, `Repo:`, `Cwd:`, `Files:`, `Change:`, and `Verify:` fields, plus one non-empty
   `Final Verify:` line. If it does not, repair the plan before implementation;

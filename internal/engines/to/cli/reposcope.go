@@ -49,7 +49,7 @@ func sourceCommonDir(dir string) (string, error) {
 }
 
 // resolvedSources checks recorded authority before consulting execution bindings.
-// Old unscoped records remain git-blind, even after a configuration upgrade.
+// Old unscoped records have no cleanliness gate, even after a configuration upgrade.
 func resolvedSources(root string, st tostate.State) (workspace.Layout, map[string]string, error) {
 	if err := st.Validate(); err != nil {
 		return workspace.Layout{}, nil, err
@@ -120,10 +120,36 @@ func dirtyPaths(dir string, ignores ...string) ([]string, error) {
 	return paths, nil
 }
 
-func requireCleanScope(root string, st tostate.State) error {
+// completionHeads records a snapshot, not proof that a command ran. Unscoped
+// legacy work can live outside Git or before the first commit.
+func completionHeads(root string, st tostate.State, dirs map[string]string) (map[string]string, error) {
+	if len(dirs) == 0 {
+		// A legacy change may have a registered config-repo worktree. Never
+		// substitute the original checkout for a missing or invalid binding.
+		var err error
+		dirs, err = workspace.SourceDirs(root, "to", st.Change, nil)
+		if err != nil {
+			return nil, err
+		}
+	}
+	heads := make(map[string]string, len(dirs))
+	for alias, dir := range dirs {
+		out, err := repoGitOutput(dir, "rev-parse", "--verify", "HEAD^{commit}")
+		if err != nil {
+			if len(st.Repos) == 0 {
+				return nil, nil
+			}
+			return nil, fmt.Errorf("cannot record commit for source %q: %w", alias, err)
+		}
+		heads[alias] = strings.TrimSpace(string(out))
+	}
+	return heads, nil
+}
+
+func cleanExecutionDirs(root string, st tostate.State) (map[string]string, error) {
 	l, dirs, err := resolvedSources(root, st)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	names := make([]string, 0, len(dirs))
 	for alias := range dirs {
@@ -139,7 +165,7 @@ func requireCleanScope(root string, st tostate.State) error {
 		}
 		rel, err := filepath.Rel(authority, l.WorkflowRoot)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		if rel != "." && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
 			if l.ExplicitRepos() && l.GitMode == "existing" {
@@ -151,7 +177,7 @@ func requireCleanScope(root string, st tostate.State) error {
 		}
 		paths, err := dirtyPaths(dirs[alias], ignores...)
 		if err != nil {
-			return fmt.Errorf("source repo %q: %w", alias, err)
+			return nil, fmt.Errorf("source repo %q: %w", alias, err)
 		}
 		if len(paths) > 0 {
 			label := fmt.Sprintf("declared repo %q", alias)
@@ -162,7 +188,7 @@ func requireCleanScope(root string, st tostate.State) error {
 		}
 	}
 	if len(reports) > 0 {
-		return fmt.Errorf("%s; preserve or isolate this work (for example in a registered worktree), or explicitly choose cleanup after inspection; no files were discarded", strings.Join(reports, "; "))
+		return nil, fmt.Errorf("%s; preserve or isolate this work (for example in a registered worktree), or explicitly choose cleanup after inspection; no files were discarded", strings.Join(reports, "; "))
 	}
-	return nil
+	return dirs, nil
 }

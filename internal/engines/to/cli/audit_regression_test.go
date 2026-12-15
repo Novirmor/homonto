@@ -153,7 +153,7 @@ func TestAuditTerminalDestinationFailuresPreserveState(t *testing.T) {
 				phase string
 				args  []string
 			}{
-				{tostate.PhaseDo, []string{"done", "--verified"}},
+				{tostate.PhaseDo, []string{"done", "--verified", "--evidence", "go test passed"}},
 				{tostate.PhaseDone, []string{"done", "--verified"}},
 				{tostate.PhasePlan, []string{"abandon"}},
 				{tostate.PhaseAbandoned, []string{"abandon"}},
@@ -195,6 +195,9 @@ func TestAuditTerminalDestinationFailuresPreserveState(t *testing.T) {
 						if err := os.Symlink(target, archiveDir(root)); err != nil {
 							t.Fatal(err)
 						}
+					}
+					if op.phase == tostate.PhaseDo {
+						writeFile(t, planPath(root, name), completedPlan)
 					}
 					before := auditSnapshot(t, tasksDir(root))
 					external := auditSnapshot(t, outside)
@@ -301,8 +304,9 @@ func TestAuditMissingArchiveParentDoesNotMaskDestinationError(t *testing.T) {
 	root := setUpGatedWorkspace(t)
 	name := strings.Repeat("x", 245)
 	writeFile(t, statePath(root, name), "change: "+name+"\nphase: do\n")
+	writeFile(t, planPath(root, name), completedPlan)
 	before := auditSnapshot(t, changeDir(root, name))
-	runErr(t, "done", name, "--verified", "--dir", root)
+	runErr(t, "done", name, "--verified", "--evidence", "go test passed", "--dir", root)
 	if !reflect.DeepEqual(before, auditSnapshot(t, changeDir(root, name))) {
 		t.Fatal("missing archive parent masked a destination error until after the terminal write")
 	}

@@ -111,6 +111,7 @@ func TestConversionSurvivesACrashAtEveryWrite(t *testing.T) {
 		commit("onto init"),
 		cmd("to", "new", "feat"),
 		cmd("to", "phase", "feat"),
+		file("docs/tasks/feat/plan.md", checkedToPlan),
 		commit("feat planned"),
 		cmd("to", "promote", "feat", "--yes"),
 		commit("feat promoted"),

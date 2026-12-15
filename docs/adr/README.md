@@ -137,3 +137,4 @@ numbering: [`../agents/adr.md`](../agents/adr.md).
 | [0112](0112-review-each-task-outcome.md) | Review each task outcome before acceptance | Accepted |
 | [0113](0113-reassess-large-light-changes.md) | Reassess large light changes against risk | Accepted |
 | [0114](0114-share-onto-phase-readiness.md) | Share onto phase readiness across inspection and advancement | Accepted |
+| [0115](0115-require-a-minimal-to-completion-record.md) | Require a minimal to completion record | Accepted |

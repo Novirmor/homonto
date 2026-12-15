@@ -5,8 +5,8 @@ description: Finish an existing to change after its tasks land. Verify the final
 
 # to-done — Phase 3: Done
 
-Finish honestly. The binary will accept `--verified` from anyone; this skill
-is what makes the assertion true before it is made.
+Finish honestly. The binary checks the completion record. You establish
+whether the verification actually passed.
 Apply the shared [autonomous workflow policy](../homonto/references/autonomy.md),
 including workspace roots and dirty-work decisions, even on direct entry.
 
@@ -26,8 +26,9 @@ results on resume and rerun stale evidence. Configured failures cannot be
 silently replaced by fallback; fallback applies only when no check matches.
 Ask before partial delivery. Native to completion requirements still apply.
 
-- `to status --json` shows the change at `phase: do` with every plan task
-  checked.
+- `to status --json` shows the change at `phase: do`. Check `plan.md` for
+  completed tasks with Files/Change/Verify, or a single `No changes:` reason
+  without tasks. Both paths require `Final Verify:` and actual verification.
 - Commit only verified assigned implementation changes in each selected source
   execution root. Schema 2 has no implicit config repo; configRoot may be
   non-Git. The clean gate uses registered bindings where present, not arbitrary
@@ -120,8 +121,10 @@ steps 1–2 on the new candidate before finishing.
    In existing mode leave this final record for the archive commit below.
 5. **Assert and archive:**
    `to done <name> --verified --evidence "<the literal verify command and its result>" --dir "<configRoot>"`.
-   The evidence string is recorded verbatim in the archived state — it is
-   what makes this verification distinguishable from a skipped one later.
+   `--evidence` is required on first completion. The archived state records
+   it verbatim. Compare `completion_heads` when present with the verified
+   source candidates before delivery; investigate mismatches. An archive-time
+   commit snapshot is not proof that the checks ran against that commit.
    The change moves to `<workflow-root>/tasks/archive/<date>-<name>/`.
 6. **Record the archived result.** Managed `to done` automatically checkpoints
    the terminal state and directory move; do not manually stage managed records.

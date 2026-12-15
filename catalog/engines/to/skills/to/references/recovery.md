@@ -6,7 +6,10 @@ Inspect matching directories under `<workflow-root>/tasks/archive/` directly,
 using the generated workspace roots. Read their state and full `plan.md`.
 
 Match the requested task identity, selected source aliases, recorded base and
-candidate/tree OIDs, and intended integration targets. For PR work also match
+candidate/tree OIDs, and intended integration targets. Compare any archived
+`completion_heads` with the verified candidates in the plan. Investigate
+discrepancies before delivery; do not infer verification from a snapshot.
+For PR work also match
 canonical host/repository ID/number and head/base identity. Never choose an
 archive by newest date, branch name alone or whether local HEAD is ahead of
 upstream. Multiple plausible generations or missing candidate evidence require

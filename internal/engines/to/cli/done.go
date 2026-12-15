@@ -2,17 +2,15 @@ package tocli
 
 import (
 	"fmt"
+	"os"
+	"strings"
 
 	"github.com/Novirmor/homonto/internal/engines/to/state"
 	"github.com/spf13/cobra"
 )
 
-// doneCmd builds "to done <change-name> --verified": mark a change done and
-// archive it. --verified is REQUIRED but self-asserted — the binary records
-// the checkbox, it does not observe evidence. --evidence records an optional
-// text (the literal verify command and outcome) verbatim alongside it, making
-// a real verification distinguishable from a skipped one in the archive; it
-// is still never checked. Real verification rigor lives in the to-done skill.
+// doneCmd checks the shape of the completion record. Only the caller can
+// attest that the stated verification actually ran and passed.
 //
 // Re-running done on a change whose state is already done but which never
 // made it into the archive (a crash between the state write and the rename)
@@ -26,8 +24,8 @@ func doneCmd() *cobra.Command {
 	)
 
 	cmd := &cobra.Command{
-		Use:   "done <change-name> --verified",
-		Short: "Mark a change done and archive it (requires the self-asserted --verified)",
+		Use:   "done <change-name> --verified --evidence <result>",
+		Short: "Archive a completed plan with the caller's verification result",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runDone(cmd, dir, args[0], verified, evidence, jsonMode)
@@ -36,7 +34,7 @@ func doneCmd() *cobra.Command {
 	cmd.Flags().StringVar(&dir, "dir", ".", "workspace root")
 	cmd.Flags().BoolVar(&jsonMode, "json", false, "emit the result as JSON")
 	cmd.Flags().BoolVar(&verified, "verified", false, "assert that the change was verified (recorded verbatim, not checked)")
-	cmd.Flags().StringVar(&evidence, "evidence", "", "what was verified and how (recorded verbatim, not checked)")
+	cmd.Flags().StringVar(&evidence, "evidence", "", "verification command and outcome (required on first completion)")
 	return cmd
 }
 
@@ -72,8 +70,9 @@ func runDone(cmd *cobra.Command, root, name string, verified bool, evidence stri
 		return fmt.Errorf("to done: change %q is %s, which is terminal", name, st.Phase)
 	}
 	// Scoped changes audit execution checkouts, not dirty original sources or
-	// independent records. Unscoped legacy changes remain git-blind.
-	if err := requireCleanScope(root, st); err != nil {
+	// independent records. Unscoped changes have no cleanliness gate.
+	dirs, err := cleanExecutionDirs(root, st)
+	if err != nil {
 		return fmt.Errorf("to done: cannot finish cross-repo change %q: %w", name, err)
 	}
 
@@ -81,6 +80,13 @@ func runDone(cmd *cobra.Command, root, name string, verified bool, evidence stri
 	if completed {
 		dest, err = completeArchive(cmd.Context(), root, st)
 	} else {
+		if err := checkCompletion(planPath(root, name), evidence); err != nil {
+			return fmt.Errorf("to done: %w", err)
+		}
+		st.CompletionHeads, err = completionHeads(root, st, dirs)
+		if err != nil {
+			return fmt.Errorf("to done: %w", err)
+		}
 		st.Phase = tostate.PhaseDone
 		st.Verified = true
 		st.Evidence = evidence
@@ -100,6 +106,31 @@ func runDone(cmd *cobra.Command, root, name string, verified bool, evidence stri
 		cmd.Printf("change %q was already done; completed the archive at %s\n", name, dest)
 	} else {
 		cmd.Printf("change %q done, archived at %s\n", name, dest)
+	}
+	return nil
+}
+
+func checkCompletion(path, evidence string) error {
+	info, err := os.Lstat(path)
+	if err != nil {
+		return err
+	}
+	if !info.Mode().IsRegular() {
+		return fmt.Errorf("plan.md must be a regular file")
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	plan := string(data)
+	if hasUncheckedTask(plan) {
+		return fmt.Errorf("plan.md has unchecked tasks; finish them before archiving")
+	}
+	if findings := planContractFindings(plan); len(findings) > 0 {
+		return fmt.Errorf("%s", strings.Join(findings, "; "))
+	}
+	if strings.TrimSpace(evidence) == "" {
+		return fmt.Errorf("--evidence is required; record the verification command and its result")
 	}
 	return nil
 }

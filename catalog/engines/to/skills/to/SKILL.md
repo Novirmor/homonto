@@ -10,9 +10,9 @@ done** — and the smallest structure that still makes agent-written code good.
 The `to` binary is the bookkeeper and the single authority for
 `to-state.yaml`; the skills carry the discipline. **Every state mutation goes through the binary**
 (`to new`, `to phase`, `to done`, `to abandon`) — never hand-edit the state
-file. The binary enforces no evidence gates: `to done --verified` records a
-self-asserted checkbox, so the verification rigor in `to-done` is the only
-verification there is. Do not treat the checkbox as a guarantee.
+file. `to done` checks the plan and requires a recorded outcome. The caller
+still runs verification under `to-done`; `--verified` is a self-asserted
+checkbox, not a guarantee.
 
 ## The tooling around you: homonto
 

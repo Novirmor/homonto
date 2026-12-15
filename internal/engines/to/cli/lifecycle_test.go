@@ -2,12 +2,89 @@ package tocli
 
 import (
 	"bytes"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/Novirmor/homonto/internal/engines/to/state"
 )
+
+const completedPlan = `- [x] Confirm the requested behavior
+  - Files: example.go
+  - Change: handle the empty input
+  - Verify: go test ./...
+Final Verify: go test ./...
+`
+
+func TestDoneRequiresACompletedOutcomeAndEvidence(t *testing.T) {
+	for _, tc := range []struct{ name, plan, evidence, want string }{
+		{"empty", "", "passed", "plan.md"},
+		{"incomplete", completedPlan + "- [ ] remaining\n", "passed", "unchecked"},
+		{"missing contract", "- [x] update output\nFinal Verify: check\n", "passed", "Files:"},
+		{"empty outcome", "- [x]   \nFinal Verify: check\n", "passed", "outcome"},
+		{"missing final check", strings.Split(completedPlan, "Final Verify:")[0], "passed", "Final Verify:"},
+		{"missing evidence", completedPlan, " \t", "--evidence"},
+		{"empty reason", "No changes:   \nFinal Verify: check\n", "passed", "No changes:"},
+		{"unfinished no-op", "No changes: already fixed\n- [ ] fix it\nFinal Verify: check\n", "passed", "unchecked"},
+		{"example only", "```md\n" + completedPlan + "```\n", "passed", "plan.md"},
+		{"output only", "## Verification\n" + completedPlan, "passed", "plan.md"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := setUpGatedWorkspace(t)
+			run(t, false, "new", "demo", "--dir", root)
+			run(t, false, "phase", "demo", "--dir", root)
+			writeFile(t, planPath(root, "demo"), tc.plan)
+			before, err := os.ReadFile(statePath(root, "demo"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			out := runErr(t, "done", "demo", "--verified", "--evidence", tc.evidence, "--dir", root)
+			if !strings.Contains(out, tc.want) {
+				t.Fatalf("expected %q in %q", tc.want, out)
+			}
+			after, err := os.ReadFile(statePath(root, "demo"))
+			if err != nil || !bytes.Equal(before, after) || findArchived(root, "demo") != "" {
+				t.Fatalf("refusal changed the task: %v", err)
+			}
+		})
+	}
+}
+
+func TestDoneAllowsVerifiedNoChange(t *testing.T) {
+	root := setUpGatedWorkspace(t)
+	run(t, false, "new", "demo", "--dir", root)
+	run(t, false, "phase", "demo", "--dir", root)
+	writeFile(t, planPath(root, "demo"), "No changes: current parser already rejects blank input.\nFinal Verify: go test -run TestBlank\n")
+	run(t, false, "doctor", "--dir", root)
+	run(t, false, "done", "demo", "--verified", "--evidence", "TestBlank passed", "--dir", root)
+	if findArchived(root, "demo") == "" {
+		t.Fatal("missing no-change archive")
+	}
+}
+
+func TestDoneRetryPreservesTheOriginalCompletion(t *testing.T) {
+	root := setUpGatedWorkspace(t)
+	initRepo(t, root)
+	run(t, false, "new", "demo", "--dir", root)
+	run(t, false, "phase", "demo", "--dir", root)
+	writeFile(t, planPath(root, "demo"), completedPlan)
+	head, err := repoGitOutput(root, "rev-parse", "HEAD")
+	if err != nil {
+		t.Fatal(err)
+	}
+	run(t, false, "done", "demo", "--verified", "--evidence", "original result", "--dir", root)
+	// Restore the terminal-but-active layout left by a crash before rename.
+	if err := os.Rename(findArchived(root, "demo"), changeDir(root, "demo")); err != nil {
+		t.Fatal(err)
+	}
+	git(t, root, "commit", "--allow-empty", "-m", "later commit")
+	run(t, false, "done", "demo", "--verified", "--evidence", "replacement", "--dir", root)
+	st, err := tostate.Load(filepath.Join(findArchived(root, "demo"), tostate.FileName))
+	if err != nil || st.Evidence != "original result" || st.CompletionHeads[""] != strings.TrimSpace(string(head)) {
+		t.Fatalf("retry changed completion: %+v, %v", st, err)
+	}
+}
 
 // runErr drives the root command expecting failure and returns the error
 // message (cobra is silenced, so the diagnostic lives in err, not stdout).
@@ -72,8 +149,9 @@ func TestLifecycle_JSONShapeForTerminalCommands(t *testing.T) {
 	dir := setUpGatedWorkspace(t)
 	run(t, false, "new", "j", "--dir", dir)
 	run(t, false, "phase", "j", "--dir", dir)
+	writeFile(t, planPath(dir, "j"), completedPlan)
 
-	doneJSON := run(t, false, "done", "j", "--verified", "--json", "--dir", dir)
+	doneJSON := run(t, false, "done", "j", "--verified", "--evidence", "go test passed", "--json", "--dir", dir)
 	for _, want := range []string{`"change":`, `"archived":`, `"phase": "done"`, `"verified": true`} {
 		if !strings.Contains(doneJSON, want) {
 			t.Errorf("done JSON %q missing %s", doneJSON, want)
@@ -109,6 +187,7 @@ func TestDone_EvidenceRecordedVerbatimUnchangedBySpecialChars(t *testing.T) {
 	dir := setUpGatedWorkspace(t)
 	run(t, false, "new", "e", "--dir", dir)
 	run(t, false, "phase", "e", "--dir", dir)
+	writeFile(t, planPath(dir, "e"), completedPlan)
 	const evidence = "`go test ./...` — passed: 42/42 (no skips)"
 	run(t, false, "done", "e", "--verified", "--evidence", evidence, "--dir", dir)
 

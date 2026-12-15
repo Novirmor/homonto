@@ -17,8 +17,8 @@ and Git history. Comparison: [workflows](workflows.md). Command details:
 | **`to` binary** | `to-state.yaml`, the one forward transition, archiving, status, handoff, doctor. |
 | **`to-*` skills** | Planning, implementation loops, review, verification, delivery. |
 
-The binary does **not** check verification: `to done --verified` records your
-assertion. The rigor lives in the `to-done` skill, which requires a real
+The binary [checks the completion record](to-reference.md#to-done) before
+archiving. The `to-done` skill requires a real
 verification run and the configured final-skeptic policy. The default is one
 completed pass; disabling it does not bypass explicit review requirements.
 
@@ -55,7 +55,7 @@ to init          # creates docs/tasks/ and docs/tasks/archive/
 ## The flow
 
 ```text
- to new ─▶ plan ──to phase──▶ do ──to done --verified──▶ done (archived)
+ to new ─▶ plan ──to phase──▶ do ──to done --verified --evidence "…"──▶ done (archived)
             │                  │
             │                  └ tasks implemented, reviewed, committed, checked off
             └ plan.md written
@@ -202,8 +202,8 @@ State and `plan.md` live in the records root; tasks name their `Repo:` and
 state readable. Schema 2 adds frozen bases (`--base api=main`) and
 registered worktrees. See [workspaces](workspaces.md).
 
-A change created without `--repo` in a schema 0/1 config is Git-blind: `to
-done` doesn't check cleanliness.
+For schema 0/1 without `--repo`, `to done` records the current commit if
+available and skips the cleanliness check.
 
 ## Recovering
 

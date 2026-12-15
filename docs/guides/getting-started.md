@@ -313,7 +313,7 @@ $ $EDITOR docs/tasks/tune-cache/plan.md       # goal, boundary, task contracts
 $ to phase tune-cache
 change "tune-cache" advanced plan → do
 
-# … implement, review, commit each task …
+# … implement, review, commit and check off each task; run Final Verify: …
 
 $ to done tune-cache
 error: to done: --verified is required; verify the change first (the to-done skill), then assert it

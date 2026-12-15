@@ -42,10 +42,15 @@ func TestNextStep_DoWithUncheckedTasksResumes(t *testing.T) {
 // TestNextStep_DoWithAllCheckedFinishes verifies the do-phase-all-done branch
 // points at /to-done (finish).
 func TestNextStep_DoWithAllCheckedFinishes(t *testing.T) {
-	plan := "# plan\n- [x] step one\n- [x] step two\n"
-	got := nextStep("feat", tostate.PhaseDo, plan)
+	got := nextStep("feat", tostate.PhaseDo, completedPlan)
 	if !strings.Contains(got, "/to-done") {
 		t.Errorf("nextStep(do, all checked) = %q, want /to-done", got)
+	}
+}
+
+func TestNextStepDoesNotFinishAnEmptyPlan(t *testing.T) {
+	if got := nextStep("feat", tostate.PhaseDo, ""); !strings.Contains(got, "/to-plan") || strings.Contains(got, "/to-done") {
+		t.Fatalf("empty plan: %s", got)
 	}
 }
 
@@ -66,7 +71,8 @@ func TestHandoff_ArchivedChangeRefuses(t *testing.T) {
 	dir := setUpGatedWorkspace(t)
 	run(t, false, "new", "done-deal", "--dir", dir)
 	run(t, false, "phase", "done-deal", "--dir", dir)
-	run(t, false, "done", "done-deal", "--verified", "--dir", dir)
+	writeFile(t, planPath(dir, "done-deal"), completedPlan)
+	run(t, false, "done", "done-deal", "--verified", "--evidence", "go test passed", "--dir", dir)
 
 	out := runErr(t, "handoff", "done-deal", "--dir", dir)
 	if !strings.Contains(out, "archived") {

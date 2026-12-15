@@ -125,7 +125,10 @@ func nextStep(name, phase, plan string) string {
 		if hasUncheckedTask(plan) {
 			return fmt.Sprintf("resume implementation with `/to-do` for %s", name)
 		}
-		return fmt.Sprintf("all plan tasks are checked; finish with `/to-done` for %s", name)
+		if findings := planContractFindings(plan); len(findings) > 0 {
+			return fmt.Sprintf("repair the plan with `/to-plan` for %s, keeping phase do: %s", name, findings[0])
+		}
+		return fmt.Sprintf("verify the outcome and finish with `/to-done` for %s", name)
 	default:
 		return "none — the change is terminal"
 	}

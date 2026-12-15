@@ -7,6 +7,10 @@ list. Release candidates are folded into their stable release.
 
 ## Unreleased
 
+- **Breaking (`to`):** first completion now requires `--verified --evidence
+  "<command and result>"`, checked task contracts and `Final Verify:` in
+  `plan.md`. A task-free plan can explain `No changes:` instead. Interrupted
+  archive retries keep the original evidence and completion commits.
 - `onto gate` and `onto advance` now check the same phase requirements,
   including missing artifacts, dependencies and stale verification heads.
   In `gate --json` and `state --json` filter by `blocking`; only entries

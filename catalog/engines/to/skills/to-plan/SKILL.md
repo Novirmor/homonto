@@ -95,6 +95,9 @@ including workspace roots and dirty-work decisions, even on direct entry.
    - A `Final Verify:` line after the tasks: the narrowest command that proves
      the whole change works, plus the expected success signal. This distinct
      label prevents it from being confused with a task's nested `Verify:`.
+   - If inspection establishes the goal already holds and no tasks are needed,
+     write one `No changes: <reason>` line instead of a task list. Keep the
+     `Final Verify:` check. Never erase existing tasks to take this route.
    - When drafting or repairing a task contract, use
      [the good/bad examples](references/task-examples.md) to test whether an
      implementer could execute it without inventing scope.

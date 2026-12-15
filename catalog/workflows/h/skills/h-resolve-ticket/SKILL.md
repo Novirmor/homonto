@@ -80,7 +80,7 @@ candidate pinning, exact PR reuse, recovery, and repository-qualified issue inte
    never duplicated. Native creation checks name conflicts; choose a fresh name
    for a collision with a different change without invoking another engine.
    Ask for ambiguous matches or material scope conflicts, not routine naming.
-   For a new schema 2 change,
+   For a new schema 2 `onto` or `to` change,
    [choose and pull the base](../homonto/references/workspace-policy.md#choose-and-pull-the-base)
    for each repo, then pass it on `onto new` or `to new` as repeated
    `--base <alias>=<local-branch>` before worktree allocation, for example
@@ -135,10 +135,11 @@ candidate pinning, exact PR reuse, recovery, and repository-qualified issue inte
       and target metadata after delivery, not local HEAD. Onto stores an external
       claim, not proof that it verified GitHub. Do not open a
       second PR on top of the one close opened.
-    - **no:** no archival or lifecycle receipt is required. Review each source
-      candidate with `no-reviewer`, run its verification and matching configured
-      integration checks, and retain base/candidate/tree OIDs, target and canonical
-      issue/PR identity in session evidence and the handoff. The parent commits.
+    - **no:** no archival or lifecycle receipt is required. Reuse the `no-reviewer`
+      results, verification and matching integration checks from step 4 when
+      candidate and inputs still match. Complete missing reviews or checks first.
+      Keep base/candidate/tree OIDs, target and canonical issue/PR identity in
+      session evidence and the handoff. The parent commits.
       Integrate only within the authorized target, reverify any changed receiving
       tree and affected combined checks, then pin the delivery OID. Follow the
       shared [engine-free publication](../homonto/references/publication.md#engine-free-publication)

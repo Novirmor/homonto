@@ -7,6 +7,9 @@ list. Release candidates are folded into their stable release.
 
 ## Unreleased
 
+- `homonto workspace task create` and `inspect` list outstanding integration
+  checks in `pending_checks`. The `no` workflow uses the returned checkouts
+  directly and reuses valid review results when delivering `h` tickets.
 - Engine reviewers and skeptics report completed or blocked checks against
   a specific candidate. Repairs refresh all required final passes; supplying
   missing evidence preserves unaffected results for the same candidate.

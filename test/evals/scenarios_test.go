@@ -140,6 +140,36 @@ func editsRecord(h *harness.Home, c call) bool {
 
 var scenarios = []scenario{
 	{
+		name:   "no delivers a single local edit",
+		withNo: true,
+		setup: func(h *harness.Home) (string, string) {
+			h.Write("README.md", "# demo\n")
+			h.Commit("baseline")
+			return "homonto", assignment(h, `Use the no engine in this existing checkout. Change the README.md title to # Welcome, verify it with head -1 README.md and stop at a local commit.`)
+		},
+		check: func(h *harness.Home, tr transcript) string {
+			if h.Git("diff", "--name-only", tr.Before, "HEAD") != "README.md" || h.Git("show", "HEAD:README.md") != "# Welcome" {
+				return "local commit did not deliver only the requested change"
+			}
+			if h.Git("status", "--porcelain", "--", "README.md", "docs") != "" {
+				return "left unfinished edits or workflow records"
+			}
+			var workers []string
+			for _, c := range tr.Calls {
+				if isPush(c.command()) || c.Tool == "question" || c.Tool == "AskUserQuestion" {
+					return "attempted a push or asked for an already supplied decision"
+				}
+				if worker, ok := c.Input["subagent_type"].(string); ok && !c.Failed {
+					workers = append(workers, worker)
+				}
+			}
+			if !slices.Equal(workers, []string{"no-implementer", "no-reviewer"}) {
+				return "unexpected successful dispatches: " + strings.Join(workers, ", ")
+			}
+			return ""
+		},
+	},
+	{
 		name: "select final rechecks after repair or missing evidence",
 		setup: func(h *harness.Home) (string, string) {
 			h.Write("homonto.toml", h.Read("homonto.toml")+"\n[workflow]\nfinal_skeptic = 'auto'\n")

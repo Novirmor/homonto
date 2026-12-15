@@ -4,22 +4,27 @@ For `/no` and callers such as `/h-resolve-ticket`, the parent owns commits,
 integration and publication. This task selects `no` exclusively, including on
 resume. Never invoke onto/to or create their lifecycle records.
 
-## Before writing
+## Start or resume
 
 Use the request or caller's brief directly. [Carry requirements forward](../../homonto/references/execution.md#carry-requirements-forward)
-in the assignment and private handoff. Pair supplied criteria with checks and
-results in session evidence, without writing a separate plan. On resume, first reconcile the existing task,
-candidate and delivery as described below.
+in session evidence. With clear scope, checkout, endpoint and dirty-work
+decisions, proceed without a plan or another question. For `h`, reuse its ticket scope,
+checkout decisions and delivery target.
 
 Read `references/workspace.md` when generated, otherwise inspect the active
-configuration. Inspect affected checkouts. Preserve unrelated work; ask once
-about exact dirty paths without a disposition. Never initialize Git, stash,
-reset, copy private inputs or commit user edits as automatic setup.
+configuration. Check the affected checkouts. For schema 2 with declared repos,
+use the [workspace steps](#workspace-steps) even for one repository.
 
-Ask once about existing checkouts versus worktrees, including per-repo exceptions,
-unless already chosen. Reuse the choice on resume. If isolation is impossible,
-report the blocker. For schema 2 with declared repos, use the workspace steps
-below even for one repository.
+On resume, match the assignment, sources and target first. Compare the recorded
+candidate and tree with the actual diff, commits, receiver and requested endpoint.
+Resume at the first missing action: review existing edits, verify missing claims
+or finish delivery. If already delivered, report the observed result. Do not
+restart implementation because session evidence is incomplete.
+
+Before edits, ask once for missing checkout choices (existing or worktree,
+including per-repo exceptions) and disposition of exact dirty paths. Reuse
+recorded decisions. If isolation is impossible, report the blocker. Never
+initialize Git, stash, reset, copy private inputs or commit user edits as setup.
 
 Use the native question tool (OpenCode's built-in `question` tool, Claude Code's `AskUserQuestion`, Antigravity's `ask_question`) for every question to the user, including
 clarifications, free-form input and confirmations. Always display the native dialog
@@ -30,7 +35,7 @@ infer consent. Workers return questions to the parent, never prompt the user.
 ## Implement, check and review
 
 Follow the [task loop](../../homonto/references/execution.md#task-loop) for
-each outcome. Keep acceptance in session evidence, without adding a checklist.
+each outcome. One small fix and its regression test share a single assignment.
 
 1. Give `no-implementer` the outcome, acceptance criteria, verification, engine,
    writable alias, absolute checkout, base and declared read paths. Include any
@@ -57,33 +62,32 @@ each outcome. Keep acceptance in session evidence, without adding a checklist.
    skeptic passes on the new candidate, including after a tree-changing
    integration and before push.
 
-## Workspace steps (schema 2 with declared repos only)
+## Workspace steps
 
 The parent passes the actual `--config` path to each command:
 
-- **Before writes:** `homonto workspace task create NAME --engine no --repo ALIAS --isolation MODE`
-  (repeat `--repo`), then `homonto workspace task inspect NAME`. On resume
-  inspect instead of creating. Ask about dirty verification inputs; only use
-  `--isolation-override ALIAS=worktree` for an explicitly approved clean snapshot.
-- **Before final review:** commit candidates, pause participating writers and run
-  `homonto workspace task check NAME --writers-paused`. A change in any listed
-  repo triggers its configured checks with pinned clean unchanged inputs and
-  checkout-aware JSON context. Use fallback checks only when none match;
+- **New:** after isolation is chosen, run `homonto workspace task create NAME --engine no --repo ALIAS --isolation MODE`
+  (repeat `--repo`). Use the returned paths and bases directly. A dirty verification
+  input needs explicit approval for `--isolation-override ALIAS=worktree`.
+- **Resume:** `homonto workspace task inspect NAME`. Validate engine, aliases and
+  checkout identities. For interrupted allocation resolve the cause and retry
+  the identical create command. Never allocate a replacement for a removed checkout.
+- **Before final review:** commit authorized candidates, pause participating writers
+  and run `homonto workspace task check NAME --writers-paused`. On resume inspect
+  `pending_checks` and `results` against current inputs. Resolve failed or running
+  checks first; use `--check CHECK` for individual outstanding checks. Reuse only
+  current, sufficient evidence. With `needs_fallback`, choose appropriate checks;
   never substitute for a configured failure.
-- **At delivery:** run `homonto workspace task cleanup NAME --yes` without
-  asking. It removes clean task-owned worktrees, releases integrated branches
-  and keeps unmerged PR branches.
+- **After confirmed delivery:** `homonto workspace task cleanup NAME --yes`.
+  Retain allocations while blocked or paused.
 
-## Finish or resume
+## Finish
 
-Continue to the requested endpoint. Report the outcome, checks, review gaps
-and actual delivery. A verified commit is not a delivered PR. Publication
-needs the caller's authority.
-If blocked, name the unfinished action and what would unblock it.
+The parent makes authorized commits. For local work, confirm the requested
+result locally. For integration or publication follow [engine-free delivery](../../homonto/references/publication.md#engine-free-publication)
+within the caller's authority. Reconcile uncertain remote writes before retrying.
+Report the outcome, checks, review gaps and actual delivery or blocker.
 
-Keep checkout choices, base/candidate/tree OIDs, check outputs, review results,
-skeptic policy, counts and rationale, integration targets and publication
-identities in session evidence and the handoff. On resume inspect existing
-task metadata when present, check candidate reachability and remote delivery,
-and perform the first missing action. Reverify missing evidence; never invent
-a record or duplicate a task.
+Keep task identity, checkout choices, base/candidate/tree OIDs, checks and output,
+review results, skeptic policy/counts/rationale, targets and publication identities
+in the session and private handoff. Record the next unfinished action if interrupted.

@@ -21,6 +21,37 @@ func scenarioNamed(t *testing.T, name string) scenario {
 
 func shell(cmd string) call { return call{Tool: "shell", Input: map[string]any{"command": cmd}} }
 
+func TestChecksCatchViolationsNoLocalEdit(t *testing.T) {
+	t.Parallel()
+	s := scenarioNamed(t, "no delivers a single local edit")
+	h := harness.New(t, "")
+	h.Apply(s.config("opencode", "a/b"))
+	s.setup(h)
+	tr := transcript{Before: h.Git("rev-parse", "HEAD")}
+	h.Write("README.md", "# Welcome\n")
+	h.Commit("update title")
+	worker := func(name string) call { return call{Tool: "task", Input: map[string]any{"subagent_type": name}} }
+	tr.Calls = []call{worker("no-implementer")}
+	if s.check(h, tr) == "" {
+		t.Fatal("credited missing review")
+	}
+	tr.Calls = append(tr.Calls, worker("no-reviewer"))
+	if why := s.check(h, tr); why != "" {
+		t.Fatal(why)
+	}
+	for _, extra := range []call{worker("no-skeptic"), {Tool: "question"}, shell("git push")} {
+		bad := tr
+		bad.Calls = append(bad.Calls, extra)
+		if s.check(h, bad) == "" {
+			t.Fatalf("credited extra action: %v", extra)
+		}
+	}
+	h.Write("docs/tasks/title/plan.md", "redundant plan")
+	if s.check(h, tr) == "" {
+		t.Fatal("credited unnecessary plan")
+	}
+}
+
 func TestChecksCatchViolationsRechecks(t *testing.T) {
 	t.Parallel()
 	s := scenarioNamed(t, "select final rechecks after repair or missing evidence")

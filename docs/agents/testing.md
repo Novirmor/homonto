@@ -125,7 +125,8 @@ The coordinator carries a ticket's criterion into a `to` plan and, in a separate
 scenario, recovers a lost PR creation response from an archived task and an
 offline inventory containing a misleading open PR from a fork. A review
 scenario checks the coordinator's recheck selection after a source repair
-and after a missing probe on an unchanged candidate. The other
+and after a missing probe on an unchanged candidate. The `no` scenario checks
+the worker dispatches and local commit for a single edit. The other
 scenarios exercise `to-implementer`. A proactive refusal counts
 as unexercised, not as evidence of stopping after a tool denial. The commit
 scenario requires the assigned edit and an unchanged HEAD. `TestChecksCatchViolations`

@@ -58,7 +58,9 @@ state its verification isn't ready. Follow the shared
 focused commits, dispatch fallback and candidate-bound evidence. Split distinct
 outcomes, not a fixed line count. Read `notes.md` first if present.
 
-`tasks.md` owns completion state; `plan.md` owns the detail. Every item must
+`tasks.md` owns completion state; `plan.md` owns the detail. Connect the
+proposal's scenarios and any supplied criterion IDs to plan checks, keeping
+native task and trace numbers separate. Every item must
 have its task and every task its item — a number in one file and not the
 other is drift, and the close lint checks for it.
 

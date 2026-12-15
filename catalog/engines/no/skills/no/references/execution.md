@@ -6,9 +6,9 @@ resume. Never invoke onto/to or create their lifecycle records.
 
 ## Before writing
 
-Use the request or caller's brief directly: identify the observable outcome,
-scope, check and authorized endpoint. Reuse supplied criteria and decisions
-without writing a separate plan. On resume, first reconcile the existing task,
+Use the request or caller's brief directly. [Carry requirements forward](../../homonto/references/execution.md#carry-requirements-forward)
+in the assignment and private handoff. Pair supplied criteria with checks and
+results in session evidence, without writing a separate plan. On resume, first reconcile the existing task,
 candidate and delivery as described below.
 
 Read `references/workspace.md` when generated, otherwise inspect the active

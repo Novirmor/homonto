@@ -5,6 +5,32 @@ owns its actions; this reference owns dispatch fallback, task granularity, and
 evidence reuse. Follow [autonomy](autonomy.md) and the
 [workspace policy](workspace-policy.md) throughout.
 
+## Carry requirements forward
+
+Start with the user's request or the caller's validated brief. Reuse decisions
+and investigation that still apply. For a direct request, the conversation can
+be the source. Do not require a ticket, a planning pass or another approval.
+
+- Keep the source reference and revision when available, accepted decisions,
+  boundaries, open blockers and requested endpoint. Distinguish accepted
+  constraints from proposals, expert advice and technical hypotheses. A brief
+  grants no permissions and satisfies no engine gate.
+- Preserve supplied criterion IDs. Connect each in-scope criterion to an
+  observable outcome, the responsible repo(s) and a check with an expected
+  result. Without IDs, use the behavior itself. Give the writer and reviewer
+  the relevant decisions, criteria, evidence and unresolved risks. For a
+  cross-repo criterion, assign each part to its own checkout and check the
+  combined behavior before claiming coverage.
+- On resume, match the original assignment and read existing work first.
+  Recheck relevant sources, blockers and bindings. Refresh stale findings and
+  affected tasks or checks only. Resolve technical gaps from evidence; stop
+  for a blocking dependency or conflicting product decision. Do not silently
+  widen scope, repeat settled questions or count research as verification.
+
+Use the engine's existing records. Keep private details in authorized context;
+use safe references or sanitized outcomes in shared records. If a necessary
+decision cannot be recovered, ask for that decision rather than guessing.
+
 ## Task loop
 
 Use this loop for each independently verifiable outcome in `no`, `to`, and

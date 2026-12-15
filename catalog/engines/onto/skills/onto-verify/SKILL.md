@@ -68,6 +68,10 @@ Walk `design.md`'s key decisions and confirm the implementation matches —
 deviations are findings, not footnotes. Re-run stated verifications from
 `plan.md` where they are cheap.
 
+Check coverage back to the original in-scope criteria, including any supplied
+IDs and behavior spanning repositories. A passed task check covers only what
+it exercised.
+
 For light changes without design/plan/deltas, verify every proposal Acceptance
 Scenario and the inline tasks' Verify contracts. No deltas does not mean zero
 scenarios; include a bug's reproduction or the edit's observable result and

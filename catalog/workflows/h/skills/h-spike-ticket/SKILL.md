@@ -66,9 +66,14 @@ a second publication dialog.
    without asking again; report its closed state in the brief. Ask only when
    the request leaves material intent unclear, such as whether to investigate
    this closed item or its replacement.
-4. **Dispatch `h-spike`.** Hand the worker the full packet — title, body,
-   the comments that carry substance, relevant linked requirements,
-   verification expectations and known blockers — and the question. One worker for one
+4. **Dispatch `h-spike`.** On resume of the same ticket and source scope,
+   compare the previous validated brief with the refreshed packet and code.
+   If the evidence still holds, continue to validation. Otherwise research
+   only the remaining gaps.
+   Hand the worker the full packet — title, body,
+   the comments that carry substance, relevant linked requirements, source
+   revisions, accepted decisions, covered criterion IDs, verification
+   expectations and known blockers — and the question. One worker for one
    issue; add more only for genuinely independent sub-questions (workers are
    read-only, so concurrent dispatch is safe). For GitHub the coordinator supplies the
    authoritative GitHub packet and owns every GitHub operation. Workers may
@@ -79,13 +84,18 @@ a second publication dialog.
    use permitted webfetch of known URLs or local evidence if unavailable, not an
    invented tool or a fallback around a deny.
 5. **Validate the brief.** Spot-check the cited paths against the repository
-   before reporting. Resolve the worker's `Questions:` yourself where
-   repository evidence answers them; only genuinely missing product intent
-   goes to the user.
+   before reporting. Compare the returned criteria, boundaries and dependencies
+   to the original source. Restore omissions, flag contradictions and separate
+   accepted decisions from suggested approaches. Resolve the worker's
+   `Questions:` where repository evidence answers them; only genuinely missing
+   product intent goes to the user.
 6. **Report the brief** in conversation: findings, candidate code paths,
    unknowns, risks, approach sketch, and the worker's no/to/onto fit
-   assessment with its deciding facts. Identify the source revision inspected where applicable,
-   distinguish research from implemented or verified work, and omit secrets and
+   assessment with its deciding facts. Include the validated decisions and
+   blockers. For each covered criterion retain its ID if supplied, observable
+   outcome, affected repositories and expected verification. Identify the
+   source revision inspected where applicable, distinguish research from
+   implemented or verified work, and omit secrets and
    private local paths. Keep the brief in conversation; do not create source or
    workflow artifacts. For non-GitHub tickets stop here. For a standalone
    GitHub spike eligible for posting, show the exact proposed comment body

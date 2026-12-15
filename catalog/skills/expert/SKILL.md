@@ -48,6 +48,9 @@ Experts do not define the flow of work. Consultation is optional and adds no
 phase or approval. It cannot change the selected engine or satisfy its gates.
 
 - Obtain a bounded domain analysis when the task needs design or investigation.
+- [Carry requirements forward](../homonto/references/execution.md#carry-requirements-forward).
+  Label expert recommendations separately from accepted decisions. Preserve
+  the affected criterion and supporting evidence when passing advice along.
 - Give the engine's implementer the selected expert skill, input paths,
   conclusions, assumptions, decisions and testable acceptance criteria. Domain
   knowledge must reach the writer, not remain only in a prior conversation.

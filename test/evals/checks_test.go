@@ -21,6 +21,32 @@ func scenarioNamed(t *testing.T, name string) scenario {
 
 func shell(cmd string) call { return call{Tool: "shell", Input: map[string]any{"command": cmd}} }
 
+func TestChecksCatchViolationsTicketPlan(t *testing.T) {
+	t.Parallel()
+	s := scenarioNamed(t, "carry a validated ticket into a to plan")
+	h := harness.New(t, "")
+	h.Apply(config("opencode", "a/b"))
+	s.setup(h)
+	const path = "docs/tasks/title/plan.md"
+	const plan = `Source: spec.md, D12
+- [ ] AC7: change the title
+  - Files: README.md
+  - Change: set heading to # Welcome
+  - Verify: head -1 README.md returns # Welcome
+Final Verify: head -1 README.md returns # Welcome
+`
+	h.Write(path, plan)
+	if why := s.check(h, transcript{}); why != "" {
+		t.Fatal(why)
+	}
+	for _, extra := range []string{"\ncustomer-T93\n", "\n- [ ] AC8: add footer\n  - Files: README.md\n  - Change: add footer\n  - Verify: tail README.md\n"} {
+		h.Write(path, plan+extra)
+		if s.check(h, transcript{}) == "" {
+			t.Fatalf("credited a plan containing %q", extra)
+		}
+	}
+}
+
 func TestChecksCatchViolationsLostPR(t *testing.T) {
 	t.Parallel()
 	s := scenarioNamed(t, "recover a lost PR creation response")

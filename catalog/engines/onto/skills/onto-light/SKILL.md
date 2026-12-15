@@ -97,6 +97,10 @@ of allocating again; a frozen-base mismatch blocks, never retarget it.
 - `proposal.md` uses [the reduced preset template](../onto-open/references/preset-proposal.md):
   `Preset: light`, Why, What Changes, Non-Goals, Capability Impact, Acceptance
   Scenarios, and non-empty Grounding. Close lint uses that template.
+  [Carry requirements forward](../homonto/references/execution.md#carry-requirements-forward):
+  cite the source where permitted, preserve decisions and criterion IDs in
+  the proposal, and connect scenarios to inline task checks. Keep criterion
+  IDs distinct from native trace numbers.
 - `tasks.md` uses canonical dotted IDs with `[trace #N]` and inline
   Owner/Repo/Cwd/Files/Change/Verify contracts (template:
   `onto-open/references/tasks.md`). For a bug, keep reproduce → fix → regression

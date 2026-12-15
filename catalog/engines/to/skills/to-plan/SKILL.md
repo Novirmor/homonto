@@ -25,7 +25,8 @@ including workspace roots and dirty-work decisions, even on direct entry.
 
 ## Steps
 
-1. **Understand before writing.** Ground every claim about the codebase in
+1. **Understand before writing.** [Carry requirements forward](../homonto/references/execution.md#carry-requirements-forward).
+   Ground every claim about the codebase in
    reading. Read the repository's relevant ADRs and nearby design documents
    before planning a behavior or architecture change. Use `to-explorer` for
    unfamiliar code, unclear ownership or integration impact under the shared
@@ -58,6 +59,9 @@ including workspace roots and dirty-work decisions, even on direct entry.
 3. **Write `<workflow-root>/tasks/<name>/plan.md`:**
    - A two-or-three-sentence statement of the goal, the chosen approach, and
      the important boundary (what this change deliberately does not do).
+     Include a safe source reference and relevant accepted decisions here
+     or in `## Notes`. Keep supplied criterion IDs beside their outcomes;
+     use `Verify:` and `Final Verify:` for focused and combined checks.
    - An ordered task list. Every task must be executable from cold context and
      use this compact contract:
 

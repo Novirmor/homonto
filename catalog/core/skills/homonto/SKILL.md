@@ -21,7 +21,7 @@ Engine and h skills link these shared policies; load the one the step needs.
 |---|---|
 | [autonomy](references/autonomy.md) | Deciding whether to ask, what the trusted shell allows, bootstrap, uncertainty, preserving state |
 | [workflow selection](references/workflow-selection.md) | Choosing `no`, `to`, `onto light`, or full onto for new work; light eligibility and escalation |
-| [execution](references/execution.md) | Dispatching workers, parallel repositories, exploration, permission blocks, terminal cleanup, task and evidence rules |
+| [execution](references/execution.md) | Carrying requirements into tasks, dispatching workers, parallel repositories, exploration, permission blocks, terminal cleanup and evidence |
 | [workspace policy](references/workspace-policy.md) | Roots, dirty work, worktrees and receivers, source anchors, records checkpoints |
 | [review triage](references/review-triage.md) | Deciding what a review or skeptic finding becomes, and whether a repair is proportionate |
 | [debugging](references/debugging.md) | An unexpected failure during implementation or verification |

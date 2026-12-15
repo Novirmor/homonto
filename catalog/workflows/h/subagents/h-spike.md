@@ -56,6 +56,10 @@ Return, in this order:
 
 - **Findings** — what the issue means in this codebase, each claim cited as
   `path/to/file.ext:line`.
+- **Ticket requirements** — for a ticket, retain supplied source references,
+  revisions and accepted decisions. Pair covered criteria (including IDs) with
+  the observable result, affected repo aliases and expected check. Identify
+  dependencies and distinguish reported status from facts you verified.
 - **Candidate code paths** — the files (and symbols) a fix would touch.
 - **Unknowns** — what blocks implementation and where the answer probably
   lives.

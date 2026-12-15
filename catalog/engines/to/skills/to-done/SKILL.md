@@ -40,7 +40,8 @@ Ask before partial delivery. Native to completion requirements still apply.
 1. **Validate the plan's `Final Verify:` evidence**, not merely a task's nested
    check. Follow [candidate-bound verification](../homonto/references/execution.md#candidate-bound-verification):
    run the command unless matching evidence has unchanged provenance and inputs,
-   and read its output. State honestly what it covered; record any unavailable or
+   and read its output. Compare coverage with the original criteria, including
+   joined behavior across repos. Record any unavailable or
    skipped checks as gaps rather than treating one green command as universal
    proof.
 2. **Review the final candidate.** Read the policy with

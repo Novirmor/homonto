@@ -256,6 +256,27 @@ spike → confirm delivery and engine → implement → review and verify
    [onto](onto-workflow.md), [to](to-workflow.md), [no](no-workflow.md)).
 4. **Deliver** under the agreed policy, preserving required records and receipts.
 
+#### From brief to checks
+
+Suppose a ticket covers **AC2** from a larger spec: a duplicate submission
+returns the original ID. The API must return that ID and the UI must show one
+confirmation. The brief carries the spec revision, the decision to reuse the
+ID, both repositories and the expected result. The coordinator checks any
+prerequisites before starting and again on resume.
+
+| Path | Where AC2 goes |
+|---|---|
+| `no` | Writer and reviewer assignments, then session evidence. |
+| `to` | Task outcomes and `Verify:` in `plan.md`, with the combined check in `Final Verify:`. |
+| `onto light` | Proposal acceptance scenarios and inline task checks. |
+| Full `onto` | Proposal acceptance scenarios, task outcomes and detailed plan checks. |
+
+Each repository gets its part. A final check exercises the duplicate request
+through the UI. Other criteria in the parent spec stay outside this ticket.
+On resume the coordinator refreshes stale facts and reuses settled decisions.
+Private ticket details stay out of shared records. For direct work, the user
+request supplies the same context. Expert recommendations remain advisory.
+
 #### Delivery
 
 Your request and project policy determine the endpoint. Without either,

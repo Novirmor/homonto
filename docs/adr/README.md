@@ -139,3 +139,4 @@ numbering: [`../agents/adr.md`](../agents/adr.md).
 | [0114](0114-share-onto-phase-readiness.md) | Share onto phase readiness across inspection and advancement | Accepted |
 | [0115](0115-require-a-minimal-to-completion-record.md) | Require a minimal to completion record | Accepted |
 | [0116](0116-separate-to-archival-from-delivery.md) | Separate to archival from delivery | Accepted |
+| [0117](0117-carry-requirements-into-engine-tasks.md) | Carry requirements into engine tasks | Accepted |

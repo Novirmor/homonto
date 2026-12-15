@@ -107,7 +107,9 @@ template in this skill's `references/`:
 
 Mark the confirmed approach in `notes.md`.
 
-**Derive the task list.** Now — with the approach confirmed — write
+**Derive the task list.** Cover the original acceptance scenarios in the
+task outcomes. Retain supplied criterion IDs alongside the relevant outcomes.
+Now — with the approach confirmed — write
 `<workflow-root>/changes/<name>/tasks.md` from the confirmed design (template:
 `onto-open/references/tasks.md`). This is the right time: tasks flow *from* the
 design, not before it. Each task is a bite-sized, independently verifiable unit

@@ -7,6 +7,8 @@ list. Release candidates are folded into their stable release.
 
 ## Unreleased
 
+- Ticket briefs carry accepted decisions, blockers and covered criteria into
+  engine tasks and checks. Resuming a spike refreshes stale evidence only.
 - `to` recovery distinguishes a pending archive move from delivery checks.
   `homonto workflow handoff` exposes the recorded completion commits for the
   selected generation. `h` checks closed and merged PRs after a lost response.

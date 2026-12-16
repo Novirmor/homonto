@@ -407,7 +407,8 @@ and asks you when unclear.
 | Question | Answer |
 |---|---|
 | Where is it really? | `onto state <c> --json` — `derived_phase` comes from the files; `phase_mismatch` flags a stale claim |
-| What's next? | `onto handoff <c>` — phase, pending gates, excerpts; the first unchecked task |
+| What's next? | `onto next <c>` — suggested skill, work step and first blocking gate |
+| Where did I stop? | `onto handoff <c>` — phase, pending gates, excerpts; the first unchecked task |
 | What's blocking? | `onto gate <c>` |
 | Was it decided or assumed? | evidence tokens and `notes.md` |
 | Did it really pass? | `verification.md`, `onto trace <c>`, `.onto/evidence.json` |

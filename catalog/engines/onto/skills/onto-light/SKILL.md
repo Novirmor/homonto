@@ -30,7 +30,8 @@ capture and early delivery checks during setup, bounded repairs and PR readiness
   directory is missing, degrade per the dispatcher rule: note the gap and
   fall back to the SKILL.md tables, continue.
 - **Resume map** (a fresh session must not re-run completed steps). Read
-  recorded phase and setup before using derived phase:
+  recorded phase and setup before using derived phase. `onto next <name> --json`
+  suggests a step. Validate the actual inline contracts even if the files exist:
 
   | Recorded/setup or derived phase | Enter at |
   |---|---|
@@ -42,6 +43,9 @@ capture and early delivery checks during setup, bounded repairs and PR readiness
 
   Only a brand-new request runs `onto new`. An existing empty light scaffold
   may derive build while recorded open; it still needs setup and gated advancement.
+  Keep the proposal's scenarios, inline task contracts and verification results
+  in their respective files. Link by scenario and trace ID instead of repeating
+  the plan or copying the same output for each claim.
   Setup repair at recorded build/verify/close fills only missing artifacts or
   decisions and preserves the recorded phase. Run `advance --to build` only
   when recorded phase is open or design, never after it already reached build.
@@ -133,12 +137,10 @@ completed proposal and record `onto set proposal-approved <name> "YYYY-MM-DD
 <bounded scope review>"`. Reach build only after artifacts, isolation, decisions,
 and required records checkpoints are complete.
 
-The following advance is conditional on recorded open/design. For later-phase
-setup repair, skip it and return through the dispatcher after repairing the gap;
-reuse isolation and existing decisions rather than resetting defaults.
+Once setup is complete, advance only from recorded open/design. For later-phase
+setup repair, return through the dispatcher with the existing decisions.
 
 ```
-onto set isolation <name> branch|worktree
 onto advance <name> --to build      # walks open → design → build, every gate firing
 ```
 

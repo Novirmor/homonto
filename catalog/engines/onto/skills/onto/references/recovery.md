@@ -9,6 +9,11 @@ the requested endpoint check, including remote PR readiness when requested.
 ## Derive and reconcile
 
 Read the binary's `derived_phase` and `phase_mismatch` from `onto state --json`.
+For a compact active-change route, `onto next <name> --json` combines phase
+derivation and recorded gate checks. `repair` means work at `step` while
+preserving the later `phase`. For `setup`, validate the light proposal and
+inline tasks. Read `onto gate` for all decisions and warnings if needed.
+Reassess light eligibility against the actual diff; routing cannot decide risk.
 Read `references/state-yaml.md` for schema and evidence meanings. If an older
 binary lacks derivation, use this strongest-evidence-first table:
 

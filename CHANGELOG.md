@@ -7,6 +7,9 @@ list. Release candidates are folded into their stable release.
 
 ## Unreleased
 
+- `onto next <change> [--json]` shows the suggested step and first blocking
+  gate for an active change. It distinguishes light setup, repairs and phase
+  exit reviews without changing records.
 - `to status` and `to handoff` show checklist progress and the first open
   line. Use `to status --delivery` to find the exact generation after
   verification or archiving and see which recovery step applies.

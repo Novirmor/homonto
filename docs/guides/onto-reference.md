@@ -18,7 +18,7 @@ Every `onto` command, flag, and gate. Concepts and a worked example:
   also accepts an applied `[engines.to]`.
 - Read-only commands need no install but still read `homonto.toml` for the
   records root and source scope.
-- `gate --json` and `state --json` write their results to stdout. Exit `0`
+- `next --json`, `gate --json` and `state --json` write their results to stdout. Exit `0`
   means the query succeeded. `advance` exits non-zero on a refused transition.
 - Managed records (`workflow.git = "managed"`): each mutation checkpoints its
   own record changes. If a checkpoint fails after the state write, the command
@@ -42,6 +42,7 @@ Every `onto` command, flag, and gate. Concepts and a worked example:
 | `onto evidence record <c>` | yes | Append a structured verification claim. |
 | `onto status` | no | Derived phase of each active change. |
 | `onto state <c>` | no | Full state. |
+| `onto next <c>` | no | Suggested skill and step for active work, with the first blocking gate. |
 | `onto gate <c>` | no | Blockers, decisions and warnings for the recorded phase. |
 | `onto scale <c>` | `--set` only | Measure the diff → verification level. |
 | `onto dirt [c]` | no | Classify uncommitted paths. |
@@ -310,6 +311,28 @@ Archived changes with pending integration show as
 
 The full state. JSON includes `derived_phase` (computed from files) and
 `phase_mismatch` when the recorded phase disagrees.
+
+### `onto next <change> [--json]`
+
+Start here when returning to an active change. `phase` is the recorded phase;
+`derived_phase` reflects the files. `skill` and `step` identify where to work.
+The optional `blocker` and `blocker_detail` describe the first blocking entry
+from `gate` for the **recorded** phase. Advisory choices are omitted.
+
+```sh
+onto next add-search --json | jq '{phase, derived_phase, skill, step, action, blocker}'
+```
+
+| `action` | What to do |
+|---|---|
+| `setup` | Complete missing light setup. A new light scaffold can already derive `build`. |
+| `repair` | Resume at the earlier step and preserve the recorded phase. For example, a stale verification at `close` needs verification again. |
+| `resolve` | Address the first blocking gate. Use `gate` for the full list and available setters. |
+| `review-exit` | Review the current phase's exit checklist before advancing. Prepared files alone do not authorize a transition. |
+| `review-close` | Review close and delivery prerequisites. Only `close` performs the full archive preflight. |
+
+`next` checks local records. The coordinator still checks contract contents,
+scope and risk. Use `handoff` for excerpts and the workflow snapshot for archives.
 
 ### `onto gate <change> [--json]`
 

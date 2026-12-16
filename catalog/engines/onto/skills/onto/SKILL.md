@@ -57,6 +57,12 @@ table; verification risk is assessed separately by `onto-verify`.
 
 ### 3. Derive
 
+For a quick routing check on an active change use `onto next <name> --json
+--dir "<configRoot>"`. Follow `skill` and `step`; the first `blocker` applies
+to the recorded phase, which may be ahead of the work. `review-exit` calls
+for the phase checklist. Use the same routing rules below when you already
+have current state and gates; no extra query is required.
+
 Read `onto state <name> --json --dir "<configRoot>"` and the referenced artifacts.
 Use its `derived_phase` and `phase_mismatch`, not conversation history. On resume,
 read `onto handoff <name>` and any truncated source artifacts before acting.

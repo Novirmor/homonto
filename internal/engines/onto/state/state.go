@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -374,6 +375,12 @@ func Save(path string, s State) error {
 // orderedPhases lists the onto workflow phases in traversal order. "close"
 // is the terminal phase.
 var orderedPhases = []string{"open", "design", "build", "verify", "close"}
+
+// PhaseBefore compares two known lifecycle phases in advancement order.
+func PhaseBefore(a, b string) bool {
+	i := slices.Index(orderedPhases, a)
+	return i >= 0 && i < slices.Index(orderedPhases, b)
+}
 
 // RequiredArtifacts returns the filenames that must exist to LEAVE phase for a
 // change of the given workflow. Requirements are cumulative and workflow-aware:

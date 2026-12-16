@@ -129,7 +129,7 @@ func TestCommandHistoryClassification(t *testing.T) {
 				"set isolation", "set integration", "set build-mode", "set tdd-mode", "set verify-scale", "set verify-result", "set build-pause",
 				"set proposal-approved", "set approach-confirmed", "set close-confirmed", "set close-merged", "set directive", "set base-ref",
 				"set base-branch", "set workflow", "set deps", "set supersedes", "set deviates-from", "set guides"},
-			[]string{"version", "status", "graph", "doctor", "state", "gate", "dirt", "trace", "cleanup list", "cleanup preview"}},
+			[]string{"version", "status", "graph", "doctor", "state", "next", "gate", "dirt", "trace", "cleanup list", "cleanup preview"}},
 		{"to", tocli.NewRootCmd,
 			[]string{"init", "new", "phase", "bypass", "done", "abandon", "promote", "cleanup apply"},
 			[]string{"version", "status", "doctor", "cleanup list", "cleanup preview"}},

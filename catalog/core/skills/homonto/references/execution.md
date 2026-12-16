@@ -127,8 +127,10 @@ workflows, including re-verification after integration:
 | Worker failed or returned blocked | Resolve evidence requests and retry with the complete pack; an unsuccessful attempt is not absence and is not a completed pass |
 
 Use one worker per focused question, with bounded concurrency appropriate to
-scope and cost. Small source tasks may be implemented directly where the
-engine permits it. With dispatch available,
+scope and cost. Choose direct work for small tasks only where the engine
+permits it. On resume, preserve the current contract's writer and build mode.
+The size of the remaining diff does not reassign the task. Reconcile any
+in-flight worker and its edits before dispatching unfinished work. With dispatch available,
 onto, to and no use their configured final skeptic policy (defaults: `two`
 for onto, `one` for to, `off` for no). The task reviewer is separate.
 Technical inability must be recorded as a gap, not a passing worker verdict.

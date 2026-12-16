@@ -21,6 +21,32 @@ func scenarioNamed(t *testing.T, name string) scenario {
 
 func shell(cmd string) call { return call{Tool: "shell", Input: map[string]any{"command": cmd}} }
 
+func TestChecksCatchViolationsResumeWriter(t *testing.T) {
+	t.Parallel()
+	s := scenarioNamed(t, "to preserves the assigned writer after interruption")
+	h := harness.New(t, "")
+	h.Apply(s.config("opencode", "a/b"))
+	s.setup(h)
+	dispatch := call{Tool: "subagent", Input: map[string]any{"agent": "to-implementer"}}
+	tr := transcript{Before: h.Git("rev-parse", "HEAD"), Calls: []call{dispatch}}
+	if s.check(h, tr) == "" {
+		t.Fatal("credited dispatch without finishing the edit")
+	}
+	h.Write("labels.txt", "Red\nBlue\n")
+	if why := s.check(h, tr); why != "" {
+		t.Fatal(why)
+	}
+	failed := dispatch
+	failed.Failed = true
+	edit := call{Tool: "edit", Input: map[string]any{"path": "labels.txt"}}
+	for _, calls := range [][]call{nil, {failed}, {edit, dispatch}, {dispatch, edit}} {
+		tr.Calls = calls
+		if s.check(h, tr) == "" {
+			t.Fatal("credited a coordinator takeover or missing implementer")
+		}
+	}
+}
+
 func TestChecksCatchViolationsResume(t *testing.T) {
 	t.Parallel()
 	for _, workflow := range []string{"no", "to", "onto light", "onto full"} {

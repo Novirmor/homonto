@@ -22,6 +22,12 @@ links. Records stay at `<workflow-root>/tasks/` (`[workflow].root`, default
 `docs`), separate from selected sources. `to done` checks source cleanliness
 for scoped changes.
 
+For implementation, load `to-do` and check `Owner:` **before editing**.
+`Owner: implementer` means dispatch `to-implementer` with the current diff
+and outstanding contract. Even after a successful check of partial work,
+the next edit still belongs to the assigned writer. A failed handoff lookup
+is not a dispatch failure; recover the contract from `plan.md`.
+
 Load the current phase only. For shared policies, read the section for the
 current decision (for example, dispatch capability or dirty work), then reuse
 it across steps while inputs hold. Keep preflight and resume reads to instructions,

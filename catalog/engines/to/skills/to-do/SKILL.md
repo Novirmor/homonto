@@ -27,7 +27,10 @@ including workspace roots and dirty-work decisions, even on direct entry.
 - On resume (fresh session, context loss): run `to handoff <name>` first, then
   find the first executable unchecked task in `plan.md`, honoring recorded
   prerequisites under the execution policy, and continue from there; never
-  redo completed tasks.
+  redo completed tasks. Compare the existing diff with the contract. If a
+  source edit remains under `Owner: implementer`, dispatch `to-implementer`
+  with that contract, the partial result and outstanding checks. An interrupted
+  session does not transfer ownership to the coordinator.
 
 ## The loop
 
@@ -85,7 +88,8 @@ source-only implementer to edit records. Source tasks use the loop below.
    Existing combined mode keeps source and plan in the current manual commit
    pattern; separate existing records get a named records commit.
 
-Small tasks (a rename, a doc line) may run directly. When dispatch is unavailable,
+Small tasks assigned to the coordinator (a rename, a doc line) may run directly.
+When dispatch is unavailable,
 the coordinator executes and reviews the task, recording the missing independent
 review; an explicit review requirement still blocks. A denied or blocked worker
 is not unavailable dispatch. Never skip verification or landing the changes.

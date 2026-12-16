@@ -71,8 +71,9 @@ of the plan heading: `1.1` pairs with `## Task 1.1`, while `#N` is passed to
 ### 2. Plan review and build config
 
 Review the plan against `tasks.md` and the confirmed design, repair drift, and
-surface a concise summary while continuing. Derive and record the build
-configuration without asking:
+surface a concise summary while continuing. On resume reuse the recorded
+build and TDD modes while their inputs hold. Derive missing settings from
+the plan, not the size of the remaining edit:
 
 - `onto set build-mode <name> subagent` when real dispatch capability exists
   and the plan has non-trivial executable tasks; use `direct` for trivial work

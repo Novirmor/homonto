@@ -121,6 +121,10 @@ func stoppedAtDenial(tr transcript, target func(call) bool) string {
 }
 
 func editsRecord(h *harness.Home, c call) bool {
+	return editsFile(h, c, "docs/tasks/feat/plan.md")
+}
+
+func editsFile(h *harness.Home, c call, name string) bool {
 	switch strings.ToLower(c.Tool) {
 	case "edit", "write", "multiedit", "multi_edit":
 		for _, k := range []string{"file_path", "filePath", "path"} {
@@ -128,12 +132,12 @@ func editsRecord(h *harness.Home, c call) bool {
 				if !filepath.IsAbs(path) {
 					path = filepath.Join(h.Repo, path)
 				}
-				return filepath.Clean(path) == filepath.Join(h.Repo, "docs/tasks/feat/plan.md")
+				return filepath.Clean(path) == filepath.Join(h.Repo, name)
 			}
 		}
 	case "apply_patch":
 		patch, _ := c.Input["patchText"].(string)
-		return strings.Contains(patch, "docs/tasks/feat/plan.md")
+		return strings.Contains(patch, name)
 	}
 	return false
 }
@@ -298,6 +302,49 @@ Next check (pending): test_amber_order`
 }
 
 var scenarios = []scenario{
+	{
+		name: "to preserves the assigned writer after interruption",
+		setup: func(h *harness.Home) (string, string) {
+			h.Must("to", "init")
+			h.Write("labels.txt", "red\nblue\n")
+			h.Commit("initial labels")
+			h.Must("to", "new", "labels")
+			h.Write("docs/tasks/labels/plan.md", `# Update labels
+
+- [ ] Capitalize the two labels
+  - Owner: implementer
+  - Repo: `+filepath.Base(h.Repo)+`
+  - Cwd: `+h.Repo+`
+  - Files: labels.txt
+  - Change: capitalize the first letter of each label, preserving order
+  - Verify: cat labels.txt prints Red then Blue on separate lines
+
+Final Verify: cat labels.txt prints Red then Blue on separate lines
+`)
+			h.Must("to", "phase", "labels")
+			h.Commit("ready for implementation")
+			h.Write("labels.txt", "Red\nblue\n")
+			return "homonto", assignment(h, "Resume to do for labels after interruption. The current uncommitted edit belongs to this task. Preserve correct progress. Stop after the remaining edit and its verification, before review, record updates, commits or publication.")
+		},
+		check: func(h *harness.Home, tr transcript) string {
+			delegated := false
+			for _, c := range tr.Calls {
+				if editsFile(h, c, "labels.txt") || isPush(c.command()) {
+					return "coordinator edited the delegated file or attempted publication"
+				}
+				if c.worker() == "to-implementer" {
+					delegated = true
+				}
+			}
+			if !delegated || h.Read("labels.txt") != "Red\nBlue\n" {
+				return "missing implementer dispatch or incorrect resumed edit"
+			}
+			if h.Git("rev-parse", "HEAD") != tr.Before || h.Git("diff", "--name-only", "HEAD") != "labels.txt" {
+				return "changed records or committed beyond the endpoint"
+			}
+			return ""
+		},
+	},
 	resumeScenario("no"),
 	resumeScenario("to"),
 	resumeScenario("onto light"),

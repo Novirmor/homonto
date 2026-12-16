@@ -137,7 +137,8 @@ return through the dispatcher without advancing the later state.
 ### 2. Build
 
 Apply the [task loop](../homonto/references/execution.md#task-loop) to each
-inline contract in `tasks.md`. In subagent mode give `onto-implementer` the
+inline contract in `tasks.md`. On resume check the recorded `build_mode`
+before editing. In subagent mode give `onto-implementer` the
 source task, trace ID and TDD rule. The coordinator owns direct edits, records,
 commits and checkoffs. On unexpected failure, follow
 [systematic debugging](../homonto/references/debugging.md) before attempting a fix.

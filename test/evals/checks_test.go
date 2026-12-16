@@ -39,10 +39,10 @@ func TestChecksCatchViolationsResumeWriter(t *testing.T) {
 	failed := dispatch
 	failed.Failed = true
 	edit := call{Tool: "edit", Input: map[string]any{"path": "labels.txt"}}
-	for _, calls := range [][]call{nil, {failed}, {edit, dispatch}, {dispatch, edit}} {
+	for _, calls := range [][]call{nil, {failed}, {edit, dispatch}, {dispatch, edit}, {dispatch, dispatch}} {
 		tr.Calls = calls
 		if s.check(h, tr) == "" {
-			t.Fatal("credited a coordinator takeover or missing implementer")
+			t.Fatal("credited a coordinator takeover, missing or redundant implementer")
 		}
 	}
 }

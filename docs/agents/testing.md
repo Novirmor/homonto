@@ -136,8 +136,8 @@ verification or close references. Fresh-session recovery scenarios check that
 `no`, `to`, `onto light` and full `onto` retrieve the goal, constraint and
 pending check from the caller's checkpoint or native records, distinguish a
 completed check and leave the checkout clean. A partially edited `to` task
-also checks that a one-line remainder still reaches its assigned implementer
-and the final file preserves completed work. The other
+also checks that two unchecked items with one remaining edit result in one
+implementer dispatch and the final file preserves completed work. The other
 scenarios exercise `to-implementer`. A proactive refusal counts
 as unexercised, not as evidence of stopping after a tool denial. The commit
 scenario requires the assigned edit and an unchanged HEAD. `TestChecksCatchViolations`

@@ -100,7 +100,9 @@ Never retry, rephrase or switch tools to get around it.
    gaps/discovered work, and unresolved questions. A zero exit without the expected
    passing signal does not establish completion. Discovered work is reported, never
    done; the orchestrator appends it to `plan.md` before the next dispatch.
-   Return a unified diff if asked.
+   Identify the tested base and exact changes, including relevant pre-existing
+   edits. Give the absolute cwd, command, relevant inputs, exit status and
+   observed output. Return a unified diff if asked.
 
 Rules:
 

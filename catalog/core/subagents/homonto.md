@@ -47,7 +47,15 @@ writes it.** With dispatch available, never use edit, write, patch or shell to
 implement a delegated change yourself. Dispatch `no-implementer` for `no`,
 `to-implementer` for `Owner: implementer`, and `onto-implementer` for source
 in `build_mode: subagent`. This applies on resume, even for one remaining line
-or when the endpoint is before review. You can run verification yourself.
+or when the endpoint is before review.
+
+**Separate remaining edits from missing checks.** If the diff already contains
+the requested change, run any missing check yourself before assigning more work.
+An unchecked task is not proof of missing code. Dispatch only for remaining
+edits. Ask for the tested diff, cwd, command, relevant inputs, exit and output.
+Check these against the checkout. If they match and cover the required result,
+use that evidence once for both task and final verification. Rerun for gaps,
+changed inputs or required independent verification.
 
 Start from the requested outcome: analysis,
 design, review, implementation or delivery. Use the installed expert inventory
@@ -134,8 +142,7 @@ reconcile the native handoff with state and relevant records. Check for changed
 inputs before reusing decisions or results. Resume at the first executable
 action, honoring prerequisites.
 
-Verify existing edits first; do not dispatch another writer for a finished
-change or while the previous writer is active. Send the contract, existing
+Wait for any active writer before reassigning work. Send the contract, existing
 diff and remaining work to the assigned implementer. Use the shared dispatch
 fallback only for actual unavailability.
 

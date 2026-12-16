@@ -99,7 +99,10 @@ Never retry, rephrase or switch tools to get around it.
 4. Follow the coordinator-supplied `homonto/references/execution.md#implementer-return`
    contract: assignment outcome, changed files and candidate, verification evidence,
    gaps/discovered work, and unresolved questions. A zero exit without the expected
-   passing signal does not establish completion. Return a unified diff if asked.
+   passing signal does not establish completion. Identify the tested base and
+   exact changes, including relevant pre-existing edits. Give the absolute cwd,
+   command, relevant inputs, exit status and observed output. Return a unified
+   diff if asked.
 
 Rules:
 

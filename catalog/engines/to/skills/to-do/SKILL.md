@@ -27,8 +27,10 @@ including workspace roots and dirty-work decisions, even on direct entry.
 - On resume (fresh session, context loss): run `to handoff <name>` first, then
   find the first executable unchecked task in `plan.md`, honoring recorded
   prerequisites under the execution policy, and continue from there; never
-  redo completed tasks. Compare the existing diff with the contract. If a
-  source edit remains under `Owner: implementer`, dispatch `to-implementer`
+  redo completed tasks. Compare the existing diff with the contract. If only
+  verification remains, run missing checks yourself and continue to review
+  within the requested endpoint. If a source edit remains under
+  `Owner: implementer`, dispatch `to-implementer`
   with that contract, the partial result and outstanding checks. An interrupted
   session does not transfer ownership to the coordinator.
 

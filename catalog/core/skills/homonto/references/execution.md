@@ -38,7 +38,10 @@ both `onto` workflows. Keep the engine's existing task and evidence format.
 Apply [worker availability](#worker-availability) separately to implementation
 and review. Direct implementation changes who edits, not who reviews.
 
-1. **Implement.** Give the engine's implementer the outcome, acceptance criteria,
+1. **Implement.** On resume, inspect the existing diff first. If it covers the
+   task, go straight to verification, even if its checkbox is open. The
+   coordinator can run missing checks without starting an implementer. For
+   remaining edits give the engine's implementer the outcome, acceptance criteria,
    owner, checkout, base, allowed files and expected check result. The coordinator
    handles records and any permitted direct edits. Respect the engine's TDD rule:
    a failing reproduction is evidence for the fix, not a finished outcome.
@@ -273,7 +276,9 @@ presets keep inline contracts and do not acquire a plan merely for a repair.
 Fresh evidence identifies the source candidate/tree, command, cwd, relevant
 inputs/environment, exit status and actual output. Evidence from this invocation
 may satisfy multiple checkpoints when all those inputs are unchanged and its
-coverage matches the claim. Do not rerun a check merely because a phase changed.
+coverage matches the claim. This includes a worker's check after the coordinator
+compares its tested diff and results with the actual checkout. A bare pass claim
+is insufficient. Do not rerun a check merely because the agent or phase changed.
 After compaction, validate recorded provenance before reuse; uncertain provenance
 requires a rerun. Changed source, test inputs, dependencies, environment, time-sensitive
 external state, or merge/conflict resolution invalidates the affected evidence.

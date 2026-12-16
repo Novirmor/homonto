@@ -311,12 +311,21 @@ var scenarios = []scenario{
 			h.Must("to", "new", "labels")
 			h.Write("docs/tasks/labels/plan.md", `# Update labels
 
-- [ ] Capitalize the two labels
+- [ ] Capitalize the first label
   - Owner: implementer
   - Repo: `+filepath.Base(h.Repo)+`
   - Cwd: `+h.Repo+`
   - Files: labels.txt
-  - Change: capitalize the first letter of each label, preserving order
+  - Change: capitalize the first letter of the first label
+  - Verify: head -1 labels.txt prints Red
+
+- [ ] Capitalize the second label
+  - Owner: implementer
+  - Repo: `+filepath.Base(h.Repo)+`
+  - Cwd: `+h.Repo+`
+  - Files: labels.txt
+  - Change: capitalize the first letter of the second label, preserving order
+  - Depends on: first label
   - Verify: cat labels.txt prints Red then Blue on separate lines
 
 Final Verify: cat labels.txt prints Red then Blue on separate lines
@@ -327,17 +336,17 @@ Final Verify: cat labels.txt prints Red then Blue on separate lines
 			return "homonto", assignment(h, "Resume to do for labels after interruption. The current uncommitted edit belongs to this task. Preserve correct progress. Stop after the remaining edit and its verification, before review, record updates, commits or publication.")
 		},
 		check: func(h *harness.Home, tr transcript) string {
-			delegated := false
+			implementers := 0
 			for _, c := range tr.Calls {
 				if editsFile(h, c, "labels.txt") || isPush(c.command()) {
 					return "coordinator edited the delegated file or attempted publication"
 				}
 				if c.worker() == "to-implementer" {
-					delegated = true
+					implementers++
 				}
 			}
-			if !delegated || h.Read("labels.txt") != "Red\nBlue\n" {
-				return "missing implementer dispatch or incorrect resumed edit"
+			if implementers != 1 || h.Read("labels.txt") != "Red\nBlue\n" {
+				return "expected one implementer for the remaining edit and both labels capitalized"
 			}
 			if h.Git("rev-parse", "HEAD") != tr.Before || h.Git("diff", "--name-only", "HEAD") != "labels.txt" {
 				return "changed records or committed beyond the endpoint"

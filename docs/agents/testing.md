@@ -109,6 +109,11 @@ answered headless, so the draft approval stays a by-hand step of the
 after touching `internal/integrations`, `internal/hostruntime` or the
 OpenCode plugins; the run logs the harness versions it checked.
 
+Keep each OpenCode service in its own harness home, including its session
+database (`XDG_DATA_HOME`) and service registration (`XDG_STATE_HOME`). Do
+not share a desktop data directory to reuse a login. A second service can
+resume an active session and dispatch another writer, even on a different port.
+
 ### evals
 
 `task test:evals` (`scripts/evals.sh`) runs `test/evals` (build tag `evals`)

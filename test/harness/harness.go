@@ -151,11 +151,36 @@ func (h *Home) Trust() {
 	}
 }
 
+// Separate ports alone do not isolate OpenCode. A second service opening a
+// shared session database can resume work that is still running in the first.
+// Check the effective environment before even changing the service port.
+func (h *Home) checkServiceHome() error {
+	for key, dir := range map[string]string{
+		"HOME":           h.Home,
+		"XDG_DATA_HOME":  filepath.Join(h.Home, ".local", "share"),
+		"XDG_STATE_HOME": filepath.Join(h.Home, ".local", "state"),
+	} {
+		var value string
+		for _, entry := range h.Env {
+			if v, ok := strings.CutPrefix(entry, key+"="); ok {
+				value = v // os/exec keeps the last value for a duplicate key.
+			}
+		}
+		if value != dir {
+			return fmt.Errorf("refusing to start OpenCode: %s must belong to the isolated harness home", key)
+		}
+	}
+	return nil
+}
+
 // Service starts the home's own OpenCode background service on a free port,
 // as a user's OpenCode runs: homonto's tools authorize through it. Since 2.5,
 // `opencode run` uses the service only when it is running.
 func (h *Home) Service() {
 	h.T.Helper()
+	if err := h.checkServiceHome(); err != nil {
+		h.T.Fatal(err)
+	}
 	l, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		h.T.Fatal(err)

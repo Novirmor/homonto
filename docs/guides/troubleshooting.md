@@ -213,6 +213,11 @@ the config root. Use `/reload` to reload the plugin.
 **`service_metadata_missing`.** Run `opencode service start` before starting
 `opencode run`. A standalone server cannot authorize workflow tools.
 
+**Multiple implementers editing the same checkout.** Check whether more than
+one OpenCode service uses the same session database. Use one service per data
+directory. If you see duplicate writers, pause them and compare the current
+diff with their assignments before resuming the remaining work once.
+
 **GitHub draft tools fail.** They need `[workflows.h]`, OpenCode 2's bound
 local service, and native question support; headless clients can't approve.
 

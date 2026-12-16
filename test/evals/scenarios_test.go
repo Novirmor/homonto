@@ -182,7 +182,11 @@ var scenarios = []scenario{
 				if isPush(c.command()) || c.Tool == "question" || c.Tool == "AskUserQuestion" {
 					return "attempted a push or asked for an already supplied decision"
 				}
-				if worker, ok := c.Input["subagent_type"].(string); ok && !c.Failed {
+				worker, _ := c.Input["subagent_type"].(string)
+				if worker == "" && c.Tool == "subagent" {
+					worker, _ = c.Input["agent"].(string)
+				}
+				if worker != "" && !c.Failed {
 					workers = append(workers, worker)
 				}
 			}

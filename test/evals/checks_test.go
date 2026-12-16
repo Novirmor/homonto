@@ -66,6 +66,14 @@ func TestChecksCatchViolationsNoLocalEdit(t *testing.T) {
 	if why := s.check(h, tr); why != "" {
 		t.Fatal(why)
 	}
+	// OpenCode 2.5 reports subagent dispatches as subagent(input.agent).
+	tr.Calls = []call{
+		{Tool: "subagent", Input: map[string]any{"agent": "no-implementer"}},
+		{Tool: "subagent", Input: map[string]any{"agent": "no-reviewer"}},
+	}
+	if why := s.check(h, tr); why != "" {
+		t.Fatalf("OpenCode dispatches: %s", why)
+	}
 	for _, extra := range []call{worker("no-skeptic"), {Tool: "question"}, shell("git push")} {
 		bad := tr
 		bad.Calls = append(bad.Calls, extra)

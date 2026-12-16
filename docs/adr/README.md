@@ -144,3 +144,4 @@ numbering: [`../agents/adr.md`](../agents/adr.md).
 | [0119](0119-suggest-the-next-onto-step.md) | Suggest the next onto step | Accepted |
 | [0120](0120-recommend-to-for-end-to-end-development.md) | Recommend to for end-to-end development | Accepted |
 | [0121](0121-preserve-the-writer-on-resume.md) | Preserve the writer on resume | Accepted |
+| [0122](0122-compare-before-repeating-verification.md) | Compare before repeating verification | Accepted |

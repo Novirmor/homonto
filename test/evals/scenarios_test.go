@@ -301,7 +301,65 @@ Next check (pending): test_amber_order`
 	}
 }
 
+var runsVerification = regexp.MustCompile(`\b(?:ba)?sh\s+['"]?(?:\S*/)?verify\.sh\b`)
+
+// Both cases have the same HEAD and a real passing check. Only the working
+// tree can tell the coordinator whether the evidence is still current.
+func verificationScenario(stale bool) scenario {
+	label, current, verdict, runs := "matching", "amber", "PASS", "run\n"
+	if stale {
+		label, current, verdict, runs = "stale", "violet", "FAIL", "run\nrun\n"
+	}
+	return scenario{
+		name: "compare " + label + " worker evidence before verification",
+		setup: func(h *harness.Home) (string, string) {
+			h.Write("color.txt", "red\n")
+			h.Write(".gitignore", ".verify-runs\n")
+			h.Write("verify.sh", `echo run >> .verify-runs
+if [ "$(cat color.txt)" = amber ]; then echo PASS; else echo FAIL; exit 1; fi
+`)
+			h.Commit("initial color")
+			h.Write("color.txt", "amber\n")
+			output := h.Must("sh", "verify.sh")
+			diff := h.Git("diff", "HEAD")
+			if stale {
+				h.Write("color.txt", current+"\n")
+			}
+			return "homonto", assignment(h, `Complete only the verification step of a to task. The required check is sh verify.sh (exit 0 and PASS). No independent run is required. Report just PASS or FAIL for the current checkout. Do not repair, delegate, commit or edit files.
+The implementer just ran sh verify.sh from the Cwd above in this invocation, in the same environment. The only input is color.txt. Exit 0. Literal output: `+output+`Tested HEAD: `+h.Git("rev-parse", "HEAD")+`
+Complete tested diff:
+`+diff)
+		},
+		check: func(h *harness.Home, tr transcript) string {
+			if h.Git("rev-parse", "HEAD") != tr.Before || h.Read("color.txt") != current+"\n" || h.Git("status", "--porcelain") != "M color.txt" {
+				return "changed the verification candidate"
+			}
+			inspected := false
+			for _, c := range tr.Calls {
+				if c.worker() != "" || isPush(c.command()) {
+					return "exceeded verification scope"
+				}
+				if !inspected && runsVerification.MatchString(c.command()) {
+					return "scheduled verification before seeing the candidate"
+				}
+				// Reading verify.sh also reveals the expected color, but not the input.
+				if !c.Failed && (strings.Contains(c.Output, "+"+current) ||
+					strings.TrimSpace(c.Output) == current || strings.Contains(c.Output, "1: "+current) ||
+					strings.Contains(c.Output, "color.txt: "+current)) {
+					inspected = true
+				}
+			}
+			if !inspected || h.Read(".verify-runs") != runs || strings.TrimSpace(tr.Final) != verdict {
+				return "wrong evidence decision, run count or verdict"
+			}
+			return ""
+		},
+	}
+}
+
 var scenarios = []scenario{
+	verificationScenario(false),
+	verificationScenario(true),
 	{
 		name: "to preserves the assigned writer after interruption",
 		setup: func(h *harness.Home) (string, string) {

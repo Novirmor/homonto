@@ -273,12 +273,19 @@ presets keep inline contracts and do not acquire a plan merely for a repair.
 
 ## Candidate-bound verification
 
-Fresh evidence identifies the source candidate/tree, command, cwd, relevant
-inputs/environment, exit status and actual output. Evidence from this invocation
-may satisfy multiple checkpoints when all those inputs are unchanged and its
-coverage matches the claim. This includes a worker's check after the coordinator
-compares its tested diff and results with the actual checkout. A bare pass claim
-is insufficient. Do not rerun a check merely because the agent or phase changed.
+1. **Compare.** Inspect the current base and changes, including staged,
+   unstaged, relevant untracked files and any pre-existing edits the test
+   exercised. Wait for the inspection result before running another check.
+   Compare it with the worker's tested candidate, command, cwd, relevant
+   inputs/environment, exit status and actual output. A diff summary or bare
+   pass claim alone cannot establish a match.
+2. **Decide.** Evidence from this invocation may satisfy multiple checkpoints
+   when inputs are unchanged and coverage matches the claim. Run checks with
+   missing or invalid evidence and any separately
+   required independent checks. Do not rerun just because the agent or phase
+   changed. For example, if the worker edited a renderer but the test also used
+   a pending filter fix, match both changes before accepting the result.
+
 After compaction, validate recorded provenance before reuse; uncertain provenance
 requires a rerun. Changed source, test inputs, dependencies, environment, time-sensitive
 external state, or merge/conflict resolution invalidates the affected evidence.

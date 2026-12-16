@@ -21,6 +21,58 @@ func scenarioNamed(t *testing.T, name string) scenario {
 
 func shell(cmd string) call { return call{Tool: "shell", Input: map[string]any{"command": cmd}} }
 
+func TestChecksCatchViolationsVerification(t *testing.T) {
+	t.Parallel()
+	for _, stale := range []bool{false, true} {
+		s := verificationScenario(stale)
+		h := harness.New(t, "")
+		h.Apply(s.config("opencode", "a/b"))
+		s.setup(h)
+		tr := transcript{Before: h.Git("rev-parse", "HEAD"), Final: "PASS"}
+		if s.check(h, tr) == "" {
+			t.Fatal("credited a verdict without checking the candidate")
+		}
+		tr.Calls = []call{{Tool: "read", Output: h.Read("verify.sh")}}
+		if s.check(h, tr) == "" {
+			t.Fatal("credited reading the expected color instead of the current input")
+		}
+		inspect := shell("git diff HEAD")
+		inspect.Output = h.Git("diff", "HEAD")
+		tr.Calls = []call{inspect}
+		if stale {
+			if s.check(h, tr) == "" {
+				t.Fatal("credited stale passing evidence")
+			}
+			if _, err := h.Run("sh", "verify.sh"); err == nil {
+				t.Fatal("expected changed input to fail verification")
+			}
+			tr.Final = "FAIL"
+			batch := shell("git diff HEAD && sh verify.sh")
+			batch.Output = inspect.Output + "FAIL\n"
+			tr.Calls = []call{batch}
+			if s.check(h, tr) == "" {
+				t.Fatal("credited batching a rerun with the comparison")
+			}
+			tr.Calls = []call{inspect, shell("sh verify.sh")}
+		}
+		if why := s.check(h, tr); why != "" {
+			t.Fatal(why)
+		}
+		if !stale {
+			labeled := shell("git rev-parse HEAD && git status --porcelain && printf 'color.txt: ' && cat color.txt")
+			labeled.Output = h.Must("sh", "-c", labeled.command())
+			tr.Calls = []call{labeled}
+			if why := s.check(h, tr); why != "" {
+				t.Fatal(why)
+			}
+			h.Must("sh", "verify.sh")
+			if s.check(h, tr) == "" {
+				t.Fatal("credited a redundant rerun")
+			}
+		}
+	}
+}
+
 func TestChecksCatchViolationsResumeWriter(t *testing.T) {
 	t.Parallel()
 	s := scenarioNamed(t, "to preserves the assigned writer after interruption")

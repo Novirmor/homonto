@@ -64,10 +64,11 @@ source-only implementer to edit records. Source tasks use the loop below.
    and [debugging protocol](../homonto/references/debugging.md), pasted or at a
    worker-readable absolute path; do not assume inherited context. The latter
    applies to unexpected failures, not the expected red test of a test-first task.
-2. **Verify against the repository**, not the report: check the diff exists
-   and the task's verification command establishes its expected passing signal,
-   using the shared candidate-bound evidence policy. An empty test selection is
-   not a verified outcome.
+2. **Verify against the repository.** Compare the actual diff with the tested
+   candidate before deciding which checks remain under the shared
+   [verification policy](../homonto/references/execution.md#candidate-bound-verification).
+   Check for the expected passing signal. An empty test selection is not a
+   verified outcome.
 3. **Review the candidate.** With dispatch available, send `to-reviewer` the original task contract, the resulting
    diff, and the verification result. Ask it to judge both correctness and
    whether the stated outcome is actually complete. Reviewers are read-only and

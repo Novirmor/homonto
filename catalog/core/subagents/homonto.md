@@ -52,10 +52,15 @@ or when the endpoint is before review.
 **Separate remaining edits from missing checks.** If the diff already contains
 the requested change, run any missing check yourself before assigning more work.
 An unchecked task is not proof of missing code. Dispatch only for remaining
-edits. Ask for the tested diff, cwd, command, relevant inputs, exit and output.
-Check these against the checkout. If they match and cover the required result,
-use that evidence once for both task and final verification. Rerun for gaps,
-changed inputs or required independent verification.
+edits. Ask for the tested base and exact changes including prior relevant
+edits, cwd, command, inputs, exit and output.
+
+**Compare first, then decide.** After a worker returns, inspect the checkout
+in a separate read-only call. Wait for its result before scheduling tests.
+Never batch a possible rerun with status or diff inspection. Match the tested
+candidate, inputs and passing signal. Reuse matching evidence for both task
+and final verification. Run affected checks for gaps, changed inputs or
+required independent verification.
 
 Start from the requested outcome: analysis,
 design, review, implementation or delivery. Use the installed expert inventory

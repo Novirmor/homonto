@@ -57,7 +57,7 @@ including workspace roots and dirty-work decisions, even on direct entry.
    Keep workflow calls on `--dir "<configRoot>"` even from sources. Never copy
    `.env` or required dirty input without the user's transport decision.
 3. **Write `<workflow-root>/tasks/<name>/plan.md`:**
-   - A two-or-three-sentence statement of the goal, the chosen approach, and
+   - A short statement of the goal, the chosen approach, and
      the important boundary (what this change deliberately does not do).
      Include a safe source reference and relevant accepted decisions here
      or in `## Notes`. Keep supplied criterion IDs beside their outcomes;
@@ -75,8 +75,9 @@ including workspace roots and dirty-work decisions, even on direct entry.
        - Verify: `<exact command>` — <specific passing signal>
      ```
 
-   - Keep one concern in each task and keep its implementation and focused
-     tests together. Name dependencies only when order is not obvious. Resolve
+   - For one bounded outcome, use one task and `Final Verify:`. Keep its
+     implementation and focused tests together. Reuse the same check when it
+     covers the entire request. Name dependencies only when order is not obvious. Resolve
      unknowns before advancing; "investigate", "handle edge cases", and "add
      tests" are not executable tasks without a named question, behavior, or
      case.

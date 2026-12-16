@@ -7,6 +7,9 @@ list. Release candidates are folded into their stable release.
 
 ## Unreleased
 
+- `to status` and `to handoff` show checklist progress and the first open
+  line. Use `to status --delivery` to find the exact generation after
+  verification or archiving and see which recovery step applies.
 - `homonto workspace task create` and `inspect` list outstanding integration
   checks in `pending_checks`. The `no` workflow uses the returned checkouts
   directly and reuses valid review results when delivering `h` tickets.

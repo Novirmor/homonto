@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -158,13 +159,22 @@ func runHandoff(cmd *cobra.Command, root, name string, jsonMode, doWrite bool) e
 		}
 	}
 
-	b, err := os.ReadFile(planPath(root, name))
+	f, err := openPlan(planPath(root, name))
+	if err != nil {
+		return fmt.Errorf("to handoff: %w", err)
+	}
+	defer f.Close()
+	b, err := io.ReadAll(f)
 	if err != nil {
 		return fmt.Errorf("to handoff: reading %s: %w", planPath(root, name), err)
 	}
 	plan := string(b)
 	excerpt := excerptPlan(plan)
 	next := nextStep(name, st.Phase, plan)
+	progress := toplan.Summarize(plan)
+	if st.Phase == tostate.PhaseDo && progress.FirstUncheckedLine > 0 {
+		next += fmt.Sprintf("; first open task at plan.md:%d (%d/%d checked); check prerequisites", progress.FirstUncheckedLine, progress.Completed, progress.Total)
+	}
 	nextArgv := toNextArgv(name, st.Phase, plan)
 	control, err := filepath.Abs(root)
 	if err != nil {
@@ -209,6 +219,7 @@ func runHandoff(cmd *cobra.Command, root, name string, jsonMode, doWrite bool) e
 			"operationId":   recOperationID(name, st, plan),
 			"generated":     opid.New().Now().Format(time.RFC3339),
 			"phase":         st.Phase,
+			"progress":      progress,
 			"derivedPhase":  st.Phase,
 			"repoAliases":   st.Repos,
 			"sourceDirs":    sources,

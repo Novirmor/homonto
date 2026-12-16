@@ -37,6 +37,7 @@ commands need no install.
 | `to bypass <name> --to plan\|do\|done\|archive --reason "…"` | User-requested emergency skip, audited. |
 | `to promote <name> [--as n] --yes` | Convert into an onto change. |
 | `to status [--all]` | Active changes; `--all` adds onto's. |
+| `to status --delivery` | Verified generations and their recovery actions, including archived tasks. |
 | `to handoff <name> [--write]` | Recovery pack. |
 | `to doctor [--quiet]` | Workspace health. |
 | `to cleanup list\|preview\|apply` | Remove clean worktrees (branches kept) and scratch of finished or abandoned changes ([below](#to-cleanup)). |
@@ -80,6 +81,7 @@ $ to done tune-cache
 error: to done: --verified is required; verify the change first (the to-done skill), then assert it
 $ to done tune-cache --verified --evidence "go test ./... ok; to-skeptic: no blocking findings"
 change "tune-cache" done, archived at docs/tasks/archive/2026-10-27-tune-cache
+delivery unknown; check the requested endpoint (to status --delivery)
 ```
 
 On first completion, `plan.md` needs a non-empty `Final Verify:` and at least
@@ -134,7 +136,8 @@ $ to status --json
   {
     "change": "tune-cache",
     "phase": "plan",
-    "created": "2026-10-27"
+    "created": "2026-10-27",
+    "progress": { "completed": 0, "total": 0 }
   }
 ]
 $ to status --all
@@ -149,6 +152,16 @@ $ to status --all --json
 
 Corrupt state and source-scope errors are reported per entry. An unreadable
 or unsafe root fails the command instead of looking empty.
+
+For a nonempty checklist, `to status` shows the checked count and the first
+unchecked line (`progress.firstUncheckedLine` in JSON). The line is one-based
+and omitted when no tasks are open. Check prerequisites before starting there.
+An unreadable plan reports `planError` instead of counts.
+
+`to status --delivery --json` returns `tasks` and `findings`. Each verified
+record has a change name, generation identity, relative path, `delivery: unknown`
+and a [recovery action](to-workflow.md#recovering). This local inventory can
+include already delivered work. Use it separately from `--all`.
 
 ### `to handoff`
 

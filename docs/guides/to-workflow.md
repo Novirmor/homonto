@@ -173,6 +173,7 @@ Independent repositories run in parallel; each checkout has one writer.
 ```console
 $ to done tune-cache --verified --evidence "go test ./... && go vet ./... ok; to-skeptic: no blocking findings"
 change "tune-cache" done, archived at docs/tasks/archive/2026-10-27-tune-cache
+delivery unknown; check the requested endpoint (to status --delivery)
 ```
 
 6. Complete authorized integration and publication. An archived task may
@@ -208,11 +209,13 @@ available and skips the cleanliness check.
 ## Recovering
 
 ```console
+$ to status
+tune-cache	do	1/3	first open: plan.md:9
 $ to handoff tune-cache
 change: tune-cache
 phase: do
 created: 2026-10-27
-next: resume implementation with `/to-do` for tune-cache
+next: resume implementation with `/to-do` for tune-cache; first open task at plan.md:9 (1/3 checked); check prerequisites
 next argv: ["to" "status" "--json" "--dir" "…"]
 
 plan.md:
@@ -221,18 +224,18 @@ plan.md:
 ```
 
 The pack contains the plan head, every unchecked task contract, `Final
-Verify:`, and bounded notes/verification. A fresh session resumes at the
-first unchecked task.
+Verify:`, and bounded notes/verification. Check dependencies before selecting
+the first executable task.
 
 If the session stopped during `to done` or delivery, look up the task across
 active and archived generations. Run both commands from the config root:
 
 ```sh
-homonto workflow snapshot --json
+to status --delivery --json
 homonto workflow handoff --workflow to --change tune-cache --identity "$ID" --json
 ```
 
-Set `ID` to the snapshot `identity` matching the original task. A name can be
+Set `ID` to the `identity` matching the original task. A name can be
 reused. Read the plan at `workflowRoot` + `change.path` to confirm the source,
 candidate and destination. Treat `completionHeads` as a cross-check only.
 
@@ -241,7 +244,9 @@ candidate and destination. Treat `completionHeads` as a cross-check only.
 | All tasks checked, phase `do` | Check `Final Verify:` and complete the configured review. |
 | `recoveryAction: complete-archive` | Recover pending managed history first, inspect `to doctor`, then run `to done tune-cache --verified` to finish the interrupted move. |
 | `recoveryAction: reconcile-delivery` | Check the archive commit, receiving tree and requested destination. Resume only the first missing authorized step. |
-| `abandoned` or `bypassed` | Exclude this generation from verified delivery. |
+
+For abandoned or bypassed history use `homonto workflow snapshot --json`.
+These records are excluded from `--delivery`.
 
 `completed` describes the archive. `verifyResult: asserted` records the caller's
 claim. Local records leave `delivery: unknown` even if a PR has already merged.

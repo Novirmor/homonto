@@ -134,11 +134,7 @@ func (h *Handoff) loadDecisions(dir, identity string) error {
 		if s.Phase == tostate.PhaseDone && s.Verified {
 			h.CompletionHeads = s.CompletionHeads
 			h.Decisions["verify.evidenceRecorded"] = strconv.FormatBool(strings.TrimSpace(s.Evidence) != "")
-			if h.Change.Status == "completed" {
-				h.RecoveryAction = "reconcile-delivery"
-			} else {
-				h.RecoveryAction = "complete-archive"
-			}
+			h.RecoveryAction = h.Change.toRecoveryAction()
 		}
 	}
 	if name != h.Change.Name || changeIdentity(dir, id, name, created) != identity {

@@ -46,6 +46,25 @@ func statePath(root, name string) string {
 }
 func planPath(root, name string) string { return filepath.Join(changeDir(root, name), "plan.md") }
 
+func openPlan(path string) (*os.File, error) {
+	info, err := os.Lstat(path)
+	if err != nil {
+		return nil, err
+	}
+	if !info.Mode().IsRegular() {
+		return nil, fmt.Errorf("plan.md must be a regular file")
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	if opened, err := f.Stat(); err != nil || !os.SameFile(info, opened) {
+		f.Close()
+		return nil, fmt.Errorf("plan.md changed while opening")
+	}
+	return f, nil
+}
+
 // validateWorkflowDir checks the configured boundary and refuses planted parents,
 // even when the workflow root or its trailing directories do not exist yet.
 func validateWorkflowDir(root, dir string) error {
@@ -116,7 +135,7 @@ func loadChange(root, name string) (tostate.State, error) {
 		return tostate.State{}, pathErr
 	}
 	if archived := findArchived(root, name); archived != "" {
-		return tostate.State{}, fmt.Errorf("to: change %q is archived at %s", name, archived)
+		return tostate.State{}, fmt.Errorf("to: change %q is archived (latest match: %s); check the exact generation with `to status --delivery` before resuming delivery", name, archived)
 	}
 	return tostate.State{}, err
 }

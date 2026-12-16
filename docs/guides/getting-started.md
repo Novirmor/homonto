@@ -319,6 +319,7 @@ $ to done tune-cache
 error: to done: --verified is required; verify the change first (the to-done skill), then assert it
 $ to done tune-cache --verified --evidence "go test ./... ok; to-skeptic: no blocking findings"
 change "tune-cache" done, archived at docs/tasks/archive/2026-10-27-tune-cache
+delivery unknown; check the requested endpoint (to status --delivery)
 ```
 
 `--verified` is a recorded assertion, not a check. The `to-done` skill is

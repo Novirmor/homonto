@@ -152,7 +152,7 @@ func TestLifecycle_JSONShapeForTerminalCommands(t *testing.T) {
 	writeFile(t, planPath(dir, "j"), completedPlan)
 
 	doneJSON := run(t, false, "done", "j", "--verified", "--evidence", "go test passed", "--json", "--dir", dir)
-	for _, want := range []string{`"change":`, `"archived":`, `"phase": "done"`, `"verified": true`} {
+	for _, want := range []string{`"change":`, `"archived":`, `"phase": "done"`, `"verified": true`, `"delivery": "unknown"`} {
 		if !strings.Contains(doneJSON, want) {
 			t.Errorf("done JSON %q missing %s", doneJSON, want)
 		}

@@ -2,8 +2,10 @@
 
 Use this before creating new work and when resuming a named task or PR.
 `to status --json` lists active tasks only; neither it nor `--all` lists archives.
-From the config root run `homonto workflow snapshot --json`. Use the same
-`--config` for both reads. Match the request to a generation, then run
+From the config root run `to status --delivery --json` for verified generations.
+Inspect `findings` before relying on an empty list. Use `homonto workflow
+snapshot --json` for the full inventory, including bypassed and abandoned
+history. Match the request to one generation, then run
 `homonto workflow handoff --workflow to --change <name> --identity <id> --json`
 with its exact `identity`. Inspect findings and the full `plan.md` and state at
 `<workflowRoot>/<change.path>`; excerpts may be truncated. Archived generations

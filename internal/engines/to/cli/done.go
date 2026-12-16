@@ -2,7 +2,7 @@ package tocli
 
 import (
 	"fmt"
-	"os"
+	"io"
 	"strings"
 
 	toplan "github.com/Novirmor/homonto/internal/engines/to/plan"
@@ -99,27 +99,32 @@ func runDone(cmd *cobra.Command, root, name string, verified bool, evidence stri
 	}
 
 	if jsonMode {
-		return printJSON(cmd, map[string]any{
+		result := map[string]any{
 			"change": name, "phase": tostate.PhaseDone, "verified": st.Verified, "archived": dest,
-		})
+		}
+		if st.Verified {
+			result["delivery"] = "unknown"
+		}
+		return printJSON(cmd, result)
 	}
 	if completed {
 		cmd.Printf("change %q was already done; completed the archive at %s\n", name, dest)
 	} else {
 		cmd.Printf("change %q done, archived at %s\n", name, dest)
 	}
+	if st.Verified {
+		cmd.Println("delivery unknown; check the requested endpoint (to status --delivery)")
+	}
 	return nil
 }
 
 func checkCompletion(path, evidence string) error {
-	info, err := os.Lstat(path)
+	f, err := openPlan(path)
 	if err != nil {
 		return err
 	}
-	if !info.Mode().IsRegular() {
-		return fmt.Errorf("plan.md must be a regular file")
-	}
-	data, err := os.ReadFile(path)
+	defer f.Close()
+	data, err := io.ReadAll(f)
 	if err != nil {
 		return err
 	}

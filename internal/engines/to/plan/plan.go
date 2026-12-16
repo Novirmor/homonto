@@ -86,26 +86,51 @@ func Lines(plan string) []string {
 	return lines
 }
 
-// Progress streams task counts without retaining every plan in an inventory.
-func Progress(r io.Reader) (completed, total int) {
+// Progress is a position in the plan, not a claim about task dependencies.
+type Progress struct {
+	Completed          int `json:"completed"`
+	Total              int `json:"total"`
+	FirstUncheckedLine int `json:"firstUncheckedLine,omitempty"`
+}
+
+func (p *Progress) observe(line string, n int) {
+	if !checkboxLine.MatchString(line) {
+		return
+	}
+	p.Total++
+	if !uncheckedTask.MatchString(line) {
+		p.Completed++
+	} else if p.FirstUncheckedLine == 0 {
+		p.FirstUncheckedLine = n
+	}
+}
+
+// Summarize uses the complete in-memory plan, even when a pasted line
+// exceeds the scanner limit used for streaming inventory reads.
+func Summarize(plan string) Progress {
+	var p Progress
+	for i, line := range Lines(plan) {
+		p.observe(line, i+1)
+	}
+	return p
+}
+
+// Scan streams task counts without retaining the plan in an inventory.
+func Scan(r io.Reader) (Progress, error) {
+	var p Progress
 	var s section
 	sc := bufio.NewScanner(r)
-	for sc.Scan() {
+	for n := 1; sc.Scan(); n++ {
 		line, ok := s.next(sc.Text())
 		if !ok {
 			break
 		}
-		if checkboxLine.MatchString(line) {
-			total++
-			if !uncheckedTask.MatchString(line) {
-				completed++
-			}
-		}
+		p.observe(line, n)
 	}
 	if sc.Err() != nil {
-		return 0, 0
+		return Progress{}, sc.Err()
 	}
-	return completed, total
+	return p, nil
 }
 
 func HasUncheckedTask(plan string) bool {

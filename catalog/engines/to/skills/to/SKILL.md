@@ -76,7 +76,8 @@ put transient files there instead of `mktemp`.
 
 Run `to status --json` and find the active change. Before creating new work,
 follow [delivery recovery](references/recovery.md) to inspect matching archives:
-status omits them, and a done archive may still need integration or publication.
+`to status --delivery --json` lists verified generations separately. Check the
+requested endpoint even when the active list is empty.
 Recover a uniquely matched interrupted delivery before creating another task.
 
 - **One active change** → that is the change; note its phase.
@@ -112,7 +113,8 @@ ask for a scope decision. Do not switch engines, install another engine, remove
 active bindings, hand-edit state or open a duplicate task to evade obligations.
 
 Resuming after a context compaction? `to handoff <name>` prints the recovery
-pack (phase, plan excerpt, next skill) — read it before doing anything.
+pack (phase, progress, first unchecked line, plan excerpt, next skill). Check
+the indicated task's prerequisites before choosing the next executable task.
 If notes/verification or a task contract is truncated, read the full plan before
 acting. Carry unresolved failures, declined findings and blockers into the next
 dispatch; checked tasks alone do not prove final verification passed. A stale

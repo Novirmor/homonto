@@ -12,7 +12,9 @@ decisions, proceed without a plan or another question. For `h`, reuse its ticket
 checkout decisions and delivery target.
 
 Read `references/workspace.md` when generated, otherwise inspect the active
-configuration. Check the affected checkouts. For schema 2 with declared repos,
+configuration. Check the affected checkouts. Inspect unclear behavior directly;
+`no` has no explorer. Read only the relevant policy sections for the selected
+checkout and endpoint. For schema 2 with declared repos,
 use the [workspace steps](#workspace-steps) even for one repository.
 
 On resume, match the assignment, sources and target first. Compare the recorded

@@ -141,10 +141,8 @@ remain binding in direct mode.
 
 ## Focused exploration
 
-With dispatch available, default to `onto-explorer` or `to-explorer` for meaningful
-codebase discovery in the selected engine, rather than doing all investigation
-inline or waiting for a skeptic to find the missing context. Use them throughout
-the workflow, including presets and resumed repairs:
+With dispatch available, default to `onto-explorer` or `to-explorer` before
+a broad code search in the selected engine, including light and resumed repairs:
 
 - **Before planning:** map unfamiliar code, behavior ownership, existing tests and
   integration points before choosing affected files or an approach.
@@ -155,10 +153,17 @@ the workflow, including presets and resumed repairs:
   a review demand. Use fresh exploration when an unexpected failure's cause is
   unclear, not only after repeated speculative fixes.
 
+For example, a wrong CLI result could originate in parsing, filtering or
+rendering. Ask the explorer to trace that result before choosing a file to
+edit. Reuse a validated `h` brief when it answers the question. `no` has no
+explorer: inspect directly without borrowing another engine's agents.
+
 Assign one bounded question per explorer with the current request, explicit
 non-goals, Repo/absolute Cwd, candidate and relevant evidence. Request a concise
 answer with file/line citations, impact and remaining uncertainty, not a raw file
-dump or a general audit. Dispatch independent questions concurrently; do not
+dump or a general audit. While it runs, handle independent preflight or
+planning. Check the decisive citations and pass the conclusion and test
+location directly into the task. Dispatch independent questions concurrently; do not
 duplicate the same investigation across workers or read mutable implementation as
 final-candidate evidence. The coordinator validates and synthesizes the answers,
 runs requested shell-only probes, and owns scope and decisions. Explorers remain

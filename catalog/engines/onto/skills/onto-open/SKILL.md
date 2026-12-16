@@ -35,6 +35,9 @@ Seed clarification with accepted decisions and boundaries. Cite the source
 in the proposal where permitted and keep supplied criterion IDs in Acceptance
 Scenarios. Leave proposed solutions open for design.
 
+Before a broad code search, give `onto-explorer` the unresolved question about
+behavior ownership, callers or test coverage under [focused exploration](../homonto/references/execution.md#focused-exploration).
+Validate its citations and carry them into Grounding for reuse in design.
 Identify material gaps in goals, behavior, constraints, and acceptance criteria.
 Resolve codebase facts by investigating; ask one focused question at a time only
 when the remaining answer is user intent. Do not require a fixed number of Q&A

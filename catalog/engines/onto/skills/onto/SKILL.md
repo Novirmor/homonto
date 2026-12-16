@@ -15,8 +15,9 @@ informational questions without creating workflow state.
 Follow [autonomy](../homonto/references/autonomy.md), including the native question tool (OpenCode's built-in `question` tool, Claude Code's `AskUserQuestion`, Antigravity's `ask_question`) for required decisions. Continue through the full success endpoint:
 verification, archival, integration and authorized publication. An explicit earlier
 endpoint, pause, blocking decision or hard blocker can stop the invocation.
-Load the [delivery loop](references/delivery.md) to carry the requested endpoint
-through repairs, close and remote readiness checks.
+At entry use the [delivery loop](references/delivery.md) for the endpoint and
+early destination checks. Read the routed skill only. Defer verification
+protocols, close lint and publication detail until those actions are due.
 
 ## Required inputs
 

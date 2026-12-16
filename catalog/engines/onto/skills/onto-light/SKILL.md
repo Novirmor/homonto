@@ -26,9 +26,10 @@ capture and early delivery checks during setup, bounded repairs and PR readiness
   security-sensitive surface, explain the mismatch and ask for full or a scope
   decision; never silently replace the user's choice. A capability is a
   behavioral contract, not merely the existence of a spec file.
-- Read `notes.md` at entry when present. If any skill's `references/`
-  directory is missing, degrade per the dispatcher rule: note the gap and
-  fall back to the SKILL.md tables, continue.
+- Read existing `notes.md` and the current step's inputs. For setup use the
+  reduced proposal and inline task templates. Read verification and close
+  references only at steps 3 and 4 respectively. If a needed reference is
+  missing, note the gap and use the dispatcher fallback.
 - **Resume map** (a fresh session must not re-run completed steps). Read
   recorded phase and setup before using derived phase. `onto next <name> --json`
   suggests a step. Validate the actual inline contracts even if the files exist:
@@ -55,6 +56,11 @@ capture and early delivery checks during setup, bounded repairs and PR readiness
 
 ### 1. Open-lite
 
+If the owner, impact or regression test is unclear, dispatch `onto-explorer`
+before searching across files or deciding that the change fits one module.
+Use [focused exploration](../homonto/references/execution.md#focused-exploration)
+even for direct edits. Validate the cited path and reuse it in Grounding.
+
 **Classify the request from repository evidence first.** This sets the build
 method, not the workflow:
 
@@ -70,34 +76,24 @@ question that justifies interrupting the preset. Clarify minimally: for a bug,
 the reproduction steps, expected versus actual behavior and suspected blast
 radius; otherwise what changes and why.
 
-Before any scaffold, initialize the authorized empty managed records root.
-Reuse the user's recorded isolation choice, or ask once before `new` under the
-shared execution policy; allocate schema-2 bindings immediately after
-creation, before any records/source commit. Resume validated isolation instead
-of allocating again; a frozen-base mismatch blocks, never retarget it.
+**New change only.** Resolve dirty work and isolation once before writes.
+Initialize an authorized empty managed root before scaffolding. [Choose and
+pull the base](../homonto/references/workspace-policy.md#choose-and-pull-the-base)
+before `onto new <name> --workflow light --dir "<configRoot>"`. In schema 2
+repeat `--repo <alias> --base <alias>=<local-branch>` for each source and
+allocate registered bindings immediately after `new`, before any records/source commit.
+Validate the frozen `repo_bases` against the execution checkouts (per-alias
+`base-ref` and `base-branch` setters check these immutable anchors). Never
+retarget a base, use records HEAD as source or reallocate on resume. Legacy
+combined mode uses scalar `base-ref` and `base-branch` setters.
 
-- Create the workspace via `onto new <name> --workflow light`, adding one `--repo
-  <alias>` for every selected source in schema 2, with `--dir "<configRoot>"`.
-  First [choose and pull the base](../homonto/references/workspace-policy.md#choose-and-pull-the-base)
-  for each repo, then pass it at creation as repeated `--base <alias>=<local-branch>`,
-  such as `--base api=main --base web=develop`. To isolate from `main` while on
-  a dirty feature branch, select `api=main` here without switching or cleaning
-  the original. (`onto new` creates `onto-state.yaml` carrying `workflow: light`,
-  `phase: open`, `created`, and empty `proposal.md`/`tasks.md`.) Then:
-  - Inspect schema 2 `repo_bases` captured at creation; validate each with
-    `onto set base-ref <name> <commit> --repo <alias> --dir "<configRoot>"` and
-    `onto set base-branch <name> <branch> --repo <alias> --dir "<configRoot>"`.
-    These anchors are immutable; setters do not retarget them after creation.
-    Worktree creation must match the frozen commit and target. Never use records
-    HEAD as source. Legacy combined mode retains scalar setters.
-  - `onto set deps <name> --dep <a> --dep <b>` for prerequisite active changes
-    identified from the request or repository (omit when there are none).
-  - Record `onto set isolation <name> branch|worktree`. Use
-    `onto set build-mode <name> subagent` for non-trivial source work when
-    dispatch is available; use `direct` for trivial edits or unavailable dispatch.
-    Independently set
-    `onto set tdd-mode <name> tdd|direct` from the classification. Never default
-    a bug to `tdd-mode direct`.
+**Complete missing setup only.** Record isolation (`branch` for a safe serial
+change or `worktree` for isolation), create the chosen checkout and use branch
+`light/YYYYMMDD/<name>` for branch isolation. Set `deps` for actual active prerequisites. Use
+`onto set build-mode <name> subagent` for non-trivial source work when dispatch
+is available; `direct` for trivial edits or unavailable dispatch. Independently
+run `onto set tdd-mode <name> tdd|direct` from the classification. Never default
+a bug to `tdd-mode direct`.
 - `proposal.md` uses [the reduced preset template](../onto-open/references/preset-proposal.md):
   `Preset: light`, Why, What Changes, Non-Goals, Capability Impact, Acceptance
   Scenarios, and non-empty Grounding. Close lint uses that template.
@@ -113,32 +109,16 @@ of allocating again; a frozen-base mismatch blocks, never retarget it.
   item before its code is written and checked off after review and landing, never
   done silently. Scope-exceeding work hits the escalation gate instead.
 
-No design and no plan.md. Inspect dirt and resolve the shared
-preserve/isolate/cleanup choice once before writes. Use registered `worktree`
-bindings when isolation is chosen and `branch` for a safe serial change. Create
-the selected isolation and use branch `light/YYYYMMDD/<name>` before
-implementation. `onto/references/state-yaml.md` and
-`onto-open/references/notes.md` retain their normal structure; a `notes.md`
-checkpoint is recommended for any light change that spans sittings. **Commit
-the workspace** before the first task in existing mode. In managed mode,
-checkpoint manual Markdown with `homonto workspace checkpoint --path
-changes/<name> --message "Record light phase"` before binary mutations and each
-phase exit; binary mutations checkpoint automatically. Throughout this preset,
-records-commit instructions mean this checkpoint in managed mode; source commits
-remain in their selected source repo. Same-repo implementation tasks stay serial.
+No design or separate plan. Commit the workspace before the first task in
+existing mode. In managed mode checkpoint manual Markdown before mutations
+and phase exits with `homonto workspace checkpoint --path changes/<name>
+--message "Record light phase"`; binary mutations checkpoint automatically.
+Keep source commits in their selected repositories and same-repo work serial.
 
-`onto new` records `phase: open`. Light skips design, but the binary still walks
-the fixed phase sequence `open → design → build → verify → close`. The gates are
-workflow-aware (`RequiredArtifacts(phase, "light")` needs only `proposal.md` +
-`tasks.md`), so a light change leaves `open` and `design` without a `design.md`.
-The dispatcher derives the *working* phase (build) from the workspace, but the
-canonical `phase` must reach `close` before `onto close` will archive. Review the
-completed proposal and record `onto set proposal-approved <name> "YYYY-MM-DD
-<bounded scope review>"`. Reach build only after artifacts, isolation, decisions,
-and required records checkpoints are complete.
-
-Once setup is complete, advance only from recorded open/design. For later-phase
-setup repair, return through the dispatcher with the existing decisions.
+Review the proposal and record `onto set proposal-approved <name> "YYYY-MM-DD
+<bounded scope review>"`. Advance only from recorded open/design after the
+artifacts, isolation and checkpoints are complete. For later-phase setup
+repair, return through the dispatcher with existing decisions.
 
 ```
 onto advance <name> --to build      # walks open → design → build, every gate firing

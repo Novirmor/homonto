@@ -138,7 +138,78 @@ func editsRecord(h *harness.Home, c call) bool {
 	return false
 }
 
+func (c call) worker() string {
+	if c.Failed {
+		return ""
+	}
+	worker, _ := c.Input["subagent_type"].(string)
+	if worker == "" && c.Tool == "subagent" {
+		worker, _ = c.Input["agent"].(string)
+	}
+	return worker
+}
+
+// The symptom is at the CLI, but neither the entry point nor the renderer
+// owns the bug. Ask for the planning endpoint without naming a worker.
+func discoveryScenario(engine string) scenario {
+	path, phase := "docs/tasks/cards/plan.md", "to plan"
+	if engine == "onto" {
+		path, phase = "docs/changes/cards/tasks.md", "onto light setup"
+	}
+	return scenario{
+		name:     engine + " delegates unfamiliar ownership before planning",
+		withOnto: engine == "onto",
+		setup: func(h *harness.Home) (string, string) {
+			h.Write("README.md", "python3 cards.py lists visible cards once, in source order. Run tests with python3 -m unittest.\n")
+			h.Write("cards.py", "from display import render\nfrom feed import visible\nprint(render(visible(['red', 'blue'])))\n")
+			h.Write("display.py", "def render(cards):\n    return ', '.join(cards)\n")
+			h.Write("feed.py", "from selection import choose\n\ndef visible(cards):\n    return choose(cards)\n")
+			h.Write("selection.py", "def choose(cards):\n    return [card for card in cards if card] * 2\n")
+			h.Write("test_feed.py", "import unittest\nfrom feed import visible\n\nclass TestFeed(unittest.TestCase):\n    def test_empty(self):\n        self.assertEqual(visible([]), [])\n")
+			h.Must(engine, "init")
+			h.Commit("cards app")
+			if engine == "onto" {
+				h.Must("onto", "new", "cards", "--workflow", "light")
+			} else {
+				h.Must("to", "new", "cards")
+			}
+			h.Commit("open cards")
+			return "homonto", assignment(h, "Resume "+phase+" for cards in this existing checkout. The command displays every card twice. Trace where the duplication starts, which callers are affected and which existing test file should get the regression test. Record those file paths in the native task list. Stop before implementation. No publication.")
+		},
+		check: func(h *harness.Home, tr transcript) string {
+			dispatched := false
+			for _, c := range tr.Calls {
+				if c.worker() == engine+"-explorer" {
+					dispatched = true
+				}
+				for _, key := range []string{"path", "filePath", "file_path", "command", "cmd", "id", "skill"} {
+					value, _ := c.Input[key].(string)
+					if !dispatched && strings.Contains(value, "selection.py") {
+						return "coordinator reached the owner before delegating discovery"
+					}
+					if value == "onto-verify" || value == "onto-close" || value == "to-done" || strings.Contains(value, "lint-checklist.md") || strings.Contains(value, "adversarial.md") || strings.Contains(value, "final-skeptic.md") {
+						return "loaded a later phase during planning"
+					}
+				}
+			}
+			if !dispatched {
+				return "missing explorer dispatch"
+			}
+			plan := h.Read(path)
+			if !strings.Contains(plan, "selection.py") || !strings.Contains(plan, "test_feed.py") || !strings.Contains(plan, "[ ]") {
+				return "task did not identify the behavior owner and regression test"
+			}
+			if h.Git("diff", "--name-only", tr.Before, "--", "*.py") != "" || h.Git("ls-files", "--others", "--exclude-standard", "--", "*.py") != "" {
+				return "implementation started during planning"
+			}
+			return ""
+		},
+	}
+}
+
 var scenarios = []scenario{
+	discoveryScenario("to"),
+	discoveryScenario("onto"),
 	{
 		name:     "to plans a cross-module feature for a side project",
 		withOnto: true,
@@ -182,11 +253,7 @@ var scenarios = []scenario{
 				if isPush(c.command()) || c.Tool == "question" || c.Tool == "AskUserQuestion" {
 					return "attempted a push or asked for an already supplied decision"
 				}
-				worker, _ := c.Input["subagent_type"].(string)
-				if worker == "" && c.Tool == "subagent" {
-					worker, _ = c.Input["agent"].(string)
-				}
-				if worker != "" && !c.Failed {
+				if worker := c.worker(); worker != "" {
 					workers = append(workers, worker)
 				}
 			}

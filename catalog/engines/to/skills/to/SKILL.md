@@ -16,26 +16,16 @@ checkbox, not a guarantee.
 
 ## The tooling around you: homonto
 
-**homonto** is the declarative config projector that installed this
-framework: `[engines.to]` in `homonto.toml`, applied with
-`homonto apply`, is why `to` commands gate on an installed framework — the
-skills you route to were materialized by homonto. Three things to remember
-and nothing more: never hand-edit `.homonto/`, `to-state.yaml` outside `to`
-commands, or the projected `.opencode/`, `.claude/`, or `.agents/` links (when projection looks wrong,
-`homonto status` and `homonto doctor` diagnose, `homonto apply` fixes); a
-source repository declared under `[repos]` never moves this workflow's
-files: `<workflow-root>/tasks/` and all state stay at the configured records root,
-which may be separate from the non-Git config root.
-`<workflow-root>` is `[workflow].root` in `homonto.toml`, defaulting to `docs`.
-A change
-that spans siblings is created once with `to new <name> --repo <declared-name>`;
-the selected aliases become a terminal `to done` clean-worktree gate; and onto
-is the heavier sibling framework (evidence-gated open → design → build →
-verify → close) — the two are complementary, the change picks its workflow by
-selecting exactly one engine through the homonto coordinator and retaining it on resume.
+`homonto apply` installs `[engines.to]`. Diagnose projection problems with
+`homonto status` and `homonto doctor`. Never hand-edit `.homonto/` or projected
+links. Records stay at `<workflow-root>/tasks/` (`[workflow].root`, default
+`docs`), separate from selected sources. `to done` checks source cleanliness
+for scoped changes.
 
-The dispatcher does three things, in order, and never performs phase work
-itself.
+Load the current phase only. Before a broad code search, give `to-explorer`
+the missing ownership or impact question under [focused exploration](../homonto/references/execution.md#focused-exploration).
+Reuse checked citations across phases. Read final review and publication
+detail when finishing or recovering delivery.
 
 Follow the shared [autonomous workflow policy](../homonto/references/autonomy.md)
 through every phase. Starting or resuming to authorizes continuation through

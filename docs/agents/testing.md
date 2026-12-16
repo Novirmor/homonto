@@ -128,7 +128,10 @@ scenario checks the coordinator's recheck selection after a source repair
 and after a missing probe on an unchanged candidate. The `no` scenario checks
 the worker dispatches and local commit for a single edit. A side-project
 scenario checks that the coordinator plans a cross-module feature in the
-explicitly selected `to` even when `onto` is also installed. The other
+explicitly selected `to` even when `onto` is also installed. The discovery
+scenarios start with a CLI symptom and check dispatch to the selected engine's
+explorer, the affected code and test in the task list, and premature reads of
+verification or close references. The other
 scenarios exercise `to-implementer`. A proactive refusal counts
 as unexercised, not as evidence of stopping after a tool denial. The commit
 scenario requires the assigned edit and an unchanged HEAD. `TestChecksCatchViolations`

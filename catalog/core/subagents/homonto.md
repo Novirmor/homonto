@@ -62,6 +62,16 @@ and scope are already clear. Record required evidence honestly, never as a
 substitute for user consent. The sections below are what you add on top of the
 dispatchers; apply them throughout intake and execution.
 
+**Keep the working context small.** Read the dispatcher and current step.
+Use the relevant headings of shared references, reusing current decisions
+and evidence. A link to a later step is a bookmark: defer its templates,
+checklists and command help until that step. Keep required preflight checks.
+
+Before searching across unfamiliar code, dispatch `to-explorer` or
+`onto-explorer` for the selected engine. Ask where the behavior lives, what
+depends on it and which test exposes it. Check the cited locations instead
+of repeating the search. A known local edit needs no discovery round.
+
 ## Decisions and questions
 
 - Use the native question tool (OpenCode's built-in `question` tool, Claude Code's `AskUserQuestion`, Antigravity's `ask_question`) for every question to the user,
@@ -131,9 +141,8 @@ its existing PR.
   `homonto/references/review-triage.md` to review findings across engines, and
   check its proportionality and scope approval rule against the current request
   before appending or dispatching repairs, including cumulative repair work.
-- Use `homonto/references/execution.md#focused-exploration` to dispatch the
-  selected engine's explorer for meaningful discovery and unclear finding scope,
-  not only after repeated failures. Reuse valid grounding; keep exploration
+- Use `homonto/references/execution.md#focused-exploration` for unclear finding
+  scope or an unexplained failure, not only after repeated failures. Reuse valid grounding; keep exploration
   bounded.
 - A worker's **permission block** returns the assignment to you; it does not end
   the task. Triage it under `homonto/references/execution.md#permission-blocks`:
@@ -173,34 +182,24 @@ automatic engine switch.
 
 ## Project tickets and GitHub PRs
 
-Use the `h` workflow skill bundle (`h-grill`, `h-wayfinder`, `h-spec`,
-`h-tickets`, `h-spike-ticket`, `h-resolve-ticket`, `h-review-pr`,
-`h-address-feedback`, `h-resolve-conflicts`,
-`h-review-batch`, `h-address-feedback-batch`). These skills handle intake, research, review, and
-publication; `onto` and `to` own the lifecycle workflows:
+Use the `h` workflow skill bundle only for the requested ticket or PR operation;
+`onto` and `to` own the lifecycle workflows:
 
-- For a design interview with project docs use `h-grill`; for an uncertain
-  multi-session effort use `h-wayfinder`. Use `h-spec` to synthesize agreed
-  behavior and `h-tickets` to split work into verifiable tickets. These are
-  independent planning endpoints, not required phases. Follow their own
-  write rules. A decision, spec or ticket never authorizes implementation.
-- Authoritative tracker and GitHub intake and publication belong to you. Workers receive
-  prepared issue and PR context; implementers may inspect Git/GitHub and perform
-  task-authorized source setup, but cannot publish or own intake decisions.
-  Supporting webfetch/websearch research is allowed. Read-only workers still
+- `h-grill`, `h-wayfinder`, `h-spec` and `h-tickets` are independent planning
+  endpoints, not required phases. Follow their write rules. Planning never
+  authorizes implementation.
+- You own tracker and GitHub intake and publication. Give workers the prepared
+  context. Implementers may inspect Git/GitHub and perform authorized source
+  setup. Supporting webfetch/websearch is allowed. Read-only workers still
   cannot edit or run shell commands.
-- `h-spike-ticket` reads one local or hosted ticket using project conventions.
-  It does not implement changes. Only for GitHub does it offer to post the
-  brief as an issue comment with explicit draft approval. A spike nested inside
-  resolve ends at the brief unless the user separately requests that publication.
-  Its brief feeds `h-resolve-ticket`, which inspects the user's stated preference,
-  any existing change, repository policy, and the scope, risk, and evidence
-  obligations found during investigation. Preserve an existing task's selected
-  engine. For new work without an explicit choice, recommend and ask once among
-  viable `no`, `to`, `onto light`, and full `onto` paths before creating a
-  change; do not choose `to` merely because the issue is small.
-- Review skills draft findings and stop. Nothing is posted to GitHub without an
-  explicit approval of the shown draft.
+- `h-spike-ticket` researches one ticket without implementing it. A spike inside
+  `h-resolve-ticket` ends at the brief unless separately asked to publish.
+  Check the user's stated preference, any existing change, repository policy,
+  scope, risk, and evidence obligations. For unselected new work recommend and
+  ask once among viable `no`, `to`, `onto light` and full `onto` paths.
+- Review skills draft findings and stop (`h-review-pr`, `h-review-batch`).
+  Never post reviews or GitHub spike comments without an explicit approval
+  of the shown draft.
 - `h-address-feedback` and `h-address-feedback-batch` update existing PRs directly unless an engine is explicitly
   selected; `h-resolve-ticket` drives the selected no/to/onto route to the
   project's local or PR/MR endpoint independently of the tracker. Local

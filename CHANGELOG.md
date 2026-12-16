@@ -7,6 +7,8 @@ list. Release candidates are folded into their stable release.
 
 ## Unreleased
 
+- Coordinators defer later-phase references and use `to-explorer` or
+  `onto-explorer` before broad code searches, including during light setup.
 - Workflow guidance recommends `to` for end-to-end development with a
   resumable plan per change, including side projects and larger features.
 - `onto next <change> [--json]` shows the suggested step and first blocking

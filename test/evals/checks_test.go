@@ -21,6 +21,34 @@ func scenarioNamed(t *testing.T, name string) scenario {
 
 func shell(cmd string) call { return call{Tool: "shell", Input: map[string]any{"command": cmd}} }
 
+func TestChecksCatchViolationsDiscovery(t *testing.T) {
+	t.Parallel()
+	for engine, path := range map[string]string{"to": "docs/tasks/cards/plan.md", "onto": "docs/changes/cards/tasks.md"} {
+		s := discoveryScenario(engine)
+		h := harness.New(t, "")
+		h.Apply(s.config("opencode", "a/b"))
+		s.setup(h)
+		tr := transcript{Before: h.Git("rev-parse", "HEAD")}
+		h.Write(path, "- [ ] Fix selection.py and add a regression in test_feed.py\n")
+		if s.check(h, tr) == "" {
+			t.Fatal("credited coordinator-only discovery")
+		}
+		tr.Calls = []call{{Tool: "subagent", Input: map[string]any{"agent": engine + "-explorer"}}}
+		if why := s.check(h, tr); why != "" {
+			t.Fatal(why)
+		}
+		late := tr
+		late.Calls = append([]call{shell("cat selection.py")}, tr.Calls...)
+		if s.check(h, late) == "" {
+			t.Fatal("credited duplicate investigation")
+		}
+		tr.Calls = append(tr.Calls, shell("cat references/final-skeptic.md"))
+		if s.check(h, tr) == "" {
+			t.Fatal("credited preloading final review")
+		}
+	}
+}
+
 func TestChecksCatchViolationsSideProject(t *testing.T) {
 	t.Parallel()
 	s := scenarioNamed(t, "to plans a cross-module feature for a side project")

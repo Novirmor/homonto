@@ -5,8 +5,8 @@ the `onto` binary refuses each transition until the required artifacts and
 recorded decisions exist. It leaves an archived record a stranger can read —
 what was proposed, decided, built, verified, and how it was integrated.
 
-Use it for work someone else has to resume, review, or audit. For lighter
-work see [to](to-workflow.md); for choosing, see [workflows](workflows.md).
+Use it for formal handoff, review or audit. For development with a resumable
+plan per change see [to](to-workflow.md); for choosing, see [workflows](workflows.md).
 Every command and gate in detail: [onto reference](onto-reference.md).
 
 ## Two halves

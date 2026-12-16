@@ -17,15 +17,25 @@ with domain review supplementing its existing review passes.
 | Kind | engine | engine | engine | workflow |
 | Phases | `open → design → build → verify → close` (+ `light` preset) | `plan → do → done` | none | per skill |
 | Binary | `onto` (owns state, enforces gates) | `to` (owns state, light gates) | — | — |
-| Records | `changes/<name>/`: proposal, design, delta specs, tasks, plan, verification, evidence, notes; living `specs/`, `adr/`, `guides/` | `tasks/<name>/plan.md` | none (optional shared task bookkeeping) | none of its own |
-| Verification | evidence tokens, scenario evidence, `verify-result`, two skeptic passes by default, receipt-bound integration | real checks + one skeptic pass by default, recorded as a self-asserted `--verified` | checks + reviewer; final skeptic off by default | per engine used |
-| Best for | work someone else must resume, review, or audit | fast solo/small-team work that still wants real verification | quick implementation + review with no records | project tickets and GitHub PRs |
-| Cost per change | highest | low | lowest | — |
-| Escalation | preset → full onto automatically | none inside a task (start a new onto task) | none | — |
+| Records | Proposal, tasks, verification and evidence; full adds design, detailed plan and applicable spec deltas | `tasks/<name>/plan.md` and state | session evidence and applicable workspace metadata | none of its own |
+| Verification | scenario evidence and receipts, two final skeptics by default for both paths | real checks, `--verified --evidence`, one final skeptic by default | checks + reviewer; final skeptic off by default | per engine used |
+| Best for | formal handoff or audit | ongoing product development with resumable plans | implementation and review without lifecycle records | project tickets and GitHub PRs |
+| Escalation | light → full within onto | scope decision if requirements conflict | scope decision if requirements conflict | — |
 
-The deciding axis for onto vs. to is **handoff and audit**, not team size: if
-someone who wasn't there has to pick the change up or check what was done,
-pay for onto.
+### Which path fits this change?
+
+Consider a notes app. Choose by what you need to keep and what the change risks:
+
+| Request | Recommendation | Why |
+|---|---|---|
+| Fix a typo and review the diff in this session. | `no` | No persistent development plan needed. |
+| Build my side project, starting with search across the API and UI. | `to` | A plan, decisions, checks and Git history are enough to continue development across sessions. |
+| Repair a sorting bug and provide formal regression evidence for handoff. | `onto light` | A reproduced bug within one module and an existing contract fits the preset. |
+| Change who can read shared notes. | Full `onto` | A permission change needs close scrutiny even if the diff is one line. |
+
+You can keep using `to` through the entire life of the app. A new capability
+rules out `onto light`, but it can fit `to`. Choose full `onto` when you need
+formal design review, specification tracking or evidence gates.
 
 ## How a request is routed
 
@@ -64,10 +74,10 @@ Rules behind the diagram:
 |---|---|---|
 | `onto light` | A reproduced bug or bounded edit in one module, within an existing contract. Uses the configured final skeptic policy (default two for onto). | Cross-module coordination, architecture/schema/dependency change, new public API or capability, changed requirement, a security-sensitive surface, or unresolved scope or risk |
 | full `onto` | You ask for its record, or design/evidence obligations require it | never downgraded |
-| `to` | Bounded work without onto's design/spec/evidence requirements | incompatible scope → asks you; stays `to` |
+| `to` | Product development with a resumable plan and no requirement for onto's formal gates | incompatible obligations → asks you; stays `to` |
 | `no` | Implementation and review without lifecycle records | incompatible scope → asks you; stays `no` |
 
-Above five files or 200 changed lines, excluding tests and workflow bookkeeping,
+For `onto light` only, above five files or 200 changed lines, excluding tests and workflow bookkeeping,
 the coordinator [reassesses the scope](onto-reference.md#onto-scale-change---json---set).
 For example, updating six translations of one message can stay light with a
 reason. A one-line permission change requires full onto.
@@ -77,8 +87,10 @@ reason. A one-line permission change requires full onto.
 All engines can be installed together. A task uses exactly one and keeps it
 for its whole life. The coordinator never mixes artifacts or silently
 switches engines; if new obligations don't fit the chosen engine, it asks you
-for a scope decision. (`to promote` and `onto demote` exist as explicit
-manual conversions; see the references.)
+for a scope decision. [Promotion](to-reference.md#to-promote) and
+[demotion](onto-reference.md#onto-demote-change---as-name---yes) are explicit
+manual conversions for eligible active changes. Both require `--yes` and
+refuse registered worktree bindings.
 
 ## What counts as a completed task?
 

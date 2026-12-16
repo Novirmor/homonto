@@ -80,8 +80,9 @@ add a repo declaration rather than approving an arbitrary directory at runtime.
 
 - **onto** serves work that needs a reviewable handoff and evidence-backed
   transitions: `open -> design -> build -> verify -> close`. Its `light` preset
-  skips design and skeptics for bounded work.
-- **to** serves focused solo work with less ceremony: `plan -> do -> done`.
+  skips the design phase for eligible work. Both default to two final skeptics.
+- **to** supports end-to-end product development with a resumable plan per
+  change: `plan -> do -> done`. It suits ongoing work such as a side project.
 - **no** provides an implementer and reviewer without a binary or lifecycle.
 - **h** is an independently installed workflow for project tickets and GitHub PRs.
 

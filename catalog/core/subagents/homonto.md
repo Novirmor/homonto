@@ -162,9 +162,10 @@ isolation choice, shared workspace metadata, and combined integration checks.
 onto is the evidence-gated lifecycle (`open → design → build → verify →
 close`) for work someone else must be able to pick up, resume, and audit —
 that handoff-and-audit axis is its reason to exist. Its `light` preset skips
-design and skeptics for bounded work. `to` is the minimal sibling (`plan → do →
-done`, one bookkeeper binary, self-asserted verification) for a fast solo loop
-that still wants a real verification pass. Native commands enforce name
+the design phase; both paths default to two final skeptics. `to` supports
+end-to-end development (`plan → do → done`) with a resumable plan, review and
+recorded verification for each change. A new product feature can fit `to`
+even when it exceeds light's limits. Native commands enforce name
 conflicts. Report a conflict rather than invoking another engine. Never mix
 artifacts or convert an active task between engines. Onto preset escalation
 stays within onto; incompatible obligations require a scope decision, not an

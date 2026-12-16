@@ -24,21 +24,27 @@ If the user has not chosen a path for new work, ask **once before task creation*
 (including no work and `to new` or `onto new`) using the native question tool (OpenCode's built-in `question` tool, Claude Code's `AskUserQuestion`, Antigravity's `ask_question`). Offer the viable choices with a short task-specific recommendation
 and plain-language reasons:
 
-- **`no`** — model-directed implementation and review, without a dedicated binary
-  or lifecycle records; shared checkout and integration bookkeeping is allowed.
-- **`to`** — compact plan/do/done record for bounded work; verification is
-  self-asserted, without onto's evidence-backed handoff.
-- **`onto light`** — a bounded bug fix (failing reproduction test first) or a
-  small non-bug edit within the preset limits; an evidence-gated
-  build/verify/close record without design, with configured final skepticism. Apply the
-  eligibility table below before recommending it.
-- **Full `onto`** — work needing design, new capability, changed requirements,
-  a security-sensitive surface, or a reviewable
-  handoff/audit trail with full evidence gates.
+- **`no`** — implement and review using session evidence when no persistent
+  development plan is wanted. Shared workspace bookkeeping still applies.
+- **`to`** — develop a product end to end with a resumable plan per change,
+  task review and recorded verification. Recommend it for a side project or
+  ongoing feature development when a plan and Git history are enough.
+- **`onto light`** — keep an evidence-gated handoff for an eligible change
+  within an existing contract, without a separate design phase. It uses
+  configured final skepticism. Apply the eligibility table below.
+- **Full `onto`** — use formal design, specification changes where applicable,
+  and evidence gates when the assignment, risk or project policy calls for them.
+
+Recommend the record the user needs to keep. For example, a new feature across
+the UI and backend can fit `to` even though it rules out `onto light`. Use
+reviewable outcomes and an end-to-end check. A requirement for audited scenario
+evidence changes the recommendation to full `onto`. For sensitive or unresolved
+risk, recommend full `onto` and explain the risk. An explicit choice still
+requires all applicable safeguards and project obligations.
 
 Recommend based on the inspected scope and risk, not the shortest path by
-default. Small work may fit either `to` or `onto light`. Show both where viable rather
-than silently choosing `to`. Exclude unavailable or invalid options from the actual choice and name
+default. Small work may fit either `to` or `onto light`. Show both where viable
+and explain the evidence difference. Exclude unavailable or invalid options from the actual choice and name
 why (missing framework, binding repository policy, or preset limit). Do not
 install an absent framework or waive gates as a side effect of the answer. If
 the selected preset later exceeds its limits, follow its normal upgrade to
@@ -59,8 +65,11 @@ skills use it rather than introducing additional thresholds.
 |---|---|---|
 | `onto light` | A bounded bug fix reproduced by a failing test, or a non-bug edit, within one module and an existing contract | Cross-module coordination, architecture/schema/dependency changes, a new public API/capability or changed requirement, a security-sensitive surface, or unresolved scope or risk |
 | Full `onto` | The user requests its record, or design/evidence obligations require it | Already the full path; never downgrade it automatically |
-| `to` | Bounded work without a requirement for onto's design/spec/evidence gates | Ask about incompatible scope; keep this task's selected engine |
+| `to` | Full development with a resumable plan, where onto's formal gates are not required | Ask about incompatible obligations; keep this task's selected engine |
 | `no` | Implementation and review without lifecycle records | Ask about incompatible scope; keep this task's selected engine |
+
+The following limits apply only to `onto light`. They never cap a `to` project,
+its feature count or the number of tasks in a plan.
 
 Inspect the entire diff, including tests. Size prompts reassessment, not automatic
 escalation: above five files or 200 added plus deleted lines, excluding tests and

@@ -5,8 +5,10 @@ bookkeeper binary. It keeps onto's coding standards — grounded plans,
 reviewed diffs and real verification, with configurable adversarial review — without onto's
 evidence gates, spec deltas, or dependency graph.
 
-Use it for focused work where nobody needs an audit trail beyond a plan file
-and Git history. Comparison: [workflows](workflows.md). Command details:
+Use `to` as the everyday development engine for an entire product. For example,
+you can build a side project from the first feature through later releases
+with one plan per change. A feature can span repositories and sessions.
+Comparison: [workflows](workflows.md). Command details:
 [to reference](to-reference.md). Design rationale:
 [to-framework-design.md](../to-framework-design.md).
 
@@ -76,7 +78,8 @@ for an endpoint you named, a real decision, or a hard blocker.
 ## The plan contract
 
 `plan.md` is the change's single durable record — planning, decisions, review
-outcomes, and final evidence all live here. Keep it under a screen.
+outcomes, and final evidence all live here. For a larger feature, group tasks
+by independently testable outcome and keep the final check end to end.
 
 ```markdown
 # tune-cache
@@ -256,9 +259,9 @@ If the requested endpoint is already satisfied, report what you observed.
 
 ## Growing out of to
 
-Engine choice is fixed per task. If a `to` change turns out to need onto's
-record, the coordinator asks you for a scope decision. You can convert
-explicitly:
+Keep using `to` as the project grows. If a change requires onto's formal
+record, the coordinator asks for a scope decision. For an eligible active
+change without registered worktree bindings, you can convert explicitly:
 
 ```console
 $ to promote tune-cache --yes

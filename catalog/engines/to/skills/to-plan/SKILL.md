@@ -120,8 +120,10 @@ including workspace roots and dirty-work decisions, even on direct entry.
 
 ## Rules
 
-- Keep the plan under a screen where possible. A plan nobody reads is
-  ceremony, and ceremony is what to exists to avoid.
+- Keep the plan as short as the work allows. For a larger feature, group tasks
+  by observable outcome, state dependencies and verify the combined behavior.
+  Record design decisions in `## Notes` or link existing project documents.
+  Keep the requested scope intact; do not turn each task into another change.
 - A task is bite-sized when one implementer can finish and verify it without
   inventing requirements. Split by independently reviewable behavior, not by
   arbitrary file count or by separate "code" and "tests" tasks.

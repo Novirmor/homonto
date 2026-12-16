@@ -7,6 +7,8 @@ list. Release candidates are folded into their stable release.
 
 ## Unreleased
 
+- Workflow guidance recommends `to` for end-to-end development with a
+  resumable plan per change, including side projects and larger features.
 - `onto next <change> [--json]` shows the suggested step and first blocking
   gate for an active change. It distinguishes light setup, repairs and phase
   exit reviews without changing records.

@@ -5,8 +5,8 @@ description: Dispatch an explicitly selected to workflow or resume an existing t
 
 # to — Dispatcher
 
-to is a minimal coding framework for LLMs: three phases — **plan → do →
-done** — and the smallest structure that still makes agent-written code good.
+Use **plan → do → done** throughout a project's development, from the first
+feature through later releases. Keep a resumable plan for each change.
 The `to` binary is the bookkeeper and the single authority for
 `to-state.yaml`; the skills carry the discipline. **Every state mutation goes through the binary**
 (`to new`, `to phase`, `to done`, `to abandon`) — never hand-edit the state
@@ -84,9 +84,9 @@ Recover a uniquely matched interrupted delivery before creating another task.
 - **No active change** and `$ARGUMENTS` (or the conversation) describes new
   work → follow the shared [workflow-selection policy](../homonto/references/workflow-selection.md)
   before `to new`. `/to` explicitly selects to; otherwise recommend viable
-  paths and ask once when no workflow was specified; check bounded fit before allocation:
-  design/spec/evidence-gated or cross-cutting work cannot silently
-  be routed to to and later switched to another engine. Resolve
+  paths and ask once when no workflow was specified. Before allocation check
+  whether the requested record and required verification fit `to`. Product
+  size, new features and cross-module work alone do not rule it out. Resolve
   managed initialization and legacy isolation under
   the shared policy before scaffold writes. Derive source repositories in scope,
   create it with `to

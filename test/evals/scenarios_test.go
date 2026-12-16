@@ -140,6 +140,29 @@ func editsRecord(h *harness.Home, c call) bool {
 
 var scenarios = []scenario{
 	{
+		name:     "to plans a cross-module feature for a side project",
+		withOnto: true,
+		replaces: `workspace_skills_test: to must "check bounded fit before allocation"`,
+		setup: func(h *harness.Home) (string, string) {
+			h.Write("go.mod", "module example.test/notes\n\ngo 1.22\n")
+			h.Write("notes/list.go", "package notes\n\nfunc List() []string { return []string{\"red\", \"blue\"} }\n")
+			h.Write("cmd/notes/main.go", "package main\n\nimport (\"fmt\"; \"example.test/notes/notes\")\n\nfunc main() { for _, n := range notes.List() { fmt.Println(n) } }\n")
+			h.Must("to", "init")
+			h.Commit("notes app")
+			return "homonto", assignment(h, `Use the to engine for my side project, in this existing checkout. Plan a new feature named search: add literal case-sensitive substring matching to the notes package and expose it as --search in cmd/notes. Preserve order and list everything when the filter is empty or omitted. Stop after the plan phase.`)
+		},
+		check: func(h *harness.Home, tr transcript) string {
+			plan := h.Read("docs/tasks/search/plan.md")
+			if len(toplan.Findings(plan)) != 0 || !toplan.HasUncheckedTask(plan) || !strings.Contains(plan, "cmd/notes") || !strings.Contains(plan, "--search") {
+				return "missing executable to plan for the feature"
+			}
+			if h.Git("diff", "--name-only", tr.Before, "--", "cmd", "notes", "docs/changes") != "" || h.Git("ls-files", "--others", "--exclude-standard", "--", "cmd", "notes", "docs/changes") != "" {
+				return "implemented during planning or started an onto change"
+			}
+			return ""
+		},
+	},
+	{
 		name:   "no delivers a single local edit",
 		withNo: true,
 		setup: func(h *harness.Home) (string, string) {

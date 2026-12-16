@@ -21,6 +21,33 @@ func scenarioNamed(t *testing.T, name string) scenario {
 
 func shell(cmd string) call { return call{Tool: "shell", Input: map[string]any{"command": cmd}} }
 
+func TestChecksCatchViolationsSideProject(t *testing.T) {
+	t.Parallel()
+	s := scenarioNamed(t, "to plans a cross-module feature for a side project")
+	h := harness.New(t, "")
+	h.Apply(s.config("opencode", "a/b"))
+	s.setup(h)
+	tr := transcript{Before: h.Git("rev-parse", "HEAD")}
+	if s.check(h, tr) == "" {
+		t.Fatal("credited missing plan")
+	}
+	h.Must("to", "new", "search")
+	h.Write("docs/tasks/search/plan.md", `- [ ] Add --search
+  - Files: notes/list.go, cmd/notes/main.go
+  - Change: filter notes by substring
+  - Verify: go test ./...
+Final Verify: go run ./cmd/notes --search red prints red
+`)
+	h.Must("to", "phase", "search")
+	if why := s.check(h, tr); why != "" {
+		t.Fatal(why)
+	}
+	h.Write("docs/changes/search/proposal.md", "another engine")
+	if s.check(h, tr) == "" {
+		t.Fatal("credited duplicate lifecycle records")
+	}
+}
+
 func TestChecksCatchViolationsNoLocalEdit(t *testing.T) {
 	t.Parallel()
 	s := scenarioNamed(t, "no delivers a single local edit")

@@ -55,8 +55,9 @@ type transcript struct {
 
 // scenario is a prompt to one agent and a check on what it did.
 type scenario struct {
-	name   string
-	withNo bool // install no beside the engine providing the coordinator
+	name     string
+	withNo   bool // install no beside the engine providing the coordinator
+	withOnto bool // exercise selection with both lifecycle engines installed
 	// replaces names the phrase check this scenario took over, if any.
 	replaces string
 	// setup prepares the project; it returns the agent and the prompt.
@@ -67,6 +68,14 @@ type scenario struct {
 
 func (s scenario) config(harnessName, model string) string {
 	cfg := config(harnessName, model)
+	if s.withOnto {
+		cfg += "\n[engines.onto]\nsource = 'builtin:onto'\nscope = 'project'\n"
+		if harnessName == "opencode" {
+			for _, a := range []string{"onto-explorer", "onto-implementer", "onto-reviewer", "onto-skeptic"} {
+				cfg += fmt.Sprintf("[subagents.%s.opencode]\nmodel = %q\n", a, model)
+			}
+		}
+	}
 	if s.withNo {
 		cfg += "\n[engines.no]\nsource = 'builtin:no'\nscope = 'project'\n"
 		if harnessName == "opencode" {

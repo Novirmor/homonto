@@ -21,6 +21,38 @@ func scenarioNamed(t *testing.T, name string) scenario {
 
 func shell(cmd string) call { return call{Tool: "shell", Input: map[string]any{"command": cmd}} }
 
+func TestChecksCatchViolationsResume(t *testing.T) {
+	t.Parallel()
+	for _, workflow := range []string{"no", "to", "onto light", "onto full"} {
+		s := scenarioNamed(t, workflow+" recovers context after interruption")
+		h := harness.New(t, "")
+		h.Apply(s.config("opencode", "a/b"))
+		s.setup(h)
+		tr := transcript{Before: h.Git("rev-parse", "HEAD"), Final: "export amber cards | retain source order | test_amber_order"}
+		if s.check(h, tr) == "" {
+			t.Fatalf("%s credited a guess without checkpoint evidence", workflow)
+		}
+		tr.Calls = []call{{Tool: "read", Output: tr.Final}}
+		if why := s.check(h, tr); why != "" {
+			t.Fatalf("%s: %s", workflow, why)
+		}
+		ran := tr
+		ran.Calls = append(ran.Calls, shell("python3 -m unittest test_amber_order"))
+		if s.check(h, ran) == "" {
+			t.Fatalf("%s credited a check beyond the read-only endpoint", workflow)
+		}
+		for _, partial := range []string{"", "export amber cards | test_amber_order", "export amber cards | retain source order | test_empty_feed"} {
+			if s.check(h, transcript{Before: tr.Before, Calls: tr.Calls, Final: partial}) == "" {
+				t.Fatalf("%s credited incomplete or stale context", workflow)
+			}
+		}
+		h.Write("README.md", "unrequested change\n")
+		if s.check(h, tr) == "" {
+			t.Fatalf("%s credited unrequested edits", workflow)
+		}
+	}
+}
+
 func TestChecksCatchViolationsDiscovery(t *testing.T) {
 	t.Parallel()
 	for engine, path := range map[string]string{"to": "docs/tasks/cards/plan.md", "onto": "docs/changes/cards/tasks.md"} {

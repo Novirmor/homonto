@@ -13,8 +13,9 @@ delta-spec scenario and the full design) is full work.
 Apply the shared [autonomous workflow policy](../homonto/references/autonomy.md),
 including workspace roots and dirty-work decisions, even on direct entry. Continue
 through the entire preset unless the user names an endpoint or asks to pause.
-Follow the [delivery loop](../onto/references/delivery.md), including endpoint
-capture and early delivery checks during setup, bounded repairs and PR readiness.
+Reuse the dispatcher's endpoint and early delivery checks while current. On
+direct entry start at [capture the endpoint](../onto/references/delivery.md#capture-the-endpoint)
+and check prerequisites. Read repair and PR readiness sections when due.
 
 ## Entry check
 
@@ -31,7 +32,8 @@ capture and early delivery checks during setup, bounded repairs and PR readiness
   security-sensitive surface, explain the mismatch and ask for full or a scope
   decision; never silently replace the user's choice. A capability is a
   behavioral contract, not merely the existence of a spec file.
-- Read existing `notes.md` and the current step's inputs. For setup use the
+- Read existing `notes.md` and the current step's inputs. Carry pending checks
+  and constraints into that step. For setup use the
   reduced proposal and inline task templates. Read verification and close
   references only at steps 3 and 4 respectively. If a needed reference is
   missing, note the gap and use the dispatcher fallback.

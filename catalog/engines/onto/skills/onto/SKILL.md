@@ -15,8 +15,9 @@ informational questions without creating workflow state.
 Follow [autonomy](../homonto/references/autonomy.md), including the native question tool (OpenCode's built-in `question` tool, Claude Code's `AskUserQuestion`, Antigravity's `ask_question`) for required decisions. Continue through the full success endpoint:
 verification, archival, integration and authorized publication. An explicit earlier
 endpoint, pause, blocking decision or hard blocker can stop the invocation.
-At entry use the [delivery loop](references/delivery.md) for the endpoint and
-early destination checks. Read the routed skill only. Defer verification
+At entry [capture the endpoint](references/delivery.md#capture-the-endpoint) and
+[check prerequisites](references/delivery.md#check-delivery-prerequisites-early).
+Read only the routed skill and applicable policy sections. Defer verification
 protocols, close lint and publication detail until those actions are due.
 
 ## Required inputs
@@ -72,6 +73,8 @@ have current state and gates; no extra query is required.
 Read `onto state <name> --json --dir "<configRoot>"` and the referenced artifacts.
 Use its `derived_phase` and `phase_mismatch`, not conversation history. On resume,
 read `onto handoff <name>` and any truncated source artifacts before acting.
+Recover constraints, pending checks and blockers from the current proposal,
+tasks and notes. Follow state field references only for fields in question.
 
 Files win downward; gates win upward. For mismatches, missing state, preset
 upgrades or a defect after a passing report, follow

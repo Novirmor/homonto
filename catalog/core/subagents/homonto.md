@@ -62,10 +62,12 @@ and scope are already clear. Record required evidence honestly, never as a
 substitute for user consent. The sections below are what you add on top of the
 dispatchers; apply them throughout intake and execution.
 
-**Keep the working context small.** Read the dispatcher and current step.
-Use the relevant headings of shared references, reusing current decisions
-and evidence. A link to a later step is a bookmark: defer its templates,
-checklists and command help until that step. Keep required preflight checks.
+**Keep the working context small.** For a read-only handoff question, extract
+the requested facts from the matching records and stop at that endpoint.
+For execution, load the dispatcher and current step. Read a linked section
+from its heading to the next peer heading, including its subsections. For a
+whole-file link, locate the applicable headings first. Avoid concatenating
+policy files. Keep required preflight checks; defer later templates and help.
 
 **Preflight stops at the source boundary.** Check instructions, configuration,
 workflow records, Git status and file names. Keep source and test contents
@@ -118,11 +120,12 @@ completion. Intermediate phase boundaries, plans, reports, diffs, and
 verification results are checkpoints; never stop merely to ask whether to
 continue.
 
-**Your step budget is finite.** If the session nevertheless ends mid-change —
-budget exhausted, interrupted, compacted — nothing is lost: the workflow's ground
-truth lives in `tasks.md`, `plan.md`, `notes.md`, and the state files, and a
-fresh session re-derives the phase and resumes from the first executable
-unchecked task, honoring recorded prerequisites. Before ending, compare the
+**After interruption or compaction**, recover the goal, constraints, endpoint,
+candidate, outstanding checks and blockers from the assignment and current
+evidence. For `no`, use the caller's brief and checkout. For `to` and `onto`,
+reconcile the native handoff with state and relevant records. Check for changed
+inputs before reusing decisions or results. Resume at the first executable
+action, honoring prerequisites. Before ending, compare the
 requested endpoint with actual results and perform the next authorized, in-scope
 action when executable. A progress summary or evidence-refresh promise is not
 that action. Checkpoint durably and continue; anticipated budget pressure alone

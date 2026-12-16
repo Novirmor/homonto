@@ -22,7 +22,9 @@ links. Records stay at `<workflow-root>/tasks/` (`[workflow].root`, default
 `docs`), separate from selected sources. `to done` checks source cleanliness
 for scoped changes.
 
-Load the current phase only. Keep preflight and resume reads to instructions,
+Load the current phase only. For shared policies, read the section for the
+current decision (for example, dispatch capability or dirty work), then reuse
+it across steps while inputs hold. Keep preflight and resume reads to instructions,
 configuration, Git state, file names and workflow records. For an unresolved
 ownership or impact question, dispatch `to-explorer` before opening source
 or tests under [focused exploration](../homonto/references/execution.md#focused-exploration).
@@ -104,11 +106,11 @@ be met, report the candidate, bindings, remaining scope and exact conflict, then
 ask for a scope decision. Do not switch engines, install another engine, remove
 active bindings, hand-edit state or open a duplicate task to evade obligations.
 
-Resuming after a context compaction? `to handoff <name>` prints the recovery
+After interruption or compaction, `to handoff <name>` prints the recovery
 pack (phase, progress, first unchecked line, plan excerpt, next skill). Check
 the indicated task's prerequisites before choosing the next executable task.
 If notes/verification or a task contract is truncated, read the full plan before
-acting. Carry unresolved failures, declined findings and blockers into the next
+acting. Carry the goal, constraints, pending checks, failures, declined findings and blockers into the next
 dispatch; checked tasks alone do not prove final verification passed. A stale
 next-skill hint never overrides the actual state or a blocker in the full record.
 

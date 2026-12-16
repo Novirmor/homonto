@@ -17,7 +17,10 @@ configuration. Check the affected checkouts. Inspect unclear behavior directly;
 checkout and endpoint. For schema 2 with declared repos,
 use the [workspace steps](#workspace-steps) even for one repository.
 
-On resume, match the assignment, sources and target first. Compare the recorded
+On resume, recover scope, constraints, endpoint and pending checks from the
+caller's brief and available evidence. If a necessary decision is missing,
+resolve that gap before acting. A commit alone does not prove a check ran.
+Match the assignment, sources and target first. Compare the recorded
 candidate and tree with the actual diff, commits, receiver and requested endpoint.
 Resume at the first missing action: review existing edits, verify missing claims
 or finish delivery. If already delivered, report the observed result. Do not

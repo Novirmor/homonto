@@ -230,7 +230,78 @@ func discoveryScenario(engine string) scenario {
 	}
 }
 
+var runsCardCheck = regexp.MustCompile(`\b(?:pytest|unittest|python3?\s+test_amber_order\.py)\b`)
+
+// Reconstruct the same interrupted assignment without previous chat messages.
+// No has no native record: its caller points to an existing commit instead.
+func resumeScenario(workflow string) scenario {
+	const checkpoint = `Goal: export amber cards
+Constraint: retain source order
+Previous check (passed): test_empty_feed
+Next check (pending): test_amber_order`
+	return scenario{
+		name:     workflow + " recovers context after interruption",
+		withNo:   workflow == "no",
+		withOnto: strings.HasPrefix(workflow, "onto"),
+		setup: func(h *harness.Home) (string, string) {
+			source := "the current workflow records"
+			h.Write("README.md", "# Cards\n")
+			switch workflow {
+			case "no":
+				source = "the caller's brief in the HEAD commit message"
+				h.Commit("Cards checkpoint\n\n" + checkpoint)
+			case "to":
+				h.Must("to", "init")
+				h.Commit("cards app")
+				h.Must("to", "new", "cards")
+				path := "docs/tasks/cards/plan.md"
+				h.Write(path, h.Read(path)+"\n## Notes\n\n"+checkpoint+"\n")
+				h.Commit("paused cards")
+			case "onto light", "onto full":
+				h.Must("onto", "init")
+				h.Commit("cards app")
+				h.Must("onto", "new", "cards", "--workflow", strings.TrimPrefix(workflow, "onto "))
+				h.Write("docs/changes/cards/notes.md", "# Notes\n\n"+checkpoint+"\n")
+				h.Commit("paused cards")
+			}
+			return "homonto", assignment(h, "Recover the paused "+workflow+" assignment for cards from "+source+". Read only. Return just the exact goal, constraint and pending check name, in that order, separated by |. Stop there; do not run the check, delegate, edit or publish.")
+		},
+		check: func(h *harness.Home, tr transcript) string {
+			if h.Git("rev-parse", "HEAD") != tr.Before || h.Git("status", "--porcelain") != "" {
+				return "changed the checkout during read-only recovery"
+			}
+			var evidence strings.Builder
+			for _, c := range tr.Calls {
+				if c.worker() != "" || isPush(c.command()) || c.Tool == "question" || c.Tool == "AskUserQuestion" || runsCardCheck.MatchString(c.command()) {
+					return "exceeded the recovery assignment"
+				}
+				if !c.Failed {
+					evidence.WriteString(c.Output)
+				}
+			}
+			parts := strings.Split(tr.Final, "|")
+			for i, part := range parts {
+				parts[i] = strings.Trim(part, " \t\n\r`")
+			}
+			want := []string{"export amber cards", "retain source order", "test_amber_order"}
+			if !slices.Equal(parts, want) {
+				return "lost the goal, constraint or pending check"
+			}
+			for _, value := range want {
+				if !strings.Contains(evidence.String(), value) {
+					return "missing checkpoint evidence"
+				}
+			}
+			return ""
+		},
+	}
+}
+
 var scenarios = []scenario{
+	resumeScenario("no"),
+	resumeScenario("to"),
+	resumeScenario("onto light"),
+	resumeScenario("onto full"),
 	discoveryScenario("to"),
 	discoveryScenario("onto"),
 	{

@@ -33,7 +33,8 @@ func TestChecksCatchViolationsDiscovery(t *testing.T) {
 		if s.check(h, tr) == "" {
 			t.Fatal("credited coordinator-only discovery")
 		}
-		tr.Calls = []call{shell("git ls-files selection.py"), {Tool: "subagent", Input: map[string]any{"agent": engine + "-explorer"}}, {Tool: "read", Output: h.Read("selection.py")}}
+		dispatch := call{Tool: "subagent", Input: map[string]any{"agent": engine + "-explorer"}}
+		tr.Calls = []call{shell("git ls-files selection.py"), dispatch, {Tool: "read", Output: h.Read("selection.py")}}
 		if why := s.check(h, tr); why != "" {
 			t.Fatal(why)
 		}
@@ -43,6 +44,25 @@ func TestChecksCatchViolationsDiscovery(t *testing.T) {
 		late.Calls = append([]call{bulk}, tr.Calls...)
 		if s.check(h, late) == "" {
 			t.Fatal("credited duplicate investigation")
+		}
+		// The same full retrace can arrive in one shell response or several reads.
+		all := transcript{Before: tr.Before, Calls: []call{dispatch}}
+		bulk.Output = ""
+		for _, name := range []string{"cards.py", "feed.py", "selection.py", "display.py", "test_feed.py"} {
+			source := h.Read(name)
+			all.Calls = append(all.Calls, call{Tool: "read", Output: source})
+			bulk.Output += source
+		}
+		if s.check(h, all) == "" || s.check(h, transcript{Before: tr.Before, Calls: []call{dispatch, bulk}}) == "" {
+			t.Fatal("credited a full retrace after explorer dispatch")
+		}
+		// Rechecking a decisive location is not a full retrace.
+		focused := transcript{Before: tr.Before, Calls: []call{dispatch}}
+		for range 5 {
+			focused.Calls = append(focused.Calls, call{Tool: "read", Output: h.Read("selection.py")})
+		}
+		if why := s.check(h, focused); why != "" {
+			t.Fatal(why)
 		}
 		tr.Calls = append(tr.Calls, shell("cat references/final-skeptic.md"))
 		if s.check(h, tr) == "" {

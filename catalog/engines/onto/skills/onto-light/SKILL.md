@@ -23,8 +23,9 @@ capture and early delivery checks during setup, bounded repairs and PR readiness
   dispatcher routes every phase of a light change here.
 - For an unexplained symptom, dispatch `onto-explorer` with the symptom,
   Repo and absolute Cwd before opening any implementation or test files.
-  Keep even a short source listing by content out of the setup read. Validate
-  cited locations after the answer and reuse them in Grounding.
+  After the answer, check the decisive lines or run a focused probe. Use the
+  cited caller path and test in Grounding and the inline task without tracing
+  the whole path again.
 - Validate the shared [eligibility table](../homonto/references/workflow-selection.md#eligibility-and-escalation).
   If an explicit light request needs a new contract, design, or a
   security-sensitive surface, explain the mismatch and ask for full or a scope

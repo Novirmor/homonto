@@ -45,12 +45,10 @@ selected and recorded.
 
 ### 1. Explore ground truth
 
-Before proposing anything, read the real system: your configured
-code-intelligence provider's queries for structure and call paths when
-available (the preflight may have recorded a direct-file-reading fallback),
-then the actual files. Map the
-integration points the proposal touches. Never design against an imagined
-codebase.
+Start with validated proposal Grounding. Reuse its integration map while the
+inputs hold. For gaps, use the configured code-intelligence queries when
+available and check the relevant source lines. Preflight may have recorded a
+direct-file-reading fallback.
 Use `onto-explorer` under the shared [focused exploration policy](../homonto/references/execution.md#focused-exploration)
 to map unfamiliar behavior, ownership and integration impact before proposing an
 approach; dispatch independent discovery questions concurrently.

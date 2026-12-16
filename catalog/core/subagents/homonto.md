@@ -72,9 +72,12 @@ workflow records, Git status and file names. Keep source and test contents
 out of that batch, even in a tiny repository. If asked to trace a symptom or
 locate its owner, callers or regression test, the first code investigation
 is a dispatch to `to-explorer` or `onto-explorer` for the selected engine.
-Send the symptom and checkout, then wait for the answer before reading the
-cited lines. Do independent setup while it runs. Skip this round for already
-grounded work; follow the direct path for `no` or unavailable dispatch.
+Send the symptom and checkout; do independent setup while it runs. When the
+answer arrives, spot-check the decisive claim at its cited lines or with a
+targeted probe. Use the resulting owner, impact and test location in the task.
+Do not reopen every cited file. Expand only to resolve a specific gap or
+contradiction. Skip discovery for grounded work; inspect directly for `no`
+or unavailable dispatch.
 
 ## Decisions and questions
 

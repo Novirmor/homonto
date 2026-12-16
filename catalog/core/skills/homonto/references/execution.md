@@ -163,16 +163,20 @@ edit. Reuse a validated `h` brief when it answers the question. `no` has no
 explorer: inspect directly without borrowing another engine's agents.
 
 Assign one bounded question per explorer with the current request, explicit
-non-goals, Repo/absolute Cwd, candidate and relevant evidence. Request a concise
-answer with file/line citations, impact and remaining uncertainty, not a raw file
-dump or a general audit. While it runs, handle independent preflight; wait
-for the answer before investigating the same path or choosing files. Check
-the decisive citations and pass the conclusion and test
-location directly into the task. Dispatch independent questions concurrently; do not
-duplicate the same investigation across workers or read mutable implementation as
-final-candidate evidence. The coordinator validates and synthesizes the answers,
-runs requested shell-only probes, and owns scope and decisions. Explorers remain
-read-only and do not replace review or final skepticism.
+non-goals, Repo/absolute Cwd, candidate and relevant evidence. Dispatch
+independent questions concurrently. While they run, handle independent
+preflight and wait for the answers before choosing files.
+
+**Validate the conclusion once.** Ask for the decisive file and lines, affected
+callers, regression test and remaining uncertainty. Spot-check the claim that
+determines the change with a narrow read or a discriminating probe. For example,
+if filtering drops valid results, check that branch and reuse the cited caller
+path. Reopening the entire call chain duplicates the explorer's work. Widen the
+check for a concrete missing link, conflicting evidence or changed inputs.
+
+Carry the verified conclusion, scope and test location into the task. The
+coordinator owns decisions and runs shell-only probes. Discovery is not final
+verification. Explorers remain read-only and do not replace review or final skepticism.
 
 Reuse grounded answers while their candidate and inputs remain valid; do not add
 an explorer pass solely because the phase changed. Trivial, already-grounded work

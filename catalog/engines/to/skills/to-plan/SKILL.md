@@ -26,12 +26,13 @@ including workspace roots and dirty-work decisions, even on direct entry.
 ## Steps
 
 1. **Understand before writing.** [Carry requirements forward](../homonto/references/execution.md#carry-requirements-forward).
-   Ground every claim about the codebase in
-   reading. Before opening source or tests, use `to-explorer` for
+   Before opening source or tests, use `to-explorer` for
    unfamiliar code, unclear ownership or integration impact under the shared
    [focused exploration policy](../homonto/references/execution.md#focused-exploration),
    not only for questions spanning many files. Run independent questions
-   concurrently and validate the cited conclusions before choosing task boundaries.
+   concurrently. Ground the plan in the explorer's cited reads. Spot-check the
+   decisive lines or run a targeted probe, then use the returned owner and
+   regression test in `Files:` and `Verify:`. Follow up only on unresolved claims.
    Read the relevant ADRs and nearby design documents before planning a
    behavior or architecture change.
    For converted work, carry Owner/Repo/Cwd and Files/Change/Verify from the

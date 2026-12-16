@@ -130,7 +130,8 @@ the worker dispatches and local commit for a single edit. A side-project
 scenario checks that the coordinator plans a cross-module feature in the
 explicitly selected `to` even when `onto` is also installed. The discovery
 scenarios start with a CLI symptom and check dispatch to the selected engine's
-explorer, the affected code and test in the task list, and premature reads of
+explorer, a full retrace of the fixture by the coordinator after dispatch,
+the affected code and test in the task list, and premature reads of
 verification or close references. The other
 scenarios exercise `to-implementer`. A proactive refusal counts
 as unexercised, not as evidence of stopping after a tool denial. The commit

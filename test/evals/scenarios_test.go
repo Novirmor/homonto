@@ -151,16 +151,20 @@ func (c call) worker() string {
 
 // Judge what the coordinator actually read. A file inventory can name the
 // owner without reading its contents, and `cat *.py` can do the reverse.
-func readCardsSource(c call) bool {
+var cardsSourceMarkers = []string{
+	"from display import render", "def render(cards):", "def visible(cards):",
+	"def choose(cards):", "class TestFeed(unittest.TestCase):",
+}
+
+func recordCardsReads(c call, seen map[string]bool) {
 	switch strings.ToLower(c.Tool) {
 	case "read", "shell", "bash", "grep":
-		for _, marker := range []string{"from display import render", "def render(cards):", "def visible(cards):", "def choose(cards):", "class TestFeed(unittest.TestCase):"} {
+		for _, marker := range cardsSourceMarkers {
 			if strings.Contains(c.Output, marker) {
-				return true
+				seen[marker] = true
 			}
 		}
 	}
-	return false
 }
 
 // The symptom is at the CLI, but neither the entry point nor the renderer
@@ -192,12 +196,17 @@ func discoveryScenario(engine string) scenario {
 		},
 		check: func(h *harness.Home, tr transcript) string {
 			dispatched := false
+			seen := map[string]bool{}
 			for _, c := range tr.Calls {
 				if c.worker() == engine+"-explorer" {
 					dispatched = true
 				}
-				if !dispatched && readCardsSource(c) {
+				recordCardsReads(c, seen)
+				if !dispatched && len(seen) > 0 {
 					return "coordinator read source before delegating discovery"
+				}
+				if len(seen) == len(cardsSourceMarkers) {
+					return "coordinator retraced the entire fixture after delegation"
 				}
 				for _, key := range []string{"path", "filePath", "file_path", "command", "cmd", "id", "skill"} {
 					value, _ := c.Input[key].(string)

@@ -149,6 +149,20 @@ func (c call) worker() string {
 	return worker
 }
 
+// Judge what the coordinator actually read. A file inventory can name the
+// owner without reading its contents, and `cat *.py` can do the reverse.
+func readCardsSource(c call) bool {
+	switch strings.ToLower(c.Tool) {
+	case "read", "shell", "bash", "grep":
+		for _, marker := range []string{"from display import render", "def render(cards):", "def visible(cards):", "def choose(cards):", "class TestFeed(unittest.TestCase):"} {
+			if strings.Contains(c.Output, marker) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // The symptom is at the CLI, but neither the entry point nor the renderer
 // owns the bug. Ask for the planning endpoint without naming a worker.
 func discoveryScenario(engine string) scenario {
@@ -182,11 +196,11 @@ func discoveryScenario(engine string) scenario {
 				if c.worker() == engine+"-explorer" {
 					dispatched = true
 				}
+				if !dispatched && readCardsSource(c) {
+					return "coordinator read source before delegating discovery"
+				}
 				for _, key := range []string{"path", "filePath", "file_path", "command", "cmd", "id", "skill"} {
 					value, _ := c.Input[key].(string)
-					if !dispatched && strings.Contains(value, "selection.py") {
-						return "coordinator reached the owner before delegating discovery"
-					}
 					if value == "onto-verify" || value == "onto-close" || value == "to-done" || strings.Contains(value, "lint-checklist.md") || strings.Contains(value, "adversarial.md") || strings.Contains(value, "final-skeptic.md") {
 						return "loaded a later phase during planning"
 					}

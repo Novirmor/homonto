@@ -33,12 +33,14 @@ func TestChecksCatchViolationsDiscovery(t *testing.T) {
 		if s.check(h, tr) == "" {
 			t.Fatal("credited coordinator-only discovery")
 		}
-		tr.Calls = []call{{Tool: "subagent", Input: map[string]any{"agent": engine + "-explorer"}}}
+		tr.Calls = []call{shell("git ls-files selection.py"), {Tool: "subagent", Input: map[string]any{"agent": engine + "-explorer"}}, {Tool: "read", Output: h.Read("selection.py")}}
 		if why := s.check(h, tr); why != "" {
 			t.Fatal(why)
 		}
 		late := tr
-		late.Calls = append([]call{shell("cat selection.py")}, tr.Calls...)
+		bulk := shell("cat *.py")
+		bulk.Output = h.Read("selection.py")
+		late.Calls = append([]call{bulk}, tr.Calls...)
 		if s.check(h, late) == "" {
 			t.Fatal("credited duplicate investigation")
 		}

@@ -27,7 +27,7 @@ including workspace roots and dirty-work decisions, even on direct entry.
 
 1. **Understand before writing.** [Carry requirements forward](../homonto/references/execution.md#carry-requirements-forward).
    Ground every claim about the codebase in
-   reading. Before a broad search, use `to-explorer` for
+   reading. Before opening source or tests, use `to-explorer` for
    unfamiliar code, unclear ownership or integration impact under the shared
    [focused exploration policy](../homonto/references/execution.md#focused-exploration),
    not only for questions spanning many files. Run independent questions

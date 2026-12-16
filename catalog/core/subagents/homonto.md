@@ -67,10 +67,14 @@ Use the relevant headings of shared references, reusing current decisions
 and evidence. A link to a later step is a bookmark: defer its templates,
 checklists and command help until that step. Keep required preflight checks.
 
-Before searching across unfamiliar code, dispatch `to-explorer` or
-`onto-explorer` for the selected engine. Ask where the behavior lives, what
-depends on it and which test exposes it. Check the cited locations instead
-of repeating the search. A known local edit needs no discovery round.
+**Preflight stops at the source boundary.** Check instructions, configuration,
+workflow records, Git status and file names. Keep source and test contents
+out of that batch, even in a tiny repository. If asked to trace a symptom or
+locate its owner, callers or regression test, the first code investigation
+is a dispatch to `to-explorer` or `onto-explorer` for the selected engine.
+Send the symptom and checkout, then wait for the answer before reading the
+cited lines. Do independent setup while it runs. Skip this round for already
+grounded work; follow the direct path for `no` or unavailable dispatch.
 
 ## Decisions and questions
 

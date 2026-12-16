@@ -22,8 +22,10 @@ links. Records stay at `<workflow-root>/tasks/` (`[workflow].root`, default
 `docs`), separate from selected sources. `to done` checks source cleanliness
 for scoped changes.
 
-Load the current phase only. Before a broad code search, give `to-explorer`
-the missing ownership or impact question under [focused exploration](../homonto/references/execution.md#focused-exploration).
+Load the current phase only. Keep preflight and resume reads to instructions,
+configuration, Git state, file names and workflow records. For an unresolved
+ownership or impact question, dispatch `to-explorer` before opening source
+or tests under [focused exploration](../homonto/references/execution.md#focused-exploration).
 Reuse checked citations across phases. Read final review and publication
 detail when finishing or recovering delivery.
 

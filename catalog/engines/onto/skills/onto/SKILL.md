@@ -32,6 +32,11 @@ protocols, close lint and publication detail until those actions are due.
 
 ### 1. Preflight
 
+Inspect the workspace and workflow records separately from source code.
+If behavior ownership, callers or test coverage need discovery, dispatch
+`onto-explorer` before reading source or tests, including during light setup.
+Use the returned citations to ground the proposal.
+
 Run `onto version` and check the framework-install gate at configRoot. For missing
 or incompatible tooling, follow [bootstrap recovery](../homonto/references/autonomy.md#root-and-bootstrap).
 No handwritten state or fabricated installation directories. Required failures

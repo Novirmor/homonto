@@ -141,8 +141,12 @@ remain binding in direct mode.
 
 ## Focused exploration
 
-With dispatch available, default to `onto-explorer` or `to-explorer` before
-a broad code search in the selected engine, including light and resumed repairs:
+With dispatch available, default to `onto-explorer` or `to-explorer` for
+unresolved code questions in the selected engine, including light and resumed
+repairs. Dispatch **before the first source or test read** for that question.
+Listing paths for orientation is fine. Never combine preflight reads with a
+loop over the implementation, tests or a full source diff. The question is
+what triggers delegation, even if the whole project fits in one tool call.
 
 - **Before planning:** map unfamiliar code, behavior ownership, existing tests and
   integration points before choosing affected files or an approach.
@@ -161,8 +165,9 @@ explorer: inspect directly without borrowing another engine's agents.
 Assign one bounded question per explorer with the current request, explicit
 non-goals, Repo/absolute Cwd, candidate and relevant evidence. Request a concise
 answer with file/line citations, impact and remaining uncertainty, not a raw file
-dump or a general audit. While it runs, handle independent preflight or
-planning. Check the decisive citations and pass the conclusion and test
+dump or a general audit. While it runs, handle independent preflight; wait
+for the answer before investigating the same path or choosing files. Check
+the decisive citations and pass the conclusion and test
 location directly into the task. Dispatch independent questions concurrently; do not
 duplicate the same investigation across workers or read mutable implementation as
 final-candidate evidence. The coordinator validates and synthesizes the answers,

@@ -21,6 +21,10 @@ capture and early delivery checks during setup, bounded repairs and PR readiness
 - A new request the user selected for light, or an active change with
   `workflow: light`. This preset owns the change's whole lifecycle; the
   dispatcher routes every phase of a light change here.
+- For an unexplained symptom, dispatch `onto-explorer` with the symptom,
+  Repo and absolute Cwd before opening any implementation or test files.
+  Keep even a short source listing by content out of the setup read. Validate
+  cited locations after the answer and reuse them in Grounding.
 - Validate the shared [eligibility table](../homonto/references/workflow-selection.md#eligibility-and-escalation).
   If an explicit light request needs a new contract, design, or a
   security-sensitive surface, explain the mismatch and ask for full or a scope
@@ -56,10 +60,9 @@ capture and early delivery checks during setup, bounded repairs and PR readiness
 
 ### 1. Open-lite
 
-If the owner, impact or regression test is unclear, dispatch `onto-explorer`
-before searching across files or deciding that the change fits one module.
 Use [focused exploration](../homonto/references/execution.md#focused-exploration)
-even for direct edits. Validate the cited path and reuse it in Grounding.
+to resolve remaining impact questions before deciding that the change fits
+one module. Reuse valid findings, including for direct edits.
 
 **Classify the request from repository evidence first.** This sets the build
 method, not the workflow:

@@ -26,7 +26,6 @@ func TestEntryPathPolicyConsistency(t *testing.T) {
 				},
 				"skills/no/references/execution.md":                 {"../../homonto/references/execution.md#task-loop", "no-reviewer", "session evidence"},
 				"skills/to-do/SKILL.md":                             {"../homonto/references/execution.md#task-loop", "to-reviewer", "review before checkoff"},
-				"skills/onto-light/SKILL.md":                        {"../homonto/references/execution.md#task-loop", "onto-implementer", "onto-reviewer", "both build modes", "red-to-green"},
 				"skills/onto-build/SKILL.md":                        {"../homonto/references/execution.md#task-loop", "onto-reviewer", "after the last join"},
 				"skills/onto-build/references/subagent-protocol.md": {"For every task, dispatch `onto-reviewer`", "before checkoff"},
 				"skills/onto-build/references/plan.md":              {"Every task gets review"},

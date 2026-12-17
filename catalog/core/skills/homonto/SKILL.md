@@ -20,7 +20,7 @@ Engine and h skills link these shared policies; load the one the step needs.
 | Reference | Read it when |
 |---|---|
 | [autonomy](references/autonomy.md) | Deciding whether to ask, what the trusted shell allows, bootstrap, uncertainty, preserving state |
-| [workflow selection](references/workflow-selection.md) | Choosing `no`, `to`, `onto light`, or full onto for new work; light eligibility and escalation |
+| [workflow selection](references/workflow-selection.md) | Choosing `no`, `to`, or `onto` for new work |
 | [execution](references/execution.md) | Carrying requirements into tasks, dispatching workers, parallel repositories, exploration, permission blocks, terminal cleanup and evidence |
 | [workspace policy](references/workspace-policy.md) | Roots, dirty work, worktrees and receivers, source anchors, records checkpoints |
 | [review triage](references/review-triage.md) | Deciding what a review or skeptic finding becomes, and whether a repair is proportionate |
@@ -79,8 +79,7 @@ add a repo declaration rather than approving an arbitrary directory at runtime.
 ## Choose A Workflow
 
 - **onto** serves work that needs a reviewable handoff and evidence-backed
-  transitions: `open -> design -> build -> verify -> close`. Its `light` preset
-  skips the design phase for eligible work. Both default to two final skeptics.
+  transitions: `open -> design -> build -> verify -> close`. It defaults to two final skeptics.
 - **to** supports end-to-end product development with a resumable plan per
   change: `plan -> do -> done`. It suits ongoing work such as a side project.
 - **no** provides an implementer and reviewer without a binary or lifecycle.

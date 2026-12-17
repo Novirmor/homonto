@@ -21,8 +21,12 @@ func phaseGates(root, changeDir, name string, st ontostate.State) []pendingGate 
 	block := func(id, header, detail string) {
 		gates = append(gates, pendingGate{ID: id, Kind: "blocker", Blocking: true, Header: header, Question: detail})
 	}
+	if err := requireFull(st); err != nil {
+		block("workflow-upgrade", "Retired workflow", err.Error())
+		return gates
+	}
 	missingTasks := false
-	for _, file := range ontostate.RequiredArtifacts(st.Phase, st.Workflow) {
+	for _, file := range ontostate.RequiredArtifacts(st.Phase) {
 		if _, err := os.Stat(filepath.Join(changeDir, file)); err != nil {
 			block("missing-"+file, "Missing "+file, fmt.Sprintf("cannot leave %q: missing %s", st.Phase, file))
 			if file == "tasks.md" {

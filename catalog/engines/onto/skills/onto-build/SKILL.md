@@ -1,6 +1,6 @@
 ---
 name: onto-build
-description: Build an active full onto change from its confirmed design with reviewable tasks, focused commits and candidate-bound verification. Light work returns to onto-light; pause after planning only on explicit request.
+description: Build an active full onto change from its confirmed design with reviewable tasks, focused commits and candidate-bound verification. Pause after planning only on explicit request.
 ---
 
 # onto-build — Phase 3: Plan and Build
@@ -18,10 +18,6 @@ verification, repairs and the requested endpoint in the same invocation.
   phase `build`.
 - `workflow: full` → a `design.md` marked `Status: Confirmed` must exist; if
   it doesn't, the design phase isn't done — route back through `/onto`.
-- Light changes enter build directly after open-lite.
-- If dispatched here for a light change, return to `onto-light` step 2.
-  The planning steps below are full-workflow steps; preset repairs retain their
-  inline contracts and existing mode, with no new design or plan requirement.
 - On a downward mismatch, repair the build artifacts while leaving the later
   recorded phase unchanged. After tasks are checked, return through `/onto`
   instead of advancing an already-ahead state.
@@ -101,10 +97,7 @@ shared preserve/isolate/cleanup decision, not an automatic worktree or commit.
 Checkpoint owned Markdown records in managed mode; retain named manual records
 commits in existing mode. Never copy `.env` or untracked input automatically.
 For branch isolation, create the source branch `<type>/YYYYMMDD/<change-name>`
-only in its safe selected execution root. Type prefix: `feature` for full,
-`light` for light; an escalated light change keeps its original branch
-(the proposal's upgrade annotation records the lifecycle, not the branch
-name).
+only in its safe selected execution root. Use the `feature` prefix for new branches; retain existing branches on resume.
 
 ### 3. Execute task by task
 

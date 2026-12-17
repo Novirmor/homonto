@@ -13,10 +13,7 @@ import (
 func TestNextRoutesWithoutChangingTheRecordedPhase(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct{ name, workflow, phase, derived, skill, action, blocker string }{
-		{"empty preset", "light", "open", "build", "onto-light", "setup", ""},
-		{"missing setup", "light", "build", "build", "onto-light", "setup", "tasks"},
-		{"inline build", "light", "build", "build", "onto-light", "resolve", "tasks"},
-		{"inline repair", "light", "verify", "build", "onto-light", "repair", "verify-result"},
+		{"retired workflow", "light", "build", "build", "onto", "upgrade", "workflow-upgrade"},
 		{"full design revision", "full", "build", "design", "onto-design", "repair", "tasks"},
 		{"files ahead", "full", "open", "build", "onto-open", "resolve", "proposal-approved"},
 		{"execution advice", "full", "build", "verify", "onto-build", "review-exit", ""},
@@ -33,28 +30,13 @@ func TestNextRoutesWithoutChangingTheRecordedPhase(t *testing.T) {
 			}
 			mutateState(t, root, "demo", func(st *ontostate.State) {
 				st.Workflow = tc.workflow
-				if tc.name == "inline repair" || tc.name == "inline build" {
-					st.ProposalApproved, st.Isolation = "reviewed", "branch"
-				}
 				if tc.name == "stale pass" {
 					st.Verify.Result = "pass"
 					st.Verify.Heads = map[string]string{"": base}
 				}
 			})
-			if tc.workflow == "light" {
-				for _, file := range []string{"design.md", "plan.md"} {
-					if err := os.Remove(filepath.Join(dir, file)); err != nil && !os.IsNotExist(err) {
-						t.Fatal(err)
-					}
-				}
-				writeFile(t, filepath.Join(dir, "tasks.md"), "")
-			} else {
-				writeFile(t, filepath.Join(dir, "design.md"), "Status: Confirmed\n")
-			}
+			writeFile(t, filepath.Join(dir, "design.md"), "Status: Confirmed\n")
 			switch tc.name {
-			case "inline repair", "inline build":
-				writeFile(t, filepath.Join(dir, "proposal.md"), "Fix blank titles\n")
-				writeFile(t, filepath.Join(dir, "tasks.md"), "- [ ] 1.1 Repair title [trace #1]\n")
 			case "full design revision":
 				writeFile(t, filepath.Join(dir, "design.md"), "Status: Under revision\n")
 			case "execution advice", "missing plan":

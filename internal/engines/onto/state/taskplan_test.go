@@ -7,7 +7,7 @@ import (
 )
 
 // writeTaskPlan seeds a change directory with the given tasks.md / plan.md
-// bodies. An empty plan body means "no plan.md at all" (the preset case).
+// bodies. An empty plan body means "no plan.md at all".
 func writeTaskPlan(t *testing.T, tasks, plan string) (string, string) {
 	t.Helper()
 	dir := t.TempDir()
@@ -74,14 +74,13 @@ func TestCheckTaskPlan_AcceptsDottedTasksWithTraceMarkers(t *testing.T) {
 }
 
 func TestCheckTaskPlan_NoPlanIsNotDrift(t *testing.T) {
-	// Light changes run without a plan.md. Reporting that as drift would
-	// make `doctor` permanently unhappy on every preset change.
+	// An absent plan is checked by the artifact gate, not the drift check.
 	drift, err := CheckTaskPlan(writeTaskPlan(t, goodTasks, ""))
 	if err != nil {
 		t.Fatalf("CheckTaskPlan: %v", err)
 	}
 	if !drift.Empty() {
-		t.Errorf("drift = %+v, want empty for a preset with no plan.md", drift)
+		t.Errorf("drift = %+v, want empty with no plan.md", drift)
 	}
 }
 

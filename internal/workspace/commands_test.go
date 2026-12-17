@@ -348,17 +348,18 @@ func TestCommandHistoryArchiveAndConversionWriteSets(t *testing.T) {
 	}
 }
 
-func TestCommandHistoryAdvancePartialProgress(t *testing.T) {
+func TestCommandHistoryAdvanceCommitsOnePhase(t *testing.T) {
 	l := commandLayout(t)
 	requireCommand(t, cli.NewRootCmd(), "workspace", "init", "--yes", "--config", l.ConfigPath)
-	requireCommand(t, ontocli.NewRootCmd(), "new", "partial", "--workflow", "light", "--repo", "source", "--dir", l.ConfigRoot)
+	requireCommand(t, ontocli.NewRootCmd(), "new", "partial", "--repo", "source", "--dir", l.ConfigRoot)
+	requireCommand(t, ontocli.NewRootCmd(), "set", "proposal-approved", "partial", "reviewed", "--dir", l.ConfigRoot)
 	head := commandGit(t, l.WorkflowRoot, "rev-parse", "HEAD")
-	out, err := executeCommand(ontocli.NewRootCmd(), "advance", "partial", "--to", "build", "--dir", l.ConfigRoot)
-	if err == nil || !strings.Contains(err.Error(), "isolation") || !strings.Contains(out, "design") {
-		t.Fatalf("expected first hop then isolation failure: %v\n%s", err, out)
+	requireCommand(t, ontocli.NewRootCmd(), "advance", "partial", "--dir", l.ConfigRoot)
+	if _, err := executeCommand(ontocli.NewRootCmd(), "advance", "partial", "--dir", l.ConfigRoot); err == nil {
+		t.Fatal("advanced past an incomplete design")
 	}
 	if got := commandGit(t, l.WorkflowRoot, "rev-list", "--count", head+"..HEAD"); got != "1" {
-		t.Fatalf("multi-hop command created %s commits, want 1", got)
+		t.Fatalf("successful and blocked advances created %s commits, want 1", got)
 	}
 	if got := commandGit(t, l.WorkflowRoot, "show", "HEAD:changes/partial/onto-state.yaml"); !strings.Contains(got, "phase: design") {
 		t.Fatalf("first hop not committed: %s", got)

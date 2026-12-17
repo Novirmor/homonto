@@ -115,7 +115,7 @@ func TestCompleteIntegrationRejectsWrongReceiptKind(t *testing.T) {
 		t.Fatal(err)
 	}
 	st := ontostate.State{
-		Change: "demo", Workflow: "light", Phase: "close", BaseRef: ref,
+		Change: "demo", Workflow: "full", Phase: "close", BaseRef: ref, Guides: "updated",
 		Verify: ontostate.Verify{Result: "pass"}, Close: ontostate.Close{Merged: true},
 		Integration: "pr", CloseConfirmed: "reviewed",
 	}

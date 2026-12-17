@@ -69,7 +69,7 @@ Return, in this order:
   a spike that writes the fix has stopped being a spike.
 - **Workflow fit** — whether the work suits `no` (model-directed implementation
   and review without lifecycle records), `to` (end-to-end development with a
-  resumable plan), `onto light` (eligible work with evidence gates) or full
+  resumable plan) or
   `onto` (formal design or assurance needs), with the deciding facts named. The parent
   checks installed options and owns selection.
   Omit this recommendation for a conflict-only research assignment.

@@ -17,14 +17,11 @@ func TestNewChangeWorkflowSelectionPolicy(t *testing.T) {
 		"Resume a matching task in its recorded engine",
 		"Do not ask again on resume",
 		"**`no`**", "Engine selection is one-way for this task",
-		"`/to`, `/onto-light`, and `/onto-open`",
-		"`/onto` selects the onto family, not its preset",
+		"`/to`, `/onto`, and `/onto-open`",
 		"ask **once before task creation**",
 		"short task-specific recommendation",
-		"**`to`**", "**`onto light`**", "**Full `onto`**", "configured final skepticism",
-		"Small work may fit either `to` or `onto light`",
+		"**`to`**", "**Full `onto`**",
 		"Exclude unavailable or invalid options",
-		"follow its normal upgrade to full onto without another selection prompt",
 		"not permission to publish, skip verification",
 	} {
 		if !strings.Contains(plain, want) {
@@ -44,7 +41,7 @@ func TestNewChangeWorkflowSelectionPolicy(t *testing.T) {
 		}
 	}
 	for file, want := range map[string]string{
-		"commands/onto.md":                 "`/onto` selects onto but not light or full",
+		"commands/onto.md":                 "`/onto` selects onto",
 		"commands/h-resolve-ticket.md":     "skill owns spike, engine selection, execution and publication",
 		"skills/h-resolve-ticket/SKILL.md": "Resume a unique match without prompting",
 	} {

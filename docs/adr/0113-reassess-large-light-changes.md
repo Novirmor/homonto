@@ -1,6 +1,6 @@
 # Reassess large light changes against risk
 
-- **Status:** Accepted
+- **Status:** Superseded by 0123
 - **Date:** 2026-12-14
 
 ## Context

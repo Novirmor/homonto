@@ -20,7 +20,6 @@ FILES=(
   catalog/engines/onto/skills/onto-build/SKILL.md
   catalog/engines/onto/skills/onto-verify/SKILL.md
   catalog/engines/onto/skills/onto-close/SKILL.md
-  catalog/engines/onto/skills/onto-light/SKILL.md
   catalog/engines/to/skills/to/SKILL.md
   catalog/engines/to/skills/to-plan/SKILL.md
   catalog/engines/to/skills/to-do/SKILL.md

@@ -1,6 +1,6 @@
 ---
 name: onto-verify
-description: onto phase 4 — verify. Use when an active change has phase verify (all tasks checked) — picks a verification level from change scale, checks implementation against design and every spec scenario with fresh evidence, and writes verification.md.
+description: onto phase 4 — verify. Use when an active change has phase verify (all tasks checked) — measures the committed diff, checks implementation against design and every spec scenario with fresh evidence, and writes verification.md.
 ---
 
 # onto-verify — Phase 4: Verify
@@ -37,25 +37,12 @@ they do not replace them. A configured failure blocks combined verification;
 model-selected fallback is allowed only when no check matches. Ask before
 delivering a partial subset.
 
-### 1. Scale check → verification mode
+### 1. Measure the diff and verify the full change
 
-Run `onto scale <name> --set --json` to record the workflow's level and measure
-the committed diff. Apply the [risk rules](../homonto/references/workflow-selection.md#eligibility-and-escalation)
-regardless of size. A `scope_id` requires the light workflow's reassessment
-and a candidate-specific `Light scope:` line before recording a pass.
-
-- **full** — `workflow: full`, any escalated light change, unresolved risk,
-  a new capability, **or a diff touching a security-sensitive surface** — secret
-  resolution, remote fetch/verify, file deletion/pruning, or permission/ownership
-  — regardless of file count. Scale keys on risk, not just size: a one-file
-  security change is never under-scrutinized. Checks every delta-spec scenario,
-  the full design, and the regression suite.
-- **light** — a bounded change within an existing contract in one module.
-  Check the changed behavior's scenarios plus the regression suite, with the
-  configured skeptic policy; the report may be brief but never absent. A light
-  change that hits a risk trigger does not verify at full scale in place:
-  it escalates to the full workflow under `onto-light`'s escalation rules, and
-  the binary refuses `verify-scale full` for it.
+Run `onto scale <name> --set --json` to measure the committed diff and record
+full verification. Check every delta-spec scenario, the full design, and the
+regression suite. Assess security-sensitive surfaces (secret resolution,
+remote fetch/verify, deletion, permissions and ownership) regardless of size.
 
 ### 2. Check against design and specs
 
@@ -72,10 +59,6 @@ Check coverage back to the original in-scope criteria, including any supplied
 IDs and behavior spanning repositories. A passed task check covers only what
 it exercised.
 
-For light changes without design/plan/deltas, verify every proposal Acceptance
-Scenario and the inline tasks' Verify contracts. No deltas does not mean zero
-scenarios; include a bug's reproduction or the edit's observable result and
-regression cases.
 For a full change with a reviewed no-spec justification, verify the proposal's
 acceptance criteria, design decisions, and plan's Verify contracts without
 inventing behavioral spec deltas. Full verification still applies.
@@ -113,8 +96,7 @@ fact as the regression result. It is a valid result, not a skipped check.
 ### 3b. Adversarial pass
 
 After self-evidence and regression, apply the shared
-[final skeptic policy](../homonto/references/final-skeptic.md) to both full and
-light workflows, dispatching `onto-skeptic` as required. Follow
+[final skeptic policy](../homonto/references/final-skeptic.md), dispatching `onto-skeptic` as required. Follow
 `references/adversarial.md` for evidence packs, lenses, triage and rechecks.
 Supply short command outputs inline and check access to longer artifacts
 before dispatch. Include the same complete evidence in each assignment.
@@ -125,7 +107,7 @@ Triage findings per the protocol: a refuted claim fails its scenario; new
 defects are CRITICAL-fix or gate-decided deviations. **Non-waivable classes:** a
 security defect, data loss, or a failed core-acceptance scenario is CRITICAL
 and must be fixed — it is never waived, skipped, or gate-accepted as a
-deviation, in light or full mode. Only lower-severity findings are eligible
+deviation. Only lower-severity findings are eligible
 for a recorded deviation.
 
 For unavailable dispatch apply the shared execution policy: perform the claim/gap checks directly and record the missing independent
@@ -181,16 +163,12 @@ Invalidate a previous passing report (`Result: superseded (repair <date>)`) and
 record pending unless this round already recorded fail. Preserve the recorded
 phase; unchecked tasks route back to build. Select the repair route by workflow:
 
-| Workflow | Repair contract and route |
-|---|---|
-| full | Append a matching `plan.md` detail block with Owner/Repo/Cwd/Files/Change/Verify; load `onto-build` and continue in the same invocation |
-| light | Append the inline contract to `tasks.md`; load `onto-light` step 2, retaining failing-test-first execution for a bug |
-
-Do not create a plan or design for a preset repair. `onto-build` re-dispatches
+Append a matching `plan.md` detail block with Owner/Repo/Cwd/Files/Change/Verify;
+load `onto-build` and continue in the same invocation. `onto-build` re-dispatches
 `onto-implementer` when its recorded mode and actual capability permit it; records
 tasks remain coordinator-owned. Return here for fresh verification of the changed
 candidate. Do not stop at a skeptic finding or ask whether to continue a clear
-in-scope repair. Escalation follows the shared eligibility table, not failure alone.
+in-scope repair.
 
 For an authorized in-scope repair, ask the user only if accepting a known
 lower-severity deviation is a real option

@@ -4,18 +4,13 @@ Evidence before assertions, always. The `Result:` line is machine-read
 (phase derivation and close entry both key on it) — never omit it, never
 leave it stale.
 
-When `onto scale <name> --json` returns `scope_id`, add a single line
-`Light scope: <scope_id> <reason>` with the actual ID and a concrete explanation
-of why the diff stays within one module and an unchanged contract. Replace it
-after a changed diff. If scope or risk remains unclear, escalate to full.
-
 ## Template
 
 ```markdown
 # Verification Report: <change-name>
 
 - **Date:** YYYY-MM-DD
-- **Mode:** light | full (why: <scale rule that picked it>)
+- **Mode:** full
 - **Range:** <base_ref short>..HEAD on `<branch>`
 
 Result: <pass | fail>
@@ -81,7 +76,7 @@ stays present reading "none">
   Reuse only under the execution policy's provenance/input rules; no bare "passed
   earlier" or stale logs. Finalize the report before recording artifact-bound receipts.
 - A scenario that cannot be demonstrated is a **fail**, not a skip.
-- With no delta files, full and light changes declare each scenario once
+- With no delta files, changes declare each scenario once
   in `tasks.md` or `verification.md`, on an unfenced standalone line such as
   `Scenario-ID: handoff-content`. Describe the observable check and cite that ID
   in the evidence table; table mentions and fenced examples are not declarations.

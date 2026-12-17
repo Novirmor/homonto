@@ -11,7 +11,7 @@ import (
 
 // runTransition reports a successful guarded state update.
 func runTransition(cmd *cobra.Command, root, name string, apply func(*ontostate.State) error) error {
-	if err := updateChange(root, name, apply); err != nil {
+	if err := updateChange(root, name, cmd.Name() == "workflow", apply); err != nil {
 		return err
 	}
 	fmt.Fprintf(cmd.OutOrStdout(), "%s: updated\n", name)
@@ -20,7 +20,7 @@ func runTransition(cmd *cobra.Command, root, name string, apply func(*ontostate.
 
 // updateChange loads a live, matching, nonterminal change under the mutation
 // locks, applies the update, validates and saves. Callers own output formatting.
-func updateChange(root, name string, apply func(*ontostate.State) error) error {
+func updateChange(root, name string, upgrade bool, apply func(*ontostate.State) error) error {
 	if err := ontoFramework.Gate(root); err != nil {
 		return err
 	}
@@ -50,6 +50,11 @@ func updateChange(root, name string, apply func(*ontostate.State) error) error {
 	}
 	if st.Archived {
 		return fmt.Errorf("onto set: change %q is archived (terminal); its state is immutable", name)
+	}
+	if !upgrade {
+		if err := requireFull(st); err != nil {
+			return err
+		}
 	}
 	if err := apply(&st); err != nil {
 		return err
@@ -90,43 +95,12 @@ func enumSetterCmd(field string, allowed []string, set func(*ontostate.State, st
 	return cmd
 }
 
-// lightFullScale refuses full verification inside a light change: full scale
-// checks every delta-spec scenario and the full design, which a light change
-// does not carry, so work that needs it escalates to the full workflow instead
-// (ADR 0078). Skeptic passes follow the final skeptic policy at either scale.
-func lightFullScale(command, name string, st ontostate.State) error {
-	if st.Workflow != "light" {
-		return nil
+// Older state files remain readable, but a reduced pass is never full evidence.
+func requireFull(st ontostate.State) error {
+	if upgrade := st.UpgradeCommand(); upgrade != "" {
+		return fmt.Errorf("light has been retired; run `%s` before resuming", upgrade)
 	}
-	return fmt.Errorf("%s: %q is a light change, which verifies at light scale only; escalate it with `onto set workflow %s full`", command, name, name)
-}
-
-// verifyScaleCmd is the verify-scale enum setter plus the light guard, checked
-// inside the same transition that writes the field.
-func verifyScaleCmd() *cobra.Command {
-	var dir string
-	cmd := &cobra.Command{
-		Use:   "verify-scale <change> <value>",
-		Short: "Set the verify-scale field of a change",
-		Args:  cobra.ExactArgs(2),
-		RunE: func(cmd *cobra.Command, args []string) error {
-			name, value := args[0], args[1]
-			return runTransition(cmd, dir, name, func(st *ontostate.State) error {
-				if value != "light" && value != "full" {
-					return fmt.Errorf("onto set verify-scale: %q is not one of [light full]", value)
-				}
-				if value == "full" {
-					if err := lightFullScale("onto set verify-scale", name, *st); err != nil {
-						return err
-					}
-				}
-				st.Verify.Scale = value
-				return nil
-			})
-		},
-	}
-	cmd.Flags().StringVar(&dir, "dir", ".", "workspace root containing the change")
-	return cmd
+	return nil
 }
 
 // setCmd builds the "onto set" parent with one semantic subcommand per gated
@@ -144,7 +118,7 @@ func setCmd() *cobra.Command {
 		func(s *ontostate.State, v string) { s.BuildMode = v }))
 	cmd.AddCommand(enumSetterCmd("tdd-mode", []string{"tdd", "direct"},
 		func(s *ontostate.State, v string) { s.TDDMode = v }))
-	cmd.AddCommand(verifyScaleCmd())
+	cmd.AddCommand(enumSetterCmd("verify-scale", []string{"full"}, func(s *ontostate.State, v string) { s.Verify.Scale = v }))
 	cmd.AddCommand(verifyResultCmd())
 	cmd.AddCommand(enumSetterCmd("build-pause", []string{"plan-ready", "clear"},
 		func(s *ontostate.State, v string) {
@@ -209,9 +183,6 @@ func verifyResultCmd() *cobra.Command {
 						return fmt.Errorf("onto set verify-result: cannot bind the pass to the scoped repositories: %w", err)
 					}
 					st.Verify.Heads = heads
-					if err := checkLightScope(dir, filepath.Join(changesDir(dir), name), *st, heads); err != nil {
-						return fmt.Errorf("onto set verify-result: %w", err)
-					}
 				}
 				if value == "fail" {
 					st.Observed.VerifyRounds++
@@ -341,14 +312,12 @@ func baseBranchCmd() *cobra.Command {
 	return cmd
 }
 
-// workflowCmd supports the one legal lifecycle conversion: a bounded preset
-// may grow into the full workflow. Downgrades would discard obligations and
-// are therefore rejected.
+// workflowCmd migrates historical changes in place, retaining artifacts and bases.
 func workflowCmd() *cobra.Command {
 	var dir string
 	cmd := &cobra.Command{
 		Use:   "workflow <change> full",
-		Short: "Upgrade a light change to the full workflow",
+		Short: "Upgrade a legacy change to the full workflow",
 		Args:  cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			name, workflow := args[0], args[1]
@@ -356,11 +325,11 @@ func workflowCmd() *cobra.Command {
 				if workflow != "full" {
 					return fmt.Errorf("onto set workflow: only an upgrade to full is supported")
 				}
-				if st.Workflow == "full" || st.Workflow == "" {
-					return nil
+				if err := st.Validate(); err != nil {
+					return err
 				}
-				if st.Workflow != "light" {
-					return fmt.Errorf("onto set workflow: cannot upgrade workflow %q", st.Workflow)
+				if st.UpgradeCommand() == "" {
+					return nil
 				}
 				st.Workflow = "full"
 				st.Phase = "design"

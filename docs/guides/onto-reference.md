@@ -44,7 +44,7 @@ Every `onto` command, flag, and gate. Concepts and a worked example:
 | `onto state <c>` | no | Full state. |
 | `onto next <c>` | no | Suggested skill and step for active work, with the first blocking gate. |
 | `onto gate <c>` | no | Blockers, decisions and warnings for the recorded phase. |
-| `onto scale <c>` | `--set` only | Measure the diff → verification level. |
+| `onto scale <c>` | `--set` only | Measure the committed diff for verification. |
 | `onto dirt [c]` | no | Classify uncommitted paths. |
 | `onto graph` | no | Dependency graph. |
 | `onto trace [c]` | no | Requirements → scenarios → tasks → evidence. |
@@ -68,16 +68,16 @@ Idempotent: existing paths are reported as skipped.
 ## `onto new <change>`
 
 ```text
-onto new <change> [--workflow full|light] [--repo <alias>]... [--base <alias>=<branch>]...
+onto new <change> [--workflow full] [--repo <alias>]... [--base <alias>=<branch>]...
 ```
 
 Creates `<workflow-root>/changes/<change>/` with `onto-state.yaml` (phase
-`open`) and an empty `proposal.md`; presets also get `tasks.md`. Refuses an
+`open`) and an empty `proposal.md`. Refuses an
 existing name.
 
 | Flag | Notes |
 |---|---|
-| `--workflow` | `full` (default) or `light`. |
+| `--workflow` | `full` (default and only value). |
 | `--repo` | Repeatable `[repos]` alias. Schema 2: required, and the list is the complete source set. Schema 0/1: optional extra siblings beside the implicit config repository. |
 | `--base` | Schema 2 only, repeatable, once per selected alias: integrate into this existing **local** branch, anchored at its current tip. Default: each source's current branch and HEAD. The dirty checkout is not switched. |
 
@@ -87,7 +87,7 @@ $ onto new add-search --repo api --repo web --base api=main --base web=develop -
 
 Anchors are frozen at creation; later worktree creation must match them.
 
-## `onto advance <change> [--to build]`
+## `onto advance <change>`
 
 Attempts one transition and writes nothing unless every check passes, in
 this order:
@@ -97,32 +97,28 @@ this order:
 3. The current phase has a next phase.
 4. **Required artifacts** (cumulative):
 
-   | Leaving | full | light |
-   |---|---|---|
-   | open | `proposal.md` | `proposal.md`, `tasks.md` |
-   | design | + `design.md`, `tasks.md` | (pass-through) |
-   | build | + `plan.md` | — |
-   | verify | + `verification.md` | + `verification.md` |
+   | Leaving | full |
+   |---|---|
+   | open | `proposal.md` |
+   | design | + `design.md`, `tasks.md` |
+   | build | + `plan.md` |
+   | verify | + `verification.md` |
 
 5. **Leaving build:** no `- [ ]` left in `tasks.md`.
 6. **Evidence tokens:**
-   - leaving open (full): `proposal_approved` non-empty;
-   - entering build: `isolation` set; `approach_confirmed` non-empty (full);
+   - leaving open: `proposal_approved` non-empty;
+   - entering build: `isolation` set; `approach_confirmed` non-empty;
      every dependency complete; no dependency cycle;
    - leaving verify: `verify.result == pass`, exactly one canonical passing
-     `Result:` line in `verification.md`, valid light scope evidence when
-     required, and no stale recorded verification heads.
+     `Result:` line in `verification.md`, and no stale recorded verification heads.
 7. **Entering close:** the selected source checkouts are clean and readable
    (see [cleanliness](#source-cleanliness)). Other transitions only warn
    about dirt.
 
-`--to build` (presets only) walks the hops to build in one call; each hop is
-gated and saved individually.
-
 ```console
 $ onto advance add-search
 error: onto advance: cannot leave open: proposal review not recorded (review the proposal, then run `onto set proposal-approved add-search "<evidence>"`)
-$ onto advance fix-crash --to build
+$ onto advance fix-crash
 error: onto advance: cannot enter build: missing isolation (set branch or worktree)
 ```
 
@@ -133,15 +129,15 @@ token refuses its next advance until that review is recorded.
 
 | Field | Values | Gate / meaning |
 |---|---|---|
-| `proposal-approved <c> "<evidence>"` | text | Leave open (full). |
-| `approach-confirmed <c> "<evidence>"` | text | Enter build (full). |
+| `proposal-approved <c> "<evidence>"` | text | Leave open. |
+| `approach-confirmed <c> "<evidence>"` | text | Enter build. |
 | `isolation <c> <v>` | `branch`, `worktree` | Enter build. |
 | `build-mode <c> <v>` | `direct`, `subagent` | Who edits during build. |
 | `tdd-mode <c> <v>` | `tdd`, `direct` | Whether build writes the failing test first. |
 | `build-pause <c> <v>` | `plan-ready`, `clear` | Record an explicitly requested pause after planning. |
 | `verify-result <c> <v>` | `pending`, `pass`, `fail` | Leave verify, close. `pass` captures selected source HEADs; `fail` increments the round counter. |
-| `verify-scale <c> <v>` | `light`, `full` | Verification level. |
-| `guides <c> <v>` | `pending`, `updated`, `waived:<reason>` | Close (full). |
+| `verify-scale <c> <v>` | `full` | Verification level. |
+| `guides <c> <v>` | `pending`, `updated`, `waived:<reason>` | Close. |
 | `integration <c> <v>` | `merge`, `pr` | Close. |
 | `close-confirmed <c> "<evidence>"` | text | `merge-deltas` and close (all workflows). |
 | `close-merged <c>` | — | Compatibility alias that delegates to `merge-deltas`. |
@@ -151,7 +147,7 @@ token refuses its next advance until that review is recorded.
 | `supersedes <c> --change <name>…` | change names | Shown in `onto graph`. |
 | `deviates-from <c> --from <name>…` | names | Shown in `onto graph`. |
 | `directive <c> "<text>"` | text | A verbatim pre-authorization from you. |
-| `workflow <c> full` | `full` | One-way preset upgrade; invalidates build/verify/close evidence. |
+| `workflow <c> full` | `full` | Upgrade a legacy change in place; return to design and invalidate build/verify/close evidence. |
 
 ## `onto merge-deltas <change>`
 
@@ -178,7 +174,7 @@ Archives a change in phase `close`. Checks, in order:
 2. Phase is `close`.
 3. Every cumulative artifact exists.
 4. Close evidence: `verify.result == pass` with one passing `Result:` line;
-   `guides` `updated` or `waived:…` (full); `integration` set; valid base and
+   `guides` `updated` or `waived:…`; `integration` set; valid base and
    target anchors; `close_confirmed`; `close.merged == true`.
 5. The verified source is intact and the merge receipt matches.
 6. Every dependency's integration is complete.
@@ -325,7 +321,7 @@ onto next add-search --json | jq '{phase, derived_phase, skill, step, action, bl
 
 | `action` | What to do |
 |---|---|
-| `setup` | Complete missing light setup. A new light scaffold can already derive `build`. |
+| `upgrade` | Run `onto set workflow <change> full` to resume a retired workflow. |
 | `repair` | Resume at the earlier step and preserve the recorded phase. For example, a stale verification at `close` needs verification again. |
 | `resolve` | Address the first blocking gate. Use `gate` for the full list and available setters. |
 | `review-exit` | Review the current phase's exit checklist before advancing. Prepared files alone do not authorize a transition. |
@@ -372,31 +368,15 @@ $ onto gate add-search
 
 ```console
 $ onto scale fix-empty-query
-fix-empty-query: 1 non-test file(s), 11 changed line(s) (8 in tests) → verify-scale light
+fix-empty-query: 1 non-test file(s), 11 changed line(s) (8 in tests) → verify-scale full
 $ onto scale fix-empty-query --json
-{"files":1,"lines":11,"test_lines":8,"level":"light","recorded":false}
+{"files":1,"lines":11,"test_lines":8,"level":"full","recorded":false}
 ```
 
 Measures the committed diff since `base-ref` (schema 2: sum across the
 selected checkouts against their frozen bases). `files` excludes recognized
 tests. `lines` includes additions and deletions, including `test_lines`.
 Workflow bookkeeping is excluded. `--set` records the workflow's level.
-
-For light, more than five non-test files or more than 200 non-test lines
-adds a `scope_id`. Inspect the whole change, including tests. If the change
-still fits [light](workflows.md#preset-eligibility), include exactly one line
-in `verification.md` using that ID, for example:
-
-```text
-Light scope: <scope_id> Six translations of one existing message; keys, placeholders and access rules are unchanged.
-```
-
-Replace the example ID and explanation. The CLI checks the ID and presence
-of a reason; the coordinator assesses the risk. Reassess after edits: even
-a same-size source change can invalidate the ID. Committing only the report
-does not. An unresolved risk requires `onto set workflow <change> full`.
-Neither skipping `scale` nor setting `verify-scale light` skips this check
-when recording a pass, advancing to close, merging deltas or archiving.
 
 ### `onto dirt [change] [--json]`
 

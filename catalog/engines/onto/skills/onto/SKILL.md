@@ -1,6 +1,6 @@
 ---
 name: onto
-description: Dispatch an explicitly selected onto workflow or resume an existing onto change. Discover state and route full or light phases. Unselected new work goes through homonto workflow selection; informational questions do not start a change.
+description: Dispatch an explicitly selected onto workflow or resume an existing onto change. Discover state and route phases. Unselected new work goes through homonto workflow selection; informational questions do not start a change.
 ---
 
 # onto — Workflow Dispatcher
@@ -8,7 +8,7 @@ description: Dispatch an explicitly selected onto workflow or resume an existing
 ## Purpose and entry
 
 Route a selected onto change through open → design → build → verify → close.
-Light owns its preset lifecycle. The dispatcher performs no phase work.
+The dispatcher performs no phase work.
 Use it for an explicit onto choice or a matching existing onto change. Answer
 informational questions without creating workflow state.
 
@@ -35,7 +35,7 @@ protocols, close lint and publication detail until those actions are due.
 
 Inspect the workspace and workflow records separately from source code.
 If behavior ownership, callers or test coverage need discovery, dispatch
-`onto-explorer` before reading source or tests, including during light setup.
+`onto-explorer` before reading source or tests.
 Use the returned citations to ground the proposal.
 
 Run `onto version` and check the framework-install gate at configRoot. For missing
@@ -56,11 +56,7 @@ dirty-work attribution and first-use bootstrap. Resume a unique matching change;
 ask through the native question tool only for unresolved identity or scope conflicts.
 
 For genuinely new work, apply [workflow selection](../homonto/references/workflow-selection.md).
-`/onto` selects the onto family, not light or full: recommend the viable path and
-ask once unless a path was specified. `/onto-open` and `/onto-light` select
-explicit paths. Never reopen selection on resume or silently downgrade
-full onto to a preset. Selection and escalation use that reference's eligibility
-table; verification risk is assessed separately by `onto-verify`.
+`/onto` and `/onto-open` explicitly select onto. Never reopen selection on resume.
 
 ### 3. Derive
 
@@ -76,18 +72,16 @@ read `onto handoff <name>` and any truncated source artifacts before acting.
 Recover constraints, pending checks and blockers from the current proposal,
 tasks and notes. Follow state field references only for fields in question.
 
-Files win downward; gates win upward. For mismatches, missing state, preset
-upgrades or a defect after a passing report, follow
+Files win downward; gates win upward. For mismatches, missing state, an
+`upgrade` action or a defect after a passing report, follow
 [recovery](references/recovery.md) before routing. The routed skill accepts the derived phase
 and skips `onto advance` when recorded phase is already ahead.
-Only `onto set workflow <name> full` records an objective preset upgrade; never
-hand-edit state or use a backward phase write.
+Never hand-edit state or use a backward phase write.
 
 ### 4. Route
 
 | Selected workflow / derived state | Load |
 |---|---|
-| light, any phase | `onto-light`; its resume map selects setup/build/verify/close |
 | full, open | `onto-open` |
 | full, design | `onto-design` |
 | full, build | `onto-build` |
@@ -95,8 +89,7 @@ hand-edit state or use a backward phase write.
 | full, close | `onto-close` |
 | done | Follow the delivery loop's endpoint check; native done alone does not prove PR readiness |
 
-Respect a preset's recorded open/design setup even if empty scaffolds derive
-build. Phase completion loads the next phase in this invocation; implementation
+Phase completion loads the next phase in this invocation; implementation
 checkoffs alone are not completion. Ticket intake carries its authorized delivery
 target and integration mode into the workflow before close; publication still
 uses the [shared contract](../homonto/references/publication.md).

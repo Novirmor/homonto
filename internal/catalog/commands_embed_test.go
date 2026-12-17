@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"io/fs"
+	"os"
 	"path"
 	"strings"
 	"testing"
@@ -218,7 +219,6 @@ func TestWorkflowPromptsDefaultToAutonomousContinuation(t *testing.T) {
 		"skills/onto/SKILL.md", "skills/onto-open/SKILL.md",
 		"skills/onto-design/SKILL.md", "skills/onto-build/SKILL.md",
 		"skills/onto-verify/SKILL.md", "skills/onto-close/SKILL.md",
-		"skills/onto-light/SKILL.md",
 	} {
 		content, err := fs.ReadFile(promptFS(t), file)
 		if err != nil {
@@ -385,26 +385,19 @@ func TestSkepticFindingsReturnToImplementation(t *testing.T) {
 	}
 }
 
-func TestWorkflowRecoveryAndPresetTransitionsAreExecutable(t *testing.T) {
+func TestWorkflowRecoveryAndLegacyUpgradeAreExecutable(t *testing.T) {
 	dispatcher, err := fs.ReadFile(promptFS(t), "skills/onto/SKILL.md")
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"accepts the derived phase", "skips `onto advance`", "onto set workflow <name>"} {
+	for _, want := range []string{"accepts the derived phase", "skips `onto advance`", "`upgrade` action"} {
 		if !strings.Contains(string(dispatcher), want) {
 			t.Errorf("onto dispatcher missing mismatch/upgrade instruction %q", want)
 		}
 	}
-	for _, file := range []string{"skills/onto-light/SKILL.md"} {
-		content, err := fs.ReadFile(promptFS(t), file)
-		if err != nil {
-			t.Fatal(err)
-		}
-		text := strings.Join(strings.Fields(string(content)), " ")
-		for _, want := range []string{"only at recorded build to enter verify", "when recorded phase is open or design", "without fake phase hops", "configured final", "set workflow <name> full"} {
-			if !strings.Contains(text, want) {
-				t.Errorf("%s missing executable preset transition %q", file, want)
-			}
+	for _, file := range []string{"skills/onto-light/SKILL.md", "commands/onto-light.md", "skills/onto-open/references/preset-proposal.md"} {
+		if _, err := fs.Stat(promptFS(t), file); !os.IsNotExist(err) {
+			t.Errorf("retired entry %s: %v", file, err)
 		}
 	}
 	open, err := fs.ReadFile(promptFS(t), "skills/onto-open/SKILL.md")

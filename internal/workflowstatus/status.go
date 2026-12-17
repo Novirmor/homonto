@@ -353,11 +353,14 @@ func changeIdentity(dir, id, name, created string) string {
 }
 
 func ontoPending(state ontostate.State, completed, total int) []string {
+	if upgrade := state.UpgradeCommand(); upgrade != "" {
+		return []string{upgrade}
+	}
 	pending := []string{}
-	if state.Workflow == "full" && state.Phase == "open" && state.ProposalApproved == "" {
+	if (state.Phase == "open" || (state.Phase == "design" && state.Observed.PresetEscalated)) && state.ProposalApproved == "" {
 		pending = append(pending, "approve proposal")
 	}
-	if state.Workflow == "full" && state.Phase == "design" && state.ApproachConfirmed == "" {
+	if state.Phase == "design" && state.ApproachConfirmed == "" {
 		pending = append(pending, "confirm approach")
 	}
 	if state.Phase == "build" && total > 0 && completed < total {

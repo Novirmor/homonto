@@ -42,11 +42,9 @@ func pendingGates(name string, st ontostate.State) []pendingGate {
 		return fmt.Sprintf("onto set %s %s <value>", field, name),
 			[]string{"onto", "set", field, name, "<value>"}
 	}
-	full := st.Workflow == "" || st.Workflow == "full"
 	var out []pendingGate
-	switch st.Phase {
-	case "open":
-		if full && st.ProposalApproved == "" {
+	if st.Phase == "open" || (st.Phase == "design" && st.Observed.PresetEscalated) {
+		if st.ProposalApproved == "" {
 			out = append(out, pendingGate{
 				ID: "proposal-approved", Header: "Proposal",
 				SetCommand: fmt.Sprintf("onto set proposal-approved %s \"<evidence>\"", name),
@@ -55,8 +53,10 @@ func pendingGates(name string, st ontostate.State) []pendingGate {
 				refusal:    fmt.Sprintf("cannot leave open: proposal review not recorded (review the proposal, then run `onto set proposal-approved %s \"<evidence>\"`)", name),
 			})
 		}
+	}
+	switch st.Phase {
 	case "design":
-		if full && st.ApproachConfirmed == "" {
+		if st.ApproachConfirmed == "" {
 			out = append(out, pendingGate{
 				ID: "approach-confirmed", Header: "Approach",
 				SetCommand: fmt.Sprintf("onto set approach-confirmed %s \"<evidence>\"", name),
@@ -125,7 +125,7 @@ func pendingGates(name string, st ontostate.State) []pendingGate {
 				},
 			})
 		}
-		if (st.Workflow == "full" || st.Workflow == "") && !ontostate.GuidesResolved(st.Guides) {
+		if !ontostate.GuidesResolved(st.Guides) {
 			cmd, argv := set("guides")
 			out = append(out, pendingGate{
 				ID: "guides", Header: "Guides", SetCommand: cmd, SetArgv: argv,
@@ -190,7 +190,7 @@ func addInvalidReceiptGate(root, changeDir, name string, st ontostate.State, gat
 		return nil
 	}
 	if (st.Phase == "verify" || st.Phase == "close") && st.Verify.Result == "pass" {
-		err := passingVerificationEvidence(root, changeDir, st)
+		err := passingVerificationEvidence(changeDir, st)
 		if err == nil && len(st.Verify.Heads) > 0 {
 			err = verifyHeadsIntact(root, st)
 		}

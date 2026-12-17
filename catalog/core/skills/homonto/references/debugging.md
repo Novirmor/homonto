@@ -1,7 +1,7 @@
 # Systematic debugging protocol
 
 Use for a reported bug or unexpected build/test failure in either workflow,
-including presets and delegated implementation. Investigate before applying a
+including delegated implementation. Investigate before applying a
 fix: changing the symptom can hide the cause and introduce another failure.
 An expected red test in a test-first task is not an unexpected failure.
 

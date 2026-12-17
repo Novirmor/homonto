@@ -33,10 +33,20 @@ func handoffFixture(t *testing.T, workflow string) (string, string) {
 	dir, state := "records/tasks/demo", "id: generation\nchange: demo\nphase: do\n"
 	if workflow == "onto" {
 		dir = "records/changes/demo"
-		state = "schema_version: 3\nid: generation\nchange: demo\nworkflow: light\nphase: build\nisolation: branch\nintegration: pr\nbuild_mode: direct\ntdd_mode: tdd\nverify:\n  scale: light\n  result: pending\n"
+		handoffWrite(t, root, dir+"/design.md", "Status: Confirmed\n")
+		state = "schema_version: 3\nid: generation\nchange: demo\nworkflow: full\nphase: build\nisolation: branch\nintegration: pr\nbuild_mode: direct\ntdd_mode: tdd\nverify:\n  scale: full\n  result: pending\n"
 	}
 	handoffWrite(t, root, dir+"/"+workflow+"-state.yaml", state)
 	return root, dir
+}
+
+func TestHandoffRequiresLegacyUpgradeBeforeBuild(t *testing.T) {
+	root, dir := handoffFixture(t, "onto")
+	handoffWrite(t, root, dir+"/onto-state.yaml", "schema_version: 3\nid: generation\nchange: demo\nworkflow: light\nphase: build\n")
+	got, err := ReadHandoff(filepath.Join(root, "selected.toml"), "onto", "demo", "generation")
+	if err != nil || got.NextSkill != "onto" || got.RecoveryAction != "onto set workflow demo full" || len(got.Change.Pending) != 1 || got.Change.Pending[0] != got.RecoveryAction {
+		t.Fatalf("legacy handoff: %+v (%v)", got, err)
+	}
 }
 
 func handoffLayoutMarker(t *testing.T, root string) {
@@ -323,7 +333,7 @@ func TestReadHandoffExplicitBindingAndScopeValidation(t *testing.T) {
 			handoffLayoutMarker(t, root)
 			schema, phase, extra := 1, "do", ""
 			if workflow == "onto" {
-				schema, phase, extra = 3, "build", "workflow: light\n"
+				schema, phase, extra = 3, "build", "workflow: full\n"
 			}
 			state := fmt.Sprintf("schema_version: %d\nid: generation\nchange: demo\nphase: %s\n%srepo_mode: explicit\nrepos: [app]\nrepo_bases:\n  app:\n    base_ref: %s\n    base_branch: main\n    git_common_dir: %q\n", schema, phase, extra, base, common)
 			handoffWrite(t, root, dir+"/"+workflow+"-state.yaml", state)

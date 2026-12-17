@@ -58,9 +58,6 @@ var (
 	validVerifyResults = map[string]bool{"pending": true, "pass": true, "fail": true}
 )
 
-// ValidWorkflow reports whether w is a recognized workflow value.
-func ValidWorkflow(w string) bool { return validWorkflows[w] }
-
 // ValidPhase reports whether p is a recognized workflow phase. It is exported so
 // commands that bake a phase into a path or decision (e.g. handoff --write) can
 // reject a malformed or traversal-carrying value before using it.
@@ -219,6 +216,15 @@ func Load(path string) (State, error) {
 		return State{}, fmt.Errorf("%s: %w", path, err)
 	}
 	return state, nil
+}
+
+// UpgradeCommand identifies a retired workflow or reduced verification record.
+// Completed archives are read as written; only active work needs conversion.
+func (s State) UpgradeCommand() string {
+	if s.Workflow == "light" || s.Verify.Scale == "light" {
+		return "onto set workflow " + s.Change + " full"
+	}
+	return ""
 }
 
 // Validate checks presence and shape of the gated core: Change and Phase must
@@ -383,28 +389,10 @@ func PhaseBefore(a, b string) bool {
 }
 
 // RequiredArtifacts returns the filenames that must exist to LEAVE phase for a
-// change of the given workflow. Requirements are cumulative and workflow-aware:
-//
-//   - full (and "" / unknown → strictest): the task list is derived from the
-//     confirmed design, so tasks.md gates the DESIGN exit — not the open exit —
-//     and design.md + plan.md are required as before.
-//   - light: it skips design and plan entirely, so tasks.md is the open-lite
-//     checklist (required from the open exit on) and neither design.md nor
-//     plan.md is ever demanded. This is also what lets a light change advance
-//     mechanically past design/build (the former N2 gap).
-//
-// The returned slice is a fresh copy on every call.
-func RequiredArtifacts(phase, workflow string) []string {
+// change. Requirements are cumulative; tasks are derived from the design.
+func RequiredArtifacts(phase string) []string {
 	base := func(extra ...string) []string {
 		return append([]string{"onto-state.yaml", "proposal.md"}, extra...)
-	}
-	if workflow == "light" {
-		switch phase {
-		case "verify", "close":
-			return base("tasks.md", "verification.md")
-		default:
-			return base("tasks.md")
-		}
 	}
 	switch phase {
 	case "design":
@@ -466,7 +454,7 @@ func (d TaskPlanDrift) Empty() bool {
 // heading. A number in one file and not the other breaks that handoff, and
 // until now nothing but a prose checklist at close looked for it.
 //
-// A missing plan.md is not drift — presets legitimately run without one — so
+// A missing plan.md is an artifact gate, not task drift, so
 // the check reports an empty result. A missing or unreadable tasks.md is an
 // error.
 func CheckTaskPlan(tasksPath, planPath string) (TaskPlanDrift, error) {
@@ -757,7 +745,7 @@ func ValidateSkeleton(changeDir string) error {
 	if err != nil {
 		return err
 	}
-	for _, name := range RequiredArtifacts(phase, state.Workflow) {
+	for _, name := range RequiredArtifacts(phase) {
 		if _, err := os.Stat(filepath.Join(changeDir, name)); err != nil {
 			return fmt.Errorf("onto-state: missing required artifact %s in %s: %w", name, changeDir, err)
 		}

@@ -68,7 +68,7 @@ func stateCmd() *cobra.Command {
 					RequiredArtifacts []string                  `json:"required_artifacts"`
 					PendingGates      []pendingGate             `json:"pending_gates"`
 				}{State: st, DerivedPhase: phase, PhaseMismatch: phase != st.Phase}
-				payload.RequiredArtifacts = ontostate.RequiredArtifacts(st.Phase, st.Workflow)
+				payload.RequiredArtifacts = ontostate.RequiredArtifacts(st.Phase)
 				payload.PendingGates = phaseGates(dir, changeDir, name, st)
 				if tracked {
 					if err := validateIntegrationRecord(st, integration); err != nil {

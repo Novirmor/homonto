@@ -1,6 +1,6 @@
 # Ask once before creating an unselected workflow change
 
-- **Status:** Accepted
+- **Status:** Partially superseded by 0123 (workflow choices)
 - **Date:** 2026-09-26
 
 ## Context

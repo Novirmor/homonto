@@ -67,7 +67,6 @@ func inspectNext(root, name string) (nextWork, error) {
 	if err := fsutil.RequireRealParents(wf, dir); err != nil {
 		return nextWork{}, err
 	}
-	emptySetup := false
 	for _, file := range []string{"onto-state.yaml", "proposal.md", "design.md", "tasks.md", "plan.md", "verification.md"} {
 		info, err := os.Lstat(filepath.Join(dir, file))
 		if os.IsNotExist(err) {
@@ -78,9 +77,6 @@ func inspectNext(root, name string) (nextWork, error) {
 		}
 		if !info.Mode().IsRegular() {
 			return nextWork{}, fmt.Errorf("%s must be a regular file", file)
-		}
-		if (file == "proposal.md" || file == "tasks.md") && info.Size() == 0 {
-			emptySetup = true
 		}
 	}
 	st, err := ontostate.LoadChange(dir)
@@ -101,11 +97,16 @@ func inspectNext(root, name string) (nextWork, error) {
 			break
 		}
 	}
-	n.route(st, emptySetup)
+	n.route()
 	return n, nil
 }
 
-func (n *nextWork) route(st ontostate.State, emptySetup bool) {
+func (n *nextWork) route() {
+	if n.Blocker == "workflow-upgrade" {
+		n.Skill, n.Step, n.Action = "onto", "upgrade", "upgrade"
+		n.Reason = "Upgrade the existing change before resuming."
+		return
+	}
 	// Prepared artifacts cannot skip a recorded exit review. Earlier work
 	// can be repaired in place even when the recorded phase is already ahead.
 	n.Step = n.Phase
@@ -120,14 +121,6 @@ func (n *nextWork) route(st ontostate.State, emptySetup bool) {
 		n.Step = owner
 	}
 	n.Skill = "onto-" + n.Step
-	if n.Workflow == "light" {
-		n.Skill = "onto-light"
-		if n.Step == "open" || n.Step == "design" || emptySetup || st.Isolation == "" || st.ProposalApproved == "" {
-			n.Step, n.Action = "setup", "setup"
-			n.Reason = "Check proposal review, isolation and inline tasks; complete only missing setup."
-			return
-		}
-	}
 	switch {
 	case n.Step != n.Phase:
 		n.Action = "repair"

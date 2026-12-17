@@ -162,7 +162,7 @@ func TestChecksCatchViolationsResumeWriter(t *testing.T) {
 
 func TestChecksCatchViolationsResume(t *testing.T) {
 	t.Parallel()
-	for _, workflow := range []string{"no", "to", "onto light", "onto full"} {
+	for _, workflow := range []string{"no", "to", "onto"} {
 		s := scenarioNamed(t, workflow+" recovers context after interruption")
 		h := harness.New(t, "")
 		h.Apply(s.config("opencode", "a/b"))
@@ -194,7 +194,7 @@ func TestChecksCatchViolationsResume(t *testing.T) {
 
 func TestChecksCatchViolationsDiscovery(t *testing.T) {
 	t.Parallel()
-	for engine, path := range map[string]string{"to": "docs/tasks/cards/plan.md", "onto": "docs/changes/cards/tasks.md"} {
+	for engine, path := range map[string]string{"to": "docs/tasks/cards/plan.md", "onto": "docs/changes/cards/proposal.md"} {
 		s := discoveryScenario(engine)
 		h := harness.New(t, "")
 		h.Apply(s.config("opencode", "a/b"))

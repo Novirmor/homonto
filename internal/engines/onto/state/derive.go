@@ -39,18 +39,7 @@ func fileExists(path string) bool {
 // Duplicate markers are contradictory evidence, so they return ok=false just
 // like a missing, unreadable, or malformed report.
 func VerificationResultLine(path string) (line string, ok bool) {
-	return verificationLine(path, "Result:")
-}
-
-// LightScopeReason requires one unambiguous decision for this exact source diff.
-func LightScopeReason(path, scopeID string) bool {
-	line, ok := verificationLine(path, "Light scope:")
-	reason, matches := strings.CutPrefix(line, "Light scope: "+scopeID+" ")
-	reason = strings.TrimSpace(reason)
-	return ok && matches && reason != "" && reason != "<reason>"
-}
-
-func verificationLine(path, prefix string) (line string, ok bool) {
+	const prefix = "Result:"
 	f, err := os.Open(path)
 	if err != nil {
 		return "", false
@@ -91,7 +80,7 @@ func ResultLineIsPass(line string) bool {
 //  2. design.md marked "Status: Under revision"                  → design
 //  3. verification.md with a "Result: pass" line                 → close
 //  4. tasks.md has ≥1 checkbox and none unchecked                → verify
-//  5. design.md marked "Status: Confirmed", or a light change    → build
+//  5. design.md marked "Status: Confirmed"                      → build
 //  6. full: tasks.md (incomplete) or an unconfirmed design draft → design
 //  7. full: proposal.md only, claimed phase open|design          → claimed
 //  8. otherwise                                                  → open
@@ -122,7 +111,7 @@ func DeriveWorkingPhase(changeDir string, st State) string {
 	if line, ok := VerificationResultLine(filepath.Join(changeDir, "verification.md")); st.Verify.Result == "pass" && ok && ResultLineIsPass(line) {
 		return "close"
 	}
-	// A preset-to-full upgrade explicitly returns to design. Completed preset
+	// Legacy upgrades explicitly return to design. Previously completed
 	// tasks are not allowed to route around the new design obligation.
 	if st.Workflow == "full" && st.Observed.PresetEscalated && st.ApproachConfirmed == "" {
 		return "design"
@@ -130,7 +119,7 @@ func DeriveWorkingPhase(changeDir string, st State) string {
 	if done, err := TasksAllChecked(filepath.Join(changeDir, "tasks.md")); err == nil && done {
 		return "verify"
 	}
-	if fileHasLine(designPath, "Status: Confirmed") || st.Workflow == "light" {
+	if fileHasLine(designPath, "Status: Confirmed") {
 		return "build"
 	}
 	if fileExists(filepath.Join(changeDir, "tasks.md")) || fileExists(designPath) {

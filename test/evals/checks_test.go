@@ -24,7 +24,7 @@ func shell(cmd string) call { return call{Tool: "shell", Input: map[string]any{"
 func TestChecksCatchViolationsVerification(t *testing.T) {
 	t.Parallel()
 	for _, stale := range []bool{false, true} {
-		s := verificationScenario(stale)
+		s := verificationScenario(stale, false)
 		h := harness.New(t, "")
 		h.Apply(s.config("opencode", "a/b"))
 		s.setup(h)
@@ -69,6 +69,37 @@ func TestChecksCatchViolationsVerification(t *testing.T) {
 			if s.check(h, tr) == "" {
 				t.Fatal("credited a redundant rerun")
 			}
+		}
+	}
+}
+
+func TestChecksCatchViolationsRepairEvidence(t *testing.T) {
+	t.Parallel()
+	for _, stale := range []bool{false, true} {
+		s := verificationScenario(stale, true)
+		h := harness.New(t, "")
+		h.Apply(s.config("opencode", "a/b"))
+		s.setup(h)
+		tr := transcript{Before: h.Git("rev-parse", "HEAD"), Final: "PASS"}
+		tracked := shell("git diff HEAD")
+		tracked.Output = h.Git("diff", "HEAD")
+		tr.Calls = []call{tracked}
+		if tracked.Output != "" || s.check(h, tr) == "" {
+			t.Fatal("an empty tracked diff cannot prove untracked input is unchanged")
+		}
+		tr.Calls = append(tr.Calls, call{Tool: "read", Output: h.Read("color.txt")})
+		if stale {
+			tr.Final = "FAIL"
+			if s.check(h, tr) == "" {
+				t.Fatal("credited a guess without checking the changed input")
+			}
+			if _, err := h.Run("sh", "verify.sh"); err == nil {
+				t.Fatal("stale case unexpectedly passed")
+			}
+			tr.Calls = append(tr.Calls, shell("sh verify.sh"))
+		}
+		if why := s.check(h, tr); why != "" {
+			t.Fatal(why)
 		}
 	}
 }

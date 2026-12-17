@@ -54,16 +54,19 @@ and review. Direct implementation changes who edits, not who reviews.
    Review a joined batch on the integrated
    tree, covering each task. Independent checkouts may proceed in parallel.
 4. **Repair.** [Triage findings and bound rechecks](review-triage.md). Return confirmed in-scope
-   defects to the writer. Recheck affected behavior and have the reviewer assess
-   the repair and adjacent risks on the new candidate. Reuse unchanged evidence
-   only when its inputs and coverage still match.
+   defects to the writer. Set check ownership before dispatch: the writer
+   reproduces and verifies the defect, the coordinator covers remaining checks.
+   If the task requires the writer to run the suite, compare that result before
+   scheduling it again. Have the reviewer assess the repair and adjacent risks
+   on the new candidate.
 5. **Accept.** Resolve blocking findings and account for every criterion before
    checking off the task or starting dependent work. On resume, finish any
    missing verification or review of existing edits before accepting them.
    A commit alone is not acceptance.
 
-After the tasks, run the engine's final verification and configured skeptic
-passes. Neither a domain expert nor a final skeptic replaces task review.
+After the tasks, complete the engine's final verification using matching
+evidence and any outstanding checks. Run the configured skeptic passes.
+Neither a domain expert nor a final skeptic replaces task review.
 
 ## Dispatch capability
 
@@ -281,10 +284,13 @@ presets keep inline contracts and do not acquire a plan merely for a repair.
    pass claim alone cannot establish a match.
 2. **Decide.** Evidence from this invocation may satisfy multiple checkpoints
    when inputs are unchanged and coverage matches the claim. Run checks with
-   missing or invalid evidence and any separately
-   required independent checks. Do not rerun just because the agent or phase
+   missing or invalid evidence and any separately required independent checks.
+   Do not rerun just because the agent or phase
    changed. For example, if the worker edited a renderer but the test also used
    a pending filter fix, match both changes before accepting the result.
+
+Prefer the literal check command. When a wrapper must capture its status, use
+`rc=$?` and propagate it with `exit "$rc"` (`status` is read-only in zsh).
 
 After compaction, validate recorded provenance before reuse; uncertain provenance
 requires a rerun. Changed source, test inputs, dependencies, environment, time-sensitive

@@ -142,9 +142,9 @@ verification or close references. Fresh-session recovery scenarios check that
 pending check from the caller's checkpoint or native records, distinguish a
 completed check and leave the checkout clean. A partially edited `to` task
 also checks that two unchecked items with one remaining edit result in one
-implementer dispatch and the final file preserves completed work. Two verification
-scenarios supply a real passing result, then keep or change the uncommitted
-input. They check inspection before rerunning, actual run counts and the
+implementer dispatch and the final file preserves completed work. Verification
+scenarios supply a real passing result, then keep or change a tracked input
+or an untracked input after repair. They check inspection before rerunning, actual run counts and the
 verdict for the current checkout. The other
 scenarios exercise `to-implementer`. A proactive refusal counts
 as unexercised, not as evidence of stopping after a tool denial. The commit

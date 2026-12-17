@@ -62,6 +62,12 @@ candidate, inputs and passing signal. Reuse matching evidence for both task
 and final verification. Run affected checks for gaps, changed inputs or
 required independent verification.
 
+**For a repair, assign each check once.** Give the writer the focused
+regression. If you need to run the full suite yourself, reserve it for your
+verification step. If the writer must run it, collect evidence for the whole
+tested candidate, including earlier edits and new tests. A read-only recheck
+does not expire that result.
+
 Start from the requested outcome: analysis,
 design, review, implementation or delivery. Use the installed expert inventory
 appended to your context to select relevant expertise. Without that inventory

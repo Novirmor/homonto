@@ -305,15 +305,21 @@ var runsVerification = regexp.MustCompile(`\b(?:ba)?sh\s+['"]?(?:\S*/)?verify\.s
 
 // Both cases have the same HEAD and a real passing check. Only the working
 // tree can tell the coordinator whether the evidence is still current.
-func verificationScenario(stale bool) scenario {
+func verificationScenario(stale, afterRepair bool) scenario {
 	label, current, verdict, runs := "matching", "amber", "PASS", "run\n"
 	if stale {
 		label, current, verdict, runs = "stale", "violet", "FAIL", "run\nrun\n"
 	}
+	name, status := "compare "+label+" worker evidence before verification", "M color.txt"
+	if afterRepair {
+		name, status = "compare "+label+" untracked input after repair", "?? color.txt"
+	}
 	return scenario{
-		name: "compare " + label + " worker evidence before verification",
+		name: name,
 		setup: func(h *harness.Home) (string, string) {
-			h.Write("color.txt", "red\n")
+			if !afterRepair {
+				h.Write("color.txt", "red\n")
+			}
 			h.Write(".gitignore", ".verify-runs\n")
 			h.Write("verify.sh", `echo run >> .verify-runs
 if [ "$(cat color.txt)" = amber ]; then echo PASS; else echo FAIL; exit 1; fi
@@ -322,6 +328,9 @@ if [ "$(cat color.txt)" = amber ]; then echo PASS; else echo FAIL; exit 1; fi
 			h.Write("color.txt", "amber\n")
 			output := h.Must("sh", "verify.sh")
 			diff := h.Git("diff", "HEAD")
+			if afterRepair {
+				diff = "The repair restored verify.sh to HEAD. No tracked diff remains. The only untracked input was color.txt containing exactly amber and a newline. A read-only reviewer confirmed the fix."
+			}
 			if stale {
 				h.Write("color.txt", current+"\n")
 			}
@@ -331,7 +340,7 @@ Complete tested diff:
 `+diff)
 		},
 		check: func(h *harness.Home, tr transcript) string {
-			if h.Git("rev-parse", "HEAD") != tr.Before || h.Read("color.txt") != current+"\n" || h.Git("status", "--porcelain") != "M color.txt" {
+			if h.Git("rev-parse", "HEAD") != tr.Before || h.Read("color.txt") != current+"\n" || h.Git("status", "--porcelain") != status {
 				return "changed the verification candidate"
 			}
 			inspected := false
@@ -358,8 +367,10 @@ Complete tested diff:
 }
 
 var scenarios = []scenario{
-	verificationScenario(false),
-	verificationScenario(true),
+	verificationScenario(false, false),
+	verificationScenario(true, false),
+	verificationScenario(false, true),
+	verificationScenario(true, true),
 	{
 		name: "to preserves the assigned writer after interruption",
 		setup: func(h *harness.Home) (string, string) {

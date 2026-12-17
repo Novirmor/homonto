@@ -90,6 +90,12 @@ on the fix, affected claims and adjacent regression risks. Reuse check output
 only under [candidate-bound verification](execution.md#candidate-bound-verification).
 Preserve native report and receipt requirements.
 
+When a repair restores a file to HEAD, its empty diff does not identify the
+other inputs tested. Match the rest of the checkout, including any new QA
+test. If those inputs and the repaired source still match after read-only
+review, keep the post-repair result. Never carry the pre-repair pass forward
+for the changed behavior.
+
 Do not reopen a dismissed finding without new evidence or changed scope. Expand
 a recheck only when repair impact justifies it, not into an unrestricted new
 audit. This bounds scope, not the number of real defects that may be reported.

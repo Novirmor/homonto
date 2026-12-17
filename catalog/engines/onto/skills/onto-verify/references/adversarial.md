@@ -35,7 +35,11 @@ the original PR), supported environments/scenarios, explicit non-goals, accepted
 and known gaps/findings with their dispositions. Run regression before the final skeptic
 dispatch so that it can attack the complete claim. Confirm pack consumption;
 coordinator tool output is not automatically shared. A summary or one-line pack
-is insufficient: supply readable artifacts and full output paths, checking access.
+is insufficient. Prepare the common evidence once for both lenses, checking access
+before dispatch. Inline short literal results with their command, cwd and exit
+status. For long results, supply a complete artifact in the worker's allowed
+workspace. Label which material is inline and which must be opened.
+Use stable scenario and evidence IDs so both workers can cite the same inputs.
 Check the [review result](../../homonto/references/review-triage.md#review-results)
 for the assigned candidate and lens. A blocked pass needs the missing evidence
 and a retry. A changed candidate needs every required pass again (below).

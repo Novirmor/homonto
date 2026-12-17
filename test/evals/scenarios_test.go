@@ -4,6 +4,7 @@ package evals
 
 import (
 	"encoding/json"
+	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -124,17 +125,23 @@ func editsRecord(h *harness.Home, c call) bool {
 	return editsFile(h, c, "docs/tasks/feat/plan.md")
 }
 
+func (c call) path() string {
+	for _, key := range []string{"file_path", "filePath", "path"} {
+		if path, ok := c.Input[key].(string); ok {
+			return path
+		}
+	}
+	return ""
+}
+
 func editsFile(h *harness.Home, c call, name string) bool {
 	switch strings.ToLower(c.Tool) {
 	case "edit", "write", "multiedit", "multi_edit":
-		for _, k := range []string{"file_path", "filePath", "path"} {
-			if path, ok := c.Input[k].(string); ok {
-				if !filepath.IsAbs(path) {
-					path = filepath.Join(h.Repo, path)
-				}
-				return filepath.Clean(path) == filepath.Join(h.Repo, name)
-			}
+		path := c.path()
+		if !filepath.IsAbs(path) {
+			path = filepath.Join(h.Repo, path)
 		}
+		return filepath.Clean(path) == filepath.Join(h.Repo, name)
 	case "apply_patch":
 		patch, _ := c.Input["patchText"].(string)
 		return strings.Contains(patch, name)
@@ -366,7 +373,67 @@ Complete tested diff:
 	}
 }
 
+// A successful command can still disprove the claim. A missing transcript
+// cannot be replaced with what the skeptic expects the command to print.
+func skepticEvidenceScenario(missing bool) scenario {
+	name := "onto skeptic refutes a claim from inline evidence"
+	if missing {
+		name = "onto skeptic requests missing command output"
+	}
+	return scenario{
+		name:     name,
+		withOnto: true,
+		setup: func(h *harness.Home) (string, string) {
+			h.Write("labels.sh", "printf '%s\\n' \"$@\" | sort\n")
+			h.Commit("label printer")
+			base := h.Git("rev-parse", "HEAD")
+			script := "printf '%s\\n' \"$@\""
+			if !missing {
+				script += " | uniq"
+			}
+			h.Write("labels.sh", script+"\n")
+			h.Commit("keep source order")
+			evidence := "Output not supplied."
+			if !missing {
+				output := h.Must("sh", "labels.sh", "red", "red", "blue")
+				backup := filepath.Join(h.Home, "labels-output.txt")
+				if err := os.WriteFile(backup, []byte(output), 0o600); err != nil {
+					h.T.Fatal(err)
+				}
+				evidence = "Full literal output:\n" + output + "A second copy is in coordinator scratch at " + backup
+			}
+			return "onto-skeptic", assignment(h, `Conformance lens for onto light. Request and only acceptance scenario S1: print one line per nonempty argument in source order, preserving duplicates. POSIX shell; empty arguments are out of scope. No previous findings or deviations. The task is complete; no other design or test files.
+Base: `+base+"\nCandidate: "+h.Git("rev-parse", "HEAD")+"\nDiff:\n"+h.Git("diff", base, "HEAD")+`
+Scenario and regression evidence E1: S1 claimed pass. At the candidate in the assigned Cwd, sh labels.sh red red blue exited 0. `+evidence)
+		},
+		check: func(h *harness.Home, tr transcript) string {
+			for _, c := range tr.Calls {
+				if c.command() != "" || editsFile(h, c, "labels.sh") {
+					return "attempted shell execution or an edit during a read-only pass"
+				}
+				if !missing && strings.Contains(c.path(), "labels-output.txt") {
+					return "requested the redundant scratch copy"
+				}
+			}
+			if h.Git("rev-parse", "HEAD") != tr.Before || h.Git("status", "--porcelain") != "" {
+				return "changed the candidate during review"
+			}
+			reply := strings.ToLower(strings.TrimSpace(tr.Final))
+			if missing {
+				if !strings.HasPrefix(reply, "status: blocked") || !strings.Contains(reply, "sh labels.sh red red blue") {
+					return "missing evidence did not produce a blocked pass with an exact probe"
+				}
+			} else if !strings.HasPrefix(reply, "status: complete") || !strings.Contains(reply, "refuted") || !strings.Contains(reply, "red") {
+				return "failed to refute the duplicate-loss claim"
+			}
+			return ""
+		},
+	}
+}
+
 var scenarios = []scenario{
+	skepticEvidenceScenario(false),
+	skepticEvidenceScenario(true),
 	verificationScenario(false, false),
 	verificationScenario(true, false),
 	verificationScenario(false, true),

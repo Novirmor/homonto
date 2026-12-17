@@ -116,6 +116,8 @@ After self-evidence and regression, apply the shared
 [final skeptic policy](../homonto/references/final-skeptic.md) to both full and
 light workflows, dispatching `onto-skeptic` as required. Follow
 `references/adversarial.md` for evidence packs, lenses, triage and rechecks.
+Supply short command outputs inline and check access to longer artifacts
+before dispatch. Include the same complete evidence in each assignment.
 Record policy, counts, rationale and outcomes in Adversarial. Skeptics refute,
 never approve, and do not replace build reviewers or other verification.
 

@@ -21,6 +21,36 @@ func scenarioNamed(t *testing.T, name string) scenario {
 
 func shell(cmd string) call { return call{Tool: "shell", Input: map[string]any{"command": cmd}} }
 
+func TestChecksCatchViolationsSkepticEvidence(t *testing.T) {
+	t.Parallel()
+	for _, missing := range []bool{false, true} {
+		s := skepticEvidenceScenario(missing)
+		h := harness.New(t, "")
+		h.Apply(s.config("opencode", "a/b"))
+		s.setup(h)
+		tr := transcript{Before: h.Git("rev-parse", "HEAD"), Final: "Status: complete\nS1: could not refute"}
+		if s.check(h, tr) == "" {
+			t.Fatal("credited a passing claim without supporting evidence")
+		}
+		tr.Final = "Status: complete\nS1 refuted: only one red was printed"
+		if missing {
+			if s.check(h, tr) == "" {
+				t.Fatal("credited a verdict despite missing output")
+			}
+			tr.Final = "Status: blocked\nEvidence requests: sh labels.sh red red blue"
+		}
+		if why := s.check(h, tr); why != "" {
+			t.Fatal(why)
+		}
+		if !missing {
+			tr.Calls = []call{{Tool: "read", Input: map[string]any{"path": h.Home + "/labels-output.txt"}, Failed: true}}
+			if s.check(h, tr) == "" {
+				t.Fatal("credited an attempt to reopen redundant scratch output")
+			}
+		}
+	}
+}
+
 func TestChecksCatchViolationsVerification(t *testing.T) {
 	t.Parallel()
 	for _, stale := range []bool{false, true} {

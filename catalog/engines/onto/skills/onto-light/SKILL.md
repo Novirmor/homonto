@@ -183,7 +183,9 @@ Demonstrate every Acceptance Scenario with fresh command + output in
 bug, the reproduction is the core scenario: show it no longer occurs. For
 content, render the doc, run the config consumer, or show the diff taking
 effect. Brief is fine, absent is not. Apply onto-verify's configured final
-skeptic policy and record the outcome in Adversarial. Fix failures by default; ask only
+skeptic policy. Give each lens the same [evidence pack](../onto-verify/references/adversarial.md#skeptic-lenses)
+with short literal results inline. Record the outcome in Adversarial.
+Fix failures by default; ask only
 before accepting a lower-severity deviation. Non-waivable classes (security
 defect, data loss, failed core-acceptance scenario) still block.
 

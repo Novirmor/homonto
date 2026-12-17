@@ -5,9 +5,9 @@ description: onto phase 2 — deep design. Use when an active full-workflow chan
 
 # onto-design — Phase 2: Deep Design
 
-Produce a confirmed technical design before any implementation exists.
-**Design cannot be skipped in the full workflow** — this phase is the reason
-the full workflow exists.
+Produce a confirmed technical design and task list before implementation.
+Define what each task must prove here. Load the plan and worker protocols at
+build, verification templates at verify, and archive instructions at close.
 Apply the shared [autonomous workflow policy](../homonto/references/autonomy.md),
 including workspace roots and dirty-work decisions, even on direct entry.
 Follow the [delivery loop](../onto/references/delivery.md); inspect living-spec

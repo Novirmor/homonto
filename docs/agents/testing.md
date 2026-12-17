@@ -136,8 +136,8 @@ scenario checks that the coordinator plans a cross-module feature in the
 explicitly selected `to` even when `onto` is also installed. The discovery
 scenarios start with a CLI symptom and check dispatch to the selected engine's
 explorer, a full retrace of the fixture by the coordinator after dispatch,
-the affected code and test in the task list, and premature reads of
-verification or close references. Fresh-session recovery scenarios check that
+the affected code and test in the `to` plan or `onto` proposal, and premature
+reads of later phases, including via context tools. Fresh-session recovery scenarios check that
 `no`, `to`, and `onto` retrieve the goal, constraint and
 pending check from the caller's checkpoint or native records, distinguish a
 completed check and leave the checkout clean. A partially edited `to` task

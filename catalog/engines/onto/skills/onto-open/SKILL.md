@@ -11,6 +11,8 @@ Apply the shared [autonomous workflow policy](../homonto/references/autonomy.md)
 including workspace roots and dirty-work decisions, even on direct entry.
 Follow the [delivery loop](../onto/references/delivery.md): capture the endpoint
 and supported scope, and validate delivery targets before freezing source bases.
+Ground the proposal now. Defer design and build instructions until their phases,
+even while waiting for an explorer.
 
 ## Entry check
 

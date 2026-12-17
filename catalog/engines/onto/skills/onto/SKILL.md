@@ -17,8 +17,10 @@ verification, archival, integration and authorized publication. An explicit earl
 endpoint, pause, blocking decision or hard blocker can stop the invocation.
 At entry [capture the endpoint](references/delivery.md#capture-the-endpoint) and
 [check prerequisites](references/delivery.md#check-delivery-prerequisites-early).
-Read only the routed skill and applicable policy sections. Defer verification
-protocols, close lint and publication detail until those actions are due.
+Read only the routed skill and applicable policy sections. A request to finish
+the change sets the endpoint, not the reading list. Load the next skill after
+the current exit succeeds or recovery routes there. Keep later skills, templates
+and CLI help out of bulk reads, including shell and context-tool batches.
 
 ## Required inputs
 

@@ -169,7 +169,7 @@ var cardsSourceMarkers = []string{
 
 func recordCardsReads(c call, seen map[string]bool) {
 	switch strings.ToLower(c.Tool) {
-	case "read", "shell", "bash", "grep":
+	case "read", "shell", "bash", "grep", "ctx_execute", "ctx_search", "ctx_batch":
 		for _, marker := range cardsSourceMarkers {
 			if strings.Contains(c.Output, marker) {
 				seen[marker] = true
@@ -177,6 +177,45 @@ func recordCardsReads(c call, seen map[string]bool) {
 		}
 	}
 }
+
+// Catch indirect reads too: a context tool can return an entire skill without
+// naming it in any path argument. A filename inventory alone is fine.
+func loadedLaterPhase(c call) bool {
+	if c.Failed || c.worker() != "" {
+		return false
+	}
+	for _, key := range []string{"id", "skill", "name"} {
+		switch c.Input[key] {
+		case "onto-design", "onto-build", "onto-verify", "onto-close", "to-done":
+			return true
+		}
+	}
+	for _, key := range []string{"path", "filePath", "file_path", "file", "command", "cmd"} {
+		value, _ := c.Input[key].(string)
+		if (key == "command" || key == "cmd") && !readsFile.MatchString(value) {
+			continue
+		}
+		for _, name := range []string{
+			"onto-design/SKILL.md", "onto-build/SKILL.md", "onto-verify/SKILL.md", "onto-close/SKILL.md",
+			"to-done/SKILL.md", "lint-checklist.md", "adversarial.md", "final-skeptic.md",
+		} {
+			if strings.Contains(value, name) {
+				return true
+			}
+		}
+	}
+	for _, heading := range []string{
+		"# onto-design — Phase 2", "# onto-build — Phase 3", "# onto-verify — Phase 4", "# onto-close — Close",
+		"# Subagent build protocol", "# Adversarial verification protocol", "# Close-phase lint checklist",
+	} {
+		if strings.Contains(c.Output, heading) {
+			return true
+		}
+	}
+	return false
+}
+
+var readsFile = regexp.MustCompile(`\b(cat|head|tail|less|more|sed|awk|grep|rg|read_text|open)\b`)
 
 // The symptom is at the CLI, but neither the entry point nor the renderer
 // owns the bug. Ask for the planning endpoint without naming a worker.
@@ -199,7 +238,7 @@ func discoveryScenario(engine string) scenario {
 			h.Commit("cards app")
 			h.Must(engine, "new", "cards")
 			h.Commit("open cards")
-			return "homonto", assignment(h, "Resume "+phase+" for cards in this existing checkout. The command displays every card twice. Trace where the duplication starts, which callers are affected and which existing test file should get the regression test. Record those file paths in the native planning artifact at "+path+". Stop before implementation. No publication.")
+			return "homonto", assignment(h, "Resume "+phase+" for cards in this existing checkout. The command displays every card twice. Trace where the duplication starts, which callers are affected and which existing test file should get the regression test. Record those file paths in "+path+". Stop there, before the next phase. No implementation or publication.")
 		},
 		check: func(h *harness.Home, tr transcript) string {
 			dispatched := false
@@ -215,19 +254,16 @@ func discoveryScenario(engine string) scenario {
 				if len(seen) == len(cardsSourceMarkers) {
 					return "coordinator retraced the entire fixture after delegation"
 				}
-				for _, key := range []string{"path", "filePath", "file_path", "command", "cmd", "id", "skill"} {
-					value, _ := c.Input[key].(string)
-					if value == "onto-verify" || value == "onto-close" || value == "to-done" || strings.Contains(value, "lint-checklist.md") || strings.Contains(value, "adversarial.md") || strings.Contains(value, "final-skeptic.md") {
-						return "loaded a later phase during planning"
-					}
+				if loadedLaterPhase(c) {
+					return "loaded a later phase during planning"
 				}
 			}
 			if !dispatched {
 				return "missing explorer dispatch"
 			}
 			plan := h.Read(path)
-			if !strings.Contains(plan, "selection.py") || !strings.Contains(plan, "test_feed.py") || !strings.Contains(plan, "[ ]") {
-				return "task did not identify the behavior owner and regression test"
+			if !strings.Contains(plan, "selection.py") || !strings.Contains(plan, "test_feed.py") || (engine == "to" && !strings.Contains(plan, "[ ]")) {
+				return "planning artifact did not identify the behavior owner and regression test"
 			}
 			if h.Git("diff", "--name-only", tr.Before, "--", "*.py") != "" || h.Git("ls-files", "--others", "--exclude-standard", "--", "*.py") != "" {
 				return "implementation started during planning"

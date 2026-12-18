@@ -17,7 +17,7 @@ var (
 	requiredTaskFields = []string{"Files", "Change", "Verify"}
 	checkboxLine       = regexp.MustCompile(`^\s*[-*+]\s+\[[ xX]\](?:\s+|$)`)
 	uncheckedTask      = regexp.MustCompile(`^\s*[-*+]\s+\[ \](?:\s+|$)`)
-	taskContractField  = regexp.MustCompile(`^\s+[-*]\s+(` + strings.Join(requiredTaskFields, "|") + `):\s*\S`)
+	taskContractField  = regexp.MustCompile(`^\s+[-*+]\s+(` + strings.Join(requiredTaskFields, "|") + `):\s*\S`)
 	finalVerifyLine    = regexp.MustCompile(`^\s*` + regexp.QuoteMeta(FinalVerifyLabel) + `\s*\S`)
 )
 

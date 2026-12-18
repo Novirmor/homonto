@@ -20,7 +20,14 @@ import (
 // FileName is the state file the to binary owns inside each change directory.
 const FileName = "to-state.yaml"
 
-const CurrentSchemaVersion = 1
+// ScopeSchemaVersion is written by every scoped record. CurrentSchemaVersion
+// marks only records that also carry completion_heads: binaries before that
+// field decode versioned records strictly, so the bump makes them refuse with
+// ErrTooNew instead of an unknown-field error. Save keeps the two in step.
+const (
+	ScopeSchemaVersion   = 1
+	CurrentSchemaVersion = 2
+)
 
 const (
 	SourceLegacy   = "legacy"
@@ -109,7 +116,7 @@ func (s State) validateSourceScope() error {
 	}
 	if s.SchemaVersion == 0 {
 		if s.RepoMode != "" || len(s.RepoBases) != 0 {
-			return fmt.Errorf("to-state: source provenance requires schema_version %d", CurrentSchemaVersion)
+			return fmt.Errorf("to-state: source provenance requires schema_version %d", ScopeSchemaVersion)
 		}
 		return nil
 	}
@@ -180,6 +187,12 @@ func Load(path string) (State, error) {
 // Save writes s to path as YAML, creating parent directories as needed through
 // the shared no-follow control-plane writer.
 func Save(path string, s State) error {
+	if s.SchemaVersion >= ScopeSchemaVersion && s.SchemaVersion <= CurrentSchemaVersion {
+		s.SchemaVersion = ScopeSchemaVersion
+		if len(s.CompletionHeads) > 0 {
+			s.SchemaVersion = CurrentSchemaVersion
+		}
+	}
 	if err := s.validateSourceScope(); err != nil {
 		return err
 	}

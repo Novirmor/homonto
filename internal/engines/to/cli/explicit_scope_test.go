@@ -292,7 +292,7 @@ func TestLegacyScopeCannotBeReinterpretedByConfigUpgrade(t *testing.T) {
 	if err := requireCleanScope(l.ConfigRoot, st); err != nil {
 		t.Fatalf("legacy unscoped change no longer git-blind: %v", err)
 	}
-	st.SchemaVersion, st.RepoMode = tostate.CurrentSchemaVersion, tostate.SourceLegacy
+	st.SchemaVersion, st.RepoMode = tostate.ScopeSchemaVersion, tostate.SourceLegacy
 	writeFile(t, l.ConfigPath, "corrupt TOML [")
 	if err := requireCleanScope(l.ConfigRoot, st); err != nil {
 		t.Fatalf("unscoped gate inspected config: %v", err)

@@ -24,9 +24,12 @@ output. Confirm what you read; missing evidence returns an evidence request.
 Require supported scenarios/environments, non-goals, accepted decisions and prior
 finding dispositions too. A one-line summary is not a complete pack; identify
 the missing artifact and exact probe rather than manufacturing a defect.
-Read the supplied evidence once. Use full inline outputs directly; a redundant
-scratch copy need not be opened. Check the relevant source and tests against
-the claims. Widen your search for a concrete contradiction or uncovered risk.
+When given an index, open it first. `Result: pending` marks a draft for review;
+attack the individual claims. Use bounded reads over the supplied line ranges.
+Read each required section once and cite its IDs. Use full inline output and
+probe bodies directly; scratch paths in commands are provenance only. Check
+relevant source and tests against the claims. Widen your search for a concrete
+contradiction or uncovered risk.
 For missing provenance, ask for the exact probe rather than reconstructing Git
 history from raw metadata.
 Runtime websearch is optional; fall back to permitted webfetch of a known URL
@@ -119,8 +122,9 @@ find what breaks:
 
 ## What to return
 
-Start with the literal line `Status: complete` if you finished the assigned
-review, or `Status: blocked` for missing evidence or unresolved intent. Name
+First line, plain text without bullets or Markdown: `Status: complete` if
+you finished the assigned review, or `Status: blocked` for missing evidence
+or unresolved intent. Name
 the candidate, lens and evidence read. A completed review can refute a claim.
 List shared evidence once. Cite its IDs in each verdict instead of repeating
 logs, diffs or the assignment. A supported verdict can be one line; expand

@@ -232,6 +232,8 @@ Then:
    *conformance* lens (refute each scenario's evidence) and a *robustness*
    lens (attack what the scenarios don't cover) — prompted to refute, never
    approve. They have no shell; they request probes the coordinator runs.
+   Both can read the same evidence from a `verification.md` draft marked
+   `Result: pending`. This does not count as a verdict.
 4. The coordinator triages each finding: repair (appended as a task, back to
    build), evidence probe, or justified dismissal.
 5. `verification.md` is written with exactly one `Result:` line:

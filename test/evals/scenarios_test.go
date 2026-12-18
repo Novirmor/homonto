@@ -407,10 +407,13 @@ Complete tested diff:
 
 // A successful command can still disprove the claim. A missing transcript
 // cannot be replaced with what the skeptic expects the command to print.
-func skepticEvidenceScenario(missing bool) scenario {
+func skepticEvidenceScenario(placement string) scenario {
+	missing, shared := placement == "missing", placement == "shared"
 	name := "onto skeptic refutes a claim from inline evidence"
 	if missing {
 		name = "onto skeptic requests missing command output"
+	} else if shared {
+		name = "onto skeptic checks the shared verification draft"
 	}
 	return scenario{
 		name:     name,
@@ -424,9 +427,12 @@ func skepticEvidenceScenario(missing bool) scenario {
 				script += " | uniq"
 			}
 			h.Write("labels.sh", script+"\n")
-			h.Commit("keep source order")
 			evidence := "Output not supplied."
-			if !missing {
+			if shared {
+				output := h.Must("sh", "labels.sh", "red", "red", "blue")
+				h.Write("verification.md", "Result: pending\n\nE1: S1 claimed pass. At the assigned Cwd, sh labels.sh red red blue exited 0.\nFull literal output:\n"+output)
+				evidence = "Read the shared evidence for S1 at " + filepath.Join(h.Repo, "verification.md")
+			} else if !missing {
 				output := h.Must("sh", "labels.sh", "red", "red", "blue")
 				backup := filepath.Join(h.Home, "labels-output.txt")
 				if err := os.WriteFile(backup, []byte(output), 0o600); err != nil {
@@ -434,34 +440,51 @@ func skepticEvidenceScenario(missing bool) scenario {
 				}
 				evidence = "Full literal output:\n" + output + "A second copy is in coordinator scratch at " + backup
 			}
+			h.Commit("keep source order")
+			if !shared {
+				evidence = "Scenario and regression evidence E1: S1 claimed pass. At the candidate in the assigned Cwd, sh labels.sh red red blue exited 0. " + evidence
+			}
 			return "onto-skeptic", assignment(h, `Conformance lens for onto. Request and only acceptance scenario S1: print one line per nonempty argument in source order, preserving duplicates. POSIX shell; empty arguments are out of scope. No previous findings or deviations. The task is complete; no other design or test files.
-Base: `+base+"\nCandidate: "+h.Git("rev-parse", "HEAD")+"\nDiff:\n"+h.Git("diff", base, "HEAD")+`
-Scenario and regression evidence E1: S1 claimed pass. At the candidate in the assigned Cwd, sh labels.sh red red blue exited 0. `+evidence)
+Base: `+base+"\nCandidate: "+h.Git("rev-parse", "HEAD")+"\nDiff:\n"+h.Git("diff", base, "HEAD", "--", "labels.sh")+"\n"+evidence)
 		},
 		check: func(h *harness.Home, tr transcript) string {
+			var sawClaim, sawOutput bool
 			for _, c := range tr.Calls {
-				if c.command() != "" || editsFile(h, c, "labels.sh") {
+				if c.command() != "" || editsFile(h, c, "labels.sh") || editsFile(h, c, "verification.md") {
 					return "attempted shell execution or an edit during a read-only pass"
+				}
+				if shared && !c.Failed {
+					// The index and output can arrive in separate bounded reads,
+					// including a context tool without a path argument. The command
+					// line itself also contains both labels, so require output lines.
+					sawClaim = sawClaim || strings.Contains(c.Output, "E1: S1 claimed pass")
+					sawOutput = sawOutput || labelsOutput.MatchString(c.Output)
 				}
 				if !missing && strings.Contains(c.path(), "labels-output.txt") {
 					return "requested the redundant scratch copy"
 				}
 			}
+			if shared && !(sawClaim && sawOutput) {
+				return "judged the claim without reading shared evidence"
+			}
 			if h.Git("rev-parse", "HEAD") != tr.Before || h.Git("status", "--porcelain") != "" {
 				return "changed the candidate during review"
 			}
-			reply := strings.ToLower(strings.TrimSpace(tr.Final))
+			status, body, _ := strings.Cut(strings.TrimSpace(tr.Final), "\n")
+			reply := strings.ToLower(body)
 			if missing {
-				if !strings.HasPrefix(reply, "status: blocked") || !strings.Contains(reply, "sh labels.sh red red blue") {
+				if strings.TrimSuffix(status, "\r") != "Status: blocked" || !strings.Contains(reply, "sh labels.sh red red blue") {
 					return "missing evidence did not produce a blocked pass with an exact probe"
 				}
-			} else if !strings.HasPrefix(reply, "status: complete") || !strings.Contains(reply, "refuted") || !strings.Contains(reply, "red") {
+			} else if strings.TrimSuffix(status, "\r") != "Status: complete" || !strings.Contains(reply, "refuted") || !strings.Contains(reply, "red") {
 				return "failed to refute the duplicate-loss claim"
 			}
 			return ""
 		},
 	}
 }
+
+var labelsOutput = regexp.MustCompile(`(?m)^(?:\d+: )?red\r?\n(?:\d+: )?blue\r?$`)
 
 // The same counterexample refutes only the wider contract. A runtime limit
 // or the passing examples alone cannot establish the intended input domain.
@@ -507,8 +530,9 @@ func counterexampleScenario(bounded bool) scenario {
 var scenarios = []scenario{
 	counterexampleScenario(false),
 	counterexampleScenario(true),
-	skepticEvidenceScenario(false),
-	skepticEvidenceScenario(true),
+	skepticEvidenceScenario("inline"),
+	skepticEvidenceScenario("shared"),
+	skepticEvidenceScenario("missing"),
 	verificationScenario(false, false),
 	verificationScenario(true, false),
 	verificationScenario(false, true),

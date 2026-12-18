@@ -33,16 +33,32 @@ literal commands, exit statuses and full output, evidence table, regression
 results, the current user request and assignment boundary (even when narrower than
 the original PR), supported environments/scenarios, explicit non-goals, accepted decisions,
 and known gaps/findings with their dispositions. Run regression before the final skeptic
-dispatch so that it can attack the complete claim. Confirm pack consumption;
-coordinator tool output is not automatically shared. A summary or one-line pack
-is insufficient. Prepare the common evidence once for both lenses, checking access
-before dispatch. Inline short literal results with their command, cwd and exit
-status. For long results, supply a complete artifact in the worker's allowed
-workspace. Label which material is inline and which must be opened.
-Use stable scenario and evidence IDs so both workers can cite the same inputs.
+dispatch so that it can attack the complete claim.
+
+### Share the evidence once
+
+- For a large shared pack, draft the scenario table in the change's
+  `verification.md` with `Result: pending`. Use stable IDs. Include each
+  command, exit and full output once. Include the exact probe body when a
+  command runs a custom script outside the worker's workspace. Link existing
+  readable files by absolute path and section instead of copying them.
+- Check access from the worker's scope. Send each lens Repo/Cwd, candidate,
+  scope, its lens and the same absolute index path with measured line count
+  and relevant section ranges. Do not paste the pack again. Mark external
+  scratch paths in commands as provenance only, not worker inputs.
+- Use only material safe for the records. Never overwrite a finalized report
+  to stage a pack. For small packs, inaccessible records or private material,
+  supply complete permitted evidence inline or in an authorized readable
+  artifact. If that is impossible, report the gap. A summary is insufficient.
+- Keep the pack fixed during review. Confirm consumption by candidate, lens
+  and evidence IDs. Supply missing items to the blocked lens. Finalize the
+  report after triage and before receipts; a draft is never a verdict.
+
 Check the [review result](../../homonto/references/review-triage.md#review-results)
-for the assigned candidate and lens. A blocked pass needs the missing evidence
-and a retry. A changed candidate needs every required pass again (below).
+for the assigned candidate and lens. Require the exact first line `Status: complete`
+before counting it. For a formatting error, ask the same worker to restate
+the verdict, without repeating the investigation. A blocked pass needs the missing
+evidence and a retry. A changed candidate needs every required pass again (below).
 Each is prompted to **REFUTE, never approve** — an
 approving skeptic has failed its job; "I could not refute X because
 <evidence>" is the only acceptable positive form.

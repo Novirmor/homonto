@@ -106,8 +106,10 @@ fact as the regression result. It is a valid result, not a skipped check.
 After self-evidence and regression, apply the shared
 [final skeptic policy](../homonto/references/final-skeptic.md), dispatching `onto-skeptic` as required. Follow
 `references/adversarial.md` for evidence packs, lenses, triage and rechecks.
-Supply short command outputs inline and check access to longer artifacts
-before dispatch. Include the same complete evidence in each assignment.
+For two lenses, prepare one shared pack before dispatch. For a substantial
+pack use a worker-readable `verification.md` draft with `Result: pending`
+as the index. Send both workers its absolute path, candidate and assigned
+lens. Follow the access and fallback rules in `references/adversarial.md`.
 Record policy, counts, rationale and outcomes in Adversarial. Skeptics refute,
 never approve, and do not replace build reviewers or other verification.
 
@@ -139,7 +141,7 @@ with the reproducer, then stop before repair.
 
 ### 4. Write the report
 
-Write `<workflow-root>/changes/<name>/verification.md` from the canonical template
+Finalize `<workflow-root>/changes/<name>/verification.md` from the canonical template
 `references/verification.md` (header with machine-read `Result:` line,
 scenario-evidence table, design conformance, adversarial pass, regression,
 deviations). When deviations were accepted, the Result line carries their

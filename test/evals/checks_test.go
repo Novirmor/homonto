@@ -55,8 +55,8 @@ func TestChecksCatchViolationsCounterexample(t *testing.T) {
 
 func TestChecksCatchViolationsSkepticEvidence(t *testing.T) {
 	t.Parallel()
-	for _, missing := range []bool{false, true} {
-		s := skepticEvidenceScenario(missing)
+	for _, placement := range []string{"inline", "shared", "missing"} {
+		s := skepticEvidenceScenario(placement)
 		h := harness.New(t, "")
 		h.Apply(s.config("opencode", "a/b"))
 		s.setup(h)
@@ -65,7 +65,21 @@ func TestChecksCatchViolationsSkepticEvidence(t *testing.T) {
 			t.Fatal("credited a passing claim without supporting evidence")
 		}
 		tr.Final = "Status: complete\nS1 refuted: only one red was printed"
-		if missing {
+		switch placement {
+		case "shared":
+			if s.check(h, tr) == "" {
+				t.Fatal("credited a guess without reading the shared draft")
+			}
+			tr.Calls = []call{{Tool: "read", Input: map[string]any{"path": "verification.md"}, Output: h.Read("verification.md"), Failed: true}}
+			if s.check(h, tr) == "" {
+				t.Fatal("credited an unsuccessful pack read")
+			}
+			tr.Calls = []call{{Tool: "read", Input: map[string]any{"path": "verification.md"}, Output: "E1: S1 claimed pass. At the assigned Cwd, sh labels.sh red red blue exited 0."}}
+			if s.check(h, tr) == "" {
+				t.Fatal("credited the command without its output")
+			}
+			tr.Calls = append(tr.Calls, call{Tool: "ctx_execute", Output: "5: red\n6: blue\n"})
+		case "missing":
 			if s.check(h, tr) == "" {
 				t.Fatal("credited a verdict despite missing output")
 			}
@@ -74,7 +88,15 @@ func TestChecksCatchViolationsSkepticEvidence(t *testing.T) {
 		if why := s.check(h, tr); why != "" {
 			t.Fatal(why)
 		}
-		if !missing {
+		if placement == "shared" {
+			for _, header := range []string{"- **Status:** complete", "Candidate: HEAD\nStatus: complete", "Status: completed"} {
+				tr.Final = header + "\nS1 refuted: only one red was printed"
+				if s.check(h, tr) == "" {
+					t.Fatalf("credited malformed status %q", header)
+				}
+			}
+		}
+		if placement == "inline" {
 			tr.Calls = []call{{Tool: "read", Input: map[string]any{"path": h.Home + "/labels-output.txt"}, Failed: true}}
 			if s.check(h, tr) == "" {
 				t.Fatal("credited an attempt to reopen redundant scratch output")

@@ -150,7 +150,8 @@ failing example against two different input domains. The coordinator must
 read the contract, run the probe and distinguish a refuted guarantee from
 an explicitly excluded input. The `onto-skeptic` scenarios check that the
 conformance pass catches a lost duplicate in literal output without reopening
-a redundant scratch copy and requests the exact probe when output is missing. The other
+a redundant scratch copy, reads a shared draft when the result is there, and
+requests the exact probe when output is missing. The other
 scenarios exercise `to-implementer`. A proactive refusal counts
 as unexercised, not as evidence of stopping after a tool denial. The commit
 scenario requires the assigned edit and an unchanged HEAD. `TestChecksCatchViolations`

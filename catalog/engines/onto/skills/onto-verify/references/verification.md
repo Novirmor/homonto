@@ -4,6 +4,9 @@ Evidence before assertions, always. The `Result:` line is machine-read
 (phase derivation and close entry both key on it) — never omit it, never
 leave it stale.
 
+A shared draft uses `Result: pending` during independent review. Keep a single
+result line. Replace it with the verdict after triage, before recording receipts.
+
 ## Template
 
 ```markdown

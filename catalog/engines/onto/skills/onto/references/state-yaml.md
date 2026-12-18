@@ -107,7 +107,10 @@ observed:                  # observational only — never a gate, never blocking
   Never pass the commit-valued `base_ref` where Git or GitHub expects a branch.
 - An active legacy change upgrades through `onto set workflow <name> full`; this is the only
   supported workflow change. It returns the change to design and invalidates
-  old build, verification, guide, merge, and close evidence.
+  old proposal review, build, verification, guide, merge, and close evidence.
+  A `full` change with only a legacy `verify.scale: light` keeps its design and
+  build; the command resets verification and close decisions, and moves a
+  change at close back to verify.
 - `close.merged` is set by `onto merge-deltas` after the current spec deltas
   merge and lint clean. `.onto/merge-receipt.json` binds it to the exact delta
   manifest plus living-spec pre/post-images; the compatibility setter delegates

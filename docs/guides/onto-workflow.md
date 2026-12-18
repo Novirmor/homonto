@@ -327,7 +327,9 @@ $ onto set workflow fix-empty-query full
 
 This keeps existing artifacts and source work, returns the change to design,
 and clears downstream decisions. Review the proposal, supply the design and
-plan, and verify again. Completed archives need no conversion. If an old close
+plan, and verify again. A `full` change whose only legacy marker is the light
+verification scale keeps its design and build: the command resets verification
+and close decisions, and a change at close returns to verify. Completed archives need no conversion. If an old close
 was interrupted after moving the directory, `onto close` reports the paths to
 restore before upgrading. Never overwrite another change.
 

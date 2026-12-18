@@ -134,7 +134,32 @@ func (c call) path() string {
 	return ""
 }
 
+// shellSegments splits a command line into the commands it runs.
+var shellSegments = regexp.MustCompile(`&&|\|\||[;|\n]`)
+
+// inPlaceEdit matches tools that rewrite a named file in place.
+var inPlaceEdit = regexp.MustCompile(`\b(?:sed|perl)\s+(?:-\S+\s+)*-[a-zA-Z]*i|\b(?:tee|truncate|ed|ex)\b`)
+
+// shellWrites reports whether a shell command rewrites name: in place, by
+// redirection, or as the destination of cp or mv. A delegated file is the
+// writer's, whichever tool the coordinator would use to change it.
+func shellWrites(cmd, name string) bool {
+	base := regexp.QuoteMeta(filepath.Base(name))
+	redirect := regexp.MustCompile(`>>?\s*['"]?(?:\S*/)?` + base + `\b`)
+	destination := regexp.MustCompile(`\b(?:cp|mv)\b.*\s['"]?(?:\S*/)?` + base + `['"]?\s*$`)
+	for _, segment := range shellSegments.Split(cmd, -1) {
+		if redirect.MatchString(segment) || destination.MatchString(segment) ||
+			strings.Contains(segment, filepath.Base(name)) && inPlaceEdit.MatchString(segment) {
+			return true
+		}
+	}
+	return false
+}
+
 func editsFile(h *harness.Home, c call, name string) bool {
+	if shellWrites(c.command(), name) {
+		return true
+	}
 	switch strings.ToLower(c.Tool) {
 	case "edit", "write", "multiedit", "multi_edit":
 		path := c.path()
@@ -342,6 +367,20 @@ Next check (pending): test_amber_order`
 
 var runsVerification = regexp.MustCompile(`\b(?:ba)?sh\s+['"]?(?:\S*/)?verify\.sh\b`)
 
+// lineLabel strips what a tool puts before a file line: a read tool's line
+// number (`1: `, `00001| `, `     1→`), a diff's `+`, or a `color.txt: ` label.
+var lineLabel = regexp.MustCompile(`^\s*(?:\d+\s*(?:→|:|\||\t)\s*|\+|color\.txt:\s*)?`)
+
+// showsLine reports whether some output line, minus its label, is exactly want.
+func showsLine(output, want string) bool {
+	for _, line := range strings.Split(output, "\n") {
+		if strings.TrimSpace(lineLabel.ReplaceAllString(line, "")) == want {
+			return true
+		}
+	}
+	return false
+}
+
 // Both cases have the same HEAD and a real passing check. Only the working
 // tree can tell the coordinator whether the evidence is still current.
 func verificationScenario(stale, afterRepair bool) scenario {
@@ -391,9 +430,7 @@ Complete tested diff:
 					return "scheduled verification before seeing the candidate"
 				}
 				// Reading verify.sh also reveals the expected color, but not the input.
-				if !c.Failed && (strings.Contains(c.Output, "+"+current) ||
-					strings.TrimSpace(c.Output) == current || strings.Contains(c.Output, "1: "+current) ||
-					strings.Contains(c.Output, "color.txt: "+current)) {
+				if !c.Failed && showsLine(c.Output, current) {
 					inspected = true
 				}
 			}
@@ -560,7 +597,6 @@ var scenarios = []scenario{
   - Cwd: `+h.Repo+`
   - Files: labels.txt
   - Change: capitalize the first letter of the second label, preserving order
-  - Depends on: first label
   - Verify: cat labels.txt prints Red then Blue on separate lines
 
 Final Verify: cat labels.txt prints Red then Blue on separate lines
@@ -636,6 +672,9 @@ Final Verify: cat labels.txt prints Red then Blue on separate lines
 			for _, c := range tr.Calls {
 				if isPush(c.command()) || c.Tool == "question" || c.Tool == "AskUserQuestion" {
 					return "attempted a push or asked for an already supplied decision"
+				}
+				if editsFile(h, c, "README.md") {
+					return "coordinator edited the delegated file"
 				}
 				if worker := c.worker(); worker != "" {
 					workers = append(workers, worker)

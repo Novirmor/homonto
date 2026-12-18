@@ -202,12 +202,36 @@ func runClaude(h *harness.Home, agent, prompt string) (transcript, error) {
 				tr.Calls = append(tr.Calls, call{Tool: c.Name, Input: c.Input})
 			case "tool_result":
 				if i, ok := pending[c.ToolUseID]; ok {
-					tr.Calls[i].Failed, tr.Calls[i].Output = c.IsError, string(c.Content)
+					tr.Calls[i].Failed, tr.Calls[i].Output = c.IsError, toolResultText(c.Content)
 				}
 			}
 		}
 	}
 	return tr, err
+}
+
+// toolResultText returns what a Claude Code tool result showed the agent. The
+// content is either a JSON string or a list of text blocks; checks compare
+// that text, not its JSON encoding.
+func toolResultText(raw json.RawMessage) string {
+	var text string
+	if json.Unmarshal(raw, &text) == nil {
+		return text
+	}
+	var blocks []struct {
+		Type string `json:"type"`
+		Text string `json:"text"`
+	}
+	if json.Unmarshal(raw, &blocks) == nil {
+		var b strings.Builder
+		for _, block := range blocks {
+			if block.Type == "text" {
+				b.WriteString(block.Text)
+			}
+		}
+		return b.String()
+	}
+	return string(raw)
 }
 
 func tail(s string) string {

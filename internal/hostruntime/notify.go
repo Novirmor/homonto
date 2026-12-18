@@ -82,10 +82,14 @@ func (n *Notifier) Observe(s *WorkflowSnapshot) []Notice {
 		msg := Bounded(fmt.Sprintf("%s: %s is %s at %s; %d/%d tasks; pending: %s", c.Workflow, c.Name, c.Status, c.Phase,
 			c.TasksCompleted, c.TasksTotal, strings.Join(pending, ", ")), 1000)
 		variant := "info"
+		archiveOnly := c.Workflow == "to" && c.Status == "completed"
+		if archiveOnly {
+			msg = Bounded(fmt.Sprintf("to: %s archived; delivery unknown", c.Name), 1000)
+		}
 		switch {
 		case unhealthy:
 			variant = "error"
-		case c.Status == "completed" && len(c.Pending) == 0:
+		case c.Status == "completed" && !archiveOnly && len(c.Pending) == 0:
 			variant = "success"
 		case c.Status == "abandoned":
 			variant = "warning"

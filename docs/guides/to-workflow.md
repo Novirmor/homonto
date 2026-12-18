@@ -17,8 +17,8 @@ and Git history. Comparison: [workflows](workflows.md). Command details:
 | **`to` binary** | `to-state.yaml`, the one forward transition, archiving, status, handoff, doctor. |
 | **`to-*` skills** | Planning, implementation loops, review, verification, delivery. |
 
-The binary does **not** check verification: `to done --verified` records your
-assertion. The rigor lives in the `to-done` skill, which requires a real
+The binary [checks the completion record](to-reference.md#to-done) before
+archiving. The `to-done` skill requires a real
 verification run and the configured final-skeptic policy. The default is one
 completed pass; disabling it does not bypass explicit review requirements.
 
@@ -55,7 +55,7 @@ to init          # creates docs/tasks/ and docs/tasks/archive/
 ## The flow
 
 ```text
- to new ─▶ plan ──to phase──▶ do ──to done --verified──▶ done (archived)
+ to new ─▶ plan ──to phase──▶ do ──to done --verified --evidence "…"──▶ done (archived)
             │                  │
             │                  └ tasks implemented, reviewed, committed, checked off
             └ plan.md written
@@ -173,6 +173,7 @@ Independent repositories run in parallel; each checkout has one writer.
 ```console
 $ to done tune-cache --verified --evidence "go test ./... && go vet ./... ok; to-skeptic: no blocking findings"
 change "tune-cache" done, archived at docs/tasks/archive/2026-10-27-tune-cache
+delivery unknown; check the requested endpoint (to status --delivery)
 ```
 
 6. Complete authorized integration and publication. An archived task may
@@ -202,17 +203,19 @@ State and `plan.md` live in the records root; tasks name their `Repo:` and
 state readable. Schema 2 adds frozen bases (`--base api=main`) and
 registered worktrees. See [workspaces](workspaces.md).
 
-A change created without `--repo` in a schema 0/1 config is Git-blind: `to
-done` doesn't check cleanliness.
+For schema 0/1 without `--repo`, `to done` records the current commit if
+available and skips the cleanliness check.
 
 ## Recovering
 
 ```console
+$ to status
+tune-cache	do	1/3	first open: plan.md:9
 $ to handoff tune-cache
 change: tune-cache
 phase: do
 created: 2026-10-27
-next: resume implementation with `/to-do` for tune-cache
+next: resume implementation with `/to-do` for tune-cache; first open task at plan.md:9 (1/3 checked); check prerequisites
 next argv: ["to" "status" "--json" "--dir" "…"]
 
 plan.md:
@@ -221,12 +224,35 @@ plan.md:
 ```
 
 The pack contains the plan head, every unchecked task contract, `Final
-Verify:`, and bounded notes/verification. A fresh session resumes at the
-first unchecked task.
+Verify:`, and bounded notes/verification. Check dependencies before selecting
+the first executable task.
 
-An interrupted `to done` / `to abandon` leaves the change terminal but not
-archived; `to doctor` reports it, and re-running the same finishing command
-completes the move.
+If the session stopped during `to done` or delivery, look up the task across
+active and archived generations. Run both commands from the config root:
+
+```sh
+to status --delivery --json
+homonto workflow handoff --workflow to --change tune-cache --identity "$ID" --json
+```
+
+Set `ID` to the `identity` matching the original task. A name can be
+reused. Read the plan at `workflowRoot` + `change.path` to confirm the source,
+candidate and destination. Treat `completionHeads` as a cross-check only.
+
+| Observation | Next step |
+|---|---|
+| All tasks checked, phase `do` | Check `Final Verify:` and complete the configured review. |
+| `recoveryAction: complete-archive` | Recover pending managed history first, inspect `to doctor`, then run `to done tune-cache --verified` to finish the interrupted move. |
+| `recoveryAction: reconcile-delivery` | Check the archive commit, receiving tree and requested destination. Resume only the first missing authorized step. |
+
+For abandoned or bypassed history use `homonto workflow snapshot --json`.
+These records are excluded from `--delivery`.
+
+`completed` describes the archive. `verifyResult: asserted` records the caller's
+claim. Local records leave `delivery: unknown` even if a PR has already merged.
+After a lost creation response, check the known PR number or search all states
+and compare repository IDs, refs and the pinned delivery commit before retrying.
+If the requested endpoint is already satisfied, report what you observed.
 
 ## Growing out of to
 

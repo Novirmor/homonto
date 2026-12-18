@@ -145,6 +145,11 @@ is a doctor finding: decide to accept the deviation or keep fixing.
 
 **Mutating commands refuse.** Declare `[engines.to]` and apply.
 
+**`to done --verified` refuses a new completion.** Run `to doctor` to check
+the plan. Finish unchecked tasks, include `Final Verify:` and supply the
+actual result via `--evidence`. If the goal already holds and no tasks were
+needed, use the [no-change form](to-reference.md#to-done).
+
 **`to done` refuses a scoped change.** Every selected repository must be clean
 and Git-readable. Commit or resolve the listed paths, or restore a removed
 `[repos]` alias.

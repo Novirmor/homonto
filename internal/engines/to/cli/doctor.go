@@ -7,6 +7,7 @@ import (
 	"sort"
 
 	"github.com/Novirmor/homonto/internal/buildinfo"
+	toplan "github.com/Novirmor/homonto/internal/engines/to/plan"
 	"github.com/Novirmor/homonto/internal/engines/to/state"
 	"github.com/Novirmor/homonto/internal/workcli"
 	"github.com/spf13/cobra"
@@ -178,7 +179,7 @@ func collectFindings(root string) ([]string, error) {
 			continue
 		}
 		if st.Phase == tostate.PhaseDo {
-			for _, finding := range planContractFindings(string(plan)) {
+			for _, finding := range toplan.Findings(string(plan)) {
 				findings = append(findings, name+": "+finding)
 			}
 		}

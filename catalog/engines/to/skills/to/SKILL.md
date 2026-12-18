@@ -10,9 +10,9 @@ done** — and the smallest structure that still makes agent-written code good.
 The `to` binary is the bookkeeper and the single authority for
 `to-state.yaml`; the skills carry the discipline. **Every state mutation goes through the binary**
 (`to new`, `to phase`, `to done`, `to abandon`) — never hand-edit the state
-file. The binary enforces no evidence gates: `to done --verified` records a
-self-asserted checkbox, so the verification rigor in `to-done` is the only
-verification there is. Do not treat the checkbox as a guarantee.
+file. `to done` checks the plan and requires a recorded outcome. The caller
+still runs verification under `to-done`; `--verified` is a self-asserted
+checkbox, not a guarantee.
 
 ## The tooling around you: homonto
 
@@ -76,7 +76,8 @@ put transient files there instead of `mktemp`.
 
 Run `to status --json` and find the active change. Before creating new work,
 follow [delivery recovery](references/recovery.md) to inspect matching archives:
-status omits them, and a done archive may still need integration or publication.
+`to status --delivery --json` lists verified generations separately. Check the
+requested endpoint even when the active list is empty.
 Recover a uniquely matched interrupted delivery before creating another task.
 
 - **One active change** → that is the change; note its phase.
@@ -112,7 +113,8 @@ ask for a scope decision. Do not switch engines, install another engine, remove
 active bindings, hand-edit state or open a duplicate task to evade obligations.
 
 Resuming after a context compaction? `to handoff <name>` prints the recovery
-pack (phase, plan excerpt, next skill) — read it before doing anything.
+pack (phase, progress, first unchecked line, plan excerpt, next skill). Check
+the indicated task's prerequisites before choosing the next executable task.
 If notes/verification or a task contract is truncated, read the full plan before
 acting. Carry unresolved failures, declined findings and blockers into the next
 dispatch; checked tasks alone do not prove final verification passed. A stale
@@ -138,15 +140,16 @@ Load and follow the sub-skill for the change's phase:
 
 Terminal phases (`done`, `abandoned`) require location-aware recovery before
 declaring archival. If still under active `tasks/<name>`, an interrupted terminal
-move needs `to doctor` and the workflow-specific retry (`to done` with its
-previously verified evidence, or `to abandon` with existing explicit intent).
+move needs `to doctor` and the workflow-specific retry (`to done --verified`
+for a recorded assertion, or `to abandon` with existing explicit intent).
 Recover pending managed history first with `homonto workspace recover`. Never
-assert new verification merely to finish a move. Confirm the archive exists and
-active path is gone, then follow [delivery recovery](references/recovery.md).
-Route done archives to `to-done` at the first missing authorized integration or
-publication step; report completion only after the requested endpoint is observed.
-An abandoned archive is unsuccessful history, never verified completion or
-publication input. Do not resume abandoned work without new explicit user intent.
+assert new verification merely to finish a move. Confirm the same generation
+moved, then follow [delivery recovery](references/recovery.md).
+Route done archives to `to-done` only after confirming verification. Resume at
+the first missing authorized integration or publication step; report completion
+only after the requested endpoint is observed.
+Abandoned and bypassed archives are never verified publication input.
+Do not resume them without new explicit user intent.
 
 After a sub-skill completes its phase, load the next sub-skill and continue in
 the same invocation through the workflow's full success endpoint. Finished plan

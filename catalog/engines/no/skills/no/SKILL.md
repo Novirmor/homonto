@@ -1,6 +1,6 @@
 ---
 name: no
-description: Provides no subagents for minimal implementation, review and final skepticism.
+description: Use the no engine for implementation, review and final skepticism without a lifecycle plan.
 ---
 
 # no

@@ -42,8 +42,9 @@ gather it, and re-evaluate before proceeding.
 
 ## Severity, in the onto build loop
 
-The reviewer already ranks findings. **CRITICAL** (correctness, security, a
-failed core scenario) is fixed via a re-dispatched `onto-implementer` before the
-next task — *after* you've verified it is real. Non-critical findings you accept
-are recorded in the plan or the commit body; ones you reject are noted with the
-reason. When severity is unclear, do not inflate it.
+The reviewer already ranks findings. Confirm **CRITICAL** findings (correctness,
+security, a failed core scenario) against the code. Return source repairs to
+`onto-implementer` in subagent mode; the coordinator owns direct edits and
+records fixes. Verify and re-review the repair before checkoff. Record accepted
+deviations and rejected findings with reasons in the plan or commit body. When
+severity is unclear, do not inflate it.

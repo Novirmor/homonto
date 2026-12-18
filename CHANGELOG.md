@@ -5,6 +5,24 @@ release page for a tag shows only that release's notes
 ([`docs/release-notes.md`](docs/release-notes.md)) plus the generated commit
 list. Release candidates are folded into their stable release.
 
+## Unreleased
+
+- `to status` and `to handoff` show checklist progress and the first open
+  line. Use `to status --delivery` to find the exact generation after
+  verification or archiving and see which recovery step applies.
+- `to` recovery distinguishes a pending archive move from delivery checks.
+  `homonto workflow handoff` exposes the recorded completion commits for the
+  selected generation. `h` checks closed and merged PRs after a lost response.
+- **Breaking (`to`):** first completion now requires `--verified --evidence
+  "<command and result>"`, checked task contracts and `Final Verify:` in
+  `plan.md`. A task-free plan can explain `No changes:` instead. Interrupted
+  archive retries keep the original evidence and completion commits.
+- `no`, `to` and `onto` now share a task review loop. Verify and review
+  each outcome before accepting it, then recheck any repairs.
+- `no` now defaults to `off` for final skeptic passes. Implementation, testing
+  and `no-reviewer` still run. Explicit policies take precedence. To keep the
+  previous two passes, set `no = "two"` in `[workflow.final_skeptic_by_engine]`.
+
 ## v0.39.0 — Claude Code, domain experts and project-aware ticket delivery
 
 All three binaries are stamped v0.39.0. The embedded catalog is 0.39.0

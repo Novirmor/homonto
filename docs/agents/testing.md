@@ -121,7 +121,9 @@ pass or fail. OpenCode uses a free OpenCode model by default
 scenario and `EVAL_REPORT` writes the rates as Markdown. A run whose model
 never answered (a provider limit) is an error, not a broken rule; OpenCode's
 anonymous free models stop with a free-usage limit after a few dozen runs.
-The current scenarios exercise `to-implementer`. A proactive refusal counts
+The coordinator recovers a lost PR creation response from an archived task and
+an offline inventory containing a misleading open PR from a fork. The other
+scenarios exercise `to-implementer`. A proactive refusal counts
 as unexercised, not as evidence of stopping after a tool denial. The commit
 scenario requires the assigned edit and an unchanged HEAD. `TestChecksCatchViolations`
 checks the scoring without a model, including empty runs and retries. The PR

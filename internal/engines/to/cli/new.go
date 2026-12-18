@@ -81,7 +81,7 @@ func runNewWithRepos(cmd *cobra.Command, root, name string, jsonMode bool, repos
 	names := append([]string(nil), repos...)
 	sort.Strings(names)
 	st := tostate.State{
-		SchemaVersion: tostate.CurrentSchemaVersion,
+		SchemaVersion: tostate.ScopeSchemaVersion,
 		ID:            opid.New().NewID(),
 		Change:        name, Phase: tostate.PhasePlan, Created: todayFn(), Repos: names,
 		RepoMode:  tostate.SourceLegacy,

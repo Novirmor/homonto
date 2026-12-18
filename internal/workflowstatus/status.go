@@ -14,6 +14,7 @@ import (
 
 	"github.com/Novirmor/homonto/internal/bypasslog"
 	"github.com/Novirmor/homonto/internal/engines/onto/state"
+	toplan "github.com/Novirmor/homonto/internal/engines/to/plan"
 	"github.com/Novirmor/homonto/internal/engines/to/state"
 	"github.com/Novirmor/homonto/internal/fsutil"
 	"github.com/Novirmor/homonto/internal/integrationrecord"
@@ -41,6 +42,7 @@ type Change struct {
 	TasksCompleted int      `json:"tasksCompleted"`
 	TasksTotal     int      `json:"tasksTotal"`
 	VerifyResult   string   `json:"verifyResult,omitempty"`
+	Delivery       string   `json:"delivery,omitempty"`
 	Integration    string   `json:"integration,omitempty"`
 	Pending        []string `json:"pending"`
 }
@@ -100,7 +102,7 @@ func readLayout(l workspace.Layout, bounded bool) Snapshot {
 		}
 	}
 	readOnto(filepath.Join(l.WorkflowRoot, "changes"), false, &out, bounded)
-	readTo(filepath.Join(l.WorkflowRoot, "tasks"), false, &out, bounded)
+	readTo(filepath.Join(l.WorkflowRoot, "tasks"), false, &out, toReadOptions{bounded: bounded})
 	sort.Slice(out.Changes, func(i, j int) bool {
 		if out.Changes[i].Workflow == out.Changes[j].Workflow {
 			if out.Changes[i].Name != out.Changes[j].Name {
@@ -209,7 +211,46 @@ func readOnto(dir string, archived bool, out *Snapshot, bounded bool) {
 	}
 }
 
-func readTo(dir string, archived bool, out *Snapshot, bounded bool) {
+type toReadOptions struct {
+	bounded   bool
+	stateOnly bool
+}
+
+// ToDelivery lists local observations only. An archived assertion cannot
+// determine whether the user requested publication or it already succeeded.
+type ToDelivery struct {
+	Change         string `json:"change"`
+	Identity       string `json:"identity"`
+	Path           string `json:"path"`
+	Delivery       string `json:"delivery"`
+	RecoveryAction string `json:"recoveryAction"`
+}
+
+func (c Change) toRecoveryAction() string {
+	if c.Workflow != "to" || c.VerifyResult != "asserted" {
+		return ""
+	}
+	if c.Status == "completed" {
+		return "reconcile-delivery"
+	}
+	return "complete-archive"
+}
+
+// ReadToDelivery uses the same generation identities as ReadHandoff without
+// loading plans, resolving live source bindings or scanning onto records.
+func ReadToDelivery(workflowRoot string) ([]ToDelivery, []Finding) {
+	out := Snapshot{WorkflowRoot: workflowRoot, Findings: []Finding{}}
+	readTo(filepath.Join(workflowRoot, "tasks"), false, &out, toReadOptions{bounded: true, stateOnly: true})
+	tasks := []ToDelivery{}
+	for _, c := range out.Changes {
+		if action := c.toRecoveryAction(); action != "" {
+			tasks = append(tasks, ToDelivery{Change: c.Name, Identity: c.Identity, Path: c.Path, Delivery: c.Delivery, RecoveryAction: action})
+		}
+	}
+	return tasks, out.Findings
+}
+
+func readTo(dir string, archived bool, out *Snapshot, opts toReadOptions) {
 	if err := fsutil.RequireRealParents(out.WorkflowRoot, dir); err != nil {
 		out.Findings = append(out.Findings, Finding{Workflow: "to", Message: err.Error()})
 		return
@@ -223,7 +264,7 @@ func readTo(dir string, archived bool, out *Snapshot, bounded bool) {
 	}
 	for _, entry := range entries {
 		if !archived && entry.Name() == "archive" {
-			readTo(filepath.Join(dir, entry.Name()), true, out, bounded)
+			readTo(filepath.Join(dir, entry.Name()), true, out, opts)
 			continue
 		}
 		if entry.Type()&os.ModeSymlink != 0 {
@@ -234,7 +275,7 @@ func readTo(dir string, archived bool, out *Snapshot, bounded bool) {
 			continue
 		}
 		changeDir := filepath.Join(dir, entry.Name())
-		if bounded && !handoffRecordSafe(changeDir, "to", out) {
+		if opts.bounded && !handoffRecordSafe(changeDir, "to", out) {
 			continue
 		}
 		state, err := tostate.Load(filepath.Join(changeDir, tostate.FileName))
@@ -249,8 +290,8 @@ func readTo(dir string, archived bool, out *Snapshot, bounded bool) {
 			continue
 		}
 		completed, total := 0, 0
-		if !bounded || handoffEvidenceSafe(changeDir, "to", out) {
-			completed, total = checkboxProgress(filepath.Join(changeDir, "plan.md"))
+		if !opts.stateOnly && (!opts.bounded || handoffEvidenceSafe(changeDir, "to", out)) {
+			completed, total = toProgress(filepath.Join(changeDir, "plan.md"))
 		}
 		pending := []string{}
 		if state.Phase == tostate.PhaseDo && completed < total {
@@ -275,11 +316,16 @@ func readTo(dir string, archived bool, out *Snapshot, bounded bool) {
 			status = "interrupted"
 			pending = append(pending, "complete interrupted archive")
 		}
-		out.Changes = append(out.Changes, Change{
+		c := Change{
 			Identity: changeIdentity(changeDir, state.ID, state.Change, state.Created), Status: status, Path: recordPath(out, changeDir),
 			Workflow: "to", Name: state.Change, Phase: state.Phase,
 			TasksCompleted: completed, TasksTotal: total, Pending: pending,
-		})
+		}
+		if state.Phase == tostate.PhaseDone && state.Verified {
+			// to records the caller's assertion, but has no delivery receipt.
+			c.VerifyResult, c.Delivery = "asserted", "unknown"
+		}
+		out.Changes = append(out.Changes, c)
 	}
 }
 
@@ -321,6 +367,19 @@ func ontoPending(state ontostate.State, completed, total int) []string {
 		pending = append(pending, "confirm close")
 	}
 	return pending
+}
+
+func toProgress(path string) (completed, total int) {
+	if info, err := os.Lstat(path); err != nil || !info.Mode().IsRegular() {
+		return 0, 0
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return 0, 0
+	}
+	defer f.Close()
+	p, _ := toplan.Scan(f)
+	return p.Completed, p.Total
 }
 
 func checkboxProgress(path string) (completed, total int) {

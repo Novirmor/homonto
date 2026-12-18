@@ -17,7 +17,7 @@ together without being maintained twice.
 Design: `design.md` (Status: Confirmed <date>). Completion state lives in
 `tasks.md`. Focused commits identify the tasks they land.
 
-## Task N.M — <outcome, imperative>  <!-- add `(risk: high)` when it warrants a reviewer -->
+## Task N.M — <outcome, imperative>  <!-- add `(risk: high)` for extra scrutiny -->
 
 - Owner: <implementer for source tasks in subagent mode; coordinator for records>
 - Repo: <selected alias, legacy config source, or records Git owner>
@@ -32,8 +32,8 @@ Design: `design.md` (Status: Confirmed <date>). Completion state lives in
 - Bite-sized: one independently verifiable outcome per task. Follow the shared
   [execution policy](../../homonto/references/execution.md); split distinct outcomes,
   not a fixed line count. Keep implementation and its focused tests together.
-- `(risk: high)` marks tasks that get a reviewer agent under
-  `build_mode: subagent` (and deserve extra scrutiny under `direct`).
+- Every task gets review. For `(risk: high)`, name the risk and the evidence
+  the reviewer should challenge in either build mode.
 - **Number tasks to match `tasks.md`.** `## Task 2.3` here is the detail for
   `- [ ] 2.3 <task> [trace #N]` there. `#N` is the distinct positive trace ID
   for evidence, not part of this heading. Check the task off in `tasks.md` only; never add a

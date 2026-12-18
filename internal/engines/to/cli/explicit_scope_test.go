@@ -106,6 +106,12 @@ func TestExplicitScopeBoundCompletionPreservesDirtyOriginals(t *testing.T) {
 				t.Fatalf("written source context = %s, %v", data, err)
 			}
 			run(t, false, "phase", "scoped", "--dir", l.ConfigRoot)
+			writeFile(t, planPath(l.ConfigRoot, "scoped"), completedPlan)
+			if mode == "managed" {
+				if err := workspace.Checkpoint(l, []string{"tasks/scoped/plan.md"}, "verify scoped"); err != nil {
+					t.Fatal(err)
+				}
+			}
 			for _, dir := range execution {
 				writeFile(t, filepath.Join(dir, "bound dirty file"), "preserve and commit\n")
 			}
@@ -119,10 +125,19 @@ func TestExplicitScopeBoundCompletionPreservesDirtyOriginals(t *testing.T) {
 				git(t, dir, "add", "bound dirty file")
 				git(t, dir, "-c", "user.name=Scope Test", "-c", "user.email=scope@example.test", "commit", "-m", "preserve execution work")
 			}
-			run(t, false, "done", "scoped", "--verified", "--dir", l.ConfigRoot)
+			run(t, false, "done", "scoped", "--verified", "--evidence", "go test passed", "--dir", l.ConfigRoot)
 			st, err = tostate.Load(filepath.Join(findArchived(l.ConfigRoot, "scoped"), tostate.FileName))
 			if err != nil || st.Phase != tostate.PhaseDone || st.RepoMode != tostate.SourceExplicit {
 				t.Fatalf("archived state = %+v, %v", st, err)
+			}
+			if len(st.CompletionHeads) != len(execution) {
+				t.Fatalf("unexpected completion scope: %v", st.CompletionHeads)
+			}
+			for alias, path := range execution {
+				head, err := repoGitOutput(path, "rev-parse", "HEAD")
+				if err != nil || st.CompletionHeads[alias] != strings.TrimSpace(string(head)) {
+					t.Fatalf("%s: expected execution head %s, got %v (%v)", alias, head, st.CompletionHeads, err)
+				}
 			}
 			for alias, dir := range l.Repos {
 				for file, want := range map[string]string{"tracked": "original dirty work\n", "untracked": "keep this too\n"} {
@@ -277,7 +292,7 @@ func TestLegacyScopeCannotBeReinterpretedByConfigUpgrade(t *testing.T) {
 	if err := requireCleanScope(l.ConfigRoot, st); err != nil {
 		t.Fatalf("legacy unscoped change no longer git-blind: %v", err)
 	}
-	st.SchemaVersion, st.RepoMode = tostate.CurrentSchemaVersion, tostate.SourceLegacy
+	st.SchemaVersion, st.RepoMode = tostate.ScopeSchemaVersion, tostate.SourceLegacy
 	writeFile(t, l.ConfigPath, "corrupt TOML [")
 	if err := requireCleanScope(l.ConfigRoot, st); err != nil {
 		t.Fatalf("unscoped gate inspected config: %v", err)
@@ -301,7 +316,8 @@ func TestNewLegacyScopeCapturesImplicitConfig(t *testing.T) {
 	git(t, root, "add", "-A")
 	git(t, root, "commit", "-m", "preserve legacy config and records")
 	run(t, false, "phase", "legacy", "--dir", root)
-	run(t, false, "done", "legacy", "--verified", "--dir", root)
+	writeFile(t, planPath(root, "legacy"), completedPlan)
+	run(t, false, "done", "legacy", "--verified", "--evidence", "go test passed", "--dir", root)
 }
 
 func TestExplicitScopeIgnoresUnselectedDirt(t *testing.T) {
@@ -309,7 +325,8 @@ func TestExplicitScopeIgnoresUnselectedDirt(t *testing.T) {
 	writeFile(t, filepath.Join(l.Repos["web"], "unrelated"), "leave alone\n")
 	run(t, false, "new", "selected", "--repo", "api", "--dir", l.ConfigRoot)
 	run(t, false, "phase", "selected", "--dir", l.ConfigRoot)
-	run(t, false, "done", "selected", "--verified", "--dir", l.ConfigRoot)
+	writeFile(t, planPath(l.ConfigRoot, "selected"), completedPlan)
+	run(t, false, "done", "selected", "--verified", "--evidence", "go test passed", "--dir", l.ConfigRoot)
 }
 
 func TestExplicitNewRejectsInvalidSourcesAndConfig(t *testing.T) {

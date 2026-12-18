@@ -187,7 +187,7 @@ reverting a digest can still roll back from cache.
 | Command | Output |
 |---|---|
 | `workflow snapshot --json` | onto and to progress and terminal records: identities, phase, checklist progress, pending decisions and integration, findings. |
-| `workflow handoff --workflow onto\|to --change <name> --identity <id> --json` | Recovery context for one exact generation: roots, validated execution directories, decisions, bounded excerpts (64 KiB/file, 12 KiB total), findings, next skill. |
+| `workflow handoff --workflow onto\|to --change <name> --identity <id> --json` | Recovery context for one exact generation: roots, active execution directories, decisions, bounded excerpts (64 KiB/file, 12 KiB total), findings, next skill. [Recovering to](to-workflow.md#recovering) also uses `recoveryAction` and optional `completionHeads`. |
 
 | `workflow cleanup list [--workflow onto\|to] --json` | Cleanup state of every onto and to generation: status, identity, archive destination, worktrees to remove, blockers. |
 | `workflow cleanup preview <change> --workflow onto\|to [--identity <id>]` | The same for one generation. |

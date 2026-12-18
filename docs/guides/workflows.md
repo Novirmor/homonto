@@ -18,7 +18,7 @@ with domain review supplementing its existing review passes.
 | Phases | `open → design → build → verify → close` (+ `light` preset) | `plan → do → done` | none | per skill |
 | Binary | `onto` (owns state, enforces gates) | `to` (owns state, light gates) | — | — |
 | Records | `changes/<name>/`: proposal, design, delta specs, tasks, plan, verification, evidence, notes; living `specs/`, `adr/`, `guides/` | `tasks/<name>/plan.md` | none (optional shared task bookkeeping) | none of its own |
-| Verification | evidence tokens, scenario evidence, `verify-result`, ≥2 skeptics, receipt-bound integration | real verify + ≥1 skeptic, recorded as a self-asserted `--verified` | model-chosen verification + reviewer + configured final skeptics | per engine used |
+| Verification | evidence tokens, scenario evidence, `verify-result`, two skeptic passes by default, receipt-bound integration | real checks + one skeptic pass by default, recorded as a self-asserted `--verified` | checks + reviewer; final skeptic off by default | per engine used |
 | Best for | work someone else must resume, review, or audit | fast solo/small-team work that still wants real verification | quick implementation + review with no records | project tickets and GitHub PRs |
 | Cost per change | highest | low | lowest | — |
 | Escalation | preset → full onto automatically | none inside a task (start a new onto task) | none | — |
@@ -77,6 +77,26 @@ for its whole life. The coordinator never mixes artifacts or silently
 switches engines; if new obligations don't fit the chosen engine, it asks you
 for a scope decision. (`to promote` and `onto demote` exist as explicit
 manual conversions; see the references.)
+
+## What counts as a completed task?
+
+`no`, `to`, `onto light` and full `onto` use the same [task loop](../adr/0112-review-each-task-outcome.md).
+The unit of review is an observable outcome. For example, an empty-query
+fix and its regression test go to review together, once the test passes.
+
+1. The writer implements the outcome. The coordinator checks the actual diff
+   and the verification results against the original request.
+2. With edits paused, the engine's reviewer checks correctness and completeness.
+   Direct implementation still gets review. If the reviewer is unavailable,
+   the coordinator records the gap and checks directly. An explicit requirement
+   for independent review still blocks completion.
+3. If the writer repairs a defect, the coordinator reruns affected checks and
+   the reviewer rechecks the repair. Only then can dependent work start.
+
+The coordinator follows these instructions even when no CLI tracks the work.
+`no` keeps the result in the session, `to` checks off `plan.md`, and `onto`
+checks off `tasks.md`. Final verification and any configured skeptic passes
+assess the whole change after task review.
 
 ## Who does what
 

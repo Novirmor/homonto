@@ -120,6 +120,78 @@ func TestReadHandoffExactConfigRecoveryAndNoWrites(t *testing.T) {
 	}
 }
 
+func TestToHandoffAcrossArchiveAndNameReuse(t *testing.T) {
+	t.Parallel()
+	root, dir := handoffFixture(t, "to")
+	cfg := filepath.Join(root, "selected.toml")
+	read := func() Handoff {
+		t.Helper()
+		before := handoffBytes(t, root)
+		h, err := ReadHandoff(cfg, "to", "demo", "generation")
+		if err != nil || !reflect.DeepEqual(before, handoffBytes(t, root)) {
+			t.Fatalf("read-only handoff: %v", err)
+		}
+		return h
+	}
+	handoffWrite(t, root, dir+"/plan.md", "+ [X] Fix parser\n  - Files: parser.go\n  - Change: reject blanks\n  - Verify: test\nFinal Verify: test\n## Verification\n- [ ] pasted output\n")
+	h := read()
+	if h.NextSkill != "to-done" || h.Change.TasksCompleted != 1 || h.Change.TasksTotal != 1 || h.Change.VerifyResult != "" {
+		t.Fatalf("checked tasks still need verification: %+v", h)
+	}
+	head := strings.Repeat("a", 40)
+	state := "id: generation\nchange: demo\nphase: done\nverified: true\nevidence: private assertion\ncompletion_heads:\n  '': " + head + "\n"
+	handoffWrite(t, root, dir+"/to-state.yaml", state)
+	h = read()
+	if h.Change.Status != "interrupted" || h.Change.VerifyResult != "asserted" || h.RecoveryAction != "complete-archive" || h.CompletionHeads[""] != head {
+		t.Fatalf("terminal write before rename: %+v", h)
+	}
+	archive := filepath.Join(root, "records/tasks/archive")
+	if err := os.MkdirAll(archive, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(filepath.Join(root, dir), filepath.Join(archive, "first-demo")); err != nil {
+		t.Fatal(err)
+	}
+	handoffWrite(t, root, dir+"/to-state.yaml", "id: active\nchange: demo\nphase: do\n")
+	handoffWrite(t, root, "records/tasks/archive/newer-demo/to-state.yaml", strings.NewReplacer("generation", "newer", head, strings.Repeat("b", 40)).Replace(state))
+	h = read()
+	if h.Change.Status != "completed" || h.Change.Delivery != "unknown" || h.RecoveryAction != "reconcile-delivery" || h.CompletionHeads[""] != head || len(h.Sources) != 0 || h.NextSkill != "" {
+		t.Fatalf("wrong archive or delivery inferred: %+v", h)
+	}
+	b, _ := json.Marshal(h)
+	if strings.Contains(string(b), "private assertion") {
+		t.Fatal("free-form state evidence leaked into recovery metadata")
+	}
+}
+
+func TestToHandoffRequiresARealOutcomeBeforeFinalVerification(t *testing.T) {
+	t.Parallel()
+	root, dir := handoffFixture(t, "to")
+	for _, tc := range []struct{ plan, next string }{
+		{"- [x] Missing contract\nFinal Verify: check\n", "to-do"},
+		{"No changes: already fixed\nFinal Verify: check\n", "to-done"},
+		{"No changes: already fixed\nFinal Verify: check\n" + strings.Repeat("x", handoffReadLimit), "to-do"},
+	} {
+		handoffWrite(t, root, dir+"/plan.md", tc.plan)
+		h, err := ReadHandoff(filepath.Join(root, "selected.toml"), "to", "demo", "generation")
+		if err != nil || h.NextSkill != tc.next || h.Change.VerifyResult != "" {
+			t.Fatalf("expected %s, got %s: %v", tc.next, h.NextSkill, err)
+		}
+	}
+}
+
+func TestToHandoffExcludesUnverifiedArchives(t *testing.T) {
+	t.Parallel()
+	root, _ := handoffFixture(t, "to")
+	for _, phase := range []string{"done", "abandoned"} {
+		handoffWrite(t, root, "records/tasks/archive/"+phase+"-demo/to-state.yaml", "id: "+phase+"\nchange: demo\nphase: "+phase+"\n")
+		h, err := ReadHandoff(filepath.Join(root, "selected.toml"), "to", "demo", phase)
+		if err != nil || h.NextSkill != "" || h.RecoveryAction != "" || h.Change.Delivery != "" || h.Change.VerifyResult != "" {
+			t.Fatalf("%s routed to delivery: %+v, %v", phase, h, err)
+		}
+	}
+}
+
 func TestReadHandoffSelectsArchiveGeneration(t *testing.T) {
 	root, _ := handoffFixture(t, "to")
 	handoffWrite(t, root, "records/tasks/archive/old-demo/to-state.yaml", "id: old\nchange: demo\nphase: done\nverified: true\n")
@@ -128,7 +200,7 @@ func TestReadHandoffSelectsArchiveGeneration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.Change.Path != "tasks/archive/old-demo" || len(got.Sources) != 0 || got.NextSkill != "" {
+	if got.Change.Path != "tasks/archive/old-demo" || len(got.Sources) != 0 || got.NextSkill != "" || got.RecoveryAction != "reconcile-delivery" || len(got.CompletionHeads) != 0 || got.Decisions["verify.evidenceRecorded"] != "false" {
 		t.Fatalf("wrong generation: %+v", got)
 	}
 	b, _ := json.Marshal(got)

@@ -46,7 +46,8 @@ func TestTodayFn_DoneStampsFinishedAndArchivePrefix(t *testing.T) {
 
 	run(t, false, "new", "chore", "--dir", dir)
 	run(t, false, "phase", "chore", "--dir", dir)
-	run(t, false, "done", "chore", "--verified", "--dir", dir)
+	writeFile(t, planPath(dir, "chore"), completedPlan)
+	run(t, false, "done", "chore", "--verified", "--evidence", "go test passed", "--dir", dir)
 
 	st, err := tostate.Load(filepath.Join(archiveDir(dir), "2030-05-17-chore", tostate.FileName))
 	if err != nil {

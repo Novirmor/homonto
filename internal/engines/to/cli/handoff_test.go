@@ -9,13 +9,10 @@ import (
 	"github.com/Novirmor/homonto/internal/engines/to/state"
 )
 
-// TestNextStep_TerminalPhaseIsNone verifies the terminal-phase branch of
-// nextStep (the previously-uncovered default case): a terminal change
-// recommends "none".
-func TestNextStep_TerminalPhaseIsNone(t *testing.T) {
+func TestNextStepTerminalStillActiveNeedsRecovery(t *testing.T) {
 	for _, phase := range []string{tostate.PhaseDone, tostate.PhaseAbandoned} {
-		if got := nextStep("x", phase, ""); !strings.Contains(got, "terminal") || !strings.Contains(got, "none") {
-			t.Errorf("nextStep(%q) = %q, want a 'none — terminal' diagnostic", phase, got)
+		if got := nextStep("x", phase, ""); !strings.Contains(got, "interrupted archive") {
+			t.Errorf("nextStep(%q) = %q, want archive recovery", phase, got)
 		}
 	}
 }
@@ -42,10 +39,15 @@ func TestNextStep_DoWithUncheckedTasksResumes(t *testing.T) {
 // TestNextStep_DoWithAllCheckedFinishes verifies the do-phase-all-done branch
 // points at /to-done (finish).
 func TestNextStep_DoWithAllCheckedFinishes(t *testing.T) {
-	plan := "# plan\n- [x] step one\n- [x] step two\n"
-	got := nextStep("feat", tostate.PhaseDo, plan)
+	got := nextStep("feat", tostate.PhaseDo, completedPlan)
 	if !strings.Contains(got, "/to-done") {
 		t.Errorf("nextStep(do, all checked) = %q, want /to-done", got)
+	}
+}
+
+func TestNextStepDoesNotFinishAnEmptyPlan(t *testing.T) {
+	if got := nextStep("feat", tostate.PhaseDo, ""); !strings.Contains(got, "/to-plan") || strings.Contains(got, "/to-done") {
+		t.Fatalf("empty plan: %s", got)
 	}
 }
 
@@ -66,7 +68,8 @@ func TestHandoff_ArchivedChangeRefuses(t *testing.T) {
 	dir := setUpGatedWorkspace(t)
 	run(t, false, "new", "done-deal", "--dir", dir)
 	run(t, false, "phase", "done-deal", "--dir", dir)
-	run(t, false, "done", "done-deal", "--verified", "--dir", dir)
+	writeFile(t, planPath(dir, "done-deal"), completedPlan)
+	run(t, false, "done", "done-deal", "--verified", "--evidence", "go test passed", "--dir", dir)
 
 	out := runErr(t, "handoff", "done-deal", "--dir", dir)
 	if !strings.Contains(out, "archived") {

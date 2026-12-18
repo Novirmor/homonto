@@ -164,7 +164,6 @@ engine     internal/engines/to/cli/interop_test.go
 engine     internal/engines/to/cli/lifecycle_test.go
 engine     internal/engines/to/cli/new_bases_test.go
 engine     internal/engines/to/cli/new_test.go
-engine     internal/engines/to/cli/plan_test.go
 engine     internal/engines/to/cli/promote_test.go
 engine     internal/engines/to/cli/reposcope_test.go
 engine     internal/engines/to/cli/root_probe_test.go
@@ -172,6 +171,7 @@ engine     internal/engines/to/cli/root_test.go
 engine     internal/engines/to/cli/status_test.go
 engine     internal/engines/to/cli/tocli_test.go
 engine     internal/engines/to/cli/workspace_test.go
+unit       internal/engines/to/plan/plan_test.go
 unit       internal/engines/to/state/parents_test.go
 unit       internal/engines/to/state/state_test.go
 unit       internal/evidence/evidence_test.go

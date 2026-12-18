@@ -32,11 +32,12 @@ commands need no install.
 | `to init` | Create `tasks/` and `tasks/archive/`. Never overwrites. |
 | `to new <name> [--repo a]… [--base a=branch]…` | Create a change at `plan` with an empty `plan.md`. |
 | `to phase <name>` | The only forward transition: `plan → do`. |
-| `to done <name> --verified [--evidence "…"]` | Mark done and archive. Requires phase `do`. |
+| `to done <name> --verified --evidence "…"` | Check the completion record and archive from `do`. |
 | `to abandon <name>` | Terminal exit from any phase; archives. |
 | `to bypass <name> --to plan\|do\|done\|archive --reason "…"` | User-requested emergency skip, audited. |
 | `to promote <name> [--as n] --yes` | Convert into an onto change. |
 | `to status [--all]` | Active changes; `--all` adds onto's. |
+| `to status --delivery` | Verified generations and their recovery actions, including archived tasks. |
 | `to handoff <name> [--write]` | Recovery pack. |
 | `to doctor [--quiet]` | Workspace health. |
 | `to cleanup list\|preview\|apply` | Remove clean worktrees (branches kept) and scratch of finished or abandoned changes ([below](#to-cleanup)). |
@@ -70,7 +71,7 @@ creation.
 $ to phase tune-cache
 change "tune-cache" advanced plan → do
 $ to phase tune-cache
-error: to phase: change "tune-cache" is already at do; finish it with `to done tune-cache --verified` or exit with `to abandon tune-cache`
+error: to phase: change "tune-cache" is already at do; finish it with `to done tune-cache --verified --evidence "<result>"` or exit with `to abandon tune-cache`
 ```
 
 ### `to done`
@@ -80,11 +81,30 @@ $ to done tune-cache
 error: to done: --verified is required; verify the change first (the to-done skill), then assert it
 $ to done tune-cache --verified --evidence "go test ./... ok; to-skeptic: no blocking findings"
 change "tune-cache" done, archived at docs/tasks/archive/2026-10-27-tune-cache
+delivery unknown; check the requested endpoint (to status --delivery)
 ```
 
-`--verified` and `--evidence` are recorded verbatim and not checked. For
-changes with selected repositories, every selected execution checkout must be
-clean and Git-readable (see [source cleanliness](#source-cleanliness)).
+On first completion, `plan.md` needs a non-empty `Final Verify:` and at least
+one checked outcome. Each checkbox, including a nested one, starts a new
+task and needs its own indented `- Files:`, `- Change:` and
+`- Verify:` lines. Finish every unchecked task. Keep the plan above the final
+`## Verification` section; fenced examples do not count as tasks.
+
+If inspection shows the request is already satisfied and there are no tasks,
+record the reason instead of inventing an edit:
+
+```markdown
+No changes: The parser already rejects an empty key.
+Final Verify: go test ./parser -run TestEmptyKey
+```
+
+Both paths require `--verified` and non-empty `--evidence` with the command
+and actual result. The CLI records that assertion without running the check.
+For selected repositories, every execution checkout must be clean and
+Git-readable (see [source cleanliness](#source-cleanliness)). A refusal
+leaves the change active. If the terminal state was already saved but the
+archive move was interrupted, `to done <name> --verified` finishes the move
+using the original evidence and commits.
 
 The archived state:
 
@@ -117,7 +137,8 @@ $ to status --json
   {
     "change": "tune-cache",
     "phase": "plan",
-    "created": "2026-10-27"
+    "created": "2026-10-27",
+    "progress": { "completed": 0, "total": 0 }
   }
 ]
 $ to status --all
@@ -133,13 +154,24 @@ $ to status --all --json
 Corrupt state and source-scope errors are reported per entry. An unreadable
 or unsafe root fails the command instead of looking empty.
 
+For a nonempty checklist, `to status` shows the checked count and the first
+unchecked line (`progress.firstUncheckedLine` in JSON). The line is one-based
+and omitted when no tasks are open. Check prerequisites before starting there.
+An unreadable plan reports `planError` instead of counts.
+
+`to status --delivery --json` returns `tasks` and `findings`. Each verified
+record has a change name, generation identity, relative path, `delivery: unknown`
+and a [recovery action](to-workflow.md#recovering). This local inventory can
+include already delivered work. Use it separately from `--all`.
+
 ### `to handoff`
 
-Identity, phase, the safe next skill, and a plan excerpt: the head, every
+For active records: identity, phase, the safe next skill, and a plan excerpt: the head, every
 unchecked task contract, `Final Verify:`, and bounded notes/verification. A
 missing `plan.md` is reported. `--json` adds the recovery envelope (schema,
 operation id, derived phase, repositories, artifact digests, next argv).
-`--write` persists a metadata-only pack under `.to/handoff/`.
+`--write` persists a metadata-only pack under `.to/handoff/`. For an archived
+generation use [workflow handoff](to-workflow.md#recovering) with its identity.
 
 ### `to doctor`
 
@@ -197,7 +229,7 @@ Details: [cleaning up terminal workflows](workflow-cleanup.md).
   layout, the records subtree is excluded.
 - **Schema 0/1 with `--repo`:** the config repository plus selected siblings,
   excluding this change's own records.
-- **Schema 0/1 without `--repo`:** not checked (Git-blind).
+- **Schema 0/1 without `--repo`:** no cleanliness check. Git is optional.
 
 Invalid aliases or bindings fail closed.
 
@@ -218,9 +250,12 @@ Invalid aliases or bindings fail closed.
 
 `to-state.yaml` (schema 1), written only by the binary. `repos`,
 `repo_mode`, and `repo_bases` record the selected sources and their frozen
-anchors.
+anchors. On completion, `completion_heads` records the commit observed in
+each source checkout, keyed by alias (`""` for the implicit config source).
+An unscoped task without a Git commit omits this field. Compare these IDs
+with the verification record before resuming delivery.
 
 ## What to deliberately doesn't do
 
-No evidence gates, spec deltas, dependency graph, or automatic integration.
+No automatic test execution, spec deltas, dependency graph, or automatic integration.
 Escalation is an explicit conversion (`to promote`), never a phase.

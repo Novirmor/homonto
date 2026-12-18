@@ -149,3 +149,4 @@ numbering: [`../agents/adr.md`](../agents/adr.md).
 | [0124](0124-test-the-promised-domain.md) | Test the promised domain | Accepted |
 | [0125](0125-share-onto-verification-evidence.md) | Share onto verification evidence | Accepted |
 | [0126](0126-assemble-pending-evidence-in-onto.md) | Assemble pending evidence in onto | Accepted |
+| [0127](0127-preflight-the-shared-skeptic-draft.md) | Preflight the shared skeptic draft | Accepted |

@@ -27,7 +27,7 @@ func evidenceCmd() *cobra.Command {
 		Use:   "evidence",
 		Short: "Record and inspect structured verification evidence",
 	}
-	cmd.AddCommand(evidenceRecordCmd(), evidencePackCmd())
+	cmd.AddCommand(evidenceRecordCmd(), evidencePackCmd(), evidencePreflightCmd())
 	return cmd
 }
 

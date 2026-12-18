@@ -2,6 +2,7 @@ package ontocli
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -161,4 +162,51 @@ func TestEvidencePackExplicitSources(t *testing.T) {
 	if out, err := runPack(l.ConfigRoot, "cross", strings.Replace(input, `"repo":"a",`, "", 1), "--checks"); err == nil || out != "" {
 		t.Fatalf("ambiguous check source: %s (%v)", out, err)
 	}
+	path := filepath.Join(dir, "verification.md")
+	writeFile(t, path, pack)
+	out, err := runOnto(t, "evidence", "preflight", "cross", "--dir", l.ConfigRoot)
+	if err != nil || !strings.Contains(out, path) || strings.Contains(out, w.Path) {
+		t.Fatalf("expected the records path, not a source checkout: %s (%v)", out, err)
+	}
+}
+
+func TestEvidencePreflightSharedDraft(t *testing.T) {
+	root, dir, _, _ := packFixture(t)
+	path := filepath.Join(dir, "verification.md")
+	// Non-ASCII text crosses the byte budget well before 8192 characters.
+	body := "Result: pending\n" + strings.Repeat("ą", 4000) + "\n" + strings.Repeat("é", 120) + "\nprivate probe output"
+	writeFile(t, path, body)
+	before := treeSnapshot(t, dir)
+	out, err := runOnto(t, "evidence", "preflight", "ev", "--dir", root)
+	if err != nil || !strings.Contains(out, path) || !strings.Contains(out, fmt.Sprintf("%x", sha256.Sum256([]byte(body)))) || !strings.Contains(out, "1-2, 3-4") {
+		t.Fatalf("draft locator: %s (%v)", out, err)
+	}
+	if strings.Contains(out, "private probe output") || !reflect.DeepEqual(before, treeSnapshot(t, dir)) {
+		t.Fatal("preflight exposed or changed evidence")
+	}
+}
+
+func TestEvidencePreflightRejectsUnshareableDraft(t *testing.T) {
+	root, dir, _, _ := packFixture(t)
+	path := filepath.Join(dir, "verification.md")
+	refused := func() {
+		t.Helper()
+		if out, err := runOnto(t, "evidence", "preflight", "ev", "--dir", root); err == nil || out != "" {
+			t.Fatalf("published an unusable locator: %s (%v)", out, err)
+		}
+	}
+	for _, text := range []string{"Result: pass\n", "Result: fail\n", "Result: pending\nResult: pass\n", "Result: pending\n" + strings.Repeat("x", 8193)} {
+		writeFile(t, path, text)
+		refused()
+	}
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	refused()
+	scratch := filepath.Join(t.TempDir(), "private.md")
+	writeFile(t, scratch, "Result: pending\nE1: output\n")
+	if err := os.Symlink(scratch, path); err != nil {
+		t.Fatal(err)
+	}
+	refused()
 }

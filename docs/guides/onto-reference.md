@@ -41,6 +41,7 @@ Every `onto` command, flag, and gate. Concepts and a worked example:
 | `onto demote <c>` | yes | Convert into a `to` change. |
 | `onto evidence record <c>` | yes | Append a structured verification claim. |
 | `onto evidence pack <c>` | no | Print a pending Markdown draft for independent review. |
+| `onto evidence preflight <c>` | no | Locate a shared pending draft and print bounded read ranges. |
 | `onto status` | no | Derived phase of each active change. |
 | `onto state <c>` | no | Full state. |
 | `onto next <c>` | no | Suggested skill and step for active work, with the first blocking gate. |
@@ -296,6 +297,23 @@ the supplied results. It never runs tests, writes a report or creates receipts.
 Review stdout in fresh scratch before sharing, add scope and analysis, and
 finalize the verdict before `onto evidence record`. Do not redirect over an
 existing report: the shell would truncate it even if preparation failed.
+
+## `onto evidence preflight <change>`
+
+```text
+onto evidence preflight <change> [--dir <config-root>]
+```
+
+Before dispatching skeptics, put reviewed, shareable evidence in the active
+change's `verification.md`. Keep a single `Result: pending` line. The command
+reads that regular file during verify or close and prints its absolute path,
+SHA-256 and 1-based inclusive line ranges of at most 8 KiB each. An oversized
+line must be split into readable sections. Use the same ranges for both lenses.
+
+The check uses the workflow records root, including when it is separate from
+the source. It neither grants access nor tests harness permissions. Confirm
+that each worker consumed the evidence. If the records cannot be shared,
+supply the permitted evidence inline. Preserve any finalized report.
 
 ## `onto evidence record <change>`
 

@@ -24,8 +24,10 @@ output. Confirm what you read; missing evidence returns an evidence request.
 Require supported scenarios/environments, non-goals, accepted decisions and prior
 finding dispositions too. A one-line summary is not a complete pack; identify
 the missing artifact and exact probe rather than manufacturing a defect.
-When given an index, open it first. `Result: pending` marks a draft for review;
-attack the individual claims. Use bounded reads over the supplied line ranges.
+When given a shared draft, open `verification.md` first using the supplied
+1-based ranges (offset = start, limit = end − start + 1). `Result: pending`
+marks a draft for review; attack the individual claims. If assigned a private
+scratch file instead, request the shared draft or inline evidence before reading.
 Read each required section once and cite its IDs. Use full inline output and
 probe bodies directly; scratch paths in commands are provenance only. Check
 relevant source and tests against the claims. Widen your search for a concrete

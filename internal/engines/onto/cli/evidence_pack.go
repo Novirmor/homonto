@@ -3,10 +3,12 @@ package ontocli
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"io"
 	"maps"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -94,20 +96,28 @@ func packLiteral(b *strings.Builder, text string) {
 	b.WriteByte('\n')
 }
 
+func inspectPackChange(root, name string) (string, ontostate.State, error) {
+	dir, st, err := inspectActiveChange(root, name)
+	if err != nil {
+		return "", st, err
+	}
+	if err := requireFull(st); err != nil {
+		return "", st, err
+	}
+	if st.Phase != "verify" && st.Phase != "close" {
+		return "", st, fmt.Errorf("expected verify or close, got %q", st.Phase)
+	}
+	return dir, st, nil
+}
+
 func buildEvidencePack(root, name string, diff bool, checks []packCheck) (string, error) {
 	root, err := filepath.Abs(root)
 	if err != nil {
 		return "", err
 	}
-	dir, st, err := inspectActiveChange(root, name)
+	dir, st, err := inspectPackChange(root, name)
 	if err != nil {
 		return "", err
-	}
-	if err := requireFull(st); err != nil {
-		return "", err
-	}
-	if st.Phase != "verify" && st.Phase != "close" {
-		return "", fmt.Errorf("expected verify or close, got %q", st.Phase)
 	}
 	index, err := loadScenarioIndex(dir)
 	if err != nil {
@@ -174,6 +184,68 @@ func buildEvidencePack(root, name string, diff bool, checks []packCheck) (string
 		}
 	}
 	return numberPackSections(b.String()), nil
+}
+
+// Only the change record is a portable shared location for builtin skeptics.
+// Opening a coordinator-supplied path would say nothing about worker access.
+func evidencePreflightCmd() *cobra.Command {
+	var root string
+	cmd := &cobra.Command{
+		Use:   "preflight <change>",
+		Short: "Locate the shared pending verification draft and print bounded read ranges",
+		Long: `Check the active change's verification.md, never a private scratch path.
+Print the absolute path, digest and 1-based line ranges for both skeptics.
+This checks the shared record, not runtime permissions or evidence completeness.
+Confirm the workers read the draft before counting either pass.`,
+		Args: cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			dir, _, err := inspectPackChange(root, args[0])
+			if err != nil {
+				return err
+			}
+			path, err := filepath.Abs(filepath.Join(dir, "verification.md"))
+			if err != nil {
+				return err
+			}
+			data, err := os.ReadFile(path)
+			if err != nil {
+				return fmt.Errorf("onto evidence preflight: %w; stage a safe pending draft or supply permitted evidence inline", err)
+			}
+			if line, ok := ontostate.ReadVerificationResult(bytes.NewReader(data)); !ok || line != "Result: pending" {
+				return fmt.Errorf("onto evidence preflight: %s must have exactly one Result: pending line; preserve finalized reports", path)
+			}
+			ranges, err := draftReadRanges(data)
+			if err != nil {
+				return err
+			}
+			_, err = fmt.Fprintf(cmd.OutOrStdout(), "Shared draft: %q\nSHA-256: %x\nRead lines (1-based, inclusive): %s\n", path, sha256.Sum256(data), strings.Join(ranges, ", "))
+			return err
+		},
+	}
+	cmd.Flags().StringVar(&root, "dir", ".", "workspace root containing the change")
+	return cmd
+}
+
+func draftReadRanges(data []byte) ([]string, error) {
+	// Leave room for tool annotations and line numbers. Never truncate a line.
+	const budget = 8 << 10
+	var ranges []string
+	start, end, size := 1, 0, 0
+	for line := range bytes.SplitAfterSeq(data, []byte("\n")) {
+		if len(line) == 0 {
+			continue
+		}
+		if len(line) > budget {
+			return nil, fmt.Errorf("onto evidence preflight: line %d exceeds %d bytes; supply that evidence in smaller readable sections", end+1, budget)
+		}
+		if size+len(line) > budget {
+			ranges = append(ranges, fmt.Sprintf("%d-%d", start, end))
+			start, size = end+1, 0
+		}
+		end++
+		size += len(line)
+	}
+	return append(ranges, fmt.Sprintf("%d-%d", start, end)), nil
 }
 
 // Generated section headings are the only unindented H2 lines. Keep their

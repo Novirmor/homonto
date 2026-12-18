@@ -109,8 +109,11 @@ After self-evidence and regression, apply the shared
 For two lenses, prepare one shared pack before dispatch. Use `onto evidence
 pack <name> --dir "<configRoot>"` to assemble the draft from the frozen
 sources and scenario index. Pipe captured checks with `--checks` and include
-the source patch with `--diff` when appropriate. Follow the access and
-fallback rules in `references/adversarial.md`.
+the source patch with `--diff` when appropriate. Scratch is coordinator-only.
+Stage safe content in the change's `verification.md` with `Result: pending`.
+Before dispatch run `onto evidence preflight <name> --dir "<configRoot>"`.
+Give both lenses the returned shared path and read ranges. If a shared draft
+is unsuitable, use the inline fallback in `references/adversarial.md`.
 Record policy, counts, rationale and outcomes in Adversarial. Skeptics refute,
 never approve, and do not replace build reviewers or other verification.
 

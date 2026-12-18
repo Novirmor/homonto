@@ -234,7 +234,9 @@ Then:
    approve. They have no shell; they request probes the coordinator runs.
    Use [`onto evidence pack`](onto-reference.md#onto-evidence-pack-change)
    to prepare a shared `verification.md` draft from the source revisions,
-   scenario declarations and captured checks. Its `Result: pending` does
+   scenario declarations and captured checks. Run `onto evidence preflight
+   <change>` and send the shared draft location and read ranges to both
+   skeptics. Keep private scratch files out of the assignment. A draft does
    not count as a verdict.
 4. The coordinator triages each finding: repair (appended as a task, back to
    build), evidence probe, or justified dismissal.

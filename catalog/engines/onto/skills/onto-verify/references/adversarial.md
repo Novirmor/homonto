@@ -50,14 +50,17 @@ dispatch so that it can attack the complete claim.
   boundaries, decisions, findings and scenario verdicts by evidence ID.
   Link readable source records by path and section. Preserve the generated
   ranges or recompute them after editing. Keep `Result: pending` until triage.
-- Check access from the worker's scope. Send each lens Repo/Cwd, candidate,
-  scope, its lens and the same absolute index path with measured line count
-  and relevant section ranges. Do not paste the pack again. Mark external
-  scratch paths in commands as provenance only, not worker inputs.
-- Use only material safe for the records. Never overwrite a finalized report
-  to stage a pack. For small packs, inaccessible records or private material,
-  supply complete permitted evidence inline or in an authorized readable
-  artifact. If that is impossible, report the gap. A summary is insufficient.
+- Check access from the worker's scope. Builtin skeptics can read the change
+  records. A coordinator's successful scratch read proves nothing about that
+  worker. Never assign a private scratch file as the pack or link one as a
+  required input. Include the permitted probe bodies and output in the draft.
+- Run `onto evidence preflight <name> --dir "<configRoot>"` on the finished
+  pending draft. Send each lens Repo/Cwd, candidate, scope, lens and the same
+  returned absolute path, digest and read ranges. Do not paste the pack again.
+  On resume compare the digest and candidate before reusing prior conclusions.
+- Never overwrite a finalized report to stage a pack. For small packs,
+  inaccessible records or material unsuitable for the records, provide complete
+  permitted evidence inline. If impossible, report the gap. A summary is insufficient.
 - Keep the pack fixed during review. Confirm consumption by candidate, lens
   and evidence IDs. Supply missing items to the blocked lens. Finalize the
   report after triage and before receipts; a draft is never a verdict.

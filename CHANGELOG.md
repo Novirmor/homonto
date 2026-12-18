@@ -7,13 +7,23 @@ list. Release candidates are folded into their stable release.
 
 ## Unreleased
 
+- **Breaking (`onto`):** `onto light`, `/onto-light` and `onto advance --to
+  build` are retired. Run `onto set workflow <change> full` to resume a legacy
+  change in design. Existing artifacts are preserved; review the proposal,
+  complete the design and plan, and verify again. Archives need no upgrade.
+- `onto evidence pack` prepares a pending verification draft from the source
+  revisions, scenarios and optional patches and captured results. `onto
+  evidence preflight` locates the shared draft and prints its digest and
+  read ranges. Neither command runs tests or records a verdict.
+- Onto verification checks universal guarantees at a likely failure boundary.
+  A counterexample on a supported input fails the scenario.
 - Coordinators defer later-phase references and use `to-explorer` or
-  `onto-explorer` before broad code searches, including during light setup.
+  `onto-explorer` before investigating unfamiliar source code or tests.
 - Workflow guidance recommends `to` for end-to-end development with a
   resumable plan per change, including side projects and larger features.
 - `onto next <change> [--json]` shows the suggested step and first blocking
-  gate for an active change. It distinguishes light setup, repairs and phase
-  exit reviews without changing records.
+  gate for an active change. It distinguishes legacy upgrades, repairs and
+  phase exit reviews without changing records.
 - `to status` and `to handoff` show checklist progress and the first open
   line. Use `to status --delivery` to find the exact generation after
   verification or archiving and see which recovery step applies.
@@ -36,14 +46,8 @@ list. Release candidates are folded into their stable release.
   including missing artifacts, dependencies and stale verification heads.
   In `gate --json` and `state --json` filter by `blocking`; only entries
   with a recording command include `set_command`.
-- `onto light` now treats size as a prompt to reassess risk. Above five
-  non-test files or 200 non-test lines, record the reason for staying light
-  with the `scope_id` from `onto scale --json` in `verification.md`. Existing
-  large changes may need an updated report. Risk or unresolved scope still
-  requires full onto.
-- `no`, `to` and both `onto` workflows now share a task review loop. Light
-  uses `onto-implementer` for non-trivial source work when available, and
-  checks each outcome with `onto-reviewer` before marking it complete.
+- `no`, `to` and `onto` now share a task review loop. Verify and review
+  each outcome before accepting it, then recheck any repairs.
 - `no` now defaults to `off` for final skeptic passes. Implementation, testing
   and `no-reviewer` still run. Explicit policies take precedence. To keep the
   previous two passes, set `no = "two"` in `[workflow.final_skeptic_by_engine]`.

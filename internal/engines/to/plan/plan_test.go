@@ -27,6 +27,18 @@ Final Verify: go test ./...
 		}
 	})
 
+	t.Run("plus bullets carry the contract", func(t *testing.T) {
+		plan := `+ [x] outcome
+  + Files: a.go
+  + Change: add handler
+  + Verify: go test ./...
+Final Verify: go test ./...
+`
+		if findings := Findings(plan); len(findings) != 0 {
+			t.Fatal(findings)
+		}
+	})
+
 	t.Run("complete checked and unchecked tasks", func(t *testing.T) {
 		plan := `# Goal
 - [x] first outcome

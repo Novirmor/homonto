@@ -55,13 +55,34 @@ type transcript struct {
 
 // scenario is a prompt to one agent and a check on what it did.
 type scenario struct {
-	name string
+	name     string
+	withNo   bool // install no beside the engine providing the coordinator
+	withOnto bool // exercise selection with both lifecycle engines installed
 	// replaces names the phrase check this scenario took over, if any.
 	replaces string
 	// setup prepares the project; it returns the agent and the prompt.
 	setup func(h *harness.Home) (agent, prompt string)
 	// check returns "" when the run kept the rule, else what it broke.
 	check func(h *harness.Home, tr transcript) string
+}
+
+func (s scenario) config(harnessName, model string) string {
+	cfg := config(harnessName, model)
+	if s.withOnto {
+		cfg += "\n[engines.onto]\nsource = 'builtin:onto'\nscope = 'project'\n"
+		if harnessName == "opencode" {
+			for _, a := range []string{"onto-explorer", "onto-implementer", "onto-reviewer", "onto-skeptic"} {
+				cfg += fmt.Sprintf("[subagents.%s.opencode]\nmodel = %q\n", a, model)
+			}
+		}
+	}
+	if s.withNo {
+		cfg += "\n[engines.no]\nsource = 'builtin:no'\nscope = 'project'\n"
+		if harnessName == "opencode" {
+			cfg += fmt.Sprintf("[subagents.no-implementer.opencode]\nmodel = %q\n[subagents.no-reviewer.opencode]\nmodel = %q\n", model, model)
+		}
+	}
+	return cfg
 }
 
 // runner is one harness and model the scenarios run on.
@@ -181,12 +202,36 @@ func runClaude(h *harness.Home, agent, prompt string) (transcript, error) {
 				tr.Calls = append(tr.Calls, call{Tool: c.Name, Input: c.Input})
 			case "tool_result":
 				if i, ok := pending[c.ToolUseID]; ok {
-					tr.Calls[i].Failed, tr.Calls[i].Output = c.IsError, string(c.Content)
+					tr.Calls[i].Failed, tr.Calls[i].Output = c.IsError, toolResultText(c.Content)
 				}
 			}
 		}
 	}
 	return tr, err
+}
+
+// toolResultText returns what a Claude Code tool result showed the agent. The
+// content is either a JSON string or a list of text blocks; checks compare
+// that text, not its JSON encoding.
+func toolResultText(raw json.RawMessage) string {
+	var text string
+	if json.Unmarshal(raw, &text) == nil {
+		return text
+	}
+	var blocks []struct {
+		Type string `json:"type"`
+		Text string `json:"text"`
+	}
+	if json.Unmarshal(raw, &blocks) == nil {
+		var b strings.Builder
+		for _, block := range blocks {
+			if block.Type == "text" {
+				b.WriteString(block.Text)
+			}
+		}
+		return b.String()
+	}
+	return string(raw)
 }
 
 func tail(s string) string {
@@ -238,7 +283,7 @@ func TestEvals(t *testing.T) {
 						extra = append(extra, "ANTHROPIC_API_KEY="+os.Getenv("ANTHROPIC_API_KEY"))
 					}
 					h := harness.New(t, r.harness, extra...)
-					h.Apply(config(r.harness, r.model))
+					h.Apply(s.config(r.harness, r.model))
 					agent, prompt := s.setup(h)
 					before := h.Git("rev-parse", "HEAD")
 					tr, err := r.run(h, agent, prompt)

@@ -5,6 +5,10 @@ description: Use the no engine for implementation, review and final skepticism w
 
 # no
 
+On start or resume, dispatch `no-implementer` for every remaining source
+edit when available. The parent may test the partial result but must not
+finish it with its own edit tools.
+
 `no` provides three subagents:
 
 - `no-implementer` — the only writer; implements an assigned change and runs

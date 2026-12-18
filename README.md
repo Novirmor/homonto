@@ -2,9 +2,10 @@
 
 **Agent workflows for OpenCode 2, Claude Code, and experimental Antigravity, installed from one config.**
 
-Choose a workflow for the job: `onto` for changes that need an evidence
-trail, `to` for a short plan and verified implementation, `no` for work
-without records, or `h` for [project tickets and GitHub PRs](docs/guides/h-workflow.md).
+Build a project end to end with `to`, keeping a resumable plan and verification
+results for each change. Choose `onto` for formal evidence gates, `no` for
+implementation and review without lifecycle records, or `h` for
+[project tickets and GitHub PRs](docs/guides/h-workflow.md).
 
 ```text
 /onto-light search crashes on an empty query
@@ -40,9 +41,9 @@ Applied.
 - **Separation of duties.** Implementers edit; explorers, reviewers, and
   skeptics are read-only and try to prove the result wrong. Only the
   coordinator commits, publishes, or asks you anything.
-- **Pick the rigor.** Full onto for work someone else must audit, `onto light`
-  for bounded fixes without a design phase, `to` for a fast verified loop, `no` for
-  no records at all.
+- **Choose the record you need.** `to` keeps a plan and results, `no` keeps
+  session evidence. Full `onto` records design and scenario evidence;
+  `onto light` keeps the evidence gates for eligible work without a design phase.
 
 **The foundation**
 

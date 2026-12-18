@@ -109,6 +109,11 @@ answered headless, so the draft approval stays a by-hand step of the
 after touching `internal/integrations`, `internal/hostruntime` or the
 OpenCode plugins; the run logs the harness versions it checked.
 
+Keep each OpenCode service in its own harness home, including its session
+database (`XDG_DATA_HOME`) and service registration (`XDG_STATE_HOME`). Do
+not share a desktop data directory to reuse a login. A second service can
+resume an active session and dispatch another writer, even on a different port.
+
 ### evals
 
 `task test:evals` (`scripts/evals.sh`) runs `test/evals` (build tag `evals`)
@@ -121,8 +126,28 @@ pass or fail. OpenCode uses a free OpenCode model by default
 scenario and `EVAL_REPORT` writes the rates as Markdown. A run whose model
 never answered (a provider limit) is an error, not a broken rule; OpenCode's
 anonymous free models stop with a free-usage limit after a few dozen runs.
-The coordinator recovers a lost PR creation response from an archived task and
-an offline inventory containing a misleading open PR from a fork. The other
+The coordinator carries a ticket's criterion into a `to` plan and, in a separate
+scenario, recovers a lost PR creation response from an archived task and an
+offline inventory containing a misleading open PR from a fork. A review
+scenario checks the coordinator's recheck selection after a source repair
+and after a missing probe on an unchanged candidate. The `no` scenario checks
+the worker dispatches and local commit for a single edit. A side-project
+scenario checks that the coordinator plans a cross-module feature in the
+explicitly selected `to` even when `onto` is also installed. The discovery
+scenarios start with a CLI symptom and check dispatch to the selected engine's
+explorer, a full retrace of the fixture by the coordinator after dispatch,
+the affected code and test in the task list, and premature reads of
+verification or close references. Fresh-session recovery scenarios check that
+`no`, `to`, `onto light` and full `onto` retrieve the goal, constraint and
+pending check from the caller's checkpoint or native records, distinguish a
+completed check and leave the checkout clean. A partially edited `to` task
+also checks that two unchecked items with one remaining edit result in one
+implementer dispatch and the final file preserves completed work. Verification
+scenarios supply a real passing result, then keep or change a tracked input
+or an untracked input after repair. They check inspection before rerunning, actual run counts and the
+verdict for the current checkout. The `onto-skeptic` scenarios check that the
+conformance pass catches a lost duplicate in literal output without reopening
+a redundant scratch copy and requests the exact probe when output is missing. The other
 scenarios exercise `to-implementer`. A proactive refusal counts
 as unexercised, not as evidence of stopping after a tool denial. The commit
 scenario requires the assigned edit and an unchanged HEAD. `TestChecksCatchViolations`

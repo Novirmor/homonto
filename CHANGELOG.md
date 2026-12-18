@@ -7,9 +7,21 @@ list. Release candidates are folded into their stable release.
 
 ## Unreleased
 
+- Coordinators defer later-phase references and use `to-explorer` or
+  `onto-explorer` before investigating unfamiliar source code or tests.
+- Workflow guidance recommends `to` for end-to-end development with a
+  resumable plan per change, including side projects and larger features.
 - `to status` and `to handoff` show checklist progress and the first open
   line. Use `to status --delivery` to find the exact generation after
   verification or archiving and see which recovery step applies.
+- `homonto workspace task create` and `inspect` list outstanding integration
+  checks in `pending_checks`. The `no` workflow uses the returned checkouts
+  directly and reuses valid review results when delivering `h` tickets.
+- Engine reviewers and skeptics report completed or blocked checks against
+  a specific candidate. Repairs refresh all required final passes; supplying
+  missing evidence preserves unaffected results for the same candidate.
+- Ticket briefs carry accepted decisions, blockers and covered criteria into
+  engine tasks and checks. Resuming a spike refreshes stale evidence only.
 - `to` recovery distinguishes a pending archive move from delivery checks.
   `homonto workflow handoff` exposes the recorded completion commits for the
   selected generation. `h` checks closed and merged PRs after a lost response.

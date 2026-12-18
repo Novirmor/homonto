@@ -49,6 +49,8 @@ Give `/no` the behavior you want and where to stop. For example:
 
 Here the checkout and delivery choices are already clear. The regression
 test should check visibility and ordering as well as the absence of a crash.
+With a clean checkout the parent can go straight to `no-implementer`, check
+the result, and dispatch `no-reviewer`. No plan or approval step is needed.
 The parent can reuse the implementer's test result if the candidate, inputs
 and coverage still match. If review leads to a fix, it rechecks the affected
 behavior and repeats required final reviews on the corrected candidate.
@@ -99,7 +101,7 @@ even for a single repository. This preserves checkout identities across restarts
 
 ```sh
 homonto workspace task create rename-flag --engine no --repo cli --repo docs --isolation worktree
-homonto workspace task inspect rename-flag
+homonto workspace task inspect rename-flag          # when resuming
 homonto workspace task check rename-flag --writers-paused
 homonto workspace task cleanup rename-flag --yes     # after integration
 ```
@@ -110,6 +112,19 @@ Data lives under `.homonto/workspace-tasks/rename-flag/`. See
 Without schema 2 and declared repositories, the parent uses only the session
 and handoff. In either case, missing verification evidence requires a fresh
 check. A checkout record alone cannot prove that tests passed.
+
+## Resume at the missing step
+
+| Where the session stopped | What happens next |
+|---|---|
+| Edits exist but review is missing | Match the diff to the assignment, verify it and request review. |
+| One integration check failed | Inspect `pending_checks` and `results`, fix the cause and rerun affected checks. |
+| Local commit is verified and reviewed | Confirm the requested local endpoint or continue authorized delivery. |
+| PR publication was interrupted | Check the remote ref and matching PRs before retrying. |
+
+For `h` tickets, the same review and checks carry into delivery if the candidate,
+inputs and coverage still match. If integration changes the tree, reverify it
+and repeat required reviews.
 
 ## What no never does
 

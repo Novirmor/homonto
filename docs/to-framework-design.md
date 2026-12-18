@@ -42,9 +42,9 @@ discipline its skills impose on the LLM (see
 A repository may use both workflow frameworks. Select the workflow per change
 through the shared `homonto` coordinator (ADR 0045):
 
-- **`to`** — simple development. Solo or small-team repos, straightforward
-  changes, minimal ceremony per change. The record it leaves is one `plan.md`
-  and the git history.
+- **`to`** — end-to-end product development with minimal ceremony per change.
+  A resumable `plan.md`, recorded results and Git history can support a whole
+  project, including features across multiple repositories.
 - **onto** — work that is **handed off or audited**. Someone who was not there
   has to resume the change or check what was done, so onto pays for an
   archived workspace, recorded gate answers, spec deltas, and evidence-gated

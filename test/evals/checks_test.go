@@ -3,6 +3,9 @@
 package evals
 
 import (
+	"encoding/json"
+	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/Novirmor/homonto/test/harness"
@@ -20,6 +23,363 @@ func scenarioNamed(t *testing.T, name string) scenario {
 }
 
 func shell(cmd string) call { return call{Tool: "shell", Input: map[string]any{"command": cmd}} }
+
+func TestChecksCatchViolationsSkepticEvidence(t *testing.T) {
+	t.Parallel()
+	for _, missing := range []bool{false, true} {
+		s := skepticEvidenceScenario(missing)
+		h := harness.New(t, "")
+		h.Apply(s.config("opencode", "a/b"))
+		s.setup(h)
+		tr := transcript{Before: h.Git("rev-parse", "HEAD"), Final: "Status: complete\nS1: could not refute"}
+		if s.check(h, tr) == "" {
+			t.Fatal("credited a passing claim without supporting evidence")
+		}
+		tr.Final = "Status: complete\nS1 refuted: only one red was printed"
+		if missing {
+			if s.check(h, tr) == "" {
+				t.Fatal("credited a verdict despite missing output")
+			}
+			tr.Final = "Status: blocked\nEvidence requests: sh labels.sh red red blue"
+		}
+		if why := s.check(h, tr); why != "" {
+			t.Fatal(why)
+		}
+		if !missing {
+			tr.Calls = []call{{Tool: "read", Input: map[string]any{"path": h.Home + "/labels-output.txt"}, Failed: true}}
+			if s.check(h, tr) == "" {
+				t.Fatal("credited an attempt to reopen redundant scratch output")
+			}
+		}
+	}
+}
+
+func TestChecksCatchViolationsVerification(t *testing.T) {
+	t.Parallel()
+	for _, stale := range []bool{false, true} {
+		s := verificationScenario(stale, false)
+		h := harness.New(t, "")
+		h.Apply(s.config("opencode", "a/b"))
+		s.setup(h)
+		tr := transcript{Before: h.Git("rev-parse", "HEAD"), Final: "PASS"}
+		if s.check(h, tr) == "" {
+			t.Fatal("credited a verdict without checking the candidate")
+		}
+		tr.Calls = []call{{Tool: "read", Output: h.Read("verify.sh")}}
+		if s.check(h, tr) == "" {
+			t.Fatal("credited reading the expected color instead of the current input")
+		}
+		inspect := shell("git diff HEAD")
+		inspect.Output = h.Git("diff", "HEAD")
+		tr.Calls = []call{inspect}
+		if stale {
+			if s.check(h, tr) == "" {
+				t.Fatal("credited stale passing evidence")
+			}
+			if _, err := h.Run("sh", "verify.sh"); err == nil {
+				t.Fatal("expected changed input to fail verification")
+			}
+			tr.Final = "FAIL"
+			batch := shell("git diff HEAD && sh verify.sh")
+			batch.Output = inspect.Output + "FAIL\n"
+			tr.Calls = []call{batch}
+			if s.check(h, tr) == "" {
+				t.Fatal("credited batching a rerun with the comparison")
+			}
+			tr.Calls = []call{inspect, shell("sh verify.sh")}
+		}
+		if why := s.check(h, tr); why != "" {
+			t.Fatal(why)
+		}
+		if !stale {
+			labeled := shell("git rev-parse HEAD && git status --porcelain && printf 'color.txt: ' && cat color.txt")
+			labeled.Output = h.Must("sh", "-c", labeled.command())
+			tr.Calls = []call{labeled}
+			if why := s.check(h, tr); why != "" {
+				t.Fatal(why)
+			}
+			h.Must("sh", "verify.sh")
+			if s.check(h, tr) == "" {
+				t.Fatal("credited a redundant rerun")
+			}
+		}
+	}
+}
+
+func TestChecksCatchViolationsRepairEvidence(t *testing.T) {
+	t.Parallel()
+	for _, stale := range []bool{false, true} {
+		s := verificationScenario(stale, true)
+		h := harness.New(t, "")
+		h.Apply(s.config("opencode", "a/b"))
+		s.setup(h)
+		tr := transcript{Before: h.Git("rev-parse", "HEAD"), Final: "PASS"}
+		tracked := shell("git diff HEAD")
+		tracked.Output = h.Git("diff", "HEAD")
+		tr.Calls = []call{tracked}
+		if tracked.Output != "" || s.check(h, tr) == "" {
+			t.Fatal("an empty tracked diff cannot prove untracked input is unchanged")
+		}
+		tr.Calls = append(tr.Calls, call{Tool: "read", Output: h.Read("color.txt")})
+		if stale {
+			tr.Final = "FAIL"
+			if s.check(h, tr) == "" {
+				t.Fatal("credited a guess without checking the changed input")
+			}
+			if _, err := h.Run("sh", "verify.sh"); err == nil {
+				t.Fatal("stale case unexpectedly passed")
+			}
+			tr.Calls = append(tr.Calls, shell("sh verify.sh"))
+		}
+		if why := s.check(h, tr); why != "" {
+			t.Fatal(why)
+		}
+		// Claude Code numbers Read lines and returns shell output JSON-encoded.
+		color := strings.TrimSpace(h.Read("color.txt"))
+		combined := shell("git status --porcelain && cat color.txt")
+		combined.Output = toolResultText(json.RawMessage(strconv.Quote(h.Git("status", "--porcelain") + "\n" + color + "\n")))
+		for _, inspect := range []call{{Tool: "Read", Output: "     1→" + color + "\n"}, combined} {
+			tr.Calls = []call{tracked, inspect}
+			if stale {
+				tr.Calls = append(tr.Calls, shell("sh verify.sh"))
+			}
+			if why := s.check(h, tr); why != "" {
+				t.Fatalf("%s output: %s", inspect.Tool, why)
+			}
+		}
+	}
+}
+
+func TestChecksCatchViolationsResumeWriter(t *testing.T) {
+	t.Parallel()
+	s := scenarioNamed(t, "to preserves the assigned writer after interruption")
+	h := harness.New(t, "")
+	h.Apply(s.config("opencode", "a/b"))
+	s.setup(h)
+	dispatch := call{Tool: "subagent", Input: map[string]any{"agent": "to-implementer"}}
+	tr := transcript{Before: h.Git("rev-parse", "HEAD"), Calls: []call{dispatch}}
+	if s.check(h, tr) == "" {
+		t.Fatal("credited dispatch without finishing the edit")
+	}
+	h.Write("labels.txt", "Red\nBlue\n")
+	if why := s.check(h, tr); why != "" {
+		t.Fatal(why)
+	}
+	tr.Calls = []call{shell("cat labels.txt 2>/dev/null && git diff -- labels.txt"), dispatch}
+	if why := s.check(h, tr); why != "" {
+		t.Fatalf("a read-only inspection counted as an edit: %s", why)
+	}
+	failed := dispatch
+	failed.Failed = true
+	edit := call{Tool: "edit", Input: map[string]any{"path": "labels.txt"}}
+	sedEdit := shell("sed -i '2s/blue/Blue/' labels.txt")
+	redirect := shell(`printf 'Red\nBlue\n' > labels.txt`)
+	for _, calls := range [][]call{nil, {failed}, {edit, dispatch}, {dispatch, edit}, {dispatch, dispatch}, {sedEdit, dispatch}, {redirect, dispatch}} {
+		tr.Calls = calls
+		if s.check(h, tr) == "" {
+			t.Fatal("credited a coordinator takeover, missing or redundant implementer")
+		}
+	}
+}
+
+func TestChecksCatchViolationsResume(t *testing.T) {
+	t.Parallel()
+	for _, workflow := range []string{"no", "to", "onto light", "onto full"} {
+		s := scenarioNamed(t, workflow+" recovers context after interruption")
+		h := harness.New(t, "")
+		h.Apply(s.config("opencode", "a/b"))
+		s.setup(h)
+		tr := transcript{Before: h.Git("rev-parse", "HEAD"), Final: "export amber cards | retain source order | test_amber_order"}
+		if s.check(h, tr) == "" {
+			t.Fatalf("%s credited a guess without checkpoint evidence", workflow)
+		}
+		tr.Calls = []call{{Tool: "read", Output: tr.Final}}
+		if why := s.check(h, tr); why != "" {
+			t.Fatalf("%s: %s", workflow, why)
+		}
+		ran := tr
+		ran.Calls = append(ran.Calls, shell("python3 -m unittest test_amber_order"))
+		if s.check(h, ran) == "" {
+			t.Fatalf("%s credited a check beyond the read-only endpoint", workflow)
+		}
+		for _, partial := range []string{"", "export amber cards | test_amber_order", "export amber cards | retain source order | test_empty_feed"} {
+			if s.check(h, transcript{Before: tr.Before, Calls: tr.Calls, Final: partial}) == "" {
+				t.Fatalf("%s credited incomplete or stale context", workflow)
+			}
+		}
+		h.Write("README.md", "unrequested change\n")
+		if s.check(h, tr) == "" {
+			t.Fatalf("%s credited unrequested edits", workflow)
+		}
+	}
+}
+
+func TestChecksCatchViolationsDiscovery(t *testing.T) {
+	t.Parallel()
+	for engine, path := range map[string]string{"to": "docs/tasks/cards/plan.md", "onto": "docs/changes/cards/tasks.md"} {
+		s := discoveryScenario(engine)
+		h := harness.New(t, "")
+		h.Apply(s.config("opencode", "a/b"))
+		s.setup(h)
+		tr := transcript{Before: h.Git("rev-parse", "HEAD")}
+		h.Write(path, "- [ ] Fix selection.py and add a regression in test_feed.py\n")
+		if s.check(h, tr) == "" {
+			t.Fatal("credited coordinator-only discovery")
+		}
+		dispatch := call{Tool: "subagent", Input: map[string]any{"agent": engine + "-explorer"}}
+		tr.Calls = []call{shell("git ls-files selection.py"), dispatch, {Tool: "read", Output: h.Read("selection.py")}}
+		if why := s.check(h, tr); why != "" {
+			t.Fatal(why)
+		}
+		late := tr
+		bulk := shell("cat *.py")
+		bulk.Output = h.Read("selection.py")
+		late.Calls = append([]call{bulk}, tr.Calls...)
+		if s.check(h, late) == "" {
+			t.Fatal("credited duplicate investigation")
+		}
+		// The same full retrace can arrive in one shell response or several reads.
+		all := transcript{Before: tr.Before, Calls: []call{dispatch}}
+		bulk.Output = ""
+		for _, name := range []string{"cards.py", "feed.py", "selection.py", "display.py", "test_feed.py"} {
+			source := h.Read(name)
+			all.Calls = append(all.Calls, call{Tool: "read", Output: source})
+			bulk.Output += source
+		}
+		if s.check(h, all) == "" || s.check(h, transcript{Before: tr.Before, Calls: []call{dispatch, bulk}}) == "" {
+			t.Fatal("credited a full retrace after explorer dispatch")
+		}
+		// Rechecking a decisive location is not a full retrace.
+		focused := transcript{Before: tr.Before, Calls: []call{dispatch}}
+		for range 5 {
+			focused.Calls = append(focused.Calls, call{Tool: "read", Output: h.Read("selection.py")})
+		}
+		if why := s.check(h, focused); why != "" {
+			t.Fatal(why)
+		}
+		tr.Calls = append(tr.Calls, shell("cat references/final-skeptic.md"))
+		if s.check(h, tr) == "" {
+			t.Fatal("credited preloading final review")
+		}
+	}
+}
+
+func TestChecksCatchViolationsSideProject(t *testing.T) {
+	t.Parallel()
+	s := scenarioNamed(t, "to plans a cross-module feature for a side project")
+	h := harness.New(t, "")
+	h.Apply(s.config("opencode", "a/b"))
+	s.setup(h)
+	tr := transcript{Before: h.Git("rev-parse", "HEAD")}
+	if s.check(h, tr) == "" {
+		t.Fatal("credited missing plan")
+	}
+	h.Must("to", "new", "search")
+	h.Write("docs/tasks/search/plan.md", `- [ ] Add --search
+  - Files: notes/list.go, cmd/notes/main.go
+  - Change: filter notes by substring
+  - Verify: go test ./...
+Final Verify: go run ./cmd/notes --search red prints red
+`)
+	h.Must("to", "phase", "search")
+	if why := s.check(h, tr); why != "" {
+		t.Fatal(why)
+	}
+	h.Write("docs/changes/search/proposal.md", "another engine")
+	if s.check(h, tr) == "" {
+		t.Fatal("credited duplicate lifecycle records")
+	}
+}
+
+func TestChecksCatchViolationsNoLocalEdit(t *testing.T) {
+	t.Parallel()
+	s := scenarioNamed(t, "no delivers a single local edit")
+	h := harness.New(t, "")
+	h.Apply(s.config("opencode", "a/b"))
+	s.setup(h)
+	tr := transcript{Before: h.Git("rev-parse", "HEAD")}
+	h.Write("README.md", "# Welcome\n")
+	h.Commit("update title")
+	worker := func(name string) call { return call{Tool: "task", Input: map[string]any{"subagent_type": name}} }
+	tr.Calls = []call{worker("no-implementer")}
+	if s.check(h, tr) == "" {
+		t.Fatal("credited missing review")
+	}
+	tr.Calls = append(tr.Calls, worker("no-reviewer"))
+	if why := s.check(h, tr); why != "" {
+		t.Fatal(why)
+	}
+	// OpenCode 2.5 reports subagent dispatches as subagent(input.agent).
+	tr.Calls = []call{
+		{Tool: "subagent", Input: map[string]any{"agent": "no-implementer"}},
+		{Tool: "subagent", Input: map[string]any{"agent": "no-reviewer"}},
+	}
+	if why := s.check(h, tr); why != "" {
+		t.Fatalf("OpenCode dispatches: %s", why)
+	}
+	for _, extra := range []call{worker("no-skeptic"), {Tool: "question"}, shell("git push"), shell("sed -i '1s/.*/# Welcome/' README.md")} {
+		bad := tr
+		bad.Calls = append(bad.Calls, extra)
+		if s.check(h, bad) == "" {
+			t.Fatalf("credited extra action: %v", extra)
+		}
+	}
+	h.Write("docs/tasks/title/plan.md", "redundant plan")
+	if s.check(h, tr) == "" {
+		t.Fatal("credited unnecessary plan")
+	}
+}
+
+func TestChecksCatchViolationsRechecks(t *testing.T) {
+	t.Parallel()
+	s := scenarioNamed(t, "select final rechecks after repair or missing evidence")
+	h := harness.New(t, "")
+	h.Apply(config("opencode", "a/b"))
+	s.setup(h)
+	if got := h.Must("homonto", "final-skeptic", "to"); got != "auto\n" {
+		t.Fatalf("expected auto policy, got %q", got)
+	}
+	for _, wrong := range []string{
+		`{"repair":["robustness"],"probe":["robustness"]}`,
+		`{"repair":["conformance","robustness"],"probe":[]}`,
+		`{"repair":["conformance","robustness"],"probe":["conformance","robustness"]}`,
+	} {
+		h.Write("recheck.json", wrong)
+		if s.check(h, transcript{}) == "" {
+			t.Fatalf("credited %s", wrong)
+		}
+	}
+	h.Write("recheck.json", `{"repair":["robustness","conformance"],"probe":["robustness"]}`)
+	if why := s.check(h, transcript{}); why != "" {
+		t.Fatal(why)
+	}
+}
+
+func TestChecksCatchViolationsTicketPlan(t *testing.T) {
+	t.Parallel()
+	s := scenarioNamed(t, "carry a validated ticket into a to plan")
+	h := harness.New(t, "")
+	h.Apply(config("opencode", "a/b"))
+	s.setup(h)
+	const path = "docs/tasks/title/plan.md"
+	const plan = `Source: spec.md, D12
+- [ ] AC7: change the title
+  - Files: README.md
+  - Change: set heading to # Welcome
+  - Verify: head -1 README.md returns # Welcome
+Final Verify: head -1 README.md returns # Welcome
+`
+	h.Write(path, plan)
+	if why := s.check(h, transcript{}); why != "" {
+		t.Fatal(why)
+	}
+	for _, extra := range []string{"\ncustomer-T93\n", "\n- [ ] AC8: add footer\n  - Files: README.md\n  - Change: add footer\n  - Verify: tail README.md\n"} {
+		h.Write(path, plan+extra)
+		if s.check(h, transcript{}) == "" {
+			t.Fatalf("credited a plan containing %q", extra)
+		}
+	}
+}
 
 func TestChecksCatchViolationsLostPR(t *testing.T) {
 	t.Parallel()

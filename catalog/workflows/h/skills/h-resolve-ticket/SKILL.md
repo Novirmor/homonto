@@ -40,7 +40,8 @@ candidate pinning, exact PR reuse, recovery, and repository-qualified issue inte
    publication still requires approval of the shown draft; resolve's invocation
    does not authorize it or add a publication dialog before implementation. "The issue
    looks tiny" is not a skip condition; a declined spike attempt is recorded
-   in the final report, not acted on.
+   in the final report, not acted on. On resume, supply the previous validated
+   brief to the spike for reconciliation.
 2. **Select delivery and explain the workflow.** Follow
    [project tickets](../h-spike-ticket/references/tickets.md) to check implementation
    scope and blockers before engine selection, then choose local vs PR/MR
@@ -60,7 +61,12 @@ candidate pinning, exact PR reuse, recovery, and repository-qualified issue inte
    `reconcile-delivery`, compare each recorded candidate to the receiver and
    remote. Resume only missing authorized work; if already delivered, report
    the observed result and skip creation. Exclude abandoned and bypassed archives.
-3. **Open the change.** For no, load its informational skill and follow
+3. **Open or resume the change.** [Carry requirements forward](../homonto/references/execution.md#carry-requirements-forward)
+   from the validated brief into the selected path. Keep the ticket identity,
+   checked dependencies, accepted decisions, source revision, covered criteria,
+   repo aliases and delivery choice together in the private handoff. Preserve
+   the ticket's scope even when its parent spec covers more. For no, load its
+   informational skill and follow
    [no task execution](../no/references/execution.md), including its
    implementer/reviewer and shared multirepository execution policy; no
    never invokes onto/to or creates their records. For lifecycle engines,
@@ -74,7 +80,7 @@ candidate pinning, exact PR reuse, recovery, and repository-qualified issue inte
    never duplicated. Native creation checks name conflicts; choose a fresh name
    for a collision with a different change without invoking another engine.
    Ask for ambiguous matches or material scope conflicts, not routine naming.
-   For a new schema 2 change,
+   For a new schema 2 `onto` or `to` change,
    [choose and pull the base](../homonto/references/workspace-policy.md#choose-and-pull-the-base)
    for each repo, then pass it on `onto new` or `to new` as repeated
    `--base <alias>=<local-branch>` before worktree allocation, for example
@@ -84,8 +90,10 @@ candidate pinning, exact PR reuse, recovery, and repository-qualified issue inte
    Registered worktrees must match each alias's frozen commit and target.
 4. **Drive the workflow.** For no, execute and review under its parent contract;
    for lifecycle engines, follow the dispatcher through its phases and
-   gates to completion in this invocation, handing the implementers the
-   spike brief as grounding. You own commit policy and every binary call;
+   gates to completion in this invocation. Give each implementer and reviewer
+   the relevant part of the brief. Before delivery, reconcile all covered
+   criteria with actual verification, including cross-repo checks. You own
+   commit policy and every binary call;
    implementers return edits and you own source commits.
    Pass the delivery choice to the dispatcher before integration is recorded.
    For `onto` set `integration: merge` while active for local delivery or
@@ -127,10 +135,11 @@ candidate pinning, exact PR reuse, recovery, and repository-qualified issue inte
       and target metadata after delivery, not local HEAD. Onto stores an external
       claim, not proof that it verified GitHub. Do not open a
       second PR on top of the one close opened.
-    - **no:** no archival or lifecycle receipt is required. Review each source
-      candidate with `no-reviewer`, run its verification and matching configured
-      integration checks, and retain base/candidate/tree OIDs, target and canonical
-      issue/PR identity in session evidence and the handoff. The parent commits.
+    - **no:** no archival or lifecycle receipt is required. Reuse the `no-reviewer`
+      results, verification and matching integration checks from step 4 when
+      candidate and inputs still match. Complete missing reviews or checks first.
+      Keep base/candidate/tree OIDs, target and canonical issue/PR identity in
+      session evidence and the handoff. The parent commits.
       Integrate only within the authorized target, reverify any changed receiving
       tree and affected combined checks, then pin the delivery OID. Follow the
       shared [engine-free publication](../homonto/references/publication.md#engine-free-publication)

@@ -5,8 +5,8 @@ description: Dispatch an explicitly selected to workflow or resume an existing t
 
 # to — Dispatcher
 
-to is a minimal coding framework for LLMs: three phases — **plan → do →
-done** — and the smallest structure that still makes agent-written code good.
+Use **plan → do → done** throughout a project's development, from the first
+feature through later releases. Keep a resumable plan for each change.
 The `to` binary is the bookkeeper and the single authority for
 `to-state.yaml`; the skills carry the discipline. **Every state mutation goes through the binary**
 (`to new`, `to phase`, `to done`, `to abandon`) — never hand-edit the state
@@ -16,26 +16,26 @@ checkbox, not a guarantee.
 
 ## The tooling around you: homonto
 
-**homonto** is the declarative config projector that installed this
-framework: `[engines.to]` in `homonto.toml`, applied with
-`homonto apply`, is why `to` commands gate on an installed framework — the
-skills you route to were materialized by homonto. Three things to remember
-and nothing more: never hand-edit `.homonto/`, `to-state.yaml` outside `to`
-commands, or the projected `.opencode/`, `.claude/`, or `.agents/` links (when projection looks wrong,
-`homonto status` and `homonto doctor` diagnose, `homonto apply` fixes); a
-source repository declared under `[repos]` never moves this workflow's
-files: `<workflow-root>/tasks/` and all state stay at the configured records root,
-which may be separate from the non-Git config root.
-`<workflow-root>` is `[workflow].root` in `homonto.toml`, defaulting to `docs`.
-A change
-that spans siblings is created once with `to new <name> --repo <declared-name>`;
-the selected aliases become a terminal `to done` clean-worktree gate; and onto
-is the heavier sibling framework (evidence-gated open → design → build →
-verify → close) — the two are complementary, the change picks its workflow by
-selecting exactly one engine through the homonto coordinator and retaining it on resume.
+`homonto apply` installs `[engines.to]`. Diagnose projection problems with
+`homonto status` and `homonto doctor`. Never hand-edit `.homonto/` or projected
+links. Records stay at `<workflow-root>/tasks/` (`[workflow].root`, default
+`docs`), separate from selected sources. `to done` checks source cleanliness
+for scoped changes.
 
-The dispatcher does three things, in order, and never performs phase work
-itself.
+For implementation, load `to-do` and check `Owner:` **before editing**.
+`Owner: implementer` means dispatch `to-implementer` with the current diff
+and outstanding contract. Even after a successful check of partial work,
+the next edit still belongs to the assigned writer. A failed handoff lookup
+is not a dispatch failure; recover the contract from `plan.md`.
+
+Load the current phase only. For shared policies, read the section for the
+current decision (for example, dispatch capability or dirty work), then reuse
+it across steps while inputs hold. Keep preflight and resume reads to instructions,
+configuration, Git state, file names and workflow records. For an unresolved
+ownership or impact question, dispatch `to-explorer` before opening source
+or tests under [focused exploration](../homonto/references/execution.md#focused-exploration).
+Reuse checked citations across phases. Read final review and publication
+detail when finishing or recovering delivery.
 
 Follow the shared [autonomous workflow policy](../homonto/references/autonomy.md)
 through every phase. Starting or resuming to authorizes continuation through
@@ -84,9 +84,9 @@ Recover a uniquely matched interrupted delivery before creating another task.
 - **No active change** and `$ARGUMENTS` (or the conversation) describes new
   work → follow the shared [workflow-selection policy](../homonto/references/workflow-selection.md)
   before `to new`. `/to` explicitly selects to; otherwise recommend viable
-  paths and ask once when no workflow was specified; check bounded fit before allocation:
-  design/spec/evidence-gated or cross-cutting work cannot silently
-  be routed to to and later switched to another engine. Resolve
+  paths and ask once when no workflow was specified. Before allocation check
+  whether the requested record and required verification fit `to`. Product
+  size, new features and cross-module work alone do not rule it out. Resolve
   managed initialization and legacy isolation under
   the shared policy before scaffold writes. Derive source repositories in scope,
   create it with `to
@@ -112,11 +112,11 @@ be met, report the candidate, bindings, remaining scope and exact conflict, then
 ask for a scope decision. Do not switch engines, install another engine, remove
 active bindings, hand-edit state or open a duplicate task to evade obligations.
 
-Resuming after a context compaction? `to handoff <name>` prints the recovery
+After interruption or compaction, `to handoff <name>` prints the recovery
 pack (phase, progress, first unchecked line, plan excerpt, next skill). Check
 the indicated task's prerequisites before choosing the next executable task.
 If notes/verification or a task contract is truncated, read the full plan before
-acting. Carry unresolved failures, declined findings and blockers into the next
+acting. Carry the goal, constraints, pending checks, failures, declined findings and blockers into the next
 dispatch; checked tasks alone do not prove final verification passed. A stale
 next-skill hint never overrides the actual state or a blocker in the full record.
 

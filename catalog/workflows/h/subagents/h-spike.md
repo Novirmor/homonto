@@ -56,6 +56,10 @@ Return, in this order:
 
 - **Findings** — what the issue means in this codebase, each claim cited as
   `path/to/file.ext:line`.
+- **Ticket requirements** — for a ticket, retain supplied source references,
+  revisions and accepted decisions. Pair covered criteria (including IDs) with
+  the observable result, affected repo aliases and expected check. Identify
+  dependencies and distinguish reported status from facts you verified.
 - **Candidate code paths** — the files (and symbols) a fix would touch.
 - **Unknowns** — what blocks implementation and where the answer probably
   lives.
@@ -64,8 +68,9 @@ Return, in this order:
 - **Approach sketch** — one short paragraph, prose only. No code, no diffs;
   a spike that writes the fix has stopped being a spike.
 - **Workflow fit** — whether the work suits `no` (model-directed implementation
-  and review without lifecycle records), `to` (bounded plan/do/done), or onto
-  (design or evidence obligations), with the deciding facts named. The parent
+  and review without lifecycle records), `to` (end-to-end development with a
+  resumable plan), `onto light` (eligible work with evidence gates) or full
+  `onto` (formal design or assurance needs), with the deciding facts named. The parent
   checks installed options and owns selection.
   Omit this recommendation for a conflict-only research assignment.
 - **Questions:** — unresolved items the coordinator must answer or ask the

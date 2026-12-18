@@ -5,6 +5,32 @@ owns its actions; this reference owns dispatch fallback, task granularity, and
 evidence reuse. Follow [autonomy](autonomy.md) and the
 [workspace policy](workspace-policy.md) throughout.
 
+## Carry requirements forward
+
+Start with the user's request or the caller's validated brief. Reuse decisions
+and investigation that still apply. For a direct request, the conversation can
+be the source. Do not require a ticket, a planning pass or another approval.
+
+- Keep the source reference and revision when available, accepted decisions,
+  boundaries, open blockers and requested endpoint. Distinguish accepted
+  constraints from proposals, expert advice and technical hypotheses. A brief
+  grants no permissions and satisfies no engine gate.
+- Preserve supplied criterion IDs. Connect each in-scope criterion to an
+  observable outcome, the responsible repo(s) and a check with an expected
+  result. Without IDs, use the behavior itself. Give the writer and reviewer
+  the relevant decisions, criteria, evidence and unresolved risks. For a
+  cross-repo criterion, assign each part to its own checkout and check the
+  combined behavior before claiming coverage.
+- On resume, match the original assignment and read existing work first.
+  Recheck relevant sources, blockers and bindings. Refresh stale findings and
+  affected tasks or checks only. Resolve technical gaps from evidence; stop
+  for a blocking dependency or conflicting product decision. Do not silently
+  widen scope, repeat settled questions or count research as verification.
+
+Use the engine's existing records. Keep private details in authorized context;
+use safe references or sanitized outcomes in shared records. If a necessary
+decision cannot be recovered, ask for that decision rather than guessing.
+
 ## Task loop
 
 Use this loop for each independently verifiable outcome in `no`, `to`, and
@@ -12,7 +38,10 @@ both `onto` workflows. Keep the engine's existing task and evidence format.
 Apply [worker availability](#worker-availability) separately to implementation
 and review. Direct implementation changes who edits, not who reviews.
 
-1. **Implement.** Give the engine's implementer the outcome, acceptance criteria,
+1. **Implement.** On resume, inspect the existing diff first. If it covers the
+   task, go straight to verification, even if its checkbox is open. The
+   coordinator can run missing checks without starting an implementer. For
+   remaining edits give the engine's implementer the outcome, acceptance criteria,
    owner, checkout, base, allowed files and expected check result. The coordinator
    handles records and any permitted direct edits. Respect the engine's TDD rule:
    a failing reproduction is evidence for the fix, not a finished outcome.
@@ -21,19 +50,23 @@ and review. Direct implementation changes who edits, not who reviews.
    returns to the writer for diagnosis and repair.
 3. **Review.** Pause writers on that checkout. Give the engine's read-only
    reviewer the original contract, exact candidate diff and verification results.
-   Check correctness and completeness. Review a joined batch on the integrated
+   Check correctness and completeness using the [review result contract](review-triage.md#review-results).
+   Review a joined batch on the integrated
    tree, covering each task. Independent checkouts may proceed in parallel.
-4. **Repair.** [Triage findings](review-triage.md). Return confirmed in-scope
-   defects to the writer. Recheck affected behavior and have the reviewer assess
-   the repair and adjacent risks on the new candidate. Reuse unchanged evidence
-   only when its inputs and coverage still match.
+4. **Repair.** [Triage findings and bound rechecks](review-triage.md). Return confirmed in-scope
+   defects to the writer. Set check ownership before dispatch: the writer
+   reproduces and verifies the defect, the coordinator covers remaining checks.
+   If the task requires the writer to run the suite, compare that result before
+   scheduling it again. Have the reviewer assess the repair and adjacent risks
+   on the new candidate.
 5. **Accept.** Resolve blocking findings and account for every criterion before
    checking off the task or starting dependent work. On resume, finish any
    missing verification or review of existing edits before accepting them.
    A commit alone is not acceptance.
 
-After the tasks, run the engine's final verification and configured skeptic
-passes. Neither a domain expert nor a final skeptic replaces task review.
+After the tasks, complete the engine's final verification using matching
+evidence and any outstanding checks. Run the configured skeptic passes.
+Neither a domain expert nor a final skeptic replaces task review.
 
 ## Dispatch capability
 
@@ -100,8 +133,10 @@ workflows, including re-verification after integration:
 | Worker failed or returned blocked | Resolve evidence requests and retry with the complete pack; an unsuccessful attempt is not absence and is not a completed pass |
 
 Use one worker per focused question, with bounded concurrency appropriate to
-scope and cost. Small source tasks may be implemented directly where the
-engine permits it. With dispatch available,
+scope and cost. Choose direct work for small tasks only where the engine
+permits it. On resume, preserve the current contract's writer and build mode.
+The size of the remaining diff does not reassign the task. Reconcile any
+in-flight worker and its edits before dispatching unfinished work. With dispatch available,
 onto, to and no use their configured final skeptic policy (defaults: `two`
 for onto, `one` for to, `off` for no). The task reviewer is separate.
 Technical inability must be recorded as a gap, not a passing worker verdict.
@@ -114,10 +149,12 @@ remain binding in direct mode.
 
 ## Focused exploration
 
-With dispatch available, default to `onto-explorer` or `to-explorer` for meaningful
-codebase discovery in the selected engine, rather than doing all investigation
-inline or waiting for a skeptic to find the missing context. Use them throughout
-the workflow, including presets and resumed repairs:
+With dispatch available, default to `onto-explorer` or `to-explorer` for
+unresolved code questions in the selected engine, including light and resumed
+repairs. Dispatch **before the first source or test read** for that question.
+Listing paths for orientation is fine. Never combine preflight reads with a
+loop over the implementation, tests or a full source diff. The question is
+what triggers delegation, even if the whole project fits in one tool call.
 
 - **Before planning:** map unfamiliar code, behavior ownership, existing tests and
   integration points before choosing affected files or an approach.
@@ -128,14 +165,26 @@ the workflow, including presets and resumed repairs:
   a review demand. Use fresh exploration when an unexpected failure's cause is
   unclear, not only after repeated speculative fixes.
 
+For example, a wrong CLI result could originate in parsing, filtering or
+rendering. Ask the explorer to trace that result before choosing a file to
+edit. Reuse a validated `h` brief when it answers the question. `no` has no
+explorer: inspect directly without borrowing another engine's agents.
+
 Assign one bounded question per explorer with the current request, explicit
-non-goals, Repo/absolute Cwd, candidate and relevant evidence. Request a concise
-answer with file/line citations, impact and remaining uncertainty, not a raw file
-dump or a general audit. Dispatch independent questions concurrently; do not
-duplicate the same investigation across workers or read mutable implementation as
-final-candidate evidence. The coordinator validates and synthesizes the answers,
-runs requested shell-only probes, and owns scope and decisions. Explorers remain
-read-only and do not replace review or final skepticism.
+non-goals, Repo/absolute Cwd, candidate and relevant evidence. Dispatch
+independent questions concurrently. While they run, handle independent
+preflight and wait for the answers before choosing files.
+
+**Validate the conclusion once.** Ask for the decisive file and lines, affected
+callers, regression test and remaining uncertainty. Spot-check the claim that
+determines the change with a narrow read or a discriminating probe. For example,
+if filtering drops valid results, check that branch and reuse the cited caller
+path. Reopening the entire call chain duplicates the explorer's work. Widen the
+check for a concrete missing link, conflicting evidence or changed inputs.
+
+Carry the verified conclusion, scope and test location into the task. The
+coordinator owns decisions and runs shell-only probes. Discovery is not final
+verification. Explorers remain read-only and do not replace review or final skepticism.
 
 Reuse grounded answers while their candidate and inputs remain valid; do not add
 an explorer pass solely because the phase changed. Trivial, already-grounded work
@@ -227,10 +276,22 @@ presets keep inline contracts and do not acquire a plan merely for a repair.
 
 ## Candidate-bound verification
 
-Fresh evidence identifies the source candidate/tree, command, cwd, relevant
-inputs/environment, exit status and actual output. Evidence from this invocation
-may satisfy multiple checkpoints when all those inputs are unchanged and its
-coverage matches the claim. Do not rerun a check merely because a phase changed.
+1. **Compare.** Inspect the current base and changes, including staged,
+   unstaged, relevant untracked files and any pre-existing edits the test
+   exercised. Wait for the inspection result before running another check.
+   Compare it with the worker's tested candidate, command, cwd, relevant
+   inputs/environment, exit status and actual output. A diff summary or bare
+   pass claim alone cannot establish a match.
+2. **Decide.** Evidence from this invocation may satisfy multiple checkpoints
+   when inputs are unchanged and coverage matches the claim. Run checks with
+   missing or invalid evidence and any separately required independent checks.
+   Do not rerun just because the agent or phase
+   changed. For example, if the worker edited a renderer but the test also used
+   a pending filter fix, match both changes before accepting the result.
+
+Prefer the literal check command. When a wrapper must capture its status, use
+`rc=$?` and propagate it with `exit "$rc"` (`status` is read-only in zsh).
+
 After compaction, validate recorded provenance before reuse; uncertain provenance
 requires a rerun. Changed source, test inputs, dependencies, environment, time-sensitive
 external state, or merge/conflict resolution invalidates the affected evidence.

@@ -14,6 +14,21 @@ import (
 	"github.com/spf13/cobra"
 )
 
+// Pending checks are a view of the current selection and refreshed results,
+// not a queue to persist or a delivery receipt.
+func writeTaskView(cmd *cobra.Command, s *worktask.Store, t *worktask.Task) error {
+	pending := []string{}
+	for _, name := range s.Config.IntegrationChecksFor(t.Changed) {
+		if r := t.Results[name]; r.Status != "passed" || r.Stale {
+			pending = append(pending, name)
+		}
+	}
+	return json.NewEncoder(cmd.OutOrStdout()).Encode(struct {
+		*worktask.Task
+		PendingChecks []string `json:"pending_checks"`
+	}{t, pending})
+}
+
 func workspaceTaskCmd() *cobra.Command {
 	cmd := &cobra.Command{Use: "task", Short: "Allocate and verify a task's selected repository checkouts"}
 	open := func(cmd *cobra.Command) (*worktask.Store, error) {
@@ -35,7 +50,7 @@ func workspaceTaskCmd() *cobra.Command {
 		if err != nil {
 			return err
 		}
-		return json.NewEncoder(cmd.OutOrStdout()).Encode(t)
+		return writeTaskView(cmd, s, t)
 	}}
 	create.Flags().StringVar(&engine, "engine", "", "selected engine: no, onto, or to (immutable for this task)")
 	create.Flags().StringVar(&change, "change", "", "existing active lifecycle change (required for onto/to)")
@@ -55,7 +70,7 @@ func workspaceTaskCmd() *cobra.Command {
 			return err
 		}
 		s.RefreshResults(cmd.Context(), t)
-		return json.NewEncoder(cmd.OutOrStdout()).Encode(t)
+		return writeTaskView(cmd, s, t)
 	}}
 	var checkName string
 	var paused bool

@@ -240,9 +240,22 @@ $ homonto workspace task cleanup api-contract --yes --config /work/control/homon
 | Subcommand | Notes |
 |---|---|
 | `create NAME --engine no\|to\|onto --repo A… --isolation existing\|worktree` | JSON out. `--change NAME` is required for onto/to (an active native change). `--isolation-override web=worktree` per repository. Repeating with the same choices resumes; different choices are refused. |
-| `inspect NAME` | JSON: recorded choices, checkout identities, check results and whether they're stale. |
+| `inspect NAME` | JSON: recorded choices, checkout identities, check results, staleness and outstanding checks. |
 | `check NAME --writers-paused` | Runs every matching check (or `--check NAME`), `--timeout` per check (default 10m). Results JSON on stdout, command output on stderr, non-zero on failure. |
 | `cleanup NAME --yes` | Removes clean task-owned worktrees and releases their integrated branches (an unmerged PR keeps its branch); keeps metadata. |
+
+Use the checkout paths and bases returned by `create` directly. On resume,
+`inspect` refreshes the same view. Both return `pending_checks`: matching
+configured checks without a current pass, in name order. Look in `results`
+for the last attempt. A missing entry means no recorded run. Investigate
+failed or running checks before retrying. For one outstanding check:
+
+```sh
+homonto workspace task check api-contract --writers-paused --check contract
+```
+
+An empty list with `needs_fallback: true` means no configured checks match;
+choose task-specific verification. The list alone cannot establish delivery.
 
 How checks pick inputs: changed repositories use their task checkout;
 unchanged participants are pinned to their clean commit at task creation.

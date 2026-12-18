@@ -52,6 +52,9 @@ to continue in place. Keep the existing branch, contracts, completed work and
 evidence history. Expand the proposal, record missing proposal review, backfill
 the design, and pair each task with a plan entry. The command returns to design
 and invalidates prior verification and close decisions. Reverify before close.
+A `full` change whose only legacy marker is `verify.scale: light` keeps its
+design and build: the same command resets verification to full and pending,
+clears close decisions and returns a change at close to verify.
 
 Leave completed archives intact. If close moved a legacy directory before
 marking it archived, inspect the paths reported by `onto close`. Restore that

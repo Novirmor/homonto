@@ -331,8 +331,22 @@ func workflowCmd() *cobra.Command {
 				if st.UpgradeCommand() == "" {
 					return nil
 				}
+				if st.Workflow != "light" {
+					// A full change whose only legacy marker is a reduced
+					// verification scale keeps its design and build; only
+					// verification and the close decisions that followed it
+					// are redone.
+					st.Verify = ontostate.Verify{Scale: "full", Result: "pending"}
+					st.Close = ontostate.Close{}
+					st.CloseConfirmed = ""
+					if st.Phase == "close" {
+						st.Phase = "verify"
+					}
+					return nil
+				}
 				st.Workflow = "full"
 				st.Phase = "design"
+				st.ProposalApproved = ""
 				st.ApproachConfirmed = ""
 				st.BuildMode = ""
 				st.BuildPause = ""

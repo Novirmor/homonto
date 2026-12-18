@@ -204,6 +204,9 @@ func TestRetiredWorkflowNeedsExplicitUpgrade(t *testing.T) {
 			mutateState(t, root, "demo", func(st *ontostate.State) {
 				st.Workflow = workflow
 				st.Verify = ontostate.Verify{Scale: "light", Result: "pass"}
+				st.ProposalApproved = "reviewed the reduced proposal"
+				st.ApproachConfirmed = "confirmed"
+				st.Guides = "updated"
 			})
 			writeFile(t, filepath.Join(dir, "tasks.md"), "- [x] Reproduce and fix\n")
 			writeFile(t, filepath.Join(dir, "verification.md"), "Result: pass\n")
@@ -230,8 +233,21 @@ func TestRetiredWorkflowNeedsExplicitUpgrade(t *testing.T) {
 				t.Fatal("lost completed tasks")
 			}
 			out, err := runOnto(t, "gate", "demo", "--json", "--dir", root)
-			if err != nil || !strings.Contains(out, "proposal-approved") || !strings.Contains(out, "approach-confirmed") {
-				t.Fatalf("missing full review gates: %s (%v)", out, err)
+			if workflow == "light" {
+				if err != nil || !strings.Contains(out, "proposal-approved") || !strings.Contains(out, "approach-confirmed") {
+					t.Fatalf("missing full review gates: %s (%v)", out, err)
+				}
+				return
+			}
+			// Only the reduced verification scale was legacy: keep the
+			// design and build decisions and redo verification.
+			st, loadErr := ontostate.LoadChange(dir)
+			if loadErr != nil || st.Phase != "verify" || st.ApproachConfirmed == "" || st.Guides != "updated" ||
+				st.Verify.Scale != "full" || st.Verify.Result != "pending" || st.Observed.PresetEscalated {
+				t.Fatalf("full change upgraded beyond its verification: %+v (%v)", st, loadErr)
+			}
+			if err != nil || !strings.Contains(out, "verify-result") || strings.Contains(out, "approach-confirmed") || strings.Contains(out, "proposal-approved") {
+				t.Fatalf("want only a verification gate: %s (%v)", out, err)
 			}
 		})
 	}

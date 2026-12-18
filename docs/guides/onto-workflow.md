@@ -222,13 +222,22 @@ regardless of diff size.
 
 Then:
 
-1. Every scenario is checked with **fresh** command output.
+1. Every scenario is checked with **fresh** command output. For a universal
+   guarantee, test an input at a likely failure boundary. A counterexample
+   inside the promised range fails verification, even if the existing tests
+   pass. A runtime limit does not redefine the supported range.
 2. The regression suite runs.
-3. Both workflows use the configured skeptic policy (default two). With two,
+3. Onto uses the configured skeptic policy (default two). With two,
    skeptics run in parallel from fresh context — a
    *conformance* lens (refute each scenario's evidence) and a *robustness*
    lens (attack what the scenarios don't cover) — prompted to refute, never
    approve. They have no shell; they request probes the coordinator runs.
+   Use [`onto evidence pack`](onto-reference.md#onto-evidence-pack-change)
+   to prepare a shared `verification.md` draft from the source revisions,
+   scenario declarations and captured checks. Run `onto evidence preflight
+   <change>` and send the shared draft location and read ranges to both
+   skeptics. Keep private scratch files out of the assignment. A draft does
+   not count as a verdict.
 4. The coordinator triages each finding: repair (appended as a task, back to
    build), evidence probe, or justified dismissal.
 5. `verification.md` is written with exactly one `Result:` line:

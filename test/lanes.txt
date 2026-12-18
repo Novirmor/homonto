@@ -122,6 +122,7 @@ engine     internal/engines/onto/cli/demote_test.go
 engine     internal/engines/onto/cli/deviatesfrom_test.go
 engine     internal/engines/onto/cli/dirt_test.go
 engine     internal/engines/onto/cli/doctor_test.go
+engine     internal/engines/onto/cli/evidence_pack_test.go
 engine     internal/engines/onto/cli/evidence_test.go
 engine     internal/engines/onto/cli/explicitrepos_test.go
 engine     internal/engines/onto/cli/gate_test.go

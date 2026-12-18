@@ -59,6 +59,14 @@ Check coverage back to the original in-scope criteria, including any supplied
 IDs and behavior spanning repositories. A passed task check covers only what
 it exercised.
 
+**Challenge universal claims before marking them pass.** Look for promises
+such as “every”, “exact” or “arbitrarily large” in the contract, design and
+accepted decisions. Trace each to the operation most likely to break it,
+including conversions and library defaults. Run a small, safe probe across
+that boundary on the unchanged candidate in the supported environment. Check
+the promised result independently. Reuse matching evidence. Include the claim,
+probe and observed outcome in the scenario evidence and skeptic pack.
+
 For a full change with a reviewed no-spec justification, verify the proposal's
 acceptance criteria, design decisions, and plan's Verify contracts without
 inventing behavioral spec deltas. Full verification still applies.
@@ -98,8 +106,14 @@ fact as the regression result. It is a valid result, not a skipped check.
 After self-evidence and regression, apply the shared
 [final skeptic policy](../homonto/references/final-skeptic.md), dispatching `onto-skeptic` as required. Follow
 `references/adversarial.md` for evidence packs, lenses, triage and rechecks.
-Supply short command outputs inline and check access to longer artifacts
-before dispatch. Include the same complete evidence in each assignment.
+For two lenses, prepare one shared pack before dispatch. Use `onto evidence
+pack <name> --dir "<configRoot>"` to assemble the draft from the frozen
+sources and scenario index. Pipe captured checks with `--checks` and include
+the source patch with `--diff` when appropriate. Scratch is coordinator-only.
+Stage safe content in the change's `verification.md` with `Result: pending`.
+Before dispatch run `onto evidence preflight <name> --dir "<configRoot>"`.
+Give both lenses the returned shared path and read ranges. If a shared draft
+is unsuitable, use the inline fallback in `references/adversarial.md`.
 Record policy, counts, rationale and outcomes in Adversarial. Skeptics refute,
 never approve, and do not replace build reviewers or other verification.
 
@@ -121,9 +135,17 @@ under the adversarial protocol before deciding severity. An evidence request is
 work to execute; an unsupported production-hardening demand does not expand a
 local-development contract. Real data loss and credential exposure still block.
 
+**Before recording pass**, reconcile every counterexample, including probes
+you ran yourself. A supported input that breaks a required guarantee fails
+the scenario and the round, even if regression and both skeptics passed.
+Only an applicable contract exclusion can put that input out of scope. Test
+sizes, implementation limits and runtime defaults cannot narrow the promise.
+If the endpoint is verification only, record `Result: fail` and native `fail`
+with the reproducer, then stop before repair.
+
 ### 4. Write the report
 
-Write `<workflow-root>/changes/<name>/verification.md` from the canonical template
+Finalize `<workflow-root>/changes/<name>/verification.md` from the canonical template
 `references/verification.md` (header with machine-read `Result:` line,
 scenario-evidence table, design conformance, adversarial pass, regression,
 deviations). When deviations were accepted, the Result line carries their
@@ -161,7 +183,7 @@ Default to **fix** within that boundary: verify each finding against the candida
 real in-scope source defect into an unchecked repair task before changing code.
 Invalidate a previous passing report (`Result: superseded (repair <date>)`) and
 record pending unless this round already recorded fail. Preserve the recorded
-phase; unchecked tasks route back to build. Select the repair route by workflow:
+phase; unchecked tasks route back to build.
 
 Append a matching `plan.md` detail block with Owner/Repo/Cwd/Files/Change/Verify;
 load `onto-build` and continue in the same invocation. `onto-build` re-dispatches

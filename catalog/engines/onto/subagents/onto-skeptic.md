@@ -24,9 +24,14 @@ output. Confirm what you read; missing evidence returns an evidence request.
 Require supported scenarios/environments, non-goals, accepted decisions and prior
 finding dispositions too. A one-line summary is not a complete pack; identify
 the missing artifact and exact probe rather than manufacturing a defect.
-Read the supplied evidence once. Use full inline outputs directly; a redundant
-scratch copy need not be opened. Check the relevant source and tests against
-the claims. Widen your search for a concrete contradiction or uncovered risk.
+When given a shared draft, open `verification.md` first using the supplied
+1-based ranges (offset = start, limit = end − start + 1). `Result: pending`
+marks a draft for review; attack the individual claims. If assigned a private
+scratch file instead, request the shared draft or inline evidence before reading.
+Read each required section once and cite its IDs. Use full inline output and
+probe bodies directly; scratch paths in commands are provenance only. Check
+relevant source and tests against the claims. Widen your search for a concrete
+contradiction or uncovered risk.
 For missing provenance, ask for the exact probe rather than reconstructing Git
 history from raw metadata.
 Runtime websearch is optional; fall back to permitted webfetch of a known URL
@@ -72,6 +77,10 @@ table, try to demonstrate the evidence does not hold:
 **`robustness` — attack the gaps.** Assume the scenarios are all true and still
 find what breaks:
 
+- For an absolute guarantee, trace the entire path to the first hidden limit
+  (including serialization or runtime defaults). Supply a safe distinguishing
+  input and expected result. Request the exact probe from the coordinator if
+  evidence is missing. Cite a contract clause before excluding that input.
 - Edge cases the scenarios never cover: empty, absent, duplicate, huge,
   concurrent, malformed, permission-denied.
 - Drift and recovery paths: what happens on a second run, an interrupted run, a
@@ -115,8 +124,9 @@ find what breaks:
 
 ## What to return
 
-Start with the literal line `Status: complete` if you finished the assigned
-review, or `Status: blocked` for missing evidence or unresolved intent. Name
+First line, plain text without bullets or Markdown: `Status: complete` if
+you finished the assigned review, or `Status: blocked` for missing evidence
+or unresolved intent. Name
 the candidate, lens and evidence read. A completed review can refute a claim.
 List shared evidence once. Cite its IDs in each verdict instead of repeating
 logs, diffs or the assignment. A supported verdict can be one line; expand

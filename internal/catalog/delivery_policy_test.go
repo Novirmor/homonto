@@ -32,7 +32,7 @@ func TestOntoDeliveryPolicyScenarios(t *testing.T) {
 			"push before verification", "publication.md#draft-prs-at-any-phase",
 		}},
 		{"missing evidence is actionable", "skills/onto-verify/references/adversarial.md", []string{
-			"A summary or one-line pack is insufficient", "checking access", "Run the discriminating probe",
+			"A summary is insufficient", "Check access from the worker's scope", "Run the discriminating probe",
 			"supported environments/scenarios", "exit statuses and full output",
 		}},
 		{"local-only scope and actual harm", "skills/onto-verify/references/adversarial.md", []string{

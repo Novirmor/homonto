@@ -11,6 +11,12 @@ list. Release candidates are folded into their stable release.
   build` are retired. Run `onto set workflow <change> full` to resume a legacy
   change in design. Existing artifacts are preserved; review the proposal,
   complete the design and plan, and verify again. Archives need no upgrade.
+- `onto evidence pack` prepares a pending verification draft from the source
+  revisions, scenarios and optional patches and captured results. `onto
+  evidence preflight` locates the shared draft and prints its digest and
+  read ranges. Neither command runs tests or records a verdict.
+- Onto verification checks universal guarantees at a likely failure boundary.
+  A counterexample on a supported input fails the scenario.
 - Coordinators defer later-phase references and use `to-explorer` or
   `onto-explorer` before investigating unfamiliar source code or tests.
 - Workflow guidance recommends `to` for end-to-end development with a

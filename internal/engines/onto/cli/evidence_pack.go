@@ -88,12 +88,34 @@ func readPackChecks(r io.Reader) ([]packCheck, error) {
 	return checks, nil
 }
 
+// packLineLimit keeps every generated line well inside preflight's per-range
+// budget, so a draft pack prints can always be shared as written.
+const packLineLimit = 4 << 10
+
 // Prefix every literal line, including blank lines. Neither a command's output
 // nor a patch may introduce a machine-readable Result: or Scenario-ID: marker.
+// A line longer than packLineLimit continues on lines prefixed with `>`;
+// nothing is dropped.
 func packLiteral(b *strings.Builder, text string) {
-	b.WriteString("    |")
-	b.WriteString(strings.ReplaceAll(text, "\n", "\n    |"))
-	b.WriteByte('\n')
+	for line := range strings.SplitSeq(text, "\n") {
+		prefix := "    |"
+		for {
+			cut := len(line)
+			if cut > packLineLimit {
+				cut = packLineLimit
+				for cut > 0 && !utf8.RuneStart(line[cut]) {
+					cut--
+				}
+			}
+			b.WriteString(prefix)
+			b.WriteString(line[:cut])
+			b.WriteByte('\n')
+			line, prefix = line[cut:], "    >"
+			if line == "" {
+				break
+			}
+		}
+	}
 }
 
 func inspectPackChange(root, name string) (string, ontostate.State, error) {
@@ -104,7 +126,9 @@ func inspectPackChange(root, name string) (string, ontostate.State, error) {
 	if err := requireFull(st); err != nil {
 		return "", st, err
 	}
-	if st.Phase != "verify" && st.Phase != "close" {
+	// The dispatcher may route a change to verify before the recorded phase
+	// advances; honor the same derived phase the onto-verify entry check does.
+	if st.Phase != "verify" && st.Phase != "close" && ontostate.DeriveWorkingPhase(dir, st) != "verify" {
 		return "", st, fmt.Errorf("expected verify or close, got %q", st.Phase)
 	}
 	return dir, st, nil
@@ -124,7 +148,7 @@ func buildEvidencePack(root, name string, diff bool, checks []packCheck) (string
 		return "", err
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "# Verification: %s\n\nResult: pending\n\nChange directory: %q\n\n", name, dir)
+	fmt.Fprintf(&b, "# Verification: %s\n\nResult: pending\n\nChange directory: %q\n\nLiteral lines start with `|`; `>` continues a line longer than %d bytes.\n\n", name, dir, packLineLimit)
 	b.WriteString("## Scenario index\n")
 	for _, id := range slices.Sorted(maps.Keys(index)) {
 		if problem := scenarioAmbiguity(id, index[id]); problem != "" {
@@ -154,7 +178,10 @@ func buildEvidencePack(root, name string, diff bool, checks []packCheck) (string
 		heads[alias] = head
 	}
 	for i, c := range checks {
-		if c.Repo == "" {
+		if _, declared := dirs[c.Repo]; !declared && c.Repo == entryDisplayName("") {
+			// The draft names the config repository "config"; accept it back.
+			c.Repo = ""
+		} else if c.Repo == "" {
 			if len(aliases) != 1 {
 				return "", fmt.Errorf("E%d: specify repo for each check", i+1)
 			}
@@ -295,12 +322,18 @@ func appendPackSource(b *strings.Builder, root string, st ontostate.State, alias
 	if alias == "" && base == "" {
 		base = st.BaseRef
 	}
-	if !fullCommitID.MatchString(base) {
-		return "", fmt.Errorf("missing frozen base_ref; cannot infer a diff anchor")
-	}
 	head, err := resolveCommit(dir, "HEAD")
 	if err != nil {
 		return "", err
+	}
+	if !fullCommitID.MatchString(base) {
+		if st.RepoMode == "explicit" || alias == "" {
+			return "", fmt.Errorf("missing frozen base_ref; cannot infer a diff anchor")
+		}
+		// Legacy scope froze only the config repository's diff anchor. Never
+		// reuse that scalar SHA in another object store; list the candidate.
+		fmt.Fprintf(b, "\n## Repo %q\n\n- Cwd: %q\n- Base: none recorded (legacy scope; no diff)\n- Candidate: %s\n", entryDisplayName(alias), dir, head)
+		return head, nil
 	}
 	if err := isAncestor(dir, base, head); err != nil {
 		return "", fmt.Errorf("invalid base_ref: %w", err)

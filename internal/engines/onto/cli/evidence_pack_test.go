@@ -210,3 +210,82 @@ func TestEvidencePreflightRejectsUnshareableDraft(t *testing.T) {
 	}
 	refused()
 }
+
+// Legacy declared repositories have no frozen base of their own, and the
+// draft names the config repository "config". Both must stay packable.
+func TestEvidencePackLegacyDeclaredRepos(t *testing.T) {
+	root, _, _, _ := packFixture(t)
+	api := filepath.Join(filepath.Dir(root), "api")
+	if err := os.MkdirAll(api, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	runGit(t, api, "init")
+	runGit(t, api, "config", "user.email", "test@example.com")
+	runGit(t, api, "config", "user.name", "Test")
+	writeFile(t, filepath.Join(api, "tracked"), "api\n")
+	commitAll(t, api, "init")
+	apiHead, err := resolveCommit(api, "HEAD")
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, filepath.Join(root, "homonto.toml"), "[engines.onto]\nsource=\"builtin:onto\"\nscope=\"project\"\n[repos]\napi=\"../api\"\n")
+	mutateState(t, root, "ev", func(st *ontostate.State) { st.Repos = []string{"api"} })
+	commitAll(t, root, "declare api")
+	head, err := resolveCommit(root, "HEAD")
+	if err != nil {
+		t.Fatal(err)
+	}
+	input := fmt.Sprintf(`[{"repo":"config","head":%q,"command":"verify","exit":0,"output":"ok"},{"repo":"api","head":%q,"command":"verify","exit":0,"output":"ok"}]`, head, apiHead)
+	pack, err := runPack(root, "ev", input, "--diff", "--checks")
+	if err != nil || !strings.Contains(pack, "## Repo \"api\"") || !strings.Contains(pack, "none recorded") || !strings.Contains(pack, "## E1 — Repo \"config\"") || !strings.Contains(pack, "+source change") {
+		t.Fatalf("legacy declared repos: %s (%v)", pack, err)
+	}
+}
+
+// Every draft pack prints must pass preflight once staged, however long a
+// captured line is, and no byte of it may be dropped.
+func TestEvidencePackWrapsLongLinesForPreflight(t *testing.T) {
+	root, dir, _, head := packFixture(t)
+	long := strings.Repeat("ą", 6000) + "END"
+	input := fmt.Sprintf(`[{"head":%q,"command":"go test -json","exit":0,"output":%q}]`, head, long+"\n")
+	pack, err := runPack(root, "ev", input, "--checks")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var joined strings.Builder
+	for _, line := range strings.Split(pack, "\n") {
+		if strings.HasPrefix(line, "    |") || strings.HasPrefix(line, "    >") {
+			if strings.HasPrefix(line, "    |") {
+				joined.WriteByte('\n')
+			}
+			joined.WriteString(line[5:])
+		}
+	}
+	if !strings.Contains(joined.String(), "\n"+long+"\n") {
+		t.Fatal("wrapped output lost or reordered bytes")
+	}
+	writeFile(t, filepath.Join(dir, "verification.md"), pack)
+	if out, err := runOnto(t, "evidence", "preflight", "ev", "--dir", root); err != nil {
+		t.Fatalf("preflight refused a generated draft: %s (%v)", out, err)
+	}
+}
+
+// The dispatcher routes a change whose tasks are done to verify before the
+// recorded phase advances; pack and preflight follow the same derived phase.
+func TestEvidencePackFollowsDerivedVerifyPhase(t *testing.T) {
+	root, dir, _, _ := packFixture(t)
+	mutateState(t, root, "ev", func(st *ontostate.State) { st.Phase = "build" })
+	writeFile(t, filepath.Join(dir, "tasks.md"), "# Tasks\n\n- [x] #1 implement\n")
+	commitAll(t, root, "tasks done")
+	if out, err := runPack(root, "ev", ""); err != nil || !strings.Contains(out, "Result: pending") {
+		t.Fatalf("derived verify: %s (%v)", out, err)
+	}
+	if out, err := runOnto(t, "evidence", "preflight", "ev", "--dir", root); err != nil {
+		t.Fatalf("preflight at derived verify: %s (%v)", out, err)
+	}
+	writeFile(t, filepath.Join(dir, "tasks.md"), "# Tasks\n\n- [ ] #1 implement\n")
+	commitAll(t, root, "task reopened")
+	if _, err := runPack(root, "ev", ""); err == nil {
+		t.Fatal("packed a change still in build")
+	}
+}

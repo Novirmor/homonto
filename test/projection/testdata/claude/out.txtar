@@ -17,7 +17,6 @@ claude:
   + command.onto-bypass = $ROOT/repo/.claude/commands/onto-bypass.md -> ../../.homonto/catalog/commands/onto-bypass.md
   + command.onto-close = $ROOT/repo/.claude/commands/onto-close.md -> ../../.homonto/catalog/commands/onto-close.md
   + command.onto-design = $ROOT/repo/.claude/commands/onto-design.md -> ../../.homonto/catalog/commands/onto-design.md
-  + command.onto-light = $ROOT/repo/.claude/commands/onto-light.md -> ../../.homonto/catalog/commands/onto-light.md
   + command.onto-no-slop = $ROOT/repo/.claude/commands/onto-no-slop.md -> ../../.homonto/catalog/commands/onto-no-slop.md
   + command.onto-open = $ROOT/repo/.claude/commands/onto-open.md -> ../../.homonto/catalog/commands/onto-open.md
   + command.onto-verify = $ROOT/repo/.claude/commands/onto-verify.md -> ../../.homonto/catalog/commands/onto-verify.md
@@ -55,7 +54,6 @@ claude:
   + skill.onto-build = $ROOT/repo/.claude/skills/onto-build -> ../../.homonto/catalog/skills/onto-build
   + skill.onto-close = $ROOT/repo/.claude/skills/onto-close -> ../../.homonto/catalog/skills/onto-close
   + skill.onto-design = $ROOT/repo/.claude/skills/onto-design -> ../../.homonto/catalog/skills/onto-design
-  + skill.onto-light = $ROOT/repo/.claude/skills/onto-light -> ../../.homonto/catalog/skills/onto-light
   + skill.onto-no-slop = $ROOT/repo/.claude/skills/onto-no-slop -> ../../.homonto/catalog/skills/onto-no-slop
   + skill.onto-open = $ROOT/repo/.claude/skills/onto-open -> ../../.homonto/catalog/skills/onto-open
   + skill.onto-verify = $ROOT/repo/.claude/skills/onto-verify -> ../../.homonto/catalog/skills/onto-verify
@@ -92,7 +90,6 @@ claude:
 -- repo/.claude/commands/onto-bypass.md -> ../../.homonto/catalog/commands/onto-bypass.md --
 -- repo/.claude/commands/onto-close.md -> ../../.homonto/catalog/commands/onto-close.md --
 -- repo/.claude/commands/onto-design.md -> ../../.homonto/catalog/commands/onto-design.md --
--- repo/.claude/commands/onto-light.md -> ../../.homonto/catalog/commands/onto-light.md --
 -- repo/.claude/commands/onto-no-slop.md -> ../../.homonto/catalog/commands/onto-no-slop.md --
 -- repo/.claude/commands/onto-open.md -> ../../.homonto/catalog/commands/onto-open.md --
 -- repo/.claude/commands/onto-verify.md -> ../../.homonto/catalog/commands/onto-verify.md --
@@ -162,7 +159,6 @@ claude:
 -- repo/.claude/skills/onto-build -> ../../.homonto/catalog/skills/onto-build --
 -- repo/.claude/skills/onto-close -> ../../.homonto/catalog/skills/onto-close --
 -- repo/.claude/skills/onto-design -> ../../.homonto/catalog/skills/onto-design --
--- repo/.claude/skills/onto-light -> ../../.homonto/catalog/skills/onto-light --
 -- repo/.claude/skills/onto-no-slop -> ../../.homonto/catalog/skills/onto-no-slop --
 -- repo/.claude/skills/onto-open -> ../../.homonto/catalog/skills/onto-open --
 -- repo/.claude/skills/onto-verify -> ../../.homonto/catalog/skills/onto-verify --
@@ -182,7 +178,6 @@ claude:
 -- repo/.homonto/catalog/commands/onto-bypass.md (catalog) --
 -- repo/.homonto/catalog/commands/onto-close.md (catalog) --
 -- repo/.homonto/catalog/commands/onto-design.md (catalog) --
--- repo/.homonto/catalog/commands/onto-light.md (catalog) --
 -- repo/.homonto/catalog/commands/onto-no-slop.md (catalog) --
 -- repo/.homonto/catalog/commands/onto-open.md (catalog) --
 -- repo/.homonto/catalog/commands/onto-verify.md (catalog) --
@@ -250,14 +245,12 @@ claude:
 -- repo/.homonto/catalog/skills/onto-design/references/brainstorm-protocol.md (catalog) --
 -- repo/.homonto/catalog/skills/onto-design/references/delta-spec.md (catalog) --
 -- repo/.homonto/catalog/skills/onto-design/references/design.md (catalog) --
--- repo/.homonto/catalog/skills/onto-light/SKILL.md (catalog) --
 -- repo/.homonto/catalog/skills/onto-no-slop/SKILL.md (catalog) --
 -- repo/.homonto/catalog/skills/onto-no-slop/references/examples.md (catalog) --
 -- repo/.homonto/catalog/skills/onto-no-slop/references/phrases.md (catalog) --
 -- repo/.homonto/catalog/skills/onto-no-slop/references/structures.md (catalog) --
 -- repo/.homonto/catalog/skills/onto-open/SKILL.md (catalog) --
 -- repo/.homonto/catalog/skills/onto-open/references/notes.md (catalog) --
--- repo/.homonto/catalog/skills/onto-open/references/preset-proposal.md (catalog) --
 -- repo/.homonto/catalog/skills/onto-open/references/proposal.md (catalog) --
 -- repo/.homonto/catalog/skills/onto-open/references/tasks.md (catalog) --
 -- repo/.homonto/catalog/skills/onto-verify/SKILL.md (catalog) --
@@ -295,7 +288,6 @@ homonto_policy (decoded):
     "$ROOT/repo/.claude/skills/onto-build"
     "$ROOT/repo/.claude/skills/onto-close"
     "$ROOT/repo/.claude/skills/onto-design"
-    "$ROOT/repo/.claude/skills/onto-light"
     "$ROOT/repo/.claude/skills/onto-no-slop"
     "$ROOT/repo/.claude/skills/onto-open"
     "$ROOT/repo/.claude/skills/onto-verify"
@@ -316,7 +308,6 @@ homonto_policy (decoded):
     "$ROOT/repo/.homonto/catalog/skills/onto-build"
     "$ROOT/repo/.homonto/catalog/skills/onto-close"
     "$ROOT/repo/.homonto/catalog/skills/onto-design"
-    "$ROOT/repo/.homonto/catalog/skills/onto-light"
     "$ROOT/repo/.homonto/catalog/skills/onto-no-slop"
     "$ROOT/repo/.homonto/catalog/skills/onto-open"
     "$ROOT/repo/.homonto/catalog/skills/onto-verify"
@@ -362,7 +353,6 @@ homonto_policy (decoded):
     "$ROOT/repo/.claude/skills/onto-build"
     "$ROOT/repo/.claude/skills/onto-close"
     "$ROOT/repo/.claude/skills/onto-design"
-    "$ROOT/repo/.claude/skills/onto-light"
     "$ROOT/repo/.claude/skills/onto-no-slop"
     "$ROOT/repo/.claude/skills/onto-open"
     "$ROOT/repo/.claude/skills/onto-verify"
@@ -383,7 +373,6 @@ homonto_policy (decoded):
     "$ROOT/repo/.homonto/catalog/skills/onto-build"
     "$ROOT/repo/.homonto/catalog/skills/onto-close"
     "$ROOT/repo/.homonto/catalog/skills/onto-design"
-    "$ROOT/repo/.homonto/catalog/skills/onto-light"
     "$ROOT/repo/.homonto/catalog/skills/onto-no-slop"
     "$ROOT/repo/.homonto/catalog/skills/onto-open"
     "$ROOT/repo/.homonto/catalog/skills/onto-verify"
@@ -714,7 +703,6 @@ homonto_policy (decoded):
     "$ROOT/repo/.claude/skills/onto-build"
     "$ROOT/repo/.claude/skills/onto-close"
     "$ROOT/repo/.claude/skills/onto-design"
-    "$ROOT/repo/.claude/skills/onto-light"
     "$ROOT/repo/.claude/skills/onto-no-slop"
     "$ROOT/repo/.claude/skills/onto-open"
     "$ROOT/repo/.claude/skills/onto-verify"
@@ -735,7 +723,6 @@ homonto_policy (decoded):
     "$ROOT/repo/.homonto/catalog/skills/onto-build"
     "$ROOT/repo/.homonto/catalog/skills/onto-close"
     "$ROOT/repo/.homonto/catalog/skills/onto-design"
-    "$ROOT/repo/.homonto/catalog/skills/onto-light"
     "$ROOT/repo/.homonto/catalog/skills/onto-no-slop"
     "$ROOT/repo/.homonto/catalog/skills/onto-open"
     "$ROOT/repo/.homonto/catalog/skills/onto-verify"
@@ -814,7 +801,6 @@ homonto_policy (decoded):
     "$ROOT/repo/.claude/skills/onto-build"
     "$ROOT/repo/.claude/skills/onto-close"
     "$ROOT/repo/.claude/skills/onto-design"
-    "$ROOT/repo/.claude/skills/onto-light"
     "$ROOT/repo/.claude/skills/onto-no-slop"
     "$ROOT/repo/.claude/skills/onto-open"
     "$ROOT/repo/.claude/skills/onto-verify"
@@ -835,7 +821,6 @@ homonto_policy (decoded):
     "$ROOT/repo/.homonto/catalog/skills/onto-build"
     "$ROOT/repo/.homonto/catalog/skills/onto-close"
     "$ROOT/repo/.homonto/catalog/skills/onto-design"
-    "$ROOT/repo/.homonto/catalog/skills/onto-light"
     "$ROOT/repo/.homonto/catalog/skills/onto-no-slop"
     "$ROOT/repo/.homonto/catalog/skills/onto-open"
     "$ROOT/repo/.homonto/catalog/skills/onto-verify"
@@ -1345,7 +1330,6 @@ homonto_policy (decoded):
     "$ROOT/repo/.claude/skills/onto-build"
     "$ROOT/repo/.claude/skills/onto-close"
     "$ROOT/repo/.claude/skills/onto-design"
-    "$ROOT/repo/.claude/skills/onto-light"
     "$ROOT/repo/.claude/skills/onto-no-slop"
     "$ROOT/repo/.claude/skills/onto-open"
     "$ROOT/repo/.claude/skills/onto-verify"
@@ -1366,7 +1350,6 @@ homonto_policy (decoded):
     "$ROOT/repo/.homonto/catalog/skills/onto-build"
     "$ROOT/repo/.homonto/catalog/skills/onto-close"
     "$ROOT/repo/.homonto/catalog/skills/onto-design"
-    "$ROOT/repo/.homonto/catalog/skills/onto-light"
     "$ROOT/repo/.homonto/catalog/skills/onto-no-slop"
     "$ROOT/repo/.homonto/catalog/skills/onto-open"
     "$ROOT/repo/.homonto/catalog/skills/onto-verify"
@@ -1451,7 +1434,6 @@ homonto_policy (decoded):
     "$ROOT/repo/.claude/skills/onto-build"
     "$ROOT/repo/.claude/skills/onto-close"
     "$ROOT/repo/.claude/skills/onto-design"
-    "$ROOT/repo/.claude/skills/onto-light"
     "$ROOT/repo/.claude/skills/onto-no-slop"
     "$ROOT/repo/.claude/skills/onto-open"
     "$ROOT/repo/.claude/skills/onto-verify"
@@ -1472,7 +1454,6 @@ homonto_policy (decoded):
     "$ROOT/repo/.homonto/catalog/skills/onto-build"
     "$ROOT/repo/.homonto/catalog/skills/onto-close"
     "$ROOT/repo/.homonto/catalog/skills/onto-design"
-    "$ROOT/repo/.homonto/catalog/skills/onto-light"
     "$ROOT/repo/.homonto/catalog/skills/onto-no-slop"
     "$ROOT/repo/.homonto/catalog/skills/onto-open"
     "$ROOT/repo/.homonto/catalog/skills/onto-verify"
@@ -1516,7 +1497,6 @@ homonto_policy (decoded):
     "$ROOT/repo/.claude/skills/onto-build"
     "$ROOT/repo/.claude/skills/onto-close"
     "$ROOT/repo/.claude/skills/onto-design"
-    "$ROOT/repo/.claude/skills/onto-light"
     "$ROOT/repo/.claude/skills/onto-no-slop"
     "$ROOT/repo/.claude/skills/onto-open"
     "$ROOT/repo/.claude/skills/onto-verify"
@@ -1537,7 +1517,6 @@ homonto_policy (decoded):
     "$ROOT/repo/.homonto/catalog/skills/onto-build"
     "$ROOT/repo/.homonto/catalog/skills/onto-close"
     "$ROOT/repo/.homonto/catalog/skills/onto-design"
-    "$ROOT/repo/.homonto/catalog/skills/onto-light"
     "$ROOT/repo/.homonto/catalog/skills/onto-no-slop"
     "$ROOT/repo/.homonto/catalog/skills/onto-open"
     "$ROOT/repo/.homonto/catalog/skills/onto-verify"
@@ -1580,7 +1559,6 @@ claude command.onto-build {"kind":"direct"}
 claude command.onto-bypass {"kind":"direct"}
 claude command.onto-close {"kind":"direct"}
 claude command.onto-design {"kind":"direct"}
-claude command.onto-light {"kind":"direct"}
 claude command.onto-no-slop {"kind":"direct"}
 claude command.onto-open {"kind":"direct"}
 claude command.onto-verify {"kind":"direct"}
@@ -1618,7 +1596,6 @@ claude skill.onto {"kind":"direct"}
 claude skill.onto-build {"kind":"direct"}
 claude skill.onto-close {"kind":"direct"}
 claude skill.onto-design {"kind":"direct"}
-claude skill.onto-light {"kind":"direct"}
 claude skill.onto-no-slop {"kind":"direct"}
 claude skill.onto-open {"kind":"direct"}
 claude skill.onto-verify {"kind":"direct"}

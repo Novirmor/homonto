@@ -107,7 +107,7 @@ highest tier whose requirements it meets.
 
 | Tier | Runs | Requires |
 |---|---|---|
-| **Workflow** | onto (full and light), to, no, h | `skills`, `commands`, `subagents`, `agent-tool-limits`, `shell-rules`, `question-dialog`, `context-hooks`, `mcp` |
+| **Workflow** | onto, to, no, h | `skills`, `commands`, `subagents`, `agent-tool-limits`, `shell-rules`, `question-dialog`, `context-hooks`, `mcp` |
 | **Lite** | to, no, and h review-only skills | `skills`, `subagents`, `question-dialog`, `mcp`; worker limits may be instruction-only and are reported as such |
 | **Projection** | No workflows; config, skills, commands, and agents projected | The resources it renders |
 

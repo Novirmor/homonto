@@ -7,10 +7,17 @@ list. Release candidates are folded into their stable release.
 
 ## Unreleased
 
+- **Breaking (`onto`):** `onto light`, `/onto-light` and `onto advance --to
+  build` are retired. Run `onto set workflow <change> full` to resume a legacy
+  change in design. Existing artifacts are preserved; review the proposal,
+  complete the design and plan, and verify again. Archives need no upgrade.
 - Coordinators defer later-phase references and use `to-explorer` or
   `onto-explorer` before investigating unfamiliar source code or tests.
 - Workflow guidance recommends `to` for end-to-end development with a
   resumable plan per change, including side projects and larger features.
+- `onto next <change> [--json]` shows the suggested step and first blocking
+  gate for an active change. It distinguishes legacy upgrades, repairs and
+  phase exit reviews without changing records.
 - `to status` and `to handoff` show checklist progress and the first open
   line. Use `to status --delivery` to find the exact generation after
   verification or archiving and see which recovery step applies.
@@ -29,6 +36,10 @@ list. Release candidates are folded into their stable release.
   "<command and result>"`, checked task contracts and `Final Verify:` in
   `plan.md`. A task-free plan can explain `No changes:` instead. Interrupted
   archive retries keep the original evidence and completion commits.
+- `onto gate` and `onto advance` now check the same phase requirements,
+  including missing artifacts, dependencies and stale verification heads.
+  In `gate --json` and `state --json` filter by `blocking`; only entries
+  with a recording command include `set_command`.
 - `no`, `to` and `onto` now share a task review loop. Verify and review
   each outcome before accepting it, then recheck any repairs.
 - `no` now defaults to `off` for final skeptic passes. Implementation, testing

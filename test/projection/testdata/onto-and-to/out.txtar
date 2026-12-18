@@ -5,7 +5,6 @@ opencode:
   + command.onto-bypass = $ROOT/repo/.opencode/command/onto-bypass.md -> ../../.homonto/catalog/commands/onto-bypass.md
   + command.onto-close = $ROOT/repo/.opencode/command/onto-close.md -> ../../.homonto/catalog/commands/onto-close.md
   + command.onto-design = $ROOT/repo/.opencode/command/onto-design.md -> ../../.homonto/catalog/commands/onto-design.md
-  + command.onto-light = $ROOT/repo/.opencode/command/onto-light.md -> ../../.homonto/catalog/commands/onto-light.md
   + command.onto-no-slop = $ROOT/repo/.opencode/command/onto-no-slop.md -> ../../.homonto/catalog/commands/onto-no-slop.md
   + command.onto-open = $ROOT/repo/.opencode/command/onto-open.md -> ../../.homonto/catalog/commands/onto-open.md
   + command.onto-verify = $ROOT/repo/.opencode/command/onto-verify.md -> ../../.homonto/catalog/commands/onto-verify.md
@@ -20,7 +19,6 @@ opencode:
   + skill.onto-build = $ROOT/repo/.opencode/skills/onto-build -> ../../.homonto/catalog/skills/onto-build
   + skill.onto-close = $ROOT/repo/.opencode/skills/onto-close -> ../../.homonto/catalog/skills/onto-close
   + skill.onto-design = $ROOT/repo/.opencode/skills/onto-design -> ../../.homonto/catalog/skills/onto-design
-  + skill.onto-light = $ROOT/repo/.opencode/skills/onto-light -> ../../.homonto/catalog/skills/onto-light
   + skill.onto-no-slop = $ROOT/repo/.opencode/skills/onto-no-slop -> ../../.homonto/catalog/skills/onto-no-slop
   + skill.onto-open = $ROOT/repo/.opencode/skills/onto-open -> ../../.homonto/catalog/skills/onto-open
   + skill.onto-verify = $ROOT/repo/.opencode/skills/onto-verify -> ../../.homonto/catalog/skills/onto-verify
@@ -42,7 +40,6 @@ opencode:
 -- repo/.homonto/catalog/commands/onto-bypass.md (catalog) --
 -- repo/.homonto/catalog/commands/onto-close.md (catalog) --
 -- repo/.homonto/catalog/commands/onto-design.md (catalog) --
--- repo/.homonto/catalog/commands/onto-light.md (catalog) --
 -- repo/.homonto/catalog/commands/onto-no-slop.md (catalog) --
 -- repo/.homonto/catalog/commands/onto-open.md (catalog) --
 -- repo/.homonto/catalog/commands/onto-verify.md (catalog) --
@@ -98,14 +95,12 @@ opencode:
 -- repo/.homonto/catalog/skills/onto-design/references/brainstorm-protocol.md (catalog) --
 -- repo/.homonto/catalog/skills/onto-design/references/delta-spec.md (catalog) --
 -- repo/.homonto/catalog/skills/onto-design/references/design.md (catalog) --
--- repo/.homonto/catalog/skills/onto-light/SKILL.md (catalog) --
 -- repo/.homonto/catalog/skills/onto-no-slop/SKILL.md (catalog) --
 -- repo/.homonto/catalog/skills/onto-no-slop/references/examples.md (catalog) --
 -- repo/.homonto/catalog/skills/onto-no-slop/references/phrases.md (catalog) --
 -- repo/.homonto/catalog/skills/onto-no-slop/references/structures.md (catalog) --
 -- repo/.homonto/catalog/skills/onto-open/SKILL.md (catalog) --
 -- repo/.homonto/catalog/skills/onto-open/references/notes.md (catalog) --
--- repo/.homonto/catalog/skills/onto-open/references/preset-proposal.md (catalog) --
 -- repo/.homonto/catalog/skills/onto-open/references/proposal.md (catalog) --
 -- repo/.homonto/catalog/skills/onto-open/references/tasks.md (catalog) --
 -- repo/.homonto/catalog/skills/onto-verify/SKILL.md (catalog) --
@@ -473,7 +468,6 @@ permissions:
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-build/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-close/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-design/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-light/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-no-slop/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-open/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-verify/**", effect: allow}
@@ -487,7 +481,6 @@ permissions:
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-build/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-close/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-design/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-light/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-no-slop/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-open/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-verify/**", effect: allow}
@@ -545,7 +538,6 @@ permissions:
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-build/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-close/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-design/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-light/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-no-slop/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-open/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-verify/**", effect: allow}
@@ -559,7 +551,6 @@ permissions:
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-build/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-close/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-design/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-light/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-no-slop/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-open/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-verify/**", effect: allow}
@@ -1111,7 +1102,6 @@ permissions:
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-build/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-close/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-design/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-light/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-no-slop/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-open/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-verify/**", effect: allow}
@@ -1125,7 +1115,6 @@ permissions:
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-build/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-close/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-design/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-light/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-no-slop/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-open/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-verify/**", effect: allow}
@@ -1175,7 +1164,6 @@ permissions:
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-build/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-close/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-design/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-light/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-no-slop/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-open/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-verify/**", effect: allow}
@@ -1189,7 +1177,6 @@ permissions:
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-build/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-close/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-design/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-light/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-no-slop/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-open/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-verify/**", effect: allow}
@@ -1239,7 +1226,6 @@ permissions:
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-build/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-close/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-design/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-light/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-no-slop/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-open/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-verify/**", effect: allow}
@@ -1253,7 +1239,6 @@ permissions:
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-build/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-close/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-design/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-light/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-no-slop/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-open/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-verify/**", effect: allow}
@@ -1303,7 +1288,6 @@ permissions:
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-build/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-close/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-design/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-light/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-no-slop/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-open/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-verify/**", effect: allow}
@@ -1317,7 +1301,6 @@ permissions:
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-build/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-close/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-design/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-light/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-no-slop/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-open/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-verify/**", effect: allow}
@@ -1869,7 +1852,6 @@ permissions:
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-build/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-close/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-design/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-light/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-no-slop/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-open/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-verify/**", effect: allow}
@@ -1883,7 +1865,6 @@ permissions:
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-build/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-close/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-design/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-light/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-no-slop/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-open/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-verify/**", effect: allow}
@@ -1933,7 +1914,6 @@ permissions:
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-build/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-close/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-design/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-light/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-no-slop/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-open/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-verify/**", effect: allow}
@@ -1947,7 +1927,6 @@ permissions:
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-build/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-close/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-design/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-light/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-no-slop/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-open/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-verify/**", effect: allow}
@@ -1997,7 +1976,6 @@ permissions:
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-build/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-close/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-design/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-light/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-no-slop/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-open/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/onto-verify/**", effect: allow}
@@ -2011,7 +1989,6 @@ permissions:
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-build/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-close/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-design/**", effect: allow}
-  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-light/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-no-slop/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-open/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/onto-verify/**", effect: allow}
@@ -2041,7 +2018,6 @@ opencode command.onto-build {"kind":"framework","framework":"onto","provider":"o
 opencode command.onto-bypass {"kind":"framework","framework":"onto","provider":"onto","source":"builtin:onto-bypass","scope":"project"}
 opencode command.onto-close {"kind":"framework","framework":"onto","provider":"onto","source":"builtin:onto-close","scope":"project"}
 opencode command.onto-design {"kind":"framework","framework":"onto","provider":"onto","source":"builtin:onto-design","scope":"project"}
-opencode command.onto-light {"kind":"framework","framework":"onto","provider":"onto","source":"builtin:onto-light","scope":"project"}
 opencode command.onto-no-slop {"kind":"framework","framework":"onto","provider":"onto","source":"builtin:onto-no-slop","scope":"project"}
 opencode command.onto-open {"kind":"framework","framework":"onto","provider":"onto","source":"builtin:onto-open","scope":"project"}
 opencode command.onto-verify {"kind":"framework","framework":"onto","provider":"onto","source":"builtin:onto-verify","scope":"project"}
@@ -2056,7 +2032,6 @@ opencode skill.onto {"kind":"framework","framework":"onto","provider":"onto","so
 opencode skill.onto-build {"kind":"framework","framework":"onto","provider":"onto","source":"builtin:onto-build","scope":"project"}
 opencode skill.onto-close {"kind":"framework","framework":"onto","provider":"onto","source":"builtin:onto-close","scope":"project"}
 opencode skill.onto-design {"kind":"framework","framework":"onto","provider":"onto","source":"builtin:onto-design","scope":"project"}
-opencode skill.onto-light {"kind":"framework","framework":"onto","provider":"onto","source":"builtin:onto-light","scope":"project"}
 opencode skill.onto-no-slop {"kind":"framework","framework":"onto","provider":"onto","source":"builtin:onto-no-slop","scope":"project"}
 opencode skill.onto-open {"kind":"framework","framework":"onto","provider":"onto","source":"builtin:onto-open","scope":"project"}
 opencode skill.onto-verify {"kind":"framework","framework":"onto","provider":"onto","source":"builtin:onto-verify","scope":"project"}
@@ -2087,7 +2062,6 @@ opencode subagent.to-skeptic {"kind":"framework","framework":"to","provider":"to
 -- repo/.opencode/command/onto-bypass.md -> ../../.homonto/catalog/commands/onto-bypass.md --
 -- repo/.opencode/command/onto-close.md -> ../../.homonto/catalog/commands/onto-close.md --
 -- repo/.opencode/command/onto-design.md -> ../../.homonto/catalog/commands/onto-design.md --
--- repo/.opencode/command/onto-light.md -> ../../.homonto/catalog/commands/onto-light.md --
 -- repo/.opencode/command/onto-no-slop.md -> ../../.homonto/catalog/commands/onto-no-slop.md --
 -- repo/.opencode/command/onto-open.md -> ../../.homonto/catalog/commands/onto-open.md --
 -- repo/.opencode/command/onto-verify.md -> ../../.homonto/catalog/commands/onto-verify.md --
@@ -2104,7 +2078,6 @@ opencode subagent.to-skeptic {"kind":"framework","framework":"to","provider":"to
 -- repo/.opencode/skills/onto-build -> ../../.homonto/catalog/skills/onto-build --
 -- repo/.opencode/skills/onto-close -> ../../.homonto/catalog/skills/onto-close --
 -- repo/.opencode/skills/onto-design -> ../../.homonto/catalog/skills/onto-design --
--- repo/.opencode/skills/onto-light -> ../../.homonto/catalog/skills/onto-light --
 -- repo/.opencode/skills/onto-no-slop -> ../../.homonto/catalog/skills/onto-no-slop --
 -- repo/.opencode/skills/onto-open -> ../../.homonto/catalog/skills/onto-open --
 -- repo/.opencode/skills/onto-verify -> ../../.homonto/catalog/skills/onto-verify --

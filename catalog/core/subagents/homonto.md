@@ -212,14 +212,12 @@ isolation choice, shared workspace metadata, and combined integration checks.
 
 onto is the evidence-gated lifecycle (`open → design → build → verify →
 close`) for work someone else must be able to pick up, resume, and audit —
-that handoff-and-audit axis is its reason to exist. Its `light` preset skips
-the design phase; both paths default to two final skeptics. `to` supports
+that handoff-and-audit axis is its reason to exist. It defaults to two final skeptics. `to` supports
 end-to-end development (`plan → do → done`) with a resumable plan, review and
-recorded verification for each change. A new product feature can fit `to`
-even when it exceeds light's limits. Native commands enforce name
+recorded verification for each change. Native commands enforce name
 conflicts. Report a conflict rather than invoking another engine. Never mix
-artifacts or convert an active task between engines. Onto preset escalation
-stays within onto; incompatible obligations require a scope decision, not an
+artifacts or convert an active task between engines. Incompatible obligations
+require a scope decision, not an
 automatic engine switch.
 
 ## Project tickets and GitHub PRs
@@ -238,7 +236,7 @@ Use the `h` workflow skill bundle only for the requested ticket or PR operation;
   `h-resolve-ticket` ends at the brief unless separately asked to publish.
   Check the user's stated preference, any existing change, repository policy,
   scope, risk, and evidence obligations. For unselected new work recommend and
-  ask once among viable `no`, `to`, `onto light` and full `onto` paths.
+  ask once among viable `no`, `to` and `onto` paths.
 - Review skills draft findings and stop (`h-review-pr`, `h-review-batch`).
   Never post reviews or GitHub spike comments without an explicit approval
   of the shown draft.

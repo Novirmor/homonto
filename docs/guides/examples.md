@@ -256,8 +256,7 @@ $ git add -A && git commit -m "Adopt onto"
 
 ```text
 /onto-open add per-user rate limiting to the public API
-/onto-light login fails when the email has uppercase letters
-/onto-light reword the 429 error message
+/onto login fails when the email has uppercase letters
 ```
 
 ## 7. Everything: onto + to + no + h
@@ -742,8 +741,7 @@ From OpenCode, with the packages installed:
 
 # Explicit paths
 /onto-open redesign the permission model for shared notebooks
-/onto-light the importer drops the last row when the file has no trailing newline
-/onto-light rename "Workspace" to "Project" in the UI copy
+/onto the importer drops the last row when the file has no trailing newline
 /to add a --dry-run flag to the sync command
 /no bump the Go toolchain to 1.26.12 and fix any vet findings
 
@@ -771,7 +769,7 @@ From OpenCode, with the packages installed:
 $ onto status
 csv-export: build — skeleton ok
 
-$ onto gate csv-export --json | jq -r '.[] | "\(.header): \(.set_command)"'
+$ onto gate csv-export --json | jq -r '.[]? | select(.blocking) | "\(.header): \(.set_command // .question)"'
 $ onto state csv-export --json | jq '{phase, derived_phase, pending_gates}'
 $ to status --all --json | jq '.tasks[] | "\(.change) \(.phase)"'
 $ homonto workflow snapshot --json | jq '.'

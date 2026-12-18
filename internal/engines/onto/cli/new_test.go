@@ -106,25 +106,6 @@ func TestCustomWorkflowRootLifecycle(t *testing.T) {
 	}
 }
 
-// A light preset skips design and decomposes at open-lite, so `new` DOES
-// scaffold tasks.md for it.
-func TestNewCommand_PresetScaffoldsTasks(t *testing.T) {
-	dir := setUpGatedWorkspace(t)
-	cmd := NewRootCmd()
-	cmd.SetOut(&bytes.Buffer{})
-	cmd.SetErr(&bytes.Buffer{})
-	cmd.SetArgs([]string{"new", "bug-y", "--workflow", "light", "--dir", dir})
-	if err := cmd.Execute(); err != nil {
-		t.Fatalf("execute: %v", err)
-	}
-	changeDir := filepath.Join(dir, "docs", "changes", "bug-y")
-	for _, f := range []string{"proposal.md", "tasks.md"} {
-		if _, err := os.Stat(filepath.Join(changeDir, f)); err != nil {
-			t.Errorf("preset must scaffold %s, stat err = %v", f, err)
-		}
-	}
-}
-
 // TestNewCommand_RefusesToClobberExisting verifies that a second "onto new"
 // with the same change name fails without touching any pre-existing
 // artifact in that change directory.
@@ -200,7 +181,7 @@ func TestNewCommand_GateFailureCreatesNothing(t *testing.T) {
 }
 
 func TestNewCommand_WorkflowFlag_SetsWorkflow(t *testing.T) {
-	for _, wf := range []string{"full", "light"} {
+	for _, wf := range []string{"full"} {
 		t.Run(wf, func(t *testing.T) {
 			dir := setUpGatedWorkspace(t)
 			if _, err := runOnto(t, "new", "feature-x", "--workflow", wf, "--dir", dir); err != nil {
@@ -218,11 +199,11 @@ func TestNewCommand_WorkflowFlag_SetsWorkflow(t *testing.T) {
 }
 
 func TestNewCommand_RejectsRemovedPresets(t *testing.T) {
-	for _, wf := range []string{"fix", "tweak"} {
+	for _, wf := range []string{"fix", "tweak", "light"} {
 		dir := setUpGatedWorkspace(t)
 		_, err := runOnto(t, "new", "feature-x", "--workflow", wf, "--dir", dir)
-		if err == nil || !strings.Contains(err.Error(), "full|light") {
-			t.Errorf("new --workflow %s: err = %v, want full|light rejection", wf, err)
+		if err == nil || !strings.Contains(err.Error(), "use full") {
+			t.Errorf("new --workflow %s: err = %v, want use full rejection", wf, err)
 		}
 	}
 }

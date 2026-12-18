@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -27,7 +28,7 @@ func seedCloseState(t *testing.T, root string, st ontostate.State) {
 	if err := ontostate.Save(filepath.Join(changeDir, "onto-state.yaml"), st); err != nil {
 		t.Fatalf("seedCloseState: saving state: %v", err)
 	}
-	for _, f := range ontostate.RequiredArtifacts("close", st.Workflow) {
+	for _, f := range ontostate.RequiredArtifacts("close") {
 		if f == "onto-state.yaml" {
 			continue
 		}
@@ -673,48 +674,26 @@ func TestCloseCommand_IntegrationChoiceCarriedThroughClose(t *testing.T) {
 	}
 }
 
-// TestCloseCommand_TweakClosesWithoutGuides verifies the reduced preset gate:
-// a tweak change with verify.result=pass and close.merged=true but no guides
-// set satisfies the close-phase evidence gate and (with no deps and a clean
-// worktree) archives.
-func TestCloseCommand_TweakClosesWithoutGuides(t *testing.T) {
-	dir := prepWorkspace(t)
-	seedCloseState(t, dir, ontostate.State{
-		Change:         "demo",
-		Workflow:       "light",
-		Phase:          "close",
-		Created:        "2026-07-10",
-		BaseRef:        "abc123",
-		BaseBranch:     seedBaseBranch(t, dir),
-		Verify:         ontostate.Verify{Result: "pass"},
-		Close:          ontostate.Close{Merged: true},
-		Integration:    "merge",
-		CloseConfirmed: "2026-07-22 confirmed", // required for every workflow
-		// Guides deliberately unset: a tweak preset does not require it.
-	})
-	checkoutChangeBranch(t, dir, "demo")
-	commitAll(t, dir, "seed change")
-
-	cmd := NewRootCmd()
-	var out bytes.Buffer
-	cmd.SetOut(&out)
-	cmd.SetErr(&out)
-	cmd.SetArgs([]string{"close", "demo", "--dir", dir})
-
-	if err := cmd.Execute(); err != nil {
-		t.Fatalf("execute: %v", err)
-	}
-
-	archiveDir := filepath.Join(dir, "docs", "changes", "archive", time.Now().Format("2006-01-02")+"-demo")
-	st, err := ontostate.Load(filepath.Join(archiveDir, "onto-state.yaml"))
-	if err != nil {
-		t.Fatalf("loading archived onto-state.yaml: %v", err)
-	}
-	if !st.Archived {
-		t.Errorf("st.Archived = false, want true")
-	}
-	if _, err := os.Stat(filepath.Join(dir, "docs", "changes", "demo")); !os.IsNotExist(err) {
-		t.Errorf("original change dir stat err = %v, want IsNotExist", err)
+func TestLegacyArchivePreservedOnReadAndRecovery(t *testing.T) {
+	for _, archived := range []bool{false, true} {
+		root := prepWorkspace(t)
+		dir := filepath.Join(ontoArchiveDir(root), "2026-09-01-demo")
+		writeFile(t, filepath.Join(dir, "proposal.md"), "Existing proposal\n")
+		st := ontostate.State{Change: "demo", Phase: "close", Workflow: "light", Archived: archived}
+		if err := ontostate.Save(filepath.Join(dir, "onto-state.yaml"), st); err != nil {
+			t.Fatal(err)
+		}
+		before := treeSnapshot(t, dir)
+		if _, got, err := locateArchive(root, "demo"); err != nil || got.Workflow != "light" || got.Archived != archived {
+			t.Fatalf("read archived state: %+v (%v)", got, err)
+		}
+		_, err := runOnto(t, "close", "demo", "--dir", root)
+		if archived && err != nil || !archived && (err == nil || !strings.Contains(err.Error(), "restore") || !strings.Contains(err.Error(), "onto set workflow demo full")) {
+			t.Fatalf("archive recovery (archived=%v): %v", archived, err)
+		}
+		if !reflect.DeepEqual(before, treeSnapshot(t, dir)) {
+			t.Fatal("legacy archive mutated")
+		}
 	}
 }
 

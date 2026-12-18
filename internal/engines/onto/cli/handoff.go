@@ -66,7 +66,7 @@ func handoffCmd() *cobra.Command {
 				return err
 			}
 			if asJSON {
-				rec, err := buildRecovery(cmd, dir, name, changeDir, st)
+				rec, err := buildRecovery(cmd, dir, name, changeDir, st, pack.gates)
 				if err != nil {
 					return err
 				}
@@ -77,7 +77,9 @@ func handoffCmd() *cobra.Command {
 					ArtifactsAgg string          `json:"artifactsHash,omitempty"`
 				}{Recovery: rec, State: st, ArtifactsAgg: pack.artifactsHash}
 				for _, g := range pack.gates {
-					payload.SetCommands = append(payload.SetCommands, g.SetCommand)
+					if g.Blocking && g.SetCommand != "" {
+						payload.SetCommands = append(payload.SetCommands, g.SetCommand)
+					}
 				}
 				b, err := json.MarshalIndent(payload, "", "  ")
 				if err != nil {
@@ -87,7 +89,7 @@ func handoffCmd() *cobra.Command {
 				return nil
 			}
 			if doWrite {
-				rec, err := buildRecovery(cmd, dir, name, changeDir, st)
+				rec, err := buildRecovery(cmd, dir, name, changeDir, st, pack.gates)
 				if err != nil {
 					return err
 				}
@@ -141,11 +143,19 @@ func buildHandoff(root, name, changeDir string, st ontostate.State) (*textPack, 
 			fmt.Fprintf(&b, "- **repo %s**: base %s, target %s\n", alias, base.BaseRef, base.BaseBranch)
 		}
 	}
-	gates := addInvalidReceiptGate(root, changeDir, name, st, pendingGates(name, st))
+	gates := phaseGates(root, changeDir, name, st)
 	if len(gates) > 0 {
-		b.WriteString("\n## Pending decision\n\n")
+		b.WriteString("\n## Pending decisions and phase checks\n\n")
 		for _, g := range gates {
-			fmt.Fprintf(&b, "- **%s** — %s (`%s`)\n", g.Header, g.Question, g.SetCommand)
+			fmt.Fprintf(&b, "- **%s**", g.Header)
+			if !g.Blocking {
+				b.WriteString(" (non-blocking)")
+			}
+			fmt.Fprintf(&b, " — %s", g.Question)
+			if g.SetCommand != "" {
+				fmt.Fprintf(&b, " (`%s`)", g.SetCommand)
+			}
+			b.WriteByte('\n')
 		}
 	}
 
@@ -181,7 +191,7 @@ func buildHandoff(root, name, changeDir string, st ontostate.State) (*textPack, 
 // buildRecovery assembles the persisted-view envelope: identity, phases,
 // deps, aliases, commits, gate IDs with argv templates, artifact digests, and
 // a safe next argv. Free-form state stays out by construction.
-func buildRecovery(cmd *cobra.Command, root, name, changeDir string, st ontostate.State) (handoff.Recovery, error) {
+func buildRecovery(cmd *cobra.Command, root, name, changeDir string, st ontostate.State, gates []pendingGate) (handoff.Recovery, error) {
 	root, err := filepath.Abs(root)
 	if err != nil {
 		return handoff.Recovery{}, err
@@ -224,7 +234,12 @@ func buildRecovery(cmd *cobra.Command, root, name, changeDir string, st ontostat
 		rec.DerivedPhase = derived
 		rec.PhaseMismatch = derived != st.Phase
 	}
-	for _, g := range addInvalidReceiptGate(root, changeDir, name, st, pendingGates(name, st)) {
+	// The recovery envelope carries only blocking IDs, fixed headers and argv,
+	// never diagnostic text (which may contain paths or report prose).
+	for _, g := range gates {
+		if !g.Blocking {
+			continue
+		}
 		argv := append([]string(nil), g.SetArgv...)
 		if len(argv) > 0 {
 			argv = append(argv, "--dir", root)

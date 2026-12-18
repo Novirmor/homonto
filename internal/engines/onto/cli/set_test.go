@@ -195,7 +195,65 @@ func TestSetBaseBranch_HappyPathAndEmptyRejected(t *testing.T) {
 	}
 }
 
-func TestSetWorkflow_OnlyUpgradesPresets(t *testing.T) {
+func TestRetiredWorkflowNeedsExplicitUpgrade(t *testing.T) {
+	for _, workflow := range []string{"light", "full"} {
+		t.Run(workflow, func(t *testing.T) {
+			root := prepWorkspace(t)
+			seedChange(t, root, "demo", "close")
+			dir := filepath.Join(changesDir(root), "demo")
+			mutateState(t, root, "demo", func(st *ontostate.State) {
+				st.Workflow = workflow
+				st.Verify = ontostate.Verify{Scale: "light", Result: "pass"}
+				st.ProposalApproved = "reviewed the reduced proposal"
+				st.ApproachConfirmed = "confirmed"
+				st.Guides = "updated"
+			})
+			writeFile(t, filepath.Join(dir, "tasks.md"), "- [x] Reproduce and fix\n")
+			writeFile(t, filepath.Join(dir, "verification.md"), "Result: pass\n")
+			before := treeSnapshot(t, dir)
+			const hint = "onto set workflow demo full"
+			for _, op := range []string{"next", "gate"} {
+				out, err := runOnto(t, op, "demo", "--dir", root, "--json")
+				if err != nil || !strings.Contains(out, hint) || !strings.Contains(out, "workflow-upgrade") {
+					t.Fatalf("%s: %s (%v)", op, out, err)
+				}
+			}
+			for _, args := range [][]string{{"advance", "demo"}, {"close", "demo"}, {"merge-deltas", "demo"}, {"scale", "demo", "--set"}, {"set", "verify-result", "demo", "pass"}} {
+				if _, err := runOnto(t, append(args, "--dir", root)...); err == nil || !strings.Contains(err.Error(), hint) {
+					t.Fatalf("%v: want upgrade instruction, got %v", args, err)
+				}
+			}
+			if !reflect.DeepEqual(before, treeSnapshot(t, dir)) {
+				t.Fatal("legacy records changed before upgrade")
+			}
+			if _, err := runOnto(t, "set", "workflow", "demo", "full", "--dir", root); err != nil {
+				t.Fatal(err)
+			}
+			if done, err := ontostate.TasksAllChecked(filepath.Join(dir, "tasks.md")); err != nil || !done {
+				t.Fatal("lost completed tasks")
+			}
+			out, err := runOnto(t, "gate", "demo", "--json", "--dir", root)
+			if workflow == "light" {
+				if err != nil || !strings.Contains(out, "proposal-approved") || !strings.Contains(out, "approach-confirmed") {
+					t.Fatalf("missing full review gates: %s (%v)", out, err)
+				}
+				return
+			}
+			// Only the reduced verification scale was legacy: keep the
+			// design and build decisions and redo verification.
+			st, loadErr := ontostate.LoadChange(dir)
+			if loadErr != nil || st.Phase != "verify" || st.ApproachConfirmed == "" || st.Guides != "updated" ||
+				st.Verify.Scale != "full" || st.Verify.Result != "pending" || st.Observed.PresetEscalated {
+				t.Fatalf("full change upgraded beyond its verification: %+v (%v)", st, loadErr)
+			}
+			if err != nil || !strings.Contains(out, "verify-result") || strings.Contains(out, "approach-confirmed") || strings.Contains(out, "proposal-approved") {
+				t.Fatalf("want only a verification gate: %s (%v)", out, err)
+			}
+		})
+	}
+}
+
+func TestSetWorkflow_OnlyUpgradesLegacyChanges(t *testing.T) {
 	root := prepWorkspace(t)
 	seedChange(t, root, "c", "build")
 	mutateState(t, root, "c", func(st *ontostate.State) { st.Workflow = "light" })
@@ -317,8 +375,7 @@ func TestSetEvidenceTokens(t *testing.T) {
 	}
 }
 
-// A light change never records full verification; it escalates instead (ADR 0078).
-func TestSetVerifyScale_LightRefusesFull(t *testing.T) {
+func TestSetVerifyScaleRequiresFullWorkflow(t *testing.T) {
 	root := prepWorkspace(t)
 	seedChange(t, root, "c", "verify")
 	mutateState(t, root, "c", func(st *ontostate.State) { st.Workflow = "light" })
@@ -327,13 +384,13 @@ func TestSetVerifyScale_LightRefusesFull(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "onto set workflow c full") {
 		t.Fatalf("light verify-scale full: err = %v, want escalation hint", err)
 	}
-	if _, err := runOnto(t, "set", "verify-scale", "c", "light", "--dir", root); err != nil {
-		t.Fatalf("light verify-scale light: %v", err)
+	mutateState(t, root, "c", func(st *ontostate.State) { st.Workflow = "full" })
+	if _, err := runOnto(t, "set", "verify-scale", "c", "light", "--dir", root); err == nil {
+		t.Fatal("retired verification scale accepted")
 	}
 	if _, err := runOnto(t, "set", "verify-scale", "c", "medium", "--dir", root); err == nil {
 		t.Fatal("unknown verify-scale accepted")
 	}
-	mutateState(t, root, "c", func(st *ontostate.State) { st.Workflow = "full" })
 	if _, err := runOnto(t, "set", "verify-scale", "c", "full", "--dir", root); err != nil {
 		t.Fatalf("full verify-scale full: %v", err)
 	}

@@ -8,7 +8,7 @@ implementation and review without lifecycle records, or `h` for
 [project tickets and GitHub PRs](docs/guides/h-workflow.md).
 
 ```text
-/onto-light search crashes on an empty query
+/onto search crashes on an empty query
 /to add a --json flag to the list command
 /h-resolve-ticket acme/notes#142
 ```
@@ -42,8 +42,7 @@ Applied.
   skeptics are read-only and try to prove the result wrong. Only the
   coordinator commits, publishes, or asks you anything.
 - **Choose the record you need.** `to` keeps a plan and results, `no` keeps
-  session evidence. Full `onto` records design and scenario evidence;
-  `onto light` keeps the evidence gates for eligible work without a design phase.
+  session evidence. `onto` records design and scenario evidence.
 
 **The foundation**
 
@@ -162,7 +161,7 @@ Four packages in the bundled catalog:
 
 | Package | Declare | What you get |
 |---|---|---|
-| **onto** | `[engines.onto]` | `open → design → build → verify → close`, plus the `light` preset (no design). Proposals, designs, delta specs, task plans, verification evidence, configurable skeptic review, receipt-bound integration. For work someone else must pick up or audit. |
+| **onto** | `[engines.onto]` | `open → design → build → verify → close` (no design). Proposals, designs, delta specs, task plans, verification evidence, configurable skeptic review, receipt-bound integration. For work someone else must pick up or audit. |
 | **to** | `[engines.to]` | `plan → do → done` with one `plan.md`. Real verification and a skeptic pass, recorded as a self-asserted claim. For fast focused work. |
 | **no** | `[engines.no]` | An implementer, reviewer and skeptic. No companion binary or records. |
 | **h** | `[workflows.h]` | [Plan](docs/guides/h-workflow.md#planning) with `/h-grill`, `/h-wayfinder`, `/h-spec`, `/h-tickets`. Research or deliver with `/h-spike-ticket`, `/h-resolve-ticket`. Review and update PRs with `/h-review-pr`, `/h-address-feedback`, `/h-resolve-conflicts`, `/h-review-batch`, `/h-address-feedback-batch`. |

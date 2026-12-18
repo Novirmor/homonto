@@ -7,7 +7,7 @@ defects self-review missed).
 
 ## When
 
-- Both verification scales follow the [final skeptic policy](../../homonto/references/final-skeptic.md),
+- Follow the [final skeptic policy](../../homonto/references/final-skeptic.md),
   defaulting to two passes. Record the selected policy, count and outcome in
   Adversarial; `off` and zero-pass `auto` are intentional skips.
 - Unavailable dispatch/worker → apply the shared
@@ -28,7 +28,7 @@ pass.
 
 Each gets a complete worker-readable evidence pack: Repo and absolute Cwd for
 every source, frozen base and candidate OIDs, exact diff/supporting files,
-delta specs and design (or preset proposal scenarios), task/notes context,
+delta specs and design, task/notes context,
 literal commands, exit statuses and full output, evidence table, regression
 results, the current user request and assignment boundary (even when narrower than
 the original PR), supported environments/scenarios, explicit non-goals, accepted decisions,

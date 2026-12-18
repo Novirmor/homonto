@@ -9,24 +9,17 @@ import (
 )
 
 // These scenarios check conflicting shipped instructions, not model compliance.
-// Executable preset recovery is covered by TestWorkflowPromptCLISequences.
 func TestWorkflowPolicyScenarios(t *testing.T) {
 	for _, tc := range []struct {
 		name, file   string
 		want, forbid []string
 	}{
-		{"explicit full choice for small bug", "skills/onto-open/SKILL.md",
-			[]string{"full-onto choice stays full", "Never redirect selected full work to a preset"},
-			[]string{"if the request fits a preset, hand over"}},
+		{"legacy upgrade", "skills/onto/references/recovery.md",
+			[]string{"workflow-upgrade", "onto set workflow <name> full", "Reverify before close"}, nil},
 		{"defect after passing verification", "skills/onto/references/recovery.md",
 			[]string{"autonomous repair even after verification passed", "No new consent is needed", "Result: superseded", "verify-result <name> pending", "Keep the recorded phase"},
 			[]string{"both need explicit user intent"}},
-		{"preset verify repair", "skills/onto-verify/SKILL.md",
-			[]string{"| light |", "`onto-light` step 2", "failing-test-first execution for a bug", "Do not create a plan or design for a preset repair"},
-			[]string{"| fix |", "| tweak |"}},
-		{"preset direct build entry", "skills/onto-build/SKILL.md",
-			[]string{"return to `onto-light` step 2", "no new design or plan requirement"},
-			[]string{"~200 lines"}},
+		{"verify repair", "skills/onto-verify/SKILL.md", []string{"matching `plan.md` detail block", "load `onto-build`"}, nil},
 		{"unavailable to skeptic", "skills/to-done/SKILL.md",
 			[]string{"dispatch or the worker is unavailable", "perform the claim/gap checks directly", "Explicit independent-review requirements still block", "Never label direct review a completed skeptic pass"}, nil},
 		{"denial is not unavailable dispatch", "skills/homonto/references/execution.md",
@@ -40,24 +33,7 @@ func TestWorkflowPolicyScenarios(t *testing.T) {
 			[]string{"[permission-block triage](execution.md#permission-blocks) first"}, nil},
 		{"unchanged evidence across phases", "skills/homonto/references/execution.md",
 			[]string{"may satisfy multiple checkpoints", "unchanged", "coverage matches the claim", "uncertain provenance requires a rerun", "merge/conflict resolution invalidates"}, nil},
-		{"configuration and test-count eligibility", "skills/homonto/references/workflow-selection.md",
-			[]string{"Test count alone never forces escalation", "private implementation detail need not", "new public contract or migration requires full onto", "Informational questions"},
-			[]string{"5+ new test cases"}},
-		{"light applies skeptic policy and escalates", "skills/onto-light/SKILL.md",
-			[]string{"`workflow: light`", "workflow-selection.md#eligibility-and-escalation",
-				"configured final", "measures `full`", "security-sensitive surface",
-				"The binary refuses `verify-scale full` for a light change", "Never default a bug to `tdd-mode direct`"},
-			[]string{"≤5 files", "optional skeptic", "uses full verification and its required skeptics"}},
-		{"light command defers eligibility and verification", "commands/onto-light.md",
-			[]string{"eligibility", "verification", "`onto-light` skill", "configured final review"},
-			[]string{"≤5 files"}},
-		{"light verify uses skeptic policy", "skills/onto-verify/references/adversarial.md",
-			[]string{"Both verification scales", "final skeptic policy"}, []string{"one skeptic, optional"}},
-		{"two source files and six tests", "skills/homonto/references/workflow-selection.md",
-			[]string{"at most five non-test files", "excluding tests and workflow bookkeeping", "Test count alone never forces escalation"}, nil},
-		{"one security-sensitive file", "skills/homonto/references/workflow-selection.md",
-			[]string{"needs full-scale verification, so it is not light", "escalate a light change that reaches one"},
-			[]string{"needs full verification even if its preset still fits"}},
+		{"verification coverage", "skills/onto-verify/SKILL.md", []string{"every delta-spec scenario", "security-sensitive surfaces", "final skeptic policy"}, nil},
 		{"intermittent and multi-component failures", "skills/homonto/references/debugging.md",
 			[]string{"If reproduction is unreliable", "gather evidence", "inputs, outputs", "without exposing secrets", "working path", "one variable at a time", "3 failed hypotheses", "outside the assigned scope"}, nil},
 		{"native decision channel", "skills/homonto/references/autonomy.md",
@@ -81,28 +57,12 @@ func TestWorkflowPolicyScenarios(t *testing.T) {
 
 func TestExecutionPathsLoadSharedDebuggingOnFailure(t *testing.T) {
 	for _, file := range []string{
-		"skills/onto-build/SKILL.md", "skills/onto-light/SKILL.md",
+		"skills/onto-build/SKILL.md",
 		"skills/to-do/SKILL.md",
 	} {
 		text := hPromptText(t, file)
 		if !strings.Contains(text, "../homonto/references/debugging.md") {
 			t.Errorf("%s must load shared debugging for failures", file)
-		}
-	}
-}
-
-func TestPresetPoliciesShareEligibilityAndKeepRepairContracts(t *testing.T) {
-	for _, preset := range []string{"light"} {
-		text := hPromptText(t, "skills/onto-"+preset+"/SKILL.md")
-		for _, want := range []string{"workflow-selection.md#eligibility-and-escalation", "execution.md", "inline Owner/Repo/Cwd/Files/Change/Verify repair task", "recorded phase", "Invalidate the old passing result", "no style receipt required"} {
-			if !strings.Contains(text, want) {
-				t.Errorf("%s lacks %q", preset, want)
-			}
-		}
-		for _, forbid := range []string{"5+ new test cases", "config **keys are added or removed**", "scope exceeds a single function/module"} {
-			if strings.Contains(text, forbid) {
-				t.Errorf("%s duplicates obsolete eligibility %q", preset, forbid)
-			}
 		}
 	}
 }
@@ -168,7 +128,7 @@ func TestExtractedWorkflowPoliciesMaterialize(t *testing.T) {
 					"h-address-feedback/SKILL.md", "h-address-feedback-batch/SKILL.md")
 			case "onto":
 				files = append(files, "onto/references/delivery.md", "onto/SKILL.md", "onto-open/SKILL.md", "onto-design/SKILL.md", "onto-verify/SKILL.md", "onto-verify/references/adversarial.md", "onto-close/SKILL.md")
-				files = append(files, "onto/references/discovery.md", "onto/references/recovery.md", "onto-close/references/integration.md", "onto-build/SKILL.md", "onto-build/references/subagent-protocol.md", "onto-light/SKILL.md")
+				files = append(files, "onto/references/discovery.md", "onto/references/recovery.md", "onto-close/references/integration.md", "onto-build/SKILL.md", "onto-build/references/subagent-protocol.md")
 			case "to":
 				files = append(files, "to-do/SKILL.md", "to-done/SKILL.md", "to/references/recovery.md")
 			}

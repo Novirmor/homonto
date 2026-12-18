@@ -19,7 +19,7 @@ Entry requires recorded close and a current `verification.md` with exactly one
 canonical passing `Result:` line, optionally `pass (N accepted deviations)`.
 Read state and notes. Otherwise return to the dispatcher. An in-scope defect
 before archive follows [active repair](../onto/references/recovery.md#active-repairs-versus-new-work),
-including light's own build steps; do not ask merely whether to repair it.
+so do not ask merely whether to repair it.
 
 ## Required inputs
 
@@ -33,7 +33,7 @@ including light's own build steps; do not ask merely whether to repair it.
 ### 1. Prepare
 
 Run [lint-checklist.md](references/lint-checklist.md) sections 0–2. Findings block
-close; presets use their reduced proposal and inline task contracts. Missing
+close. Missing
 deltas need an explicit no-spec justification or the missing contract, never silence.
 
 Execute only non-runtime `DEFERRED to close:` tasks, recording evidence and
@@ -41,8 +41,7 @@ rewriting each to `- [x] N.N (deferred, done at close YYYY-MM-DD): <desc> [trace
 Runtime changes require active repair and verification before returning here.
 
 Resolve guides for full changes: update affected guides/README and record
-`onto set guides <name> updated`, or obtain an explicit waiver through the native question tool before recording `waived: <reason>`. Presets have no new guides
-obligation but must resolve a carried pending value.
+`onto set guides <name> updated`, or obtain an explicit waiver through the native question tool before recording `waived: <reason>`.
 
 Honor recorded integration or intake intent. Otherwise use `pr` when repository
 policy requires remote review, and local `merge` by default. Record

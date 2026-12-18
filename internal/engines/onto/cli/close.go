@@ -35,16 +35,11 @@ func closeCmd() *cobra.Command {
 	return cmd
 }
 
-// closeEvidenceGate refuses close unless the loaded state carries the
-// close-phase evidence tokens its workflow produces (B1: the token is present
-// and well-formed, not merely artifact files on disk). Every workflow requires
-// a passing verify result that agrees with verification.md, integration,
-// close-plan review, and close.merged==true; a full workflow additionally
-// requires guides resolved (updated or waived:<reason>). The light preset uses
-// the reduced guide set. An empty workflow is treated as full (strictest,
-// fail-safe). Each missing token yields an error naming what is absent; the
-// caller archives nothing.
+// Both spec merge and archive require a matching passing report.
 func passingVerificationEvidence(changeDir string, st ontostate.State) error {
+	if err := requireFull(st); err != nil {
+		return err
+	}
 	if st.Verify.Result != "pass" {
 		result := st.Verify.Result
 		if result == "" {
@@ -66,16 +61,12 @@ func closeEvidenceGate(root, changeDir string, st ontostate.State) error {
 	if err := passingVerificationEvidence(changeDir, st); err != nil {
 		return fmt.Errorf("onto close: %w", err)
 	}
-	// guides are required only for the full workflow; the reduced light
-	// preset never produces them. Empty workflow is treated as full.
-	if st.Workflow == "full" || st.Workflow == "" {
-		if !ontostate.GuidesResolved(st.Guides) {
-			guides := st.Guides
-			if guides == "" {
-				guides = "unset"
-			}
-			return fmt.Errorf("onto close: unresolved guides (guides=%s); update or waive guides before close", guides)
+	if !ontostate.GuidesResolved(st.Guides) {
+		guides := st.Guides
+		if guides == "" {
+			guides = "unset"
 		}
+		return fmt.Errorf("onto close: unresolved guides (guides=%s); update or waive guides before close", guides)
 	}
 	if st.Integration == "" {
 		return fmt.Errorf("onto close: integration not recorded; run `onto set integration %s merge|pr` before close", st.Change)
@@ -148,11 +139,7 @@ func runClose(cmd *cobra.Command, root, name string) error {
 	if err != nil {
 		return fmt.Errorf("onto close: loading %s: %w", statePath, err)
 	}
-	// Validate before closeEvidenceGate reads workflow/guides: an unknown
-	// workflow value would otherwise skip the guides gate (close only checks
-	// `full`/empty), and a malformed guides value like "waived:" (empty reason)
-	// is accepted by GuidesResolved but rejected by ValidGuides. Load migrates
-	// but does not validate (F9).
+	// Check enum values and waiver syntax before using the evidence.
 	if err := st.Validate(); err != nil {
 		return fmt.Errorf("onto close: %w", err)
 	}
@@ -168,11 +155,13 @@ func runClose(cmd *cobra.Command, root, name string) error {
 	if st.Abandoned {
 		return fmt.Errorf("onto close: change %q is abandoned (the unsuccessful terminal state); an abandoned change is never archived as a success", name)
 	}
-
+	if err := requireFull(st); err != nil {
+		return err
+	}
 	if st.Phase != "close" {
 		return fmt.Errorf("onto close: change %q is at phase %q; run `onto advance` until it reaches close", name, st.Phase)
 	}
-	for _, artifact := range ontostate.RequiredArtifacts("close", st.Workflow) {
+	for _, artifact := range ontostate.RequiredArtifacts("close") {
 		if _, statErr := os.Stat(filepath.Join(changeDir, artifact)); statErr != nil {
 			return fmt.Errorf("onto close: missing required artifact %s", artifact)
 		}
@@ -298,7 +287,10 @@ func recoverInterruptedClose(cmd *cobra.Command, root, name string) error {
 	if st.Abandoned || st.Phase != "close" {
 		return fmt.Errorf("onto close: archive recovery requires a non-abandoned close-phase state")
 	}
-	for _, artifact := range ontostate.RequiredArtifacts("close", st.Workflow) {
+	if upgrade := st.UpgradeCommand(); upgrade != "" {
+		return fmt.Errorf("onto close: interrupted legacy archive: restore %q to %q before running `%s`", archiveDir, filepath.Join(changesDir(root), name), upgrade)
+	}
+	for _, artifact := range ontostate.RequiredArtifacts("close") {
 		if _, statErr := os.Stat(filepath.Join(archiveDir, artifact)); statErr != nil {
 			return fmt.Errorf("onto close: archive recovery missing required artifact %s", artifact)
 		}

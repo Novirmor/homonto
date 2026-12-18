@@ -185,6 +185,10 @@ func runDoctor(cmd *cobra.Command, root string) error {
 					}
 				}
 			}
+			if err := requireFull(st); err != nil {
+				findings = append(findings, fmt.Sprintf("%s: %v", name, err))
+				continue
+			}
 			phase := st.Phase
 			if skErr := ontostate.ValidateSkeleton(changeDir); skErr != nil {
 				findings = append(findings, fmt.Sprintf("%s: phase %s missing artifact: %v", name, phase, skErr))

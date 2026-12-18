@@ -1,6 +1,6 @@
 # Recommend to for end-to-end development
 
-- **Status:** Accepted
+- **Status:** Partially superseded by 0123 (light eligibility)
 - **Date:** 2026-12-15
 
 ## Context

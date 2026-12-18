@@ -38,7 +38,7 @@ func newCmd() *cobra.Command {
 		},
 	}
 	cmd.Flags().StringVar(&dir, "dir", ".", "workspace root to create the change in")
-	cmd.Flags().StringVar(&workflow, "workflow", "full", "workflow for the change: full or light")
+	cmd.Flags().StringVar(&workflow, "workflow", "full", "workflow for the change: full")
 	cmd.Flags().StringSliceVar(&repos, "repo", nil, "declared repository to include (repeatable; required with config schema 2)")
 	cmd.Flags().StringArrayVar(&bases, "base", nil, "schema-2 source base alias=branch (repeat per repo; default: current branch and HEAD)")
 	return cmd
@@ -47,8 +47,7 @@ func newCmd() *cobra.Command {
 // runNewWithBases enforces ontoFramework.Gate(root) then
 // ontoFramework.ValidChangeName(name), refuses to clobber an existing
 // docs/changes/<name> directory, and only then scaffolds onto-state.yaml plus an
-// empty proposal.md (and, for the light preset, tasks.md — full derives its
-// task list in design). Each file is written only if absent. It reports the
+// empty proposal.md. Each file is written only if absent. It reports the
 // created change and its files. Declared-repo aliases are validated before any
 // scaffold write; the config repository is implicit and therefore never
 // accepted as an alias.
@@ -65,8 +64,8 @@ func runNewWithBases(cmd *cobra.Command, root, name, workflow string, repos, bas
 		return err
 	}
 
-	if !ontostate.ValidWorkflow(workflow) {
-		return fmt.Errorf("onto new: workflow %q is not one of full|light", workflow)
+	if workflow != "full" {
+		return fmt.Errorf("onto new: workflow %q is not supported; use full", workflow)
 	}
 	names, _, err := scopeDirs(root, repos)
 	if err != nil {
@@ -171,9 +170,6 @@ func runNewWithBases(cmd *cobra.Command, root, name, workflow string, repos, bas
 	defer unlockOnto()
 
 	files := []string{"proposal.md"}
-	if workflow == "light" {
-		files = append(files, "tasks.md")
-	}
 	if _, err := os.Stat(changeDir); err == nil && !workcli.InterruptedCreate(changeDir, "onto-state.yaml", files...) {
 		return fmt.Errorf("onto new: change %q already exists at %s; resume it, or inspect terminal cleanup with `onto cleanup preview %s --dir %q`", name, changeDir, name, root)
 	}
@@ -196,10 +192,7 @@ func runNewWithBases(cmd *cobra.Command, root, name, workflow string, repos, bas
 		return fmt.Errorf("onto new: creating %s: %w", changeDir, err)
 	}
 
-	// Scaffold the open-phase skeleton. A full change writes its task list from
-	// the confirmed design (onto-design creates tasks.md), so `new` only lays down
-	// proposal.md; the light preset skips design and decomposes at open-lite,
-	// so it also gets tasks.md now. This matches RequiredArtifacts(open, …).
+	// The task list is derived from the confirmed design.
 	// The state file is written last: until it exists, the directory is an
 	// interrupted creation that a retried `onto new` finishes.
 	for _, f := range files {

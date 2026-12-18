@@ -1,5 +1,5 @@
 ---
-description: Start or resume the to minimal coding workflow for this repo.
+description: Develop a feature or project with a resumable plan, implementation, review and verification.
 agent: homonto
 ---
 

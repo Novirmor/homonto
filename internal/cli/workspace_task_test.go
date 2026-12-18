@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -69,6 +70,16 @@ command=['sh','-c','test -f "$HOMONTO_INTEGRATION_CONTEXT" && echo passed']
 	if err := json.Unmarshal([]byte(out), &task); err != nil || task.Engine != "no" || task.Checkouts["app"].Path != repo {
 		t.Fatalf("create JSON = %s, %v", out, err)
 	}
+	assertPending := func(out string, want ...string) {
+		t.Helper()
+		var view struct {
+			Pending []string `json:"pending_checks"`
+		}
+		if err := json.Unmarshal([]byte(out), &view); err != nil || view.Pending == nil || !slices.Equal(view.Pending, want) {
+			t.Fatalf("pending checks = %v, want %v (err: %v)", view.Pending, want, err)
+		}
+	}
+	assertPending(out, "a-fail", "b-pass")
 	if _, _, err := run("check", "feature"); err == nil {
 		t.Fatal("unchecked writer pause accepted")
 	}
@@ -83,6 +94,24 @@ command=['sh','-c','test -f "$HOMONTO_INTEGRATION_CONTEXT" && echo passed']
 	if err := json.Unmarshal([]byte(out), &task); err != nil || task.Results["a-fail"].Status != "failed" || task.Results["b-pass"].Status != "passed" {
 		t.Fatalf("inspect JSON = %s, %v", out, err)
 	}
+	assertPending(out, "a-fail")
+	// An interrupted session resumes with one new check and one that no longer applies.
+	updated := strings.Replace(text, "integration.a-fail", "integration.c-new", 1)
+	inspect := func(config string) string {
+		t.Helper()
+		if err := os.WriteFile(path, []byte(config), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		out, _, err := run("inspect", "feature")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+	assertPending(inspect(updated), "c-new")
+	assertPending(inspect(strings.Replace(updated, "echo passed", "echo changed", 1)), "b-pass", "c-new")
+	assertPending(inspect(text[:strings.Index(text, "[integration.")]))
+	assertPending(inspect(text), "a-fail")
 	if _, _, err := run("check", "feature", "--writers-paused", "--check", "b-pass"); err != nil {
 		t.Fatal(err)
 	}

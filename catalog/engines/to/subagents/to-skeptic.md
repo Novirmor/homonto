@@ -106,13 +106,14 @@ Work the claims first, then the gaps — in that order, one pass.
 
 ## What to return
 
-1. **Status:** `complete` when no evidence or intent remains outstanding, or
-   `blocked` when it does.
-2. **Verdict per claim** — `refuted` (with the evidence that breaks it), or
+1. Start with the literal line `Status: complete` when no evidence or intent
+   remains outstanding, or `Status: blocked` when it does. Name the candidate,
+   lens and evidence read. A combined pass covers both claims and gaps.
+2. **Verdict per claim** (conformance or combined) — `refuted` (with the evidence that breaks it), or
    `could not refute` (with what you read and which supplied evidence held).
 3. **Findings** — each with: file and line, severity (critical/major/minor), a
    stable ID, supported scenario, violated requirement or existing safety invariant,
-   delivery impact, a one-sentence statement of the defect, and a concrete failure scenario
+   evidence, delivery impact, a bounded repair or probe, and a concrete failure scenario
    (inputs/state → wrong result).
 4. **Evidence requests:** — exact probes and expected distinguishing signals needed
    to complete the pass, or `none`; separate missing evidence from proven defects.

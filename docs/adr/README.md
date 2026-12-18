@@ -137,3 +137,8 @@ numbering: [`../agents/adr.md`](../agents/adr.md).
 | [0112](0112-review-each-task-outcome.md) | Review each task outcome before acceptance | Accepted |
 | [0115](0115-require-a-minimal-to-completion-record.md) | Require a minimal to completion record | Accepted |
 | [0116](0116-separate-to-archival-from-delivery.md) | Separate to archival from delivery | Accepted |
+| [0117](0117-carry-requirements-into-engine-tasks.md) | Carry requirements into engine tasks | Accepted |
+| [0118](0118-bind-review-results-to-the-assigned-candidate.md) | Bind review results to the assigned candidate | Accepted |
+| [0120](0120-recommend-to-for-end-to-end-development.md) | Recommend to for end-to-end development | Accepted |
+| [0121](0121-preserve-the-writer-on-resume.md) | Preserve the writer on resume | Accepted |
+| [0122](0122-compare-before-repeating-verification.md) | Compare before repeating verification | Accepted |

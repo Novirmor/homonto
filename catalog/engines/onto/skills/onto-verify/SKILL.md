@@ -72,6 +72,10 @@ Walk `design.md`'s key decisions and confirm the implementation matches —
 deviations are findings, not footnotes. Re-run stated verifications from
 `plan.md` where they are cheap.
 
+Check coverage back to the original in-scope criteria, including any supplied
+IDs and behavior spanning repositories. A passed task check covers only what
+it exercised.
+
 For light changes without design/plan/deltas, verify every proposal Acceptance
 Scenario and the inline tasks' Verify contracts. No deltas does not mean zero
 scenarios; include a bug's reproduction or the edit's observable result and
@@ -116,6 +120,8 @@ After self-evidence and regression, apply the shared
 [final skeptic policy](../homonto/references/final-skeptic.md) to both full and
 light workflows, dispatching `onto-skeptic` as required. Follow
 `references/adversarial.md` for evidence packs, lenses, triage and rechecks.
+Supply short command outputs inline and check access to longer artifacts
+before dispatch. Include the same complete evidence in each assignment.
 Record policy, counts, rationale and outcomes in Adversarial. Skeptics refute,
 never approve, and do not replace build reviewers or other verification.
 

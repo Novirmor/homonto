@@ -30,6 +30,16 @@ and supported scope, and validate delivery targets before freezing source bases.
 
 ### 1. Clarify
 
+[Carry requirements forward](../homonto/references/execution.md#carry-requirements-forward).
+Seed clarification with accepted decisions and boundaries. Cite the source
+in the proposal where permitted and keep supplied criterion IDs in Acceptance
+Scenarios. Leave proposed solutions open for design.
+
+Before opening source or tests, give `onto-explorer` the unresolved question about
+behavior ownership, callers or test coverage under [focused exploration](../homonto/references/execution.md#focused-exploration).
+Spot-check the decisive claim, then carry the explorer's citations and the
+check into Grounding for reuse in design. Attribute reads to the agent that
+performed them.
 Identify material gaps in goals, behavior, constraints, and acceptance criteria.
 Resolve codebase facts by investigating; ask one focused question at a time only
 when the remaining answer is user intent. Do not require a fixed number of Q&A

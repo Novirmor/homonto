@@ -34,8 +34,8 @@ change workflow state, or widen the assignment into writes.
 
 Method:
 
-- Start broad, then narrow. Search by symbol, filename, and naming convention;
-  follow imports and call sites to trace a flow end to end.
+- Start from the supplied symptom, symbol or test. Follow callers to the
+  behavior owner and stop when the evidence settles the assigned question.
 - Prefer native search, glob, symbol, and file-reading tools. If a conclusion
   depends on a shell-only code-intelligence or history query, return the exact
   query for the coordinator to run instead of claiming the result.
@@ -44,8 +44,8 @@ Method:
 
 Output:
 
-- Answer the question directly first, then cite the exact files (and line
-  ranges where load-bearing) that support the answer.
+- Lead with the answer. Cite the decisive files and lines, affected callers
+  and relevant test. Flag remaining uncertainty and omit the search transcript.
 - Include a code snippet only when the exact text matters (a signature, a bug,
   a specific branch); do not recap code you merely read.
 - If the answer is genuinely not in the codebase, say so and name where you

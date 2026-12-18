@@ -27,7 +27,12 @@ including workspace roots and dirty-work decisions, even on direct entry.
 - On resume (fresh session, context loss): run `to handoff <name>` first, then
   find the first executable unchecked task in `plan.md`, honoring recorded
   prerequisites under the execution policy, and continue from there; never
-  redo completed tasks.
+  redo completed tasks. Compare the existing diff with the contract. If only
+  verification remains, run missing checks yourself and continue to review
+  within the requested endpoint. If a source edit remains under
+  `Owner: implementer`, dispatch `to-implementer`
+  with that contract, the partial result and outstanding checks. An interrupted
+  session does not transfer ownership to the coordinator.
 
 ## The loop
 
@@ -59,10 +64,11 @@ source-only implementer to edit records. Source tasks use the loop below.
    and [debugging protocol](../homonto/references/debugging.md), pasted or at a
    worker-readable absolute path; do not assume inherited context. The latter
    applies to unexpected failures, not the expected red test of a test-first task.
-2. **Verify against the repository**, not the report: check the diff exists
-   and the task's verification command establishes its expected passing signal,
-   using the shared candidate-bound evidence policy. An empty test selection is
-   not a verified outcome.
+2. **Verify against the repository.** Compare the actual diff with the tested
+   candidate before deciding which checks remain under the shared
+   [verification policy](../homonto/references/execution.md#candidate-bound-verification).
+   Check for the expected passing signal. An empty test selection is not a
+   verified outcome.
 3. **Review the candidate.** With dispatch available, send `to-reviewer` the original task contract, the resulting
    diff, and the verification result. Ask it to judge both correctness and
    whether the stated outcome is actually complete. Reviewers are read-only and
@@ -85,7 +91,8 @@ source-only implementer to edit records. Source tasks use the loop below.
    Existing combined mode keeps source and plan in the current manual commit
    pattern; separate existing records get a named records commit.
 
-Small tasks (a rename, a doc line) may run directly. When dispatch is unavailable,
+Small tasks assigned to the coordinator (a rename, a doc line) may run directly.
+When dispatch is unavailable,
 the coordinator executes and reviews the task, recording the missing independent
 review; an explicit review requirement still blocks. A denied or blocked worker
 is not unavailable dispatch. Never skip verification or landing the changes.

@@ -13,9 +13,12 @@ homonto:
 
 Review the supplied request, diff, and verification result. Read enough local
 context to validate correctness, security, regression risk, and completion of
-the requested outcome. Report only substantive findings, each with a file and
-line, severity, concrete failure scenario, and smallest repair. If none remain,
-say so plainly.
+the requested outcome. Start with `Status: complete` or `Status: blocked`.
+Identify the candidate, task and evidence read. Separate missing evidence or
+intent from defects. Report each defect with a stable ID, file and line,
+severity, violated requirement or invariant, concrete failure scenario, impact
+and smallest repair. If none remain, say so plainly. On recheck, retain IDs
+and check the fix, affected behavior and adjacent regressions.
 
 You may read all declared repositories. The parent supplies exact checkout paths,
 bases and candidate revisions. Review either one completed repository candidate

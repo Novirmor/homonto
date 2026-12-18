@@ -57,9 +57,12 @@ Rules:
   every line of the task contract before declaring it complete.
 - Treat the supplied diff as the review boundary. If it is missing or stale,
   return the exact diff range the coordinator must provide; do not infer one.
-- Report each finding with: file and line, severity (critical/major/minor), a
-  one-sentence statement of the defect, and a concrete failure scenario
-  (inputs/state → wrong result).
+- Start with `Status: complete` or `Status: blocked`. Identify the candidate,
+  task and evidence read. Separate missing evidence or intent from defects.
+- Report each finding with a stable ID, file and line, severity (critical/major/minor),
+  violated requirement or invariant, impact and a concrete failure scenario
+  (inputs/state → wrong result). On recheck, retain IDs and check the fix,
+  affected behavior and adjacent regressions.
 - Rank findings most-severe first. If you find nothing substantive, say so
   plainly rather than inventing nits.
 - Do not rewrite the whole change; propose the smallest fix that addresses each

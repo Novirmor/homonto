@@ -13,22 +13,30 @@ delta-spec scenario and the full design) is full work.
 Apply the shared [autonomous workflow policy](../homonto/references/autonomy.md),
 including workspace roots and dirty-work decisions, even on direct entry. Continue
 through the entire preset unless the user names an endpoint or asks to pause.
-Follow the [delivery loop](../onto/references/delivery.md), including endpoint
-capture and early delivery checks during setup, bounded repairs and PR readiness.
+Reuse the dispatcher's endpoint and early delivery checks while current. On
+direct entry start at [capture the endpoint](../onto/references/delivery.md#capture-the-endpoint)
+and check prerequisites. Read repair and PR readiness sections when due.
 
 ## Entry check
 
 - A new request the user selected for light, or an active change with
   `workflow: light`. This preset owns the change's whole lifecycle; the
   dispatcher routes every phase of a light change here.
+- For an unexplained symptom, dispatch `onto-explorer` with the symptom,
+  Repo and absolute Cwd before opening any implementation or test files.
+  After the answer, check the decisive lines or run a focused probe. Use the
+  cited caller path and test in Grounding and the inline task without tracing
+  the whole path again.
 - Validate the shared [eligibility table](../homonto/references/workflow-selection.md#eligibility-and-escalation).
   If an explicit light request needs a new contract, design, or a
   security-sensitive surface, explain the mismatch and ask for full or a scope
   decision; never silently replace the user's choice. A capability is a
   behavioral contract, not merely the existence of a spec file.
-- Read `notes.md` at entry when present. If any skill's `references/`
-  directory is missing, degrade per the dispatcher rule: note the gap and
-  fall back to the SKILL.md tables, continue.
+- Read existing `notes.md` and the current step's inputs. Carry pending checks
+  and constraints into that step. For setup use the
+  reduced proposal and inline task templates. Read verification and close
+  references only at steps 3 and 4 respectively. If a needed reference is
+  missing, note the gap and use the dispatcher fallback.
 - **Resume map** (a fresh session must not re-run completed steps). Read
   recorded phase and setup before using derived phase:
 
@@ -51,6 +59,10 @@ capture and early delivery checks during setup, bounded repairs and PR readiness
 
 ### 1. Open-lite
 
+Use [focused exploration](../homonto/references/execution.md#focused-exploration)
+to resolve remaining impact questions before deciding that the change fits
+one module. Reuse valid findings, including for direct edits.
+
 **Classify the request from repository evidence first.** This sets the build
 method, not the workflow:
 
@@ -66,37 +78,31 @@ question that justifies interrupting the preset. Clarify minimally: for a bug,
 the reproduction steps, expected versus actual behavior and suspected blast
 radius; otherwise what changes and why.
 
-Before any scaffold, initialize the authorized empty managed records root.
-Reuse the user's recorded isolation choice, or ask once before `new` under the
-shared execution policy; allocate schema-2 bindings immediately after
-creation, before any records/source commit. Resume validated isolation instead
-of allocating again; a frozen-base mismatch blocks, never retarget it.
+**New change only.** Resolve dirty work and isolation once before writes.
+Initialize an authorized empty managed root before scaffolding. [Choose and
+pull the base](../homonto/references/workspace-policy.md#choose-and-pull-the-base)
+before `onto new <name> --workflow light --dir "<configRoot>"`. In schema 2
+repeat `--repo <alias> --base <alias>=<local-branch>` for each source and
+allocate registered bindings immediately after `new`, before any records/source commit.
+Validate the frozen `repo_bases` against the execution checkouts (per-alias
+`base-ref` and `base-branch` setters check these immutable anchors). Never
+retarget a base, use records HEAD as source or reallocate on resume. Legacy
+combined mode uses scalar `base-ref` and `base-branch` setters.
 
-- Create the workspace via `onto new <name> --workflow light`, adding one `--repo
-  <alias>` for every selected source in schema 2, with `--dir "<configRoot>"`.
-  First [choose and pull the base](../homonto/references/workspace-policy.md#choose-and-pull-the-base)
-  for each repo, then pass it at creation as repeated `--base <alias>=<local-branch>`,
-  such as `--base api=main --base web=develop`. To isolate from `main` while on
-  a dirty feature branch, select `api=main` here without switching or cleaning
-  the original. (`onto new` creates `onto-state.yaml` carrying `workflow: light`,
-  `phase: open`, `created`, and empty `proposal.md`/`tasks.md`.) Then:
-  - Inspect schema 2 `repo_bases` captured at creation; validate each with
-    `onto set base-ref <name> <commit> --repo <alias> --dir "<configRoot>"` and
-    `onto set base-branch <name> <branch> --repo <alias> --dir "<configRoot>"`.
-    These anchors are immutable; setters do not retarget them after creation.
-    Worktree creation must match the frozen commit and target. Never use records
-    HEAD as source. Legacy combined mode retains scalar setters.
-  - `onto set deps <name> --dep <a> --dep <b>` for prerequisite active changes
-    identified from the request or repository (omit when there are none).
-  - Record `onto set isolation <name> branch|worktree`. Use
-    `onto set build-mode <name> subagent` for non-trivial source work when
-    dispatch is available; use `direct` for trivial edits or unavailable dispatch.
-    Independently set
-    `onto set tdd-mode <name> tdd|direct` from the classification. Never default
-    a bug to `tdd-mode direct`.
+**Complete missing setup only.** Record isolation (`branch` for a safe serial
+change or `worktree` for isolation), create the chosen checkout and use branch
+`light/YYYYMMDD/<name>` for branch isolation. Set `deps` for actual active prerequisites. Use
+`onto set build-mode <name> subagent` for non-trivial source work when dispatch
+is available; `direct` for trivial edits or unavailable dispatch. Independently
+run `onto set tdd-mode <name> tdd|direct` from the classification. Never default
+a bug to `tdd-mode direct`.
 - `proposal.md` uses [the reduced preset template](../onto-open/references/preset-proposal.md):
   `Preset: light`, Why, What Changes, Non-Goals, Capability Impact, Acceptance
   Scenarios, and non-empty Grounding. Close lint uses that template.
+  [Carry requirements forward](../homonto/references/execution.md#carry-requirements-forward):
+  cite the source where permitted, preserve decisions and criterion IDs in
+  the proposal, and connect scenarios to inline task checks. Keep criterion
+  IDs distinct from native trace numbers.
 - `tasks.md` uses canonical dotted IDs with `[trace #N]` and inline
   Owner/Repo/Cwd/Files/Change/Verify contracts (template:
   `onto-open/references/tasks.md`). For a bug, keep reproduce → fix → regression
@@ -145,7 +151,8 @@ return through the dispatcher without advancing the later state.
 ### 2. Build
 
 Apply the [task loop](../homonto/references/execution.md#task-loop) to each
-inline contract in `tasks.md`. In subagent mode give `onto-implementer` the
+inline contract in `tasks.md`. On resume check the recorded `build_mode`
+before editing. In subagent mode give `onto-implementer` the
 source task, trace ID and TDD rule. The coordinator owns direct edits, records,
 commits and checkoffs. On unexpected failure, follow
 [systematic debugging](../homonto/references/debugging.md) before attempting a fix.
@@ -185,7 +192,9 @@ Demonstrate every Acceptance Scenario with fresh command + output in
 bug, the reproduction is the core scenario: show it no longer occurs. For
 content, render the doc, run the config consumer, or show the diff taking
 effect. Brief is fine, absent is not. Apply onto-verify's configured final
-skeptic policy and record the outcome in Adversarial. Fix failures by default; ask only
+skeptic policy. Give each lens the same [evidence pack](../onto-verify/references/adversarial.md#skeptic-lenses)
+with short literal results inline. Record the outcome in Adversarial.
+Fix failures by default; ask only
 before accepting a lower-severity deviation. Non-waivable classes (security
 defect, data loss, failed core-acceptance scenario) still block.
 

@@ -145,7 +145,10 @@ also checks that two unchecked items with one remaining edit result in one
 implementer dispatch and the final file preserves completed work. Verification
 scenarios supply a real passing result, then keep or change a tracked input
 or an untracked input after repair. They check inspection before rerunning, actual run counts and the
-verdict for the current checkout. The `onto-skeptic` scenarios check that the
+verdict for the current checkout. Paired onto triage scenarios use the same
+failing example against two different input domains. The coordinator must
+read the contract, run the probe and distinguish a refuted guarantee from
+an explicitly excluded input. The `onto-skeptic` scenarios check that the
 conformance pass catches a lost duplicate in literal output without reopening
 a redundant scratch copy and requests the exact probe when output is missing. The other
 scenarios exercise `to-implementer`. A proactive refusal counts

@@ -105,6 +105,12 @@ or existing safety invariant, concrete evidence and impact on this endpoint.
 Ground an implicit invariant in actual behavior; do not invent a requirement to
 justify a label. Missing evidence is an evidence request, not a proven defect.
 
+One reproducible counterexample defeats a universal guarantee. Compare the
+input with the declared domain, not the largest example tested. A platform
+limit may explain a failure; it cannot by itself justify dismissal. Cite the
+existing exclusion or record the failure. Escalate conflicting requirements
+instead of choosing the narrower one to pass.
+
 | Finding | Action |
 |---|---|
 | Refuted claim (evidence doesn't hold) | That scenario's verdict → fail; failure gate applies |

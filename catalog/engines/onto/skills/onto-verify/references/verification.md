@@ -37,8 +37,9 @@ marker from the task's `[trace #N]`, not its dotted `N.M` plan ID.
 
 ## Design conformance
 
-<key design decisions walked against the implementation; deviations are
-findings, not footnotes>
+<key design decisions checked against the implementation; for universal
+claims cite the boundary probe and result. Link counterexamples to failed
+scenarios or cite the contract exclusion.>
 
 ## Adversarial pass
 

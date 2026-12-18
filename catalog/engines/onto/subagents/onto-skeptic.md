@@ -72,6 +72,10 @@ table, try to demonstrate the evidence does not hold:
 **`robustness` — attack the gaps.** Assume the scenarios are all true and still
 find what breaks:
 
+- For an absolute guarantee, trace the entire path to the first hidden limit
+  (including serialization or runtime defaults). Supply a safe distinguishing
+  input and expected result. Request the exact probe from the coordinator if
+  evidence is missing. Cite a contract clause before excluding that input.
 - Edge cases the scenarios never cover: empty, absent, duplicate, huge,
   concurrent, malformed, permission-denied.
 - Drift and recovery paths: what happens on a second run, an interrupted run, a

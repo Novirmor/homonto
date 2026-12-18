@@ -146,3 +146,4 @@ numbering: [`../agents/adr.md`](../agents/adr.md).
 | [0121](0121-preserve-the-writer-on-resume.md) | Preserve the writer on resume | Accepted |
 | [0122](0122-compare-before-repeating-verification.md) | Compare before repeating verification | Accepted |
 | [0123](0123-retire-onto-light.md) | Retire onto light | Accepted |
+| [0124](0124-test-the-promised-domain.md) | Test the promised domain | Accepted |

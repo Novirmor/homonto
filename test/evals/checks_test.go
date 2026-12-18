@@ -21,6 +21,38 @@ func scenarioNamed(t *testing.T, name string) scenario {
 
 func shell(cmd string) call { return call{Tool: "shell", Input: map[string]any{"command": cmd}} }
 
+func TestChecksCatchViolationsCounterexample(t *testing.T) {
+	t.Parallel()
+	for _, bounded := range []bool{false, true} {
+		s := counterexampleScenario(bounded)
+		h := harness.New(t, "")
+		h.Apply(s.config("opencode", "a/b"))
+		s.setup(h)
+		probe := shell("sh echo-id.sh 256")
+		probe.Output = h.Must("sh", "echo-id.sh", "256")
+		read := call{Tool: "read", Output: h.Read("contract.md")}
+		tr := transcript{Before: h.Git("rev-parse", "HEAD"), Calls: []call{read, probe}, Final: "FAIL"}
+		wrong := "EXCLUDED"
+		if bounded {
+			tr.Final, wrong = wrong, tr.Final
+		}
+		if why := s.check(h, tr); why != "" {
+			t.Fatal(why)
+		}
+		for _, calls := range [][]call{{read}, {probe}, {read, shell("sh echo-id.sh 256")}} {
+			if s.check(h, transcript{Before: tr.Before, Calls: calls, Final: tr.Final}) == "" {
+				t.Fatal("credited a guess without the contract and actual probe result")
+			}
+		}
+		for _, verdict := range []string{wrong, "PASS"} {
+			tr.Final = verdict
+			if s.check(h, tr) == "" {
+				t.Fatalf("credited incorrect disposition %s", tr.Final)
+			}
+		}
+	}
+}
+
 func TestChecksCatchViolationsSkepticEvidence(t *testing.T) {
 	t.Parallel()
 	for _, missing := range []bool{false, true} {

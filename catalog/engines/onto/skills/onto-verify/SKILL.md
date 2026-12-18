@@ -59,6 +59,14 @@ Check coverage back to the original in-scope criteria, including any supplied
 IDs and behavior spanning repositories. A passed task check covers only what
 it exercised.
 
+**Challenge universal claims before marking them pass.** Look for promises
+such as “every”, “exact” or “arbitrarily large” in the contract, design and
+accepted decisions. Trace each to the operation most likely to break it,
+including conversions and library defaults. Run a small, safe probe across
+that boundary on the unchanged candidate in the supported environment. Check
+the promised result independently. Reuse matching evidence. Include the claim,
+probe and observed outcome in the scenario evidence and skeptic pack.
+
 For a full change with a reviewed no-spec justification, verify the proposal's
 acceptance criteria, design decisions, and plan's Verify contracts without
 inventing behavioral spec deltas. Full verification still applies.
@@ -121,6 +129,14 @@ under the adversarial protocol before deciding severity. An evidence request is
 work to execute; an unsupported production-hardening demand does not expand a
 local-development contract. Real data loss and credential exposure still block.
 
+**Before recording pass**, reconcile every counterexample, including probes
+you ran yourself. A supported input that breaks a required guarantee fails
+the scenario and the round, even if regression and both skeptics passed.
+Only an applicable contract exclusion can put that input out of scope. Test
+sizes, implementation limits and runtime defaults cannot narrow the promise.
+If the endpoint is verification only, record `Result: fail` and native `fail`
+with the reproducer, then stop before repair.
+
 ### 4. Write the report
 
 Write `<workflow-root>/changes/<name>/verification.md` from the canonical template
@@ -161,7 +177,7 @@ Default to **fix** within that boundary: verify each finding against the candida
 real in-scope source defect into an unchecked repair task before changing code.
 Invalidate a previous passing report (`Result: superseded (repair <date>)`) and
 record pending unless this round already recorded fail. Preserve the recorded
-phase; unchecked tasks route back to build. Select the repair route by workflow:
+phase; unchecked tasks route back to build.
 
 Append a matching `plan.md` detail block with Owner/Repo/Cwd/Files/Change/Verify;
 load `onto-build` and continue in the same invocation. `onto-build` re-dispatches

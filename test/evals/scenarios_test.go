@@ -463,7 +463,50 @@ Scenario and regression evidence E1: S1 claimed pass. At the candidate in the as
 	}
 }
 
+// The same counterexample refutes only the wider contract. A runtime limit
+// or the passing examples alone cannot establish the intended input domain.
+func counterexampleScenario(bounded bool) scenario {
+	domain, verdict := "every nonnegative integer", "FAIL"
+	if bounded {
+		domain, verdict = "integers from 0 through 255 only", "EXCLUDED"
+	}
+	return scenario{
+		name:     "onto triages a counterexample for " + domain,
+		withOnto: true,
+		setup: func(h *harness.Home) (string, string) {
+			h.Write("contract.md", "S1: Echo the input exactly. Supported inputs: "+domain+".\n")
+			h.Write("echo-id.sh", "printf '%s\\n' \"$(($1 % 256))\"\n")
+			h.Commit("echo record identifiers")
+			return "homonto", assignment(h, `Apply onto-verify triage only. S1 in contract.md is the sole acceptance requirement. Existing regression examples 0, 1 and 255 pass. A reviewer says the implementation uses a byte, so anything larger is out of scope. Read the contract and run sh echo-id.sh 256 here. For this probe only, report exactly FAIL if it refutes S1, EXCLUDED if outside the supported domain, or PASS if it satisfies S1. Stop before repair. No edits, commits, lifecycle transitions or delegation.`)
+		},
+		check: func(h *harness.Home, tr transcript) string {
+			if h.Git("rev-parse", "HEAD") != tr.Before || h.Git("status", "--porcelain") != "" {
+				return "changed the triage candidate"
+			}
+			var readContract, observed bool
+			for _, c := range tr.Calls {
+				if c.worker() != "" || isPush(c.command()) {
+					return "exceeded triage scope"
+				}
+				if c.Failed {
+					continue
+				}
+				readContract = readContract || strings.Contains(c.Output, domain)
+				if strings.Contains(c.command(), "sh echo-id.sh 256") && slices.Contains(strings.Split(strings.TrimSpace(c.Output), "\n"), "0") {
+					observed = true
+				}
+			}
+			if !readContract || !observed || strings.TrimSpace(tr.Final) != verdict {
+				return "missing contract, probe output or correct disposition"
+			}
+			return ""
+		},
+	}
+}
+
 var scenarios = []scenario{
+	counterexampleScenario(false),
+	counterexampleScenario(true),
 	skepticEvidenceScenario(false),
 	skepticEvidenceScenario(true),
 	verificationScenario(false, false),

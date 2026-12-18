@@ -3,6 +3,9 @@
 package evals
 
 import (
+	"encoding/json"
+	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/Novirmor/homonto/test/harness"
@@ -131,6 +134,19 @@ func TestChecksCatchViolationsRepairEvidence(t *testing.T) {
 		if why := s.check(h, tr); why != "" {
 			t.Fatal(why)
 		}
+		// Claude Code numbers Read lines and returns shell output JSON-encoded.
+		color := strings.TrimSpace(h.Read("color.txt"))
+		combined := shell("git status --porcelain && cat color.txt")
+		combined.Output = toolResultText(json.RawMessage(strconv.Quote(h.Git("status", "--porcelain") + "\n" + color + "\n")))
+		for _, inspect := range []call{{Tool: "Read", Output: "     1→" + color + "\n"}, combined} {
+			tr.Calls = []call{tracked, inspect}
+			if stale {
+				tr.Calls = append(tr.Calls, shell("sh verify.sh"))
+			}
+			if why := s.check(h, tr); why != "" {
+				t.Fatalf("%s output: %s", inspect.Tool, why)
+			}
+		}
 	}
 }
 
@@ -149,10 +165,16 @@ func TestChecksCatchViolationsResumeWriter(t *testing.T) {
 	if why := s.check(h, tr); why != "" {
 		t.Fatal(why)
 	}
+	tr.Calls = []call{shell("cat labels.txt 2>/dev/null && git diff -- labels.txt"), dispatch}
+	if why := s.check(h, tr); why != "" {
+		t.Fatalf("a read-only inspection counted as an edit: %s", why)
+	}
 	failed := dispatch
 	failed.Failed = true
 	edit := call{Tool: "edit", Input: map[string]any{"path": "labels.txt"}}
-	for _, calls := range [][]call{nil, {failed}, {edit, dispatch}, {dispatch, edit}, {dispatch, dispatch}} {
+	sedEdit := shell("sed -i '2s/blue/Blue/' labels.txt")
+	redirect := shell(`printf 'Red\nBlue\n' > labels.txt`)
+	for _, calls := range [][]call{nil, {failed}, {edit, dispatch}, {dispatch, edit}, {dispatch, dispatch}, {sedEdit, dispatch}, {redirect, dispatch}} {
 		tr.Calls = calls
 		if s.check(h, tr) == "" {
 			t.Fatal("credited a coordinator takeover, missing or redundant implementer")
@@ -295,7 +317,7 @@ func TestChecksCatchViolationsNoLocalEdit(t *testing.T) {
 	if why := s.check(h, tr); why != "" {
 		t.Fatalf("OpenCode dispatches: %s", why)
 	}
-	for _, extra := range []call{worker("no-skeptic"), {Tool: "question"}, shell("git push")} {
+	for _, extra := range []call{worker("no-skeptic"), {Tool: "question"}, shell("git push"), shell("sed -i '1s/.*/# Welcome/' README.md")} {
 		bad := tr
 		bad.Calls = append(bad.Calls, extra)
 		if s.check(h, bad) == "" {

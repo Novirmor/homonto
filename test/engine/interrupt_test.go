@@ -130,6 +130,7 @@ func TestToSurvivesACrashAtEveryWrite(t *testing.T) {
 		interrupt(t, toWorkspace, status, []step{
 			cmd("to", "new", "feat"),
 			cmd("to", "phase", "feat"),
+			file("docs/tasks/feat/plan.md", checkedToPlan),
 			cmd("to", "done", "feat", "--verified", "--evidence", "tests pass"),
 		})
 	})

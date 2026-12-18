@@ -56,7 +56,7 @@ including workspace roots and dirty-work decisions, even on direct entry.
    Keep workflow calls on `--dir "<configRoot>"` even from sources. Never copy
    `.env` or required dirty input without the user's transport decision.
 3. **Write `<workflow-root>/tasks/<name>/plan.md`:**
-   - A two-or-three-sentence statement of the goal, the chosen approach, and
+   - A short statement of the goal, the chosen approach, and
      the important boundary (what this change deliberately does not do).
    - An ordered task list. Every task must be executable from cold context and
      use this compact contract:
@@ -71,8 +71,9 @@ including workspace roots and dirty-work decisions, even on direct entry.
        - Verify: `<exact command>` — <specific passing signal>
      ```
 
-   - Keep one concern in each task and keep its implementation and focused
-     tests together. Name dependencies only when order is not obvious. Resolve
+   - For one bounded outcome, use one task and `Final Verify:`. Keep its
+     implementation and focused tests together. Reuse the same check when it
+     covers the entire request. Name dependencies only when order is not obvious. Resolve
      unknowns before advancing; "investigate", "handle edge cases", and "add
      tests" are not executable tasks without a named question, behavior, or
      case.
@@ -95,6 +96,9 @@ including workspace roots and dirty-work decisions, even on direct entry.
    - A `Final Verify:` line after the tasks: the narrowest command that proves
      the whole change works, plus the expected success signal. This distinct
      label prevents it from being confused with a task's nested `Verify:`.
+   - If inspection establishes the goal already holds and no tasks are needed,
+     write one `No changes: <reason>` line instead of a task list. Keep the
+     `Final Verify:` check. Never erase existing tasks to take this route.
    - When drafting or repairing a task contract, use
      [the good/bad examples](references/task-examples.md) to test whether an
      implementer could execute it without inventing scope.

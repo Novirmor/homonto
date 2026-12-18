@@ -183,7 +183,7 @@ pause.
 | `to-skeptic` | to | Attacks the "it works" claim before archiving. Each completed pass must describe the unchanged final candidate; a code change means a new pass. |
 | `no-implementer` | no | Implements the assigned change and runs the verification the task warrants. No delegation, workflow state, or publication. |
 | `no-reviewer` | no | Reviews one implementation diff for correctness and task conformance. |
-| `no-skeptic` | no | Independently challenges final-candidate claims and evidence. |
+| `no-skeptic` | no | Independently challenges final-candidate claims and evidence when required. Off by default. |
 | `h-spike` | h | Researches an issue from a supplied packet; returns findings, candidate code paths, unknowns, risks, and a workflow recommendation. |
 | `h-review` | h | Reviews a PR from a supplied context packet (metadata, diff, linked issues, checks, existing threads); ranked findings. Several run concurrently across PRs or lenses. |
 

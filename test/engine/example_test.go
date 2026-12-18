@@ -171,6 +171,8 @@ func TestOntoExample(t *testing.T) {
 	w.ok("onto", "doctor")
 }
 
+const checkedToPlan = "- [x] Update fixture\n  - Files: app.sh\n  - Change: update output\n  - Verify: run app.sh\nFinal Verify: check output\n"
+
 func TestToExample(t *testing.T) {
 	t.Parallel()
 	w := newWorkspace(t, "to")
@@ -188,6 +190,9 @@ func TestToExample(t *testing.T) {
 	if out := w.ok("to", "handoff", "feat-a"); !strings.Contains(out, "phase: do") {
 		t.Fatalf("handoff must report the phase:\n%s", out)
 	}
+	w.refuses("to", "done", "feat-a", "--verified", "--evidence", "verify command passed")
+	w.write(a+"plan.md", checkedToPlan)
+	w.refuses("to", "done", "feat-a", "--verified")
 	w.ok("to", "done", "feat-a", "--verified", "--evidence", "verify command passed")
 	archive := w.archived("tasks", "feat-a")
 	w.has(archive+"/to-state.yaml", "phase: done")
@@ -212,11 +217,12 @@ func TestToExample(t *testing.T) {
 		t.Fatal("the records of a scoped change stay in the config repository")
 	}
 	w.ok("to", "phase", "coordinated")
+	w.write("docs/tasks/coordinated/plan.md", checkedToPlan)
 	w.commit("coordinated at do")
 	svc.write("dirty", "dirty\n")
-	w.refuses("to", "done", "coordinated", "--verified")
+	w.refuses("to", "done", "coordinated", "--verified", "--evidence", "checks passed")
 	svc.commit("clean")
-	w.ok("to", "done", "coordinated", "--verified")
+	w.ok("to", "done", "coordinated", "--verified", "--evidence", "checks passed")
 	w.commit("coordinated done")
 
 	// Doctor reports a change stuck between its terminal state and its

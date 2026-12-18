@@ -212,6 +212,10 @@ func TestCompletedCleanupAndIncompleteIntegration(t *testing.T) {
 			t.Fatal(err)
 		}
 		command(t, native("to"), "phase", "complete", "--dir", l.ConfigRoot)
+		write(t, filepath.Join(l.WorkflowRoot, "tasks/complete/plan.md"), "No changes: fixture already matches\nFinal Verify: inspect fixture\n")
+		if err := workspace.Checkpoint(l, []string{"tasks/complete/plan.md"}, "review fixture"); err != nil {
+			t.Fatal(err)
+		}
 		command(t, native("to"), "done", "complete", "--verified", "--evidence", "fixture verification", "--dir", l.ConfigRoot)
 		p := preview(t, l, "to", "complete", "")
 		if p.Lifecycle != "completed" || p.Status != "cleanup-pending" {

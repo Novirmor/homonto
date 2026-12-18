@@ -1,7 +1,6 @@
 // Package tocli implements the `to` binary: the minimal coding framework's
-// bookkeeper. It is the sole writer of to-state.yaml, it is git-blind, and
-// it enforces no evidence gates — `done --verified` is a self-asserted
-// checkbox, not a guarantee. Rigor lives in the to-* skills, not here.
+// bookkeeper. It owns to-state.yaml and checks the completion record;
+// verification itself is performed by the caller.
 package tocli
 
 import (

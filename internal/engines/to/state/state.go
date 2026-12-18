@@ -52,20 +52,21 @@ var validPhases = map[string]bool{
 	PhaseAbandoned: true,
 }
 
-// State records source authority, not mutable Git facts such as HEAD or dirt.
+// State records source authority and an optional terminal commit snapshot.
 // Verified is a self-asserted checkbox, not a guarantee; Evidence is the
-// optional text asserted alongside it (`to done --evidence`), recorded
+// text asserted alongside it (`to done --evidence`), recorded
 // verbatim and never checked — it makes a real verification distinguishable
 // from a skipped one after the fact, nothing more.
 type State struct {
-	SchemaVersion int    `yaml:"schema_version,omitempty" json:"schema_version,omitempty"`
-	ID            string `yaml:"id,omitempty" json:"id,omitempty"`
-	Change        string `yaml:"change" json:"change"`
-	Phase         string `yaml:"phase" json:"phase"`
-	Created       string `yaml:"created,omitempty" json:"created,omitempty"`
-	Finished      string `yaml:"finished,omitempty" json:"finished,omitempty"`
-	Verified      bool   `yaml:"verified,omitempty" json:"verified,omitempty"`
-	Evidence      string `yaml:"evidence,omitempty" json:"evidence,omitempty"`
+	SchemaVersion   int               `yaml:"schema_version,omitempty" json:"schema_version,omitempty"`
+	ID              string            `yaml:"id,omitempty" json:"id,omitempty"`
+	Change          string            `yaml:"change" json:"change"`
+	Phase           string            `yaml:"phase" json:"phase"`
+	Created         string            `yaml:"created,omitempty" json:"created,omitempty"`
+	Finished        string            `yaml:"finished,omitempty" json:"finished,omitempty"`
+	Verified        bool              `yaml:"verified,omitempty" json:"verified,omitempty"`
+	Evidence        string            `yaml:"evidence,omitempty" json:"evidence,omitempty"`
+	CompletionHeads map[string]string `yaml:"completion_heads,omitempty" json:"completion_heads,omitempty"`
 	// Unversioned records retain legacy scope. Versioned records pin both the
 	// scope model and each selected authority's canonical Git common directory.
 	Repos     []string            `yaml:"repos,omitempty" json:"repos,omitempty"`
@@ -90,6 +91,11 @@ func (s State) Validate() error {
 			return fmt.Errorf("to-state: repos must contain unique non-empty declared repo names")
 		}
 		seenRepos[repo] = true
+	}
+	for alias, head := range s.CompletionHeads {
+		if s.Phase != PhaseDone || !s.Verified || !canonicalCommit.MatchString(head) || !(seenRepos[alias] || alias == "" && s.RepoMode != SourceExplicit) {
+			return fmt.Errorf("to-state: invalid completion head for %q", alias)
+		}
 	}
 	return nil
 }

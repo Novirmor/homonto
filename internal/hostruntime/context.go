@@ -40,6 +40,7 @@ type SnapshotChange struct {
 	TasksCompleted int64    `json:"tasksCompleted"`
 	TasksTotal     int64    `json:"tasksTotal"`
 	VerifyResult   string   `json:"verifyResult,omitempty"`
+	Delivery       string   `json:"delivery,omitempty"`
 	Integration    string   `json:"integration,omitempty"`
 	Pending        []string `json:"pending"`
 }
@@ -110,7 +111,7 @@ func validSnapshotChange(c any) bool {
 			return false
 		}
 	}
-	for _, k := range []string{"derivedPhase", "verifyResult", "integration"} {
+	for _, k := range []string{"derivedPhase", "verifyResult", "delivery", "integration"} {
 		if x, has := cm[k]; has {
 			if _, ok := text(x); !ok {
 				return false

@@ -1,12 +1,25 @@
 # No task execution
 
-This reference owns the parent coordination contract for both `/no` and callers
-such as h resolve. The no skill remains an informational inventory of its three
-workers; no lifecycle plan, phase or binary is required.
+For `/no` and callers such as `/h-resolve-ticket`, the parent owns commits,
+integration and publication. This task selects `no` exclusively, including on
+resume. Never invoke onto/to or create their lifecycle records.
 
-For an expert consultation, pass the selected skill, findings and acceptance
-criteria to `no-implementer`. Domain review supplements `no-reviewer` and
-never changes the final skeptic policy.
+## Before writing
+
+Use the request or caller's brief directly: identify the observable outcome,
+scope, check and authorized endpoint. Reuse supplied criteria and decisions
+without writing a separate plan. On resume, first reconcile the existing task,
+candidate and delivery as described below.
+
+Read `references/workspace.md` when generated, otherwise inspect the active
+configuration. Inspect affected checkouts. Preserve unrelated work; ask once
+about exact dirty paths without a disposition. Never initialize Git, stash,
+reset, copy private inputs or commit user edits as automatic setup.
+
+Ask once about existing checkouts versus worktrees, including per-repo exceptions,
+unless already chosen. Reuse the choice on resume. If isolation is impossible,
+report the blocker. For schema 2 with declared repos, use the workspace steps
+below even for one repository.
 
 Use the native question tool (OpenCode's built-in `question` tool, Claude Code's `AskUserQuestion`, Antigravity's `ask_question`) for every question to the user, including
 clarifications, free-form input and confirmations. Always display the native dialog
@@ -14,62 +27,63 @@ box, including on standalone entry. If unavailable, denied or dismissed, preserv
 state and report the pending input; do not fall back to chat or shell prompts or
 infer consent. Workers return questions to the parent, never prompt the user.
 
-This task selects `no` exclusively, even when other engines are installed. Keep
-that choice on resume. Never invoke onto/to or create their lifecycle records.
-Read the no skill's generated `references/workspace.md` when present for declared
-roots; otherwise inspect the active configuration. Inspect affected checkouts
-before writes and preserve unrelated work. Ask once about exact dirty paths when
-no existing disposition covers them. Never initialize Git, stash, reset, copy
-private inputs or commit user edits as automatic setup.
+## Implement, check and review
 
-For a new task, ask once whether to use existing checkouts or worktrees unless
-the request already selects them, including per-repo exceptions; preserve the
-answer on resume. In schema 2 with declared
-repos, the parent creates or resumes the shared task with
-`homonto workspace task create NAME --engine no --repo ALIAS --isolation MODE`
-(repeat `--repo`), then `homonto workspace task inspect NAME`. Pass the actual
-`--config` path. These commands require schema 2 and declared repos; shared
-`.homonto/workspace-tasks` bookkeeping is not an engine lifecycle or plan.
-Ask for disposition of dirty verification inputs; an explicitly approved clean
-snapshot uses `--isolation-override ALIAS=worktree` and preserves original edits.
+Follow the [task loop](../../homonto/references/execution.md#task-loop) for
+each outcome. Keep acceptance in session evidence, without adding a checklist.
 
-The parent chooses dependencies and concurrency: one repository per implementer
-assignment and one writer per checkout. Supply each worker the selected engine,
-writable alias and absolute checkout, base, task/verification contract, and all
-declared repo paths for reading. Writes outside the assigned repo are forbidden
-by the assignment, not a runtime sandbox. Continue independent work around
-blockers; pause dependent work. No scheduler or cross-session reservation exists.
+1. Give `no-implementer` the outcome, acceptance criteria, verification, engine,
+   writable alias, absolute checkout, base and declared read paths. Include any
+   consulted expert's skill and findings. Keep one repository per implementer
+   assignment and one writer per checkout. Only the assigned checkout is
+   writable; this is a rule, not a sandbox or cross-session lock.
+   Follow [worker availability](../../homonto/references/execution.md#worker-availability)
+   for dispatch, gaps and blockers.
+2. Inspect the returned diff and check results against each criterion. Reuse
+   [candidate-bound evidence](../../homonto/references/execution.md#candidate-bound-verification)
+   only when coverage and inputs match. Run missing or invalidated checks.
+3. Pause writers in each completed checkout for `no-reviewer`. Give it the
+   criteria, base, candidate and evidence. Resolve findings and recheck repairs
+   before dependent work. For multiple
+   repos, [coordinate independent assignments](../../homonto/references/execution.md#parallel-repository-assignments)
+   around blockers, pause dependents, review candidates in parallel, then review
+   combined interfaces and integration evidence. Ask before partial delivery.
+4. After verification (including applicable workspace checks), resolve the
+   [final skeptic policy](../../homonto/references/final-skeptic.md) for `no`.
+   It defaults to `off`: keep `no-implementer` and `no-reviewer`, and dispatch
+   `no-skeptic` only for required passes. Experts never replace `no-reviewer`.
+   [Triage findings](../../homonto/references/review-triage.md), repair in-scope
+   defects and recheck affected claims. Repeat verification and all required
+   skeptic passes on the new candidate, including after a tree-changing
+   integration and before push.
 
-Implementers return edits and evidence. The parent owns commits, integration,
-and publication. Review completed repo candidates in parallel with no writers
-in those checkouts, then review combined interfaces and integration evidence.
-For a recorded workspace task, commit candidates, pause participating writers,
-and run
-`homonto workspace task check NAME --writers-paused`. Named configured checks
-run when any listed repo changes, using pinned clean commits for unchanged
-inputs and the generated checkout-aware JSON context. Later changes invalidate
-results. Choose fallback verification only if no configured check matches;
-never substitute for a configured failure. Ask before partial delivery.
-After final verification and separate reviewer passes, apply the shared
-[final skeptic policy](../../homonto/references/final-skeptic.md) using
-`no-skeptic`. Triage findings under the shared review policy; repair confirmed
-in-scope defects and repeat verification and every required skeptic pass against
-the resulting candidate. The skeptic does not replace `no-reviewer`. Record
-policy, counts, rationale and outcomes in the session evidence and handoff.
-If integration changes the tree, repeat verification and the policy before push.
-At delivery, run the recorded task's
-`homonto workspace task cleanup NAME --yes` without asking. It removes clean
-task-owned worktrees; an integrated branch is released, an unmerged PR
-delivery keeps its branch.
+## Workspace steps (schema 2 with declared repos only)
 
-For legacy configuration without workspace-task support, retain the confirmed
-checkout choice and evidence in the session/handoff; do not invoke unsupported
-task commands or create onto/to records. If requested isolation cannot be safely
-established, report the concrete blocker rather than silently changing the choice.
+The parent passes the actual `--config` path to each command:
 
-Finish at the caller's requested endpoint. Keep candidate/base/tree OIDs,
-verification outputs, integration targets and publication identities in session
-evidence and the handoff. On resume inspect existing task metadata when present,
-reconcile candidate reachability and remote delivery, and perform the first
-missing action; missing evidence requires fresh verification, not a fabricated
-record or a duplicate task. Publication still needs the caller's authority.
+- **Before writes:** `homonto workspace task create NAME --engine no --repo ALIAS --isolation MODE`
+  (repeat `--repo`), then `homonto workspace task inspect NAME`. On resume
+  inspect instead of creating. Ask about dirty verification inputs; only use
+  `--isolation-override ALIAS=worktree` for an explicitly approved clean snapshot.
+- **Before final review:** commit candidates, pause participating writers and run
+  `homonto workspace task check NAME --writers-paused`. A change in any listed
+  repo triggers its configured checks with pinned clean unchanged inputs and
+  checkout-aware JSON context. Use fallback checks only when none match;
+  never substitute for a configured failure.
+- **At delivery:** run `homonto workspace task cleanup NAME --yes` without
+  asking. It removes clean task-owned worktrees, releases integrated branches
+  and keeps unmerged PR branches.
+
+## Finish or resume
+
+Continue to the requested endpoint. Report the outcome, checks, review gaps
+and actual delivery. A verified commit is not a delivered PR. Publication
+needs the caller's authority.
+If blocked, name the unfinished action and what would unblock it.
+
+Keep checkout choices, base/candidate/tree OIDs, check outputs, review results,
+skeptic policy, counts and rationale, integration targets and publication
+identities in session evidence and the handoff. On resume inspect existing
+task metadata when present, check candidate reachability and remote delivery,
+and perform the first missing action. Reverify missing evidence; never invent
+a record or duplicate a task.

@@ -2,8 +2,9 @@
 
 Read the policy from `homonto final-skeptic <engine> --config CONFIG`
 for the selected engine (`onto` or `no`). If the command is unavailable,
-use `two` and record the fallback. An invalid configuration or another command
-failure is not unavailability; fix it or report a blocker.
+use `off` for `no` and `two` for `onto`, and record the fallback. An invalid
+configuration or another command failure is not unavailability; fix it or
+report a blocker.
 
 - `off`: zero passes, intentionally disabled.
 - `one`: one completed independent pass; additional distinct lenses may be used.

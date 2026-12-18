@@ -7,7 +7,9 @@ import (
 	"sort"
 
 	"github.com/Novirmor/homonto/internal/engines/onto/state"
+	toplan "github.com/Novirmor/homonto/internal/engines/to/plan"
 	"github.com/Novirmor/homonto/internal/workcli"
+	"github.com/Novirmor/homonto/internal/workflowstatus"
 	"github.com/spf13/cobra"
 )
 
@@ -15,12 +17,14 @@ import (
 // when a change directory exists but its state is missing or malformed —
 // status reports it rather than failing the whole listing.
 type statusEntry struct {
-	Change   string   `json:"change"`
-	Phase    string   `json:"phase,omitempty"`
-	Created  string   `json:"created,omitempty"`
-	Verified bool     `json:"verified,omitempty"`
-	Repos    []string `json:"repos,omitempty"`
-	Error    string   `json:"error,omitempty"`
+	Change    string           `json:"change"`
+	Phase     string           `json:"phase,omitempty"`
+	Created   string           `json:"created,omitempty"`
+	Verified  bool             `json:"verified,omitempty"`
+	Repos     []string         `json:"repos,omitempty"`
+	Progress  *toplan.Progress `json:"progress,omitempty"`
+	PlanError string           `json:"planError,omitempty"`
+	Error     string           `json:"error,omitempty"`
 }
 
 // statusCmd builds "to status": read-only, with config-free legacy recovery.
@@ -33,12 +37,16 @@ func statusCmd() *cobra.Command {
 		dir      string
 		jsonMode bool
 		all      bool
+		delivery bool
 	)
 
 	cmd := &cobra.Command{
 		Use:   "status",
 		Short: "List active changes and their phases (read-only; --all adds the onto workflow's)",
 		RunE: func(cmd *cobra.Command, _ []string) error {
+			if delivery {
+				return deliveryStatus(cmd, dir, jsonMode)
+			}
 			entries, err := collectStatus(dir)
 			if err != nil {
 				return err
@@ -90,15 +98,51 @@ func statusCmd() *cobra.Command {
 	cmd.Flags().StringVar(&dir, "dir", ".", "workspace root to inspect")
 	cmd.Flags().BoolVar(&jsonMode, "json", false, "emit the result as JSON")
 	cmd.Flags().BoolVar(&all, "all", false, "also list the onto workflow's active changes (combined inventory)")
+	cmd.Flags().BoolVar(&delivery, "delivery", false, "list verified to generations for archive or delivery recovery (local records only)")
+	cmd.MarkFlagsMutuallyExclusive("all", "delivery")
 	return cmd
+}
+
+func deliveryStatus(cmd *cobra.Command, root string, jsonMode bool) error {
+	wf, err := workcli.WorkflowRoot(root)
+	if err != nil {
+		return err
+	}
+	if err := validateWorkflowDir(root, archiveDir(root)); err != nil {
+		return err
+	}
+	tasks, findings := workflowstatus.ReadToDelivery(wf)
+	if jsonMode {
+		return printJSON(cmd, map[string]any{"tasks": tasks, "findings": findings})
+	}
+	for _, task := range tasks {
+		cmd.Printf("%s\t%s\tdelivery=%s\tid=%s\t%s\n", task.Change, task.RecoveryAction, task.Delivery, task.Identity, task.Path)
+	}
+	for _, f := range findings {
+		cmd.Printf("%s\tinvalid\t%s\n", f.Change, f.Message)
+	}
+	if len(tasks) == 0 && len(findings) == 0 {
+		cmd.Println("no verified to records")
+	}
+	return nil
 }
 
 // phaseOf renders one entry's status column (phase, with repo scope).
 func phaseOf(e statusEntry) string {
-	if len(e.Repos) == 0 {
-		return e.Phase
+	phase := e.Phase
+	if len(e.Repos) > 0 {
+		phase += fmt.Sprintf("\trepos=%v", e.Repos)
 	}
-	return fmt.Sprintf("%s\trepos=%v", e.Phase, e.Repos)
+	if e.PlanError != "" {
+		return phase + "\tplan.md: " + e.PlanError
+	}
+	if p := e.Progress; p != nil && p.Total > 0 {
+		phase += fmt.Sprintf("\t%d/%d", p.Completed, p.Total)
+		if p.FirstUncheckedLine > 0 {
+			phase += fmt.Sprintf("\tfirst open: plan.md:%d", p.FirstUncheckedLine)
+		}
+	}
+	return phase
 }
 
 // collectSiblingStatus lists the onto workflow's active changes (name and
@@ -172,14 +216,32 @@ func collectStatus(root string) ([]statusEntry, error) {
 			entries = append(entries, statusEntry{Change: name, Error: err.Error()})
 			continue
 		}
-		entries = append(entries, statusEntry{
+		e := statusEntry{
 			Change:   name,
 			Phase:    st.Phase,
 			Created:  st.Created,
 			Verified: st.Verified,
 			Repos:    st.Repos,
-		})
+		}
+		if !st.Terminal() {
+			progress, err := scanPlan(planPath(root, name))
+			if err != nil {
+				e.PlanError = err.Error()
+			} else {
+				e.Progress = &progress
+			}
+		}
+		entries = append(entries, e)
 	}
 	sort.Slice(entries, func(i, j int) bool { return entries[i].Change < entries[j].Change })
 	return entries, nil
+}
+
+func scanPlan(path string) (toplan.Progress, error) {
+	f, err := openPlan(path)
+	if err != nil {
+		return toplan.Progress{}, err
+	}
+	defer f.Close()
+	return toplan.Scan(f)
 }

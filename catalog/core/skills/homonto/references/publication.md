@@ -197,8 +197,16 @@ resolve head repository canonical ID/host independently. Reuse exactly one OPEN
 PR whose head repo ID/host, owner/ref, delivered head OID, base repo ID/host, and
 target branch all match. Several exact matches are ambiguous; identity lookup
 failure is unresolved, not no match. Create only after complete enumeration proves
-no match, using an explicit fork-qualified head when required. Reconcile a lost
-create response before retrying. Recheck OPEN and exact identity immediately before
+no match, using an explicit fork-qualified head when required.
+
+After a lost push or create response, check the exact remote ref and any known
+PR number first. Without a number, paginate **all states** (`--state all`),
+including CLOSED and MERGED, and check canonical identities and pinned OIDs
+before another write. A matching merge may already satisfy the requested endpoint;
+inspect the result. A closed PR, changed head, ambiguous result or incomplete
+lookup does not authorize a replacement. Retry creation only after establishing
+absence and rechecking the pinned remote head. An empty OPEN list is insufficient.
+Recheck OPEN and exact identity immediately before
 any continuation work and again before each push. Closed/merged PRs are a blocker
 for continuation, not permission to reopen or create a replacement automatically.
 

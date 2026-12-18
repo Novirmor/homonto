@@ -10,6 +10,11 @@ import (
 	"github.com/Novirmor/homonto/internal/engines/to/state"
 )
 
+func requireCleanScope(root string, st tostate.State) error {
+	_, err := cleanExecutionDirs(root, st)
+	return err
+}
+
 func git(t *testing.T, dir string, args ...string) {
 	t.Helper()
 	out, err := exec.Command("git", append([]string{"-C", dir}, args...)...).CombinedOutput()

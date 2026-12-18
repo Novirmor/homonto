@@ -139,7 +139,8 @@ func TestNewRefusesArchivedNameWithRetainedBinding(t *testing.T) {
 		t.Fatal(err)
 	}
 	run(t, false, "phase", "recurring", "--dir", l.ConfigRoot)
-	run(t, false, "done", "recurring", "--verified", "--dir", l.ConfigRoot)
+	writeFile(t, planPath(l.ConfigRoot, "recurring"), completedPlan)
+	run(t, false, "done", "recurring", "--verified", "--evidence", "go test passed", "--dir", l.ConfigRoot)
 	archive := filepath.Join(findArchived(l.ConfigRoot, "recurring"), tostate.FileName)
 	before, err := os.ReadFile(archive)
 	if err != nil {

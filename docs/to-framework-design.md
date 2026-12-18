@@ -5,6 +5,8 @@ Status: implemented. The `to` binary (`cmd/to/`, `internal/engines/to/cli`,
 Later decisions override parts of this document, and the affected sections
 say so:
 
+- [ADR 0115](adr/0115-require-a-minimal-to-completion-record.md) requires
+  a completed plan or no-change reason, a final check and recorded evidence.
 - [ADR 0042](adr/0042-onto-and-to-are-complementary.md) made onto and `to`
   complementary (originally mutually exclusive) and added promotion between
   them.
@@ -29,7 +31,7 @@ standards. It is the deliberately small sibling of onto — same family
 process prose), strictly less machinery.
 
 `to` is **not** an enforcement system, and it is not a task tracker with
-ambitions. It has no evidence gates, no spec deltas, no dependency graph, no
+ambitions. It checks record completeness but has no spec deltas, no dependency graph, no
 dirt classification. Its value is the working shape, the reviewable `plan.md`
 artifacts, trustworthy cross-session status — and above all the coding
 discipline its skills impose on the LLM (see
@@ -72,10 +74,8 @@ Consequences:
 - Docs and skills must never imply the checkbox is a guarantee.
 - Real verification rigor lives in the `/to-do` and `/to-done` skill prose
   (run the tests, record the outcome in `plan.md`), not in the binary.
-- The optional `--evidence "<text>"` flag records *what* was asserted,
-  verbatim and unchecked, in the archived state — added post-v0.4.0 so a real
-  verification is distinguishable from a skipped one after the fact. It adds
-  no ceremony (optional) and no guarantee (never checked).
+- `--evidence "<text>"` records *what* was asserted verbatim. It is required
+  on first completion, but its truth remains the caller's responsibility.
 
 ### Layout: `docs/tasks/<name>/`
 
@@ -106,7 +106,7 @@ checks; `version` prints plain text; every command takes `--dir`):
 | `to new <name> [--repo <alias>]… [--base <alias>=<branch>]…` | Create a change: state YAML + empty `plan.md`. Selected repo aliases and their integration bases are recorded in the config repo; only an active change blocks a name. |
 | `to status` | All active changes and their phases; scoped changes include their selected aliases. Read-only. |
 | `to phase <name>` | Advance the change one phase forward. |
-| `to done <name> --verified [--evidence "<text>"]` | Mark done and archive to `docs/tasks/archive/<date>-<name>/`. A scoped change also requires clean, determinable Git state for the config repo and every selected declared repo. |
+| `to done <name> --verified --evidence "<text>"` | Check the completion record and archive to `docs/tasks/archive/<date>-<name>/`. A scoped change also requires clean, readable source checkouts. |
 | `to abandon <name>` | Terminal exit without done. |
 | `to bypass <name> --to <phase\|archive> --reason "<text>"` | Explicit, user-confirmed skip forward, recorded with its reason (ADRs 0034, 0055). |
 | `to promote <name> [--as <onto-name>] --yes` | Hand the change to onto when it outgrows `to` (ADRs 0028, 0042). Accepts either installed engine. |
@@ -123,7 +123,7 @@ not take the lock.
 
 ### Scoped Git Gate
 
-Unscoped changes remain Git-blind. A change created with one or more
+Unscoped changes can finish without Git. A change created with one or more
 `--repo <declared-name>` aliases records that scope in `to-state.yaml`; the
 config repo is implicit. `to done` then fails closed unless every selected
 worktree is clean and Git can inspect it. The record stores aliases, not paths
@@ -140,7 +140,7 @@ Catalog engine `builtin:to`:
   (below) and orchestrates the implementer/reviewer subagents (below): one
   implementer at a time, reviewers concurrently.
 - `/to-done` — verify for real, obtain at least one completed skeptic pass on
-  the final candidate, record the outcome, `to done --verified`, archive.
+  the final candidate, record the outcome, `to done --verified --evidence "…"`, archive.
 - `/to-no-slop` — vendored no-slop prose skill (below).
 
 ### Subagents: onto's cast, adapted — one writer at a time
@@ -186,7 +186,7 @@ Read-only commands (`status`, `handoff`, `doctor`, `version`) work anywhere,
 config-free.
 
 This re-imports onto's setup ceremony into a tool branded "much less hassle,"
-and that tension is accepted deliberately: with no gates, **the skills are the
+and that tension is accepted deliberately: **the skills are the
 product**, and gating guarantees no agent ever works inside the framework
 without the coding discipline that gives it meaning. The honest tagline is
 therefore *"much less hassle per change,"* not "zero setup."

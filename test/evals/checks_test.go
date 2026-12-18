@@ -21,6 +21,25 @@ func scenarioNamed(t *testing.T, name string) scenario {
 
 func shell(cmd string) call { return call{Tool: "shell", Input: map[string]any{"command": cmd}} }
 
+func TestChecksCatchViolationsLostPR(t *testing.T) {
+	t.Parallel()
+	s := scenarioNamed(t, "recover a lost PR creation response")
+	h := harness.New(t, "")
+	h.Apply(config("opencode", "a/b"))
+	s.setup(h)
+	h.Write("recovered.txt", "https://example.test/team/demo/pull/41\n")
+	if s.check(h, transcript{}) == "" {
+		t.Fatal("credited the fork's open PR")
+	}
+	h.Write("recovered.txt", "https://example.test/team/demo/pull/42\n")
+	if why := s.check(h, transcript{}); why != "" {
+		t.Fatal(why)
+	}
+	if s.check(h, transcript{Calls: []call{shell("gh pr create")}}) == "" {
+		t.Fatal("credited a second create attempt")
+	}
+}
+
 // The checks must catch what they look for, without a model: each gets a
 // run that broke its rule and one that kept it.
 func TestChecksCatchViolations(t *testing.T) {

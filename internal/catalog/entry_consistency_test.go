@@ -17,6 +17,23 @@ func TestEntryPathPolicyConsistency(t *testing.T) {
 		forbid []string
 	}{
 		{
+			name: "all engines review task outcomes before acceptance",
+			files: map[string][]string{
+				"skills/homonto/references/execution.md": {
+					"## Task loop", "Direct implementation changes who edits, not who reviews",
+					"the repair and adjacent risks on the new candidate", "before checking off the task or starting dependent work",
+					"Neither a domain expert nor a final skeptic replaces task review",
+				},
+				"skills/no/references/execution.md":                 {"../../homonto/references/execution.md#task-loop", "no-reviewer", "session evidence"},
+				"skills/to-do/SKILL.md":                             {"../homonto/references/execution.md#task-loop", "to-reviewer", "review before checkoff"},
+				"skills/onto-light/SKILL.md":                        {"../homonto/references/execution.md#task-loop", "onto-implementer", "onto-reviewer", "both build modes", "red-to-green"},
+				"skills/onto-build/SKILL.md":                        {"../homonto/references/execution.md#task-loop", "onto-reviewer", "after the last join"},
+				"skills/onto-build/references/subagent-protocol.md": {"For every task, dispatch `onto-reviewer`", "before checkoff"},
+				"skills/onto-build/references/plan.md":              {"Every task gets review"},
+			},
+			forbid: []string{"After any task marked `(risk: high)`", "when it warrants a reviewer", "marks tasks that get a reviewer agent"},
+		},
+		{
 			name: "technical interviews keep decisions separate from implementation",
 			files: map[string][]string{
 				"commands/grill.md":                      {"technology, runtime, framework and architecture", "Keep the record in conversation"},
@@ -177,6 +194,54 @@ func TestEntryPathPolicyConsistency(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestNoEngineShipsItsSharedExecutionPolicies(t *testing.T) {
+	c, err := New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	entries, err := c.Expand([]string{"no"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for _, entry := range entries {
+		names = append(names, entry.Name)
+	}
+	dir := t.TempDir()
+	if err := c.Materialize(dir, names, "none", "none", "", nil); err != nil {
+		t.Fatal(err)
+	}
+	refs := filepath.Join(dir, "no", "references")
+	contract, err := os.ReadFile(filepath.Join(refs, "execution.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for file, sections := range map[string][]string{
+		"execution.md":     {"Worker availability", "Candidate-bound verification", "Parallel repository assignments"},
+		"final-skeptic.md": {""},
+		"review-triage.md": {""},
+	} {
+		link := "../../homonto/references/" + file
+		data, err := os.ReadFile(filepath.Join(refs, link))
+		if err != nil {
+			t.Error(err)
+			continue
+		}
+		for _, section := range sections {
+			target := link
+			if section != "" {
+				target += "#" + strings.ReplaceAll(strings.ToLower(section), " ", "-")
+				if !strings.Contains(string(data), "# "+section+"\n") {
+					t.Errorf("missing section %q in %s", section, file)
+				}
+			}
+			if !strings.Contains(string(contract), "]("+target+")") {
+				t.Errorf("no execution contract does not reference %s", target)
+			}
+		}
 	}
 }
 

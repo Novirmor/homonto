@@ -429,7 +429,10 @@ func (w Workflow) FinalSkepticFor(engine string) string {
 	if w.FinalSkeptic != nil {
 		return *w.FinalSkeptic
 	}
-	if engine == "onto" || engine == "no" {
+	switch engine {
+	case "no":
+		return "off"
+	case "onto":
 		return "two"
 	}
 	return "one"

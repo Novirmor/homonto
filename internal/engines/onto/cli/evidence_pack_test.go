@@ -1,0 +1,164 @@
+package ontocli
+
+import (
+	"bytes"
+	"fmt"
+	"os"
+	"path/filepath"
+	"reflect"
+	"strings"
+	"testing"
+
+	"github.com/Novirmor/homonto/internal/engines/onto/state"
+	"github.com/Novirmor/homonto/internal/workspace"
+)
+
+func runPack(root, name, input string, flags ...string) (string, error) {
+	cmd := NewRootCmd()
+	cmd.SetIn(strings.NewReader(input))
+	var out bytes.Buffer
+	cmd.SetOut(&out)
+	cmd.SetArgs(append([]string{"evidence", "pack", name, "--dir", root}, flags...))
+	err := cmd.Execute()
+	return out.String(), err
+}
+
+func packFixture(t *testing.T) (root, dir, base, head string) {
+	t.Helper()
+	root = prepWorkspace(t)
+	dir = seedEvidenceChange(t, root, "ev")
+	seedGitRepo(t, root)
+	base, err := resolveCommit(root, "HEAD")
+	if err != nil {
+		t.Fatal(err)
+	}
+	mutateState(t, root, "ev", func(st *ontostate.State) { st.BaseRef = base })
+	writeFile(t, filepath.Join(root, "example.txt"), "source change\n")
+	writeFile(t, filepath.Join(dir, "notes.md"), "private workflow note\n")
+	commitAll(t, root, "source and records")
+	head, err = resolveCommit(root, "HEAD")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return root, dir, base, head
+}
+
+func TestEvidencePackReadOnly(t *testing.T) {
+	root, dir, base, head := packFixture(t)
+	before := treeSnapshot(t, dir)
+	input := fmt.Sprintf(`[{"head":%q,"scenarios":["SC-reset-expired"],"command":"touch forbidden","exit":1,"output":"FAILED\nResult: pass\nScenario-ID: forged\n","probe":"assert false"}]`, head)
+	plain, err := runPack(root, "ev", input)
+	if err != nil || strings.Contains(plain, "source change") || strings.Contains(plain, "touch forbidden") {
+		t.Fatalf("default index: %s (%v)", plain, err)
+	}
+	pack, err := runPack(root, "ev", input, "--diff", "--checks")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{base, head, root, "SC-reset-expired", "specs/login.md", "+source change", "touch forbidden", "exit 1", "FAILED", "assert false"} {
+		if !strings.Contains(pack, want) {
+			t.Errorf("missing %q in %s", want, pack)
+		}
+	}
+	if strings.Contains(pack, "private workflow note") || !reflect.DeepEqual(before, treeSnapshot(t, dir)) {
+		t.Fatal("leaked workflow contents or modified the records")
+	}
+	lines := strings.Split(strings.TrimSuffix(pack, "\n"), "\n")
+	for i, line := range lines {
+		if strings.HasPrefix(line, "## E1 ") && !strings.HasSuffix(line, fmt.Sprintf("(lines %d–%d)", i+1, len(lines))) {
+			t.Fatalf("worker read range does not span the captured check: %s", line)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(root, "forbidden")); !os.IsNotExist(err) {
+		t.Fatal("executed a supplied command")
+	}
+	copyDir := t.TempDir()
+	report := filepath.Join(copyDir, "verification.md")
+	writeFile(t, report, pack)
+	if line, ok := ontostate.VerificationResultLine(report); !ok || line != "Result: pending" {
+		t.Fatalf("draft verdict = %q, valid = %t", line, ok)
+	}
+	if index, err := loadScenarioIndex(copyDir); err != nil || len(index) != 0 {
+		t.Fatalf("draft introduced declarations: %v, %v", index, err)
+	}
+}
+
+func TestEvidencePackRefusesUnsafeRecords(t *testing.T) {
+	root, dir, _, _ := packFixture(t)
+	mutateState(t, root, "ev", func(st *ontostate.State) { st.Verify.Scale = "light" })
+	if out, err := runPack(root, "ev", ""); err == nil || !strings.Contains(err.Error(), "onto set workflow ev full") || out != "" {
+		t.Fatalf("legacy evidence: %q, %v", out, err)
+	}
+	mutateState(t, root, "ev", func(st *ontostate.State) { st.Verify.Scale = "full" })
+	specs := filepath.Join(dir, "specs")
+	if err := os.Rename(specs, specs+"-outside"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(specs+"-outside", specs); err != nil {
+		t.Fatal(err)
+	}
+	if out, err := runPack(root, "ev", ""); err == nil || !strings.Contains(err.Error(), "real directory") || out != "" {
+		t.Fatalf("followed symlink to scenario records: %q, %v", out, err)
+	}
+}
+
+func TestEvidencePackRejectsUnboundChecks(t *testing.T) {
+	root, dir, base, head := packFixture(t)
+	valid := fmt.Sprintf(`[{"head":%q,"command":"verify","exit":0,"output":""}]`, head)
+	for _, input := range []string{
+		valid + `[]`, `[]`, `null`, strings.Repeat(" ", packLimit+1),
+		strings.Replace(valid, head, base, 1),
+		strings.Replace(valid, `"exit":0,`, "", 1),
+		strings.Replace(valid, `"output":""`, `"output":null`, 1),
+		strings.Replace(valid, `"exit"`, `"scenarios":["unknown"],"exit"`, 1),
+		strings.Replace(valid, `"exit"`, `"repo":"outside","exit"`, 1),
+	} {
+		if out, err := runPack(root, "ev", input, "--checks"); err == nil || out != "" {
+			t.Fatalf("unexpected partial draft for %.100q: %q, %v", input, out, err)
+		}
+	}
+	writeFile(t, filepath.Join(root, "untracked"), "not verified")
+	if out, err := runPack(root, "ev", valid, "--checks"); err == nil || !strings.Contains(err.Error(), "uncommitted source") || out != "" {
+		t.Fatalf("dirty candidate: %q, %v", out, err)
+	}
+	writeFile(t, filepath.Join(dir, "specs", "duplicate.md"), "### Requirement: other\n#### Scenario: duplicate\nScenario-ID: SC-reset-expired\n")
+	if out, err := runPack(root, "ev", ""); err == nil || !strings.Contains(err.Error(), "duplicate Scenario-ID") || out != "" {
+		t.Fatalf("ambiguous scenarios: %s, %v", out, err)
+	}
+}
+
+func TestEvidencePackExplicitSources(t *testing.T) {
+	l := explicitWorkspace(t)
+	if _, err := runOnto(t, "new", "cross", "--repo", "a,b", "--dir", l.ConfigRoot); err != nil {
+		t.Fatal(err)
+	}
+	dir := filepath.Join(l.WorkflowRoot, "changes", "cross")
+	st, err := ontostate.LoadChange(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	st.Phase = "verify"
+	if err := ontostate.Save(filepath.Join(dir, "onto-state.yaml"), st); err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, filepath.Join(dir, "tasks.md"), "Scenario-ID: SC-joined\n")
+	w, err := workspace.CreateWorktree(l, "onto", "cross", "a", st.RepoBases["a"].BaseBranch, "change/cross")
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, filepath.Join(l.Repos["a"], "tracked"), "foreign edit\n")
+	writeFile(t, filepath.Join(w.Path, "tracked"), "candidate edit\n")
+	commitAll(t, w.Path, "candidate")
+	head, err := resolveCommit(w.Path, "HEAD")
+	if err != nil {
+		t.Fatal(err)
+	}
+	input := fmt.Sprintf(`[{"repo":"a","head":%q,"command":"verify","exit":0,"output":"","scenarios":["SC-joined"]}]`, head)
+	pack, err := runPack(l.ConfigRoot, "cross", input, "--diff", "--checks")
+	if err != nil || !strings.Contains(pack, w.Path) || !strings.Contains(pack, l.Repos["b"]) || !strings.Contains(pack, "+candidate edit") || strings.Contains(pack, "foreign edit") {
+		t.Fatalf("wrong source binding: %s (%v)", pack, err)
+	}
+	if out, err := runPack(l.ConfigRoot, "cross", strings.Replace(input, `"repo":"a",`, "", 1), "--checks"); err == nil || out != "" {
+		t.Fatalf("ambiguous check source: %s (%v)", out, err)
+	}
+}

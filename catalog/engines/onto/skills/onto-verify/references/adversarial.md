@@ -37,11 +37,19 @@ dispatch so that it can attack the complete claim.
 
 ### Share the evidence once
 
-- For a large shared pack, draft the scenario table in the change's
-  `verification.md` with `Result: pending`. Use stable IDs. Include each
-  command, exit and full output once. Include the exact probe body when a
-  command runs a custom script outside the worker's workspace. Link existing
-  readable files by absolute path and section instead of copying them.
+- Assemble a large shared draft once. Run `onto evidence pack <name> --dir
+  "<configRoot>" --diff --checks` into fresh authorized scratch. Feed a JSON
+  array on stdin from the captured runs, not from memory. Each check needs
+  `head` (full tested OID), `command`, `exit` (integer), `output` (full text),
+  `repo` for multiple sources, and optional `scenarios` (IDs) and `probe`
+  (script body). Include the body for external scripts. Use only commands
+  run at that source root. Supply other evidence separately. Omit `--checks`
+  for index-only preparation, or `--diff` when sharing the patch separately.
+- Check success, scope, provenance and safe contents before using the draft
+  in `verification.md`. Never redirect over a report. Append the request,
+  boundaries, decisions, findings and scenario verdicts by evidence ID.
+  Link readable source records by path and section. Preserve the generated
+  ranges or recompute them after editing. Keep `Result: pending` until triage.
 - Check access from the worker's scope. Send each lens Repo/Cwd, candidate,
   scope, its lens and the same absolute index path with measured line count
   and relevant section ranges. Do not paste the pack again. Mark external

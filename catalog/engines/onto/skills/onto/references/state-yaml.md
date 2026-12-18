@@ -27,7 +27,7 @@ after a config upgrade. Never convert state by hand.
 schema_version: 3
 change: <name>             # must equal directory name
 id: <stable-id>            # assigned once at `onto new`, never rewritten
-workflow: full             # full | light
+workflow: full
 phase: open                # open | design | build | verify | close
 created: YYYY-MM-DD
 repo_mode: explicit
@@ -47,14 +47,14 @@ build_mode: null           # direct | subagent
 build_pause: null          # plan-ready | (cleared) — set only for an explicitly requested pause
 tdd_mode: null             # tdd | direct
 verify:
-  scale: null              # light | full (set at verify entry by scale rules)
+  scale: null              # full at verify entry
   result: pending          # pending | pass | fail
   heads: {}                # alias → HEAD frozen at a recorded pass; close enforces it
 close:
   merged: false            # set true by `onto merge-deltas` after spec deltas land
 directive: null            # verbatim user pre-authorization text, if any
-proposal_approved: null    # open's recorded proposal review; refuses `advance` out of open (full only)
-approach_confirmed: null   # design's recorded approach selection; refuses design → build (full only)
+proposal_approved: null    # open's recorded proposal review; refuses `advance` out of open
+approach_confirmed: null   # design's recorded approach selection; refuses design → build
 close_confirmed: null      # recorded close-plan validation; refuses `merge-deltas` and `close` (all workflows)
 guides: pending            # pending | updated | "waived: <reason>" (quoted — bare waived: is invalid YAML)
 archived: false            # set true at archive; phase stays "close"
@@ -64,7 +64,7 @@ observed:                  # observational only — never a gate, never blocking
   metrics: {}              # <phase>: YYYY-MM-DD stamped at each phase exit
   tasks_total: 0           # finalized at close (checked tasks)
   verify_rounds: 0         # incremented per recorded verify fail
-  preset_escalated: false  # a preset→full upgrade happened (legacy carry-over)
+  preset_escalated: false  # historical workflow upgraded in place
 ```
 
 ## Field rules
@@ -80,9 +80,9 @@ observed:                  # observational only — never a gate, never blocking
   by `onto set proposal-approved|approach-confirmed|close-confirmed <change>
   <evidence>`. The binary refuses the transition while the token is empty, so a
   review cannot disappear between sessions. Git records who wrote each token.
-  `onto gate <change> --json` lists pending decisions with the exact setter. The two full-only
-  tokens are not required of the light preset; `close_confirmed` is
-  required of every workflow.
+  `onto gate <change> --json` reports blockers, decisions and warnings. Only
+  entries with `blocking: true` prevent the next hop; a structural blocker has
+  no setter. Proposal review, approach selection and close review are required.
 - `deps` names other changes under `<workflow-root>/changes/`; a legacy archive resolves a
   dependency, while a tracked archive resolves it only after
   `.onto/integration.json` records completion. Archive matching uses the
@@ -105,7 +105,7 @@ observed:                  # observational only — never a gate, never blocking
   setter resolves and canonicalizes it — an unresolvable ref is refused.
   `base_branch` is the branch used for local merge or as a pull request base.
   Never pass the commit-valued `base_ref` where Git or GitHub expects a branch.
-- A preset upgrades through `onto set workflow <name> full`; this is the only
+- An active legacy change upgrades through `onto set workflow <name> full`; this is the only
   supported workflow change. It returns the change to design and invalidates
   old build, verification, guide, merge, and close evidence.
 - `close.merged` is set by `onto merge-deltas` after the current spec deltas
@@ -180,16 +180,6 @@ not skip reviews or decisions that have no durable evidence.
 | verify → close | none (failure gate fires only on fail) | `verification.md` with `Result: pass` — no demotion when present |
 
 Rules: demote **one boundary at a time** until the boundary's record is found
-(or the floor). The floor is `open` for full workflow and **`build` for
-presets** (presets have no open/design phases; their open-lite classification
-and technical defaults are re-derived at build entry). With notes.md missing
-entirely, demotion iterates through every notes-dependent boundary down to the
-floor — only verify→close resists, staying decidable from verification.md
-regardless.
-
-**Upgraded presets** (a `Preset: … (upgraded to full …)` marker) never floor
-at `open`: the automatic upgrade annotation is itself the open→design record,
-and a `design.md` marked `Status: Confirmed` is itself
-the design→build record. Their floor is `design` without a confirmed design.md,
-`build` with one. A recovery must not send a change with a recorded
-design back to clarification.
+(or the `open` floor). With notes.md missing entirely, demotion iterates
+through every notes-dependent boundary. Verify → close remains decidable from
+verification.md. For legacy upgrades use the [recovery procedure](recovery.md).

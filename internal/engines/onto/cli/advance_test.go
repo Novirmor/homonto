@@ -57,7 +57,7 @@ func seedChange(t *testing.T, root, name, phase string, extraFiles ...string) {
 		t.Fatalf("seedChange: saving state: %v", err)
 	}
 
-	for _, f := range ontostate.RequiredArtifacts(phase, st.Workflow) {
+	for _, f := range ontostate.RequiredArtifacts(phase) {
 		if f == "onto-state.yaml" {
 			continue
 		}
@@ -375,56 +375,11 @@ func TestAdvanceCommand_EnteringBuildRequiresCompletedDependencies(t *testing.T)
 	}
 }
 
-// TestAdvanceCommand_ToBuildRefusalCases: full workflows advance one gate at
-// a time; only build is a valid --to target; a failing hop surfaces its own
-// gate error.
-func TestAdvanceCommand_ToBuildRefusalCases(t *testing.T) {
-	t.Run("full refused", func(t *testing.T) {
-		dir := prepWorkspace(t)
-		seedChange(t, dir, "feature-x", "open")
-		commitAll(t, dir, "seed")
-		_, err := runOnto(t, "advance", "feature-x", "--to", "build", "--dir", dir)
-		if err == nil || !strings.Contains(err.Error(), "one gate at a time") {
-			t.Fatalf("full --to build must refuse naming the rule, got: %v", err)
-		}
-	})
-	t.Run("non-build target refused", func(t *testing.T) {
-		dir := prepWorkspace(t)
-		seedChange(t, dir, "feature-x", "open")
-		commitAll(t, dir, "seed")
-		_, err := runOnto(t, "advance", "feature-x", "--to", "verify", "--dir", dir)
-		if err == nil || !strings.Contains(err.Error(), "build") {
-			t.Fatalf("--to verify must refuse, got: %v", err)
-		}
-	})
-	t.Run("failing hop surfaces its gate", func(t *testing.T) {
-		dir := prepWorkspace(t)
-		changeDir := filepath.Join(dir, "docs", "changes", "fix-y")
-		st := ontostate.State{Change: "fix-y", Workflow: "light", Phase: "open", Created: "2026-07-10"} // no isolation
-		if err := ontostate.Save(filepath.Join(changeDir, "onto-state.yaml"), st); err != nil {
-			t.Fatal(err)
-		}
-		writeFile(t, filepath.Join(changeDir, "proposal.md"), "")
-		writeFile(t, filepath.Join(changeDir, "tasks.md"), "- [ ] fix\n")
-		commitAll(t, dir, "seed fix")
-		_, err := runOnto(t, "advance", "fix-y", "--to", "build", "--dir", dir)
-		if err == nil || !strings.Contains(err.Error(), "isolation") {
-			t.Fatalf("the design→build hop's isolation gate must surface, got: %v", err)
-		}
-	})
-}
-
-// TestAdvanceCommand_ToBuildValidatesBeforeRead: --to build must validate the
-// change name (and the framework gate) before touching any path — a traversal
-// name must never cause an out-of-workspace read.
-func TestAdvanceCommand_ToBuildValidatesBeforeRead(t *testing.T) {
-	dir := prepWorkspace(t)
-	_, err := runOnto(t, "advance", "../../../etc/passwd", "--to", "build", "--dir", dir)
-	if err == nil {
-		t.Fatal("traversal name must refuse")
-	}
-	if strings.Contains(err.Error(), "loading state") || strings.Contains(err.Error(), "yaml") {
-		t.Errorf("refusal must come from name validation, not a file read: %v", err)
+func TestAdvanceRejectsPhaseShortcut(t *testing.T) {
+	root := prepWorkspace(t)
+	seedChange(t, root, "demo", "open")
+	if _, err := runOnto(t, "advance", "demo", "--to", "build", "--dir", root); err == nil || !strings.Contains(err.Error(), "unknown flag") {
+		t.Fatalf("shortcut: %v", err)
 	}
 }
 

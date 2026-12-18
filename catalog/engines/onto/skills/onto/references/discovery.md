@@ -57,4 +57,4 @@ directories or README files. Never initialize config/source Git as repair.
 If `<workflow-root>/changes/` is absent, create
 `<workflow-root>/{adr,specs,changes/archive,guides}/` after initialization. Use
 `references/changes-readme.md` and `onto-close/references/specs-readme.md` for the
-changes/specs READMEs. Then route to the chosen open/full or preset skill.
+changes/specs READMEs. Then route to `onto-open`.

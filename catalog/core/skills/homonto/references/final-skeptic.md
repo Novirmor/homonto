@@ -16,7 +16,7 @@ report a blocker.
 
 Inspect the complete change from each frozen source base to its final candidate,
 including earlier commits, tests and repairs. Count changed source repositories,
-not the number of registered aliases. File size and the workflow preset do not
+not the number of registered aliases. File size does not
 determine this count.
 
 | First match | Passes |

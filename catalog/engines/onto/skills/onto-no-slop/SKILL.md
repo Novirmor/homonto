@@ -31,7 +31,7 @@ This is a lightweight edit pass, not another gate or a reason to create notes.
 Read the edited passage against the original: same meaning, less friction. No
 numeric score or `no-slop: done` receipt is required. Continue the owning phase.
 
-Never alter machine-read markers (`Status:`, `Result:`, `Preset:`, `Depends-on:`),
+Never alter machine-read markers (`Status:`, `Result:`, `Depends-on:`),
 checkboxes/task IDs, required headings, normative requirements, accepted ADR
 decisions, GIVEN/WHEN/THEN scenarios, literal commands or captured output. Preserve
 load-bearing terms such as “atomically” and “idempotently.” When uncertain, leave

@@ -1,6 +1,6 @@
 # Onto routing and repair recovery
 
-Read on mismatch, compaction, interrupted close, preset upgrade, or a defect
+Read on mismatch, compaction, interrupted close, legacy upgrade, or a defect
 found after a passing report. Binary state remains authoritative for recorded
 decisions; artifact evidence determines what work remains.
 Follow the [delivery loop](delivery.md) across recovery. Native done routes to
@@ -9,6 +9,9 @@ the requested endpoint check, including remote PR readiness when requested.
 ## Derive and reconcile
 
 Read the binary's `derived_phase` and `phase_mismatch` from `onto state --json`.
+For a compact active-change route, `onto next <name> --json` combines phase
+derivation and recorded gate checks. `repair` means work at `step` while
+preserving the later `phase`. Read `onto gate` for all decisions and warnings if needed.
 Read `references/state-yaml.md` for schema and evidence meanings. If an older
 binary lacks derivation, use this strongest-evidence-first table:
 
@@ -19,14 +22,10 @@ binary lacks derivation, use this strongest-evidence-first table:
 | `design.md` has `Status: Under revision` | design |
 | `verification.md` has canonical passing `Result:` | close |
 | At least one task and all checked | verify |
-| Confirmed design, or preset with complete setup | build |
+| Confirmed design | build |
 | Full change, draft design or unchecked tasks without confirmed design | design |
 | Full change, proposal only | recorded open/design |
 | Missing proposal / incomplete workspace | open |
-
-Do not infer a completed preset setup from empty scaffolds. Recorded open/design
-or missing proposal review/isolation/contracts routes to preset step 1; repair
-only missing items and never repeat `new` or reset existing decisions.
 
 - **Derived earlier:** note the mismatch in `notes.md`, route to that phase and
   preserve the later recorded phase. The skill accepts the derived phase, repairs
@@ -45,20 +44,18 @@ Never derive decisions or permissions from conversation memory. If references ar
 missing, report the gap; read-only investigation can proceed, but do not invent
 required grammar, tokens or evidence to clear a gate.
 
-## Workflow identity and upgrade
+## Retired workflow
 
-Use proposal `Preset:` first (an upgrade annotation means full), then confirmed
-or under-revision design (full), then a `light/` branch prefix,
-otherwise full. A branch prefix cannot downgrade a designed change. Preserve an
-explicit full choice and surface mismatches. Objective preset escalation uses
-the shared [eligibility table](../../homonto/references/workflow-selection.md#eligibility-and-escalation).
+For `workflow-upgrade`, stop phase routing. Explain that legacy `light` work
+now requires full design and verification. Run `onto set workflow <name> full`
+to continue in place. Keep the existing branch, contracts, completed work and
+evidence history. Expand the proposal, record missing proposal review, backfill
+the design, and pair each task with a plan entry. The command returns to design
+and invalidates prior verification and close decisions. Reverify before close.
 
-Record an upgrade with `onto set workflow <name> full`, annotate
-`Preset: light (upgraded to full YYYY-MM-DD)`, expand the reduced proposal,
-and create `design.md` marked `Status: Under revision`. Invalidate any old passing
-report and set verify-result pending before design is reconfirmed. Backfill design
-without moving the recorded phase backward. Continue automatically unless scope
-now requires a user-owned decision. Never downgrade full to a preset automatically.
+Leave completed archives intact. If close moved a legacy directory before
+marking it archived, inspect the paths reported by `onto close`. Restore that
+directory to the absent active path before upgrading. Never overwrite a change.
 
 ## Active repairs versus new work
 
@@ -71,13 +68,8 @@ First invalidate `verification.md` to `Result: superseded (repair <date>)`, run
 `onto set verify-result <name> pending` (or retain this round's recorded fail),
 and append the repair task. Keep the recorded phase and existing isolation.
 
-| Workflow | Repair route |
-|---|---|
-| full | Paired tasks/plan contract; `onto-build` |
-| light | Inline task contract; `onto-light` step 2, a bug's failing test first |
-
-Return through verification before close. Preset repairs do not require a new
-plan or design unless eligibility triggers escalation. Scope expansion needs a
+Pair the task with its plan contract and load `onto-build`.
+Return through verification before close. Scope expansion needs a
 decision through the native question tool (OpenCode's built-in `question` tool, Claude Code's `AskUserQuestion`, Antigravity's `ask_question`).
 
 An archived pending change only finishes its recorded integration. A defect in

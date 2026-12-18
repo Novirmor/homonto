@@ -29,12 +29,17 @@ func TestAuditNoSpecRepeatedVerificationAndUnchangedCompletion(t *testing.T) {
 		}
 		return out
 	}
-	run("new", name, "--workflow", "light", "--repo", "a,b")
+	run("new", name, "--workflow", "full", "--repo", "a,b")
 	changeDir := filepath.Join(l.WorkflowRoot, "changes", name)
 	writeFile(t, filepath.Join(changeDir, "proposal.md"), "Fix a small source defect; b is inspected but unchanged.\n")
 	writeFile(t, filepath.Join(changeDir, "tasks.md"), "- [ ] 1.1 Correct and verify [trace #1]\n\nScenario-ID: SC-retry\nThe corrected source must pass its regression check.\n")
 	run("set", "isolation", name, "branch")
-	run("advance", name, "--to", "build")
+	run("set", "proposal-approved", name, "reviewed")
+	run("advance", name)
+	writeFile(t, filepath.Join(changeDir, "design.md"), "Status: Confirmed\n")
+	writeFile(t, filepath.Join(changeDir, "plan.md"), "## Task 1.1 Correct and verify\n")
+	run("set", "approach-confirmed", name, "reviewed")
+	run("advance", name)
 	runGit(t, l.Repos["a"], "checkout", "-b", "work/retry")
 	writeFile(t, filepath.Join(changeDir, "tasks.md"), "- [x] 1.1 Correct and verify [trace #1]\n\nScenario-ID: SC-retry\nThe corrected source must pass its regression check.\n")
 	run("advance", name)
@@ -73,9 +78,10 @@ func TestAuditNoSpecRepeatedVerificationAndUnchangedCompletion(t *testing.T) {
 	}
 	trace := run("trace", name, "--json")
 	if !strings.Contains(trace, `"superseded-by"`) || !strings.Contains(trace, `"kind": "scenario"`) {
-		t.Fatalf("trace lost current/history or preset scenario: %s", trace)
+		t.Fatalf("trace lost current/history or task scenario: %s", trace)
 	}
 	run("advance", name)
+	run("set", "guides", name, "updated")
 	run("set", "integration", name, "merge")
 	run("set", "close-confirmed", name, "reviewed")
 	run("merge-deltas", name)
@@ -126,7 +132,7 @@ func TestAuditEvidenceSupersessionDoesNotHideOtherClaims(t *testing.T) {
 }
 
 func TestAuditScenarioContractSources(t *testing.T) {
-	for _, workflow := range []string{"full", "", "light"} {
+	for _, workflow := range []string{"full", ""} {
 		for _, specs := range []string{"absent", "empty", "README-only", "empty-delta", "delta-without-IDs", "delta-with-ID"} {
 			t.Run(fmt.Sprintf("workflow=%s/specs=%s", workflow, specs), func(t *testing.T) {
 				root := prepWorkspace(t)
@@ -476,7 +482,7 @@ func TestAuditExplicitCombinedInterruptedArchive(t *testing.T) {
 				}
 				run("init")
 				commitAll(t, top, "explicit combined config")
-				run("new", "combined", "--workflow", "light", "--repo", "app")
+				run("new", "combined", "--workflow", "full", "--repo", "app")
 				runGit(t, top, "checkout", "-b", "work/combined")
 				writeFile(t, filepath.Join(top, "source with spaces.txt"), "small source edit\n")
 				commitAll(t, top, "source")
@@ -485,7 +491,9 @@ func TestAuditExplicitCombinedInterruptedArchive(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				st.Phase, st.Integration, st.CloseConfirmed = "close", "merge", "reviewed"
+				st.Phase, st.Integration, st.CloseConfirmed, st.Guides = "close", "merge", "reviewed", "updated"
+				writeFile(t, filepath.Join(changeDir, "design.md"), "Status: Confirmed\n")
+				writeFile(t, filepath.Join(changeDir, "plan.md"), "## Task 1.1 Small edit\n")
 				if err := ontostate.Save(filepath.Join(changeDir, "onto-state.yaml"), st); err != nil {
 					t.Fatal(err)
 				}
@@ -495,8 +503,8 @@ func TestAuditExplicitCombinedInterruptedArchive(t *testing.T) {
 				run("set", "verify-result", "combined", "pass")
 				run("merge-deltas", "combined")
 				commitAll(t, top, "final workflow artifacts")
-				if files, lines, level, err := stateDiffScale(root, st); err != nil || files != 1 || lines != 1 || level != "light" {
-					t.Fatalf("workflow bookkeeping inflated source scale: %d %d %s %v", files, lines, level, err)
+				if m, err := stateDiffScale(root, st); err != nil || m.Files != 1 || m.Lines != 1 || m.Level != "full" {
+					t.Fatalf("workflow bookkeeping inflated source scale: %+v %v", m, err)
 				}
 				st, _ = ontostate.LoadChange(changeDir)
 				entries, err := captureIntegrationEntries(root, st)

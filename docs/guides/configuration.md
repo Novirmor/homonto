@@ -520,7 +520,7 @@ requirements still apply when disabled. Inspect the resolved policy with
 `homonto final-skeptic <engine> --config homonto.toml` (omitting the engine
 selects `to`). Each engine-specific setting takes precedence over the shared
 `final_skeptic`; if neither is set, `no` defaults to `off`, `to` to `one`,
-and `onto` (including light) to `two`. Skeptic dispatch is instruction-enforced.
+and `onto` to `two`. Skeptic dispatch is instruction-enforced.
 
 `auto` considers the entire change from each source base. For example, a repair
 to a private helper still needs two passes if the change introduced a public

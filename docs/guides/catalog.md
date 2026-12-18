@@ -18,7 +18,7 @@ names and paths do not depend on their source directory.
 
 | Package | Table | Skills | Commands | Agents | Binary |
 |---|---|---|---|---|---|
-| `onto` | `[engines.onto]` | `homonto`, `onto`, `onto-open`, `onto-design`, `onto-build`, `onto-verify`, `onto-close`, `onto-light`, `onto-no-slop` | `/onto`, `/onto-open`, `/onto-design`, `/onto-build`, `/onto-verify`, `/onto-close`, `/onto-light`, `/onto-no-slop`, `/onto-bypass` | `homonto`, `onto-explorer`, `onto-implementer`, `onto-reviewer`, `onto-skeptic` | `onto` |
+| `onto` | `[engines.onto]` | `homonto`, `onto`, `onto-open`, `onto-design`, `onto-build`, `onto-verify`, `onto-close`, `onto-no-slop` | `/onto`, `/onto-open`, `/onto-design`, `/onto-build`, `/onto-verify`, `/onto-close`, `/onto-no-slop`, `/onto-bypass` | `homonto`, `onto-explorer`, `onto-implementer`, `onto-reviewer`, `onto-skeptic` | `onto` |
 | `to` | `[engines.to]` | `homonto`, `to`, `to-plan`, `to-do`, `to-done`, `to-no-slop` | `/to`, `/to-plan`, `/to-do`, `/to-done`, `/to-no-slop`, `/to-bypass` | `homonto`, `to-explorer`, `to-implementer`, `to-reviewer`, `to-skeptic` | `to` |
 | `no` | `[engines.no]` | `no`, `homonto` | `/no` | `no-implementer`, `no-reviewer`, `no-skeptic` | — |
 | `h` | `[workflows.h]` | `homonto`, `h-grill`, `h-wayfinder`, `h-spec`, `h-tickets`, `h-spike-ticket`, `h-resolve-ticket`, `h-review-pr`, `h-address-feedback`, `h-resolve-conflicts`, `h-review-batch`, `h-address-feedback-batch` | `/h-grill`, `/h-wayfinder`, `/h-spec`, `/h-tickets`, `/h-spike-ticket`, `/h-resolve-ticket`, `/h-review-pr`, `/h-address-feedback`, `/h-resolve-conflicts`, `/h-review-batch`, `/h-address-feedback-batch` | `homonto`, `h-spike`, `h-review` | — |
@@ -42,19 +42,18 @@ Standalone items: skills `handoff` and `grilling`; commands `/handoff` and
 
 | Skill | Purpose |
 |---|---|
-| `homonto` | Reference knowledge, not a dispatcher: how homonto config and projection work, how to choose between engines, and the shared policies every workflow follows. Its `references/` hold those policies: `workflow-selection.md` (which engine for new work, preset eligibility), `autonomy.md` (decide before asking, trusted shell, root bootstrap), `execution.md` (dispatch capability, parallel repositories, focused exploration, candidate-bound verification), `review-triage.md` (proportionality, finding dispositions, bounded rechecks), `workspace-policy.md` (dirty work: preserve / isolate / cleanup), `publication.md` (verified PR delivery and GitHub draft tools), `final-skeptic.md` (configured final-skeptic counts and model checks), `debugging.md`. Apply also generates `references/workspace.md` (exact roots) and `references/tmp.md` here. |
+| `homonto` | Reference knowledge, not a dispatcher: how homonto config and projection work, how to choose between engines, and the shared policies every workflow follows. Its `references/` hold those policies: `workflow-selection.md` (which engine for new work), `autonomy.md` (decide before asking, trusted shell, root bootstrap), `execution.md` (dispatch capability, parallel repositories, focused exploration, candidate-bound verification), `review-triage.md` (proportionality, finding dispositions, bounded rechecks), `workspace-policy.md` (dirty work: preserve / isolate / cleanup), `publication.md` (verified PR delivery and GitHub draft tools), `final-skeptic.md` (configured final-skeptic counts and model checks), `debugging.md`. Apply also generates `references/workspace.md` (exact roots) and `references/tmp.md` here. |
 
 ### onto engine
 
 | Skill | Purpose |
 |---|---|
-| `onto` | **Dispatcher.** Preflights the `onto` binary and declared tooling, discovers or creates the change, derives the real phase from files (not just the state file), and routes to the phase or preset skill. Owns the delegation rules. References: `delivery.md` (drive to the requested endpoint), `recovery.md`, `discovery.md`, `state-yaml.md`, `dirty-workspace.md`. |
+| `onto` | **Dispatcher.** Preflights the `onto` binary and declared tooling, discovers or creates the change, derives the real phase from files (not just the state file), and routes to the phase skill. Owns the delegation rules. References: `delivery.md` (drive to the requested endpoint), `recovery.md`, `discovery.md`, `state-yaml.md`, `dirty-workspace.md`. |
 | `onto-open` | **Phase 1.** Clarifies the requirement, checks whether the work should be split into several changes, runs `onto new`, writes `proposal.md` (why, scope, out of scope), and records `proposal-approved`. |
 | `onto-design` | **Phase 2.** Explores the code for ground truth, evaluates 2–3 approaches, selects one from evidence and your constraints, then writes `design.md`, ADR drafts, delta specs with testable scenarios, and `tasks.md`; records `approach-confirmed` and the isolation choice. No implementation code. |
 | `onto-build` | **Phase 3.** Writes `plan.md` (one `## Task N.M` per `tasks.md` item: files, steps, verification), then executes task by task — implementer, review, one commit per task, checkoff in the same commit. Root-cause-first debugging on failure; discovered work is appended before it is coded. References: subagent, worktree, TDD, and receiving-review protocols. |
-| `onto-verify` | **Phase 4.** Measures the diff (`onto scale`), applies risk overrides, checks scenarios and regression, applies the configured skeptic policy, triages findings, writes `verification.md`, records evidence and `verify-result`. |
+| `onto-verify` | **Phase 4.** Measures the diff (`onto scale`), assesses security risks, checks scenarios and regression, applies the configured skeptic policy, triages findings, writes `verification.md`, records evidence and `verify-result`. |
 | `onto-close` | **Phase 5.** Validates the close plan, merges delta specs (`onto merge-deltas`), numbers and accepts ADRs, resolves the guides obligation, archives (`onto close`), integrates (merge or PR), and records the receipt (`onto complete-integration`). |
-| `onto-light` | **Preset: light.** A bounded bug fix (failing reproduction test first) or a small non-bug change: open-lite (proposal + tasks), build, verify with configured skeptics, close. Escalates to full onto when scope or risk outgrows it. |
 | `onto-no-slop` | Edits onto prose (proposals, designs, ADRs, guides, reports, commit messages) for clarity while keeping technical meaning, evidence, and machine-read markers intact. Adapted from stop-slop (MIT). |
 
 ### to engine
@@ -82,7 +81,7 @@ Standalone items: skills `handoff` and `grilling`; commands `/handoff` and
 | `h-spec` | Synthesize behavior, constraints, acceptance criteria and verification from agreed inputs. |
 | `h-tickets` | Split agreed work into verifiable tickets with coverage and dependencies. |
 | `h-spike-ticket` | Research a project ticket without changing code. Dispatch `h-spike` workers, validate citations and return a brief. Only GitHub offers a comment after draft approval. |
-| `h-resolve-ticket` | Spike a ticket, select an engine (`no`, `to`, `onto light`, full `onto`) and deliver a verified local change or PR/MR according to project policy. |
+| `h-resolve-ticket` | Spike a ticket, select an engine (`no`, `to`, `onto`) and deliver a verified local change or PR/MR according to project policy. |
 | `h-review-pr` | Review one PR with full context (metadata, every review thread, diff, linked issues, checks), delegate analysis to `h-review`, validate findings, show a draft. Posts only after explicit approval of that draft. References: `context-pack.md`, `draft-format.md`. |
 | `h-address-feedback` | Address feedback on an existing PR: collect requested changes and unresolved threads, check out the exact head, make the smallest verified fixes, push to the same branch, post one summary comment, resolve only threads actually addressed. Needs no engine. |
 | `h-resolve-conflicts` | Resolve only an existing PR's merge conflicts: pin base/head, preserve both sides' intent, verify and push normally to the same head. No engine, unrelated hardening or implicit comments. A conflict-free pair is a no-op; broader repairs need native-dialog scope approval. |
@@ -136,10 +135,9 @@ Arguments after the command describe the work.
 
 | Command | What it does |
 |---|---|
-| `/onto [work]` | Start or resume onto. New work without a chosen path gets one question: light or full. |
-| `/onto-open [work]` | Select **full** onto for new work, even if a preset would fit. |
+| `/onto [work]` | Start or resume onto. |
+| `/onto-open [work]` | Open a new onto change. |
 | `/onto-design`, `/onto-build`, `/onto-verify`, `/onto-close` | Run or resume that phase, then continue through the rest. |
-| `/onto-light [work]` | Run the light preset end to end. |
 | `/onto-no-slop [artifact]` | De-slop an onto prose artifact. |
 | `/onto-bypass` | User-only emergency: `onto bypass <change> --to <phase\|archive> --reason "…"`. Never suggested by other skills. |
 | `/to [work]` | Start or resume to. |

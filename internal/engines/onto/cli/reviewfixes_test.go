@@ -36,7 +36,7 @@ The system SHALL verify its selected source.
 
 func reviewCloseReady(t *testing.T, l workspace.Layout, delta bool) string {
 	t.Helper()
-	if _, err := runOnto(t, "new", "review", "--workflow", "light", "--repo", "a", "--dir", l.ConfigRoot); err != nil {
+	if _, err := runOnto(t, "new", "review", "--workflow", "full", "--repo", "a", "--dir", l.ConfigRoot); err != nil {
 		t.Fatal(err)
 	}
 	runGit(t, l.Repos["a"], "checkout", "-b", "review")
@@ -48,6 +48,9 @@ func reviewCloseReady(t *testing.T, l workspace.Layout, delta bool) string {
 		t.Fatal(err)
 	}
 	st.Phase, st.Integration, st.CloseConfirmed = "close", "merge", "reviewed"
+	st.Guides = "updated"
+	writeFile(t, filepath.Join(changeDir, "design.md"), "Status: Confirmed\n")
+	writeFile(t, filepath.Join(changeDir, "plan.md"), "## Task 1 Implement\n")
 	if err := ontostate.Save(filepath.Join(changeDir, "onto-state.yaml"), st); err != nil {
 		t.Fatal(err)
 	}
@@ -211,7 +214,7 @@ func TestReviewDirtNeverRefreshesSourceIndex(t *testing.T) {
 
 func TestReviewHandoffCarriesEveryBoundSource(t *testing.T) {
 	l := explicitWorkspace(t)
-	if _, err := runOnto(t, "new", "pack", "--workflow", "light", "--repo", "a,b", "--dir", l.ConfigRoot); err != nil {
+	if _, err := runOnto(t, "new", "pack", "--workflow", "full", "--repo", "a,b", "--dir", l.ConfigRoot); err != nil {
 		t.Fatal(err)
 	}
 	changeDir := filepath.Join(l.WorkflowRoot, "changes", "pack")
@@ -259,7 +262,7 @@ func TestReviewHandoffCarriesEveryBoundSource(t *testing.T) {
 		t.Fatalf("recovery command from outside config root: %v", err)
 	}
 	st.Workflow = "full"
-	gated, err := buildRecovery(NewRootCmd(), l.ConfigRoot, "pack", changeDir, st)
+	gated, err := buildRecovery(NewRootCmd(), l.ConfigRoot, "pack", changeDir, st, phaseGates(l.ConfigRoot, changeDir, "pack", st))
 	if err != nil || len(gated.PendingGates) == 0 {
 		t.Fatalf("gated recovery: %+v %v", gated, err)
 	}

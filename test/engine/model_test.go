@@ -197,7 +197,7 @@ func TestToAgreesWithItsModel(t *testing.T) {
 
 // ontoChange is the model of one onto change.
 type ontoChange struct {
-	workflow, phase            string
+	phase                      string
 	abandoned                  bool
 	proposal, approach         bool
 	isolation, verifyPass      bool
@@ -205,16 +205,10 @@ type ontoChange struct {
 	tasks, tasksChecked        bool
 }
 
-func (c *ontoChange) full() bool { return c.workflow == "full" }
-
 // required reports whether the artifacts needed to leave the current phase
 // exist (ontostate.RequiredArtifacts).
 func (c *ontoChange) required() bool {
 	switch {
-	case c.workflow == "light" && (c.phase == "verify" || c.phase == "close"):
-		return c.tasks && c.verification
-	case c.workflow == "light":
-		return c.tasks
 	case c.phase == "design":
 		return c.tasks && c.design
 	case c.phase == "build":
@@ -238,13 +232,13 @@ func (c *ontoChange) advance() bool {
 	}
 	switch {
 	case c.phase == "build" && !c.tasksChecked,
-		c.phase == "open" && c.full() && !c.proposal,
-		next == "build" && c.full() && !c.approach,
+		c.phase == "open" && !c.proposal,
+		next == "build" && !c.approach,
 		c.phase == "verify" && !c.verifyPass,
 		next == "build" && !c.isolation:
 		return false
 	}
-	reached.Store(c.workflow+" "+c.phase+" → "+next, true)
+	reached.Store(c.phase+" → "+next, true)
 	c.phase = next
 	return true
 }
@@ -298,14 +292,7 @@ func ontoModel(rng *rand.Rand) (func() []action, func(*workspace, bool) string, 
 					if _, ok := changes[n]; ok {
 						return false
 					}
-					changes[n] = &ontoChange{workflow: "full", phase: "open"}
-					return true
-				}},
-				action{step: cmd("onto", "new", n, "--workflow", "light"), model: func() bool {
-					if _, ok := changes[n]; ok {
-						return false
-					}
-					changes[n] = &ontoChange{workflow: "light", phase: "open", tasks: true}
+					changes[n] = &ontoChange{phase: "open"}
 					return true
 				}},
 				action{step: cmd("onto", "abandon", n), rare: true, model: func() bool {
@@ -319,27 +306,12 @@ func ontoModel(rng *rand.Rand) (func() []action, func(*workspace, bool) string, 
 					c, ok := changes[n]
 					return ok && c.advance()
 				}},
-				action{step: cmd("onto", "advance", n, "--to", "build"), model: func() bool {
-					c, ok := changes[n]
-					if !ok || c.workflow != "light" || (c.phase != "open" && c.phase != "design") {
-						return false
-					}
-					for c.phase != "build" {
-						if !c.advance() {
-							return false
-						}
-					}
-					return true
-				}},
 			)
 			out = append(out, setter(n, []string{"proposal-approved", n, "approved"}, func(c *ontoChange) bool { return c.proposal }, func(c *ontoChange) { c.proposal = true }, false)...)
 			out = append(out, setter(n, []string{"approach-confirmed", n, "confirmed"}, func(c *ontoChange) bool { return c.approach }, func(c *ontoChange) { c.approach = true }, false)...)
 			out = append(out, setter(n, []string{"isolation", n, "branch"}, func(c *ontoChange) bool { return c.isolation }, func(c *ontoChange) { c.isolation = true }, false)...)
 			out = append(out, setter(n, []string{"verify-result", n, "pass"}, func(c *ontoChange) bool { return c.verifyPass }, func(c *ontoChange) { c.verifyPass = true }, false)...)
 			out = append(out, setter(n, []string{"verify-result", n, "fail"}, func(c *ontoChange) bool { return !c.verifyPass }, func(c *ontoChange) { c.verifyPass = false }, true)...)
-			out = append(out, setter(n, []string{"workflow", n, "full"}, func(c *ontoChange) bool { return c.full() }, func(c *ontoChange) {
-				c.workflow, c.phase, c.approach, c.verifyPass = "full", "design", false, false
-			}, true)...)
 			out = append(out, write(n, "design.md", "# Design\n", func(c *ontoChange) bool { return c.design }, func(c *ontoChange) { c.design = true }, false)...)
 			out = append(out, write(n, "plan.md", "# Plan\n", func(c *ontoChange) bool { return c.plan }, func(c *ontoChange) { c.plan = true }, false)...)
 			out = append(out, write(n, "verification.md", "# Verification\nResult: pass\n", func(c *ontoChange) bool { return c.verification }, func(c *ontoChange) { c.verification = true }, false)...)
@@ -376,7 +348,7 @@ func ontoModel(rng *rand.Rand) (func() []action, func(*workspace, bool) string, 
 		var b strings.Builder
 		for _, n := range names {
 			if c, ok := changes[n]; ok {
-				fmt.Fprintf(&b, "%s %s %s abandoned=%t\n", n, c.workflow, c.phase, c.abandoned)
+				fmt.Fprintf(&b, "%s %s %s abandoned=%t\n", n, "full", c.phase, c.abandoned)
 			}
 		}
 		return b.String()
@@ -393,11 +365,9 @@ func TestOntoAgreesWithItsModel(t *testing.T) {
 		return w
 	}
 	t.Cleanup(func() {
-		for _, workflow := range []string{"full", "light"} {
-			for _, from := range []string{"open", "design", "build", "verify"} {
-				if _, ok := reached.Load(workflow + " " + from + " → " + ontoNext[from]); !ok {
-					t.Errorf("no sequence took a %s change from %s to %s; add seeds or length", workflow, from, ontoNext[from])
-				}
+		for _, from := range []string{"open", "design", "build", "verify"} {
+			if _, ok := reached.Load(from + " → " + ontoNext[from]); !ok {
+				t.Errorf("no sequence took a change from %s to %s; add seeds or length", from, ontoNext[from])
 			}
 		}
 	})

@@ -63,10 +63,10 @@ func TestExplicitReposManagedLifecycle(t *testing.T) {
 	if inGitRepository(root) {
 		t.Fatal("fixture config root must not be Git")
 	}
-	if _, err := runOnto(t, "new", "cross", "--workflow", "light", "--dir", root); err == nil || !strings.Contains(err.Error(), "--repo") {
+	if _, err := runOnto(t, "new", "cross", "--workflow", "full", "--dir", root); err == nil || !strings.Contains(err.Error(), "--repo") {
 		t.Fatalf("missing selection: %v", err)
 	}
-	if _, err := runOnto(t, "new", "cross", "--workflow", "light", "--repo", "a,b", "--dir", root); err != nil {
+	if _, err := runOnto(t, "new", "cross", "--workflow", "full", "--repo", "a,b", "--dir", root); err != nil {
 		t.Fatal(err)
 	}
 	changeDir := filepath.Join(l.WorkflowRoot, "changes", "cross")
@@ -105,9 +105,9 @@ func TestExplicitReposManagedLifecycle(t *testing.T) {
 	if err != nil || len(dirt) != 2 || scopedDirtGateError(dirt, "cross") != "" {
 		t.Fatalf("dirt: %+v %v", dirt, err)
 	}
-	files, _, _, err := stateDiffScale(root, st)
-	if err != nil || files != 2 {
-		t.Fatalf("scale files=%d: %v", files, err)
+	measurement, err := stateDiffScale(root, st)
+	if err != nil || measurement.Files != 2 {
+		t.Fatalf("scale files=%d: %v", measurement.Files, err)
 	}
 	for _, field := range []string{"base-ref", "base-branch"} {
 		value := st.RepoBases["a"].BaseRef
@@ -126,11 +126,13 @@ func TestExplicitReposManagedLifecycle(t *testing.T) {
 	}
 	st.Phase = "verify"
 	st.Integration = "merge"
-	st.Verify.Scale = "light"
+	st.Verify.Scale, st.Guides = "full", "updated"
 	if err := ontostate.Save(statePath, st); err != nil {
 		t.Fatal(err)
 	}
 	writeFile(t, filepath.Join(changeDir, "tasks.md"), "- [x] #1 implement\n")
+	writeFile(t, filepath.Join(changeDir, "design.md"), "Status: Confirmed\n")
+	writeFile(t, filepath.Join(changeDir, "plan.md"), "### Task 1: Implement\n")
 	writeFile(t, filepath.Join(changeDir, "verification.md"), "Result: pass\n")
 	if _, err := runOnto(t, "set", "verify-result", "cross", "pass", "--dir", root); err != nil {
 		t.Fatal(err)

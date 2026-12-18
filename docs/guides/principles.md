@@ -16,13 +16,10 @@ session pays to understand it from scratch.
 
 Putting a change through onto when it doesn't need evidence gates, spec
 deltas, or a dependency graph is itself a YAGNI violation. Start with the
-lightest path that meets the real obligations; onto presets upgrade to the
-full workflow when the work demands it.
+simplest path that meets the real obligations.
 
 ### In onto
 
-- **Presets first.** A small bug fix or non-bug change is `onto light`: it
-  skips design and uses the configured skeptic policy. Scope or risk growth escalates it to full.
 - **The proposal says what it won't do.** Work outside that boundary during
   build is a scope decision, not a quiet expansion.
 - **Tasks are outcomes with proof.** "Add extension points for later" can't

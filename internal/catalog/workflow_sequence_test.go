@@ -1,7 +1,6 @@
 package catalog_test
 
 import (
-	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -65,9 +64,6 @@ func TestWorkflowPromptCLISequences(t *testing.T) {
 				run(t, root, "git", "commit", "-m", "baseline")
 				base := run(t, root, "git", "rev-parse", "HEAD")
 				args := []string{"new", "sequence", "--repo", "app", "--base", "app=main", "--dir", root}
-				if workflow == "onto" {
-					args = append(args, "--workflow", "light")
-				}
 				run(t, root, filepath.Join(bins, workflow), args...)
 				commitRecords := func() {
 					run(t, root, "git", "add", "docs")
@@ -205,7 +201,7 @@ func TestWorkflowPromptCLISequences(t *testing.T) {
 					t.Fatalf("expected %q for %v: %v\n%s", want, args, err, out)
 				}
 			}
-			call("new", "deliver", "--workflow", "light", "--repo", "app", "--repo", "untouched")
+			call("new", "deliver", "--repo", "app", "--repo", "untouched")
 			out := run(t, root, homonto, "worktree", "create", "deliver", "--workflow", "onto", "--repo", "app", "--base", "refs/heads/main", "--branch", "work/deliver", "--json")
 			var binding struct{ Path string }
 			if err := json.Unmarshal([]byte(out), &binding); err != nil {
@@ -221,10 +217,15 @@ func TestWorkflowPromptCLISequences(t *testing.T) {
 				}
 			}
 			change := filepath.Join(root, "records/changes/deliver")
-			write(t, filepath.Join(change, "proposal.md"), "# Proposal\nPreset: light\nVerify a fixture source commit; untouched needs no delivery.\n")
+			write(t, filepath.Join(change, "proposal.md"), "# Proposal\nVerify a fixture source commit; untouched needs no delivery.\n")
 			write(t, filepath.Join(change, "tasks.md"), "- [ ] 1.1 Write and verify fixture [trace #1]\n")
 			call("set", "isolation", "deliver", "worktree")
-			call("advance", "deliver", "--to", "build")
+			call("set", "proposal-approved", "deliver", "reviewed")
+			call("advance", "deliver")
+			write(t, filepath.Join(change, "design.md"), "Status: Confirmed\n")
+			write(t, filepath.Join(change, "plan.md"), "## Task 1.1 Write and verify fixture\n")
+			call("set", "approach-confirmed", "deliver", "confirmed")
+			call("advance", "deliver")
 			write(t, filepath.Join(binding.Path, "feature"), "verified fixture\n")
 			run(t, binding.Path, "git", "add", "feature")
 			run(t, binding.Path, "git", "commit", "-m", "write fixture")
@@ -237,6 +238,7 @@ func TestWorkflowPromptCLISequences(t *testing.T) {
 			write(t, filepath.Join(change, "verification.md"), "# Verification\nResult: pass\ngit show HEAD:feature returned verified fixture; exit 0.\n")
 			call("set", "verify-result", "deliver", "pass")
 			call("advance", "deliver")
+			call("set", "guides", "deliver", "updated")
 			call("set", "integration", "deliver", mode)
 			call("set", "close-confirmed", "deliver", "reviewed fixture source and no-op target")
 			call("merge-deltas", "deliver")
@@ -302,169 +304,6 @@ func TestWorkflowPromptCLISequences(t *testing.T) {
 			}
 		})
 	}
-	for _, preset := range []string{"light"} {
-		t.Run("preset-resume/"+preset, func(t *testing.T) {
-			root := t.TempDir()
-			write(t, filepath.Join(root, "homonto.toml"), "[engines.onto]\nsource='builtin:onto'\nscope='project'\n")
-			write(t, filepath.Join(root, ".gitignore"), ".homonto/\n")
-			if err := os.MkdirAll(filepath.Join(root, ".homonto/catalog/skills/onto"), 0755); err != nil {
-				t.Fatal(err)
-			}
-			run(t, root, "git", "init", "-b", "main")
-			run(t, root, "git", "add", "homonto.toml", ".gitignore")
-			run(t, root, "git", "commit", "-m", "baseline")
-			onto := filepath.Join(bins, "onto")
-			run(t, root, onto, "new", "resume", "--workflow", preset, "--dir", root)
-			base := run(t, root, "git", "rev-parse", "HEAD")
-			run(t, root, onto, "set", "base-ref", "resume", base, "--dir", root)
-			run(t, root, onto, "set", "base-branch", "resume", "main", "--dir", root)
-			// A new process resumes the scaffold: derived build is not setup completion.
-			var state struct {
-				Phase    string `json:"phase"`
-				Derived  string `json:"derived_phase"`
-				Workflow string `json:"workflow"`
-			}
-			out := run(t, root, onto, "state", "resume", "--json", "--dir", root)
-			if err := json.Unmarshal([]byte(out), &state); err != nil || state.Phase != "open" || state.Derived != "build" {
-				t.Fatalf("scaffold routing: %+v %v\n%s", state, err, out)
-			}
-			run(t, root, "git", "checkout", "-b", preset+"/resume")
-			change := filepath.Join(root, "docs/changes/resume")
-			write(t, filepath.Join(change, "proposal.md"), "# Proposal: resume\nPreset: "+preset+"\n\n## Why\nCheck resume.\n\n## What Changes\nOne file.\n\n## Non-Goals\nNo new capability.\n\n## Capability Impact\nNo spec-level change.\n\n## Acceptance Scenarios\n- resumed: setup reaches build.\n\n## Grounding\nDirect fixture reads.\n")
-			write(t, filepath.Join(change, "tasks.md"), "# Tasks: resume\n\n## 1. Implementation\n- [ ] 1.1 Complete bounded work [trace #1]\n  - Owner: coordinator\n  - Repo: config\n  - Cwd: "+root+"\n  - Files: source.txt\n  - Change: bounded fixture\n  - Verify: git diff --check; exit 0\n")
-			for _, pair := range [][2]string{{"isolation", "branch"}, {"build-mode", "direct"}, {"tdd-mode", "direct"}, {"proposal-approved", "2026-09-08 reviewed bounded scope"}} {
-				run(t, root, onto, "set", pair[0], "resume", pair[1], "--dir", root)
-			}
-			run(t, root, "git", "add", "docs")
-			run(t, root, "git", "commit", "-m", "complete preset setup")
-			run(t, root, onto, "advance", "resume", "--dir", root)
-			out = run(t, root, onto, "state", "resume", "--json", "--dir", root)
-			if err := json.Unmarshal([]byte(out), &state); err != nil || state.Phase != "design" || state.Derived != "build" {
-				t.Fatalf("interrupted preset setup: %v\n%s", err, out)
-			}
-			run(t, root, onto, "advance", "resume", "--to", "build", "--dir", root)
-			out = run(t, root, onto, "state", "resume", "--json", "--dir", root)
-			if err := json.Unmarshal([]byte(out), &state); err != nil || state.Phase != "build" {
-				t.Fatalf("resumed setup did not reach build: %v\n%s", err, out)
-			}
-			// A real failing probe followed by a passing rerun exercises no-spec
-			// scenario declarations and supersession without fabricating exit codes.
-			probeArgs := []string{"rev-parse", "--verify", "refs/heads/probe"}
-			hash := fmt.Sprintf("%x", sha256.Sum256([]byte("git "+strings.Join(probeArgs, " "))))
-			for _, passing := range []bool{false, true} {
-				if passing {
-					run(t, root, "git", "branch", "probe")
-				}
-				probe := exec.Command("git", probeArgs...)
-				probe.Dir = root
-				output, err := probe.CombinedOutput()
-				exit := 0
-				if err != nil {
-					if e, ok := err.(*exec.ExitError); ok {
-						exit = e.ExitCode()
-					} else {
-						t.Fatal(err)
-					}
-				}
-				if (exit == 0) != passing {
-					t.Fatalf("probe passing=%t exit=%d: %s", passing, exit, output)
-				}
-				result := "fail"
-				if passing {
-					result = "pass"
-				}
-				report := filepath.Join(change, "verification.md")
-				write(t, report, "# Verification\nResult: "+result+"\nScenario-ID: SC-resume\n\nCommand: git "+strings.Join(probeArgs, " ")+fmt.Sprintf("\nExit: %d\n", exit)+string(output))
-				outputFile := filepath.Join(t.TempDir(), "probe.txt")
-				write(t, outputFile, string(output))
-				run(t, root, onto, "evidence", "record", "resume", "--task", "1", "--scenario", "SC-resume", "--exec", "git", "--cmd-hash", hash, "--exit", fmt.Sprint(exit), "--output", outputFile, "--artifact", report, "--dir", root)
-			}
-			trace := run(t, root, onto, "trace", "resume", "--json", "--dir", root)
-			if !strings.Contains(trace, "superseded-by") || !strings.Contains(trace, "SC-resume") {
-				t.Fatalf("fresh evidence did not supersede prior claim: %s", trace)
-			}
-			for _, phase := range []string{"build", "verify"} {
-				if phase == "verify" {
-					write(t, filepath.Join(change, "tasks.md"), "- [x] 1.1 Verify local probe ref [trace #1]\n")
-					run(t, root, onto, "advance", "resume", "--dir", root)
-				}
-				// Reproduce the old unconditional setup hop; it must not mutate state.
-				cmd := exec.Command(onto, "advance", "resume", "--to", "build", "--dir", root)
-				cmd.Dir = root
-				if out, err := cmd.CombinedOutput(); err == nil || !strings.Contains(string(out), "not before build") {
-					t.Fatalf("later setup hop not refused: %v %s", err, out)
-				}
-				run(t, root, onto, "set", "proposal-approved", "resume", "refreshed setup review without a phase hop", "--dir", root)
-				out := run(t, root, onto, "state", "resume", "--json", "--dir", root)
-				if err := json.Unmarshal([]byte(out), &state); err != nil || state.Phase != phase {
-					t.Fatalf("setup repair changed recorded %s: %v %s", phase, err, out)
-				}
-			}
-			// A defect found after a passing verify must return BOTH presets to
-			// their inline build contract without a rewind or full-workflow plan.
-			run(t, root, onto, "set", "verify-result", "resume", "pass", "--dir", root)
-			run(t, root, "git", "add", "docs/changes/resume")
-			run(t, root, "git", "commit", "-m", "record passing preset verification")
-			run(t, root, onto, "advance", "resume", "--dir", root)
-			report := filepath.Join(change, "verification.md")
-			write(t, report, "# Verification\nResult: superseded (repair 2026-09-27)\nScenario-ID: SC-resume\n")
-			run(t, root, onto, "set", "verify-result", "resume", "pending", "--dir", root)
-			tasks := "- [x] 1.1 Verify local probe ref [trace #1]\n- [ ] 1.2 Recheck probe after repair [trace #2]\n  - Owner: coordinator\n  - Repo: config\n  - Cwd: " + root + "\n  - Files: refs/heads/probe\n  - Change: preserve the verified probe ref\n  - Verify: git rev-parse --verify refs/heads/probe; exit 0\n"
-			write(t, filepath.Join(change, "tasks.md"), tasks)
-			out = run(t, root, onto, "state", "resume", "--json", "--dir", root)
-			if err := json.Unmarshal([]byte(out), &state); err != nil || state.Phase != "close" || state.Derived != "build" || state.Workflow != preset {
-				t.Fatalf("preset repair must derive build without rewinding close: %v %s", err, out)
-			}
-			output := run(t, root, "git", probeArgs...)
-			write(t, filepath.Join(change, "tasks.md"), strings.Replace(tasks, "- [ ] 1.2", "- [x] 1.2", 1))
-			out = run(t, root, onto, "state", "resume", "--json", "--dir", root)
-			if err := json.Unmarshal([]byte(out), &state); err != nil || state.Phase != "close" || state.Derived != "verify" {
-				t.Fatalf("repaired preset must derive verify: %v %s", err, out)
-			}
-			write(t, report, "# Verification\nResult: pass\nScenario-ID: SC-resume\nCommand: git rev-parse --verify refs/heads/probe\nExit: 0\n"+output+"\n")
-			outputFile := filepath.Join(t.TempDir(), "repair-probe.txt")
-			write(t, outputFile, output+"\n")
-			for _, task := range []string{"1", "2"} {
-				run(t, root, onto, "evidence", "record", "resume", "--task", task, "--scenario", "SC-resume", "--exec", "git", "--cmd-hash", hash, "--exit", "0", "--output", outputFile, "--artifact", report, "--dir", root)
-			}
-			run(t, root, onto, "set", "verify-result", "resume", "pass", "--dir", root)
-			out = run(t, root, onto, "state", "resume", "--json", "--dir", root)
-			if err := json.Unmarshal([]byte(out), &state); err != nil || state.Phase != "close" || state.Derived != "close" {
-				t.Fatalf("reverified preset must return to close: %v %s", err, out)
-			}
-			for _, name := range []string{"plan.md", "design.md"} {
-				if _, err := os.Stat(filepath.Join(change, name)); !os.IsNotExist(err) {
-					t.Fatalf("preset repair unexpectedly required %s: %v", name, err)
-				}
-			}
-			// A repaired preset continues beyond its skeptic/verify checkpoint
-			// through real archive and local delivery, without a phase rewind.
-			for _, pair := range [][2]string{{"integration", "merge"}, {"close-confirmed", "validated repaired preset delivery"}} {
-				run(t, root, onto, "set", pair[0], "resume", pair[1], "--dir", root)
-			}
-			run(t, root, onto, "merge-deltas", "resume", "--dir", root)
-			run(t, root, "git", "add", "docs")
-			run(t, root, "git", "commit", "-m", "record repaired preset close preparation")
-			run(t, root, onto, "close", "resume", "--dir", root)
-			run(t, root, "git", "add", "docs")
-			run(t, root, "git", "commit", "-m", "archive repaired preset")
-			out = run(t, root, onto, "state", "resume", "--json", "--dir", root)
-			if err := json.Unmarshal([]byte(out), &state); err != nil || state.Derived != "close" {
-				t.Fatalf("archive must leave integration pending: %v %s", err, out)
-			}
-			// All intervening changes in this fixture are records-only. The
-			// archive descendant is permitted in legacy combined checkouts.
-			delivery := run(t, root, "git", "rev-parse", "HEAD")
-			run(t, root, "git", "checkout", "main")
-			run(t, root, "git", "merge", "--no-ff", delivery, "-m", "deliver repaired preset")
-			merge := run(t, root, "git", "rev-parse", "HEAD")
-			run(t, root, onto, "complete-integration", "resume", "--receipt", "merge:"+merge, "--dir", root)
-			out = run(t, root, onto, "state", "resume", "--json", "--dir", root)
-			if err := json.Unmarshal([]byte(out), &state); err != nil || state.Derived != "done" {
-				t.Fatalf("repaired preset not delivered: %v %s", err, out)
-			}
-		})
-	}
 	for _, missing := range []string{"", "Owner", "Repo", "Cwd"} {
 		t.Run("converted-contract/missing="+missing, func(t *testing.T) {
 			root := t.TempDir()
@@ -478,9 +317,9 @@ func TestWorkflowPromptCLISequences(t *testing.T) {
 			run(t, root, "git", "init", "-b", "main")
 			run(t, root, "git", "add", "homonto.toml", ".gitignore")
 			run(t, root, "git", "commit", "-m", "baseline")
-			run(t, root, filepath.Join(bins, "onto"), "new", "carry", "--workflow", "light", "--dir", root)
+			run(t, root, filepath.Join(bins, "onto"), "new", "carry", "--dir", root)
 			change := filepath.Join(root, "docs/changes/carry")
-			write(t, filepath.Join(change, "proposal.md"), "# Proposal\nPreset: light\nCarry a concrete task into to.\n")
+			write(t, filepath.Join(change, "proposal.md"), "# Proposal\nCarry a concrete task into to.\n")
 			write(t, filepath.Join(change, "tasks.md"), "- [ ] 1.1 Inspect baseline [trace #1]\n")
 			plan := "# Plan\n\n## Task 1.1 Inspect baseline\n"
 			for _, field := range [][2]string{{"Owner", "coordinator"}, {"Repo", "config"}, {"Cwd", root}, {"Files", "homonto.toml"}, {"Do", "preserve the configuration"}, {"Verify", "git diff --check"}} {
@@ -490,7 +329,11 @@ func TestWorkflowPromptCLISequences(t *testing.T) {
 			}
 			write(t, filepath.Join(change, "plan.md"), plan+"\nFinal Verify: git diff --check\n")
 			run(t, root, filepath.Join(bins, "onto"), "set", "isolation", "carry", "branch", "--dir", root)
-			run(t, root, filepath.Join(bins, "onto"), "advance", "carry", "--to", "build", "--dir", root)
+			run(t, root, filepath.Join(bins, "onto"), "set", "proposal-approved", "carry", "reviewed", "--dir", root)
+			run(t, root, filepath.Join(bins, "onto"), "advance", "carry", "--dir", root)
+			write(t, filepath.Join(change, "design.md"), "Status: Confirmed\n")
+			run(t, root, filepath.Join(bins, "onto"), "set", "approach-confirmed", "carry", "reviewed", "--dir", root)
+			run(t, root, filepath.Join(bins, "onto"), "advance", "carry", "--dir", root)
 			run(t, root, "git", "add", "docs")
 			run(t, root, "git", "commit", "-m", "record conversion input")
 			run(t, root, filepath.Join(bins, "onto"), "demote", "carry", "--yes", "--dir", root)

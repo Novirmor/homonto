@@ -75,8 +75,7 @@ Neither a domain expert nor a final skeptic replaces task review.
 Installations may contain onto, to and no together. A task selects exactly one
 engine; preserve it on resume and ignore the other engines for that task. No
 has no binary, plan or lifecycle state. Onto/to retain their native lifecycle
-gates and registered execution bindings. A preset escalation inside onto does
-not switch engines. Do not convert an active task into another engine.
+gates and registered execution bindings. Do not convert an active task into another engine.
 
 The parent model chooses dependencies and concurrency, across repositories
 first: exactly one repository per implementer assignment, one writer per
@@ -150,7 +149,7 @@ remain binding in direct mode.
 ## Focused exploration
 
 With dispatch available, default to `onto-explorer` or `to-explorer` for
-unresolved code questions in the selected engine, including light and resumed
+unresolved code questions in the selected engine, including resumed
 repairs. Dispatch **before the first source or test read** for that question.
 Listing paths for orientation is fine. Never combine preflight reads with a
 loop over the implementation, tests or a full source diff. The question is
@@ -271,8 +270,7 @@ When a new prerequisite blocks the next task, record the dependency and next
 executable task in notes before dispatch, without moving checkbox entries.
 On resume, use that explicit dependency order; otherwise start at the first
 unchecked task. Restore normal order once the prerequisite is complete. A
-superseded task keeps its ID and reason. Full onto keeps task/plan pairs in sync;
-presets keep inline contracts and do not acquire a plan merely for a repair.
+superseded task keeps its ID and reason. Onto keeps task/plan pairs in sync.
 
 ## Candidate-bound verification
 

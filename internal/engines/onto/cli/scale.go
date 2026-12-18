@@ -22,7 +22,7 @@ type scaleMeasurement struct {
 	Recorded  bool   `json:"recorded"`
 }
 
-func diffScale(root, baseRef, head string, excluded ...string) (scaleMeasurement, error) {
+func diffScale(root, baseRef, head string, pathspecs ...string) (scaleMeasurement, error) {
 	var m scaleMeasurement
 	if strings.TrimSpace(baseRef) == "" {
 		return m, fmt.Errorf("onto scale: no base ref recorded for this change — the committed diff cannot be measured without one; run `onto set base-ref <change> <ref>` first")
@@ -31,12 +31,7 @@ func diffScale(root, baseRef, head string, excluded ...string) (scaleMeasurement
 		return m, fmt.Errorf("onto scale: invalid base ref %q", baseRef)
 	}
 	args := []string{"diff", "--no-color", "--numstat", "-z", "--no-renames", "--ignore-submodules=none", baseRef + ".." + head, "--"}
-	if len(excluded) > 0 {
-		args = append(args, ":(top)**")
-		for _, path := range excluded {
-			args = append(args, ":(top,exclude,literal)"+path)
-		}
-	}
+	args = append(args, pathspecs...)
 	ctx, cancel := context.WithTimeout(context.Background(), gitCmdTimeout)
 	defer cancel()
 	out, err := gitAt(ctx, root, args...).Output()
@@ -70,6 +65,19 @@ func diffScale(root, baseRef, head string, excluded ...string) (scaleMeasurement
 	return m, nil
 }
 
+// sourcePathspecs keeps the measured and displayed source diffs in sync.
+func sourcePathspecs(root, dir string) []string {
+	prefix, combined := recordsGitPrefix(root, dir)
+	if !combined {
+		return nil
+	}
+	paths := []string{":(top)**"}
+	for _, tree := range []string{"changes", "tasks", "specs", "adr", "guides", ".workflow"} {
+		paths = append(paths, ":(top,exclude,literal)"+filepath.ToSlash(filepath.Join(prefix, tree)))
+	}
+	return paths
+}
+
 func stateDiffScale(root string, st ontostate.State) (scaleMeasurement, error) {
 	m := scaleMeasurement{Level: "full"}
 	dirs, err := stateSourceDirs(root, st)
@@ -87,13 +95,7 @@ func stateDiffScale(root string, st ontostate.State) (scaleMeasurement, error) {
 		if st.RepoMode == "explicit" {
 			base = st.RepoBases[alias].BaseRef
 		}
-		var excluded []string
-		if prefix, combined := recordsGitPrefix(root, dir); combined {
-			for _, tree := range []string{"changes", "tasks", "specs", "adr", "guides", ".workflow"} {
-				excluded = append(excluded, filepath.ToSlash(filepath.Join(prefix, tree)))
-			}
-		}
-		part, err := diffScale(dir, base, "HEAD", excluded...)
+		part, err := diffScale(dir, base, "HEAD", sourcePathspecs(root, dir)...)
 		if err != nil {
 			return m, fmt.Errorf("repository %s: %w", entryDisplayName(alias), err)
 		}

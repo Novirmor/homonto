@@ -56,38 +56,9 @@ func nextCmd() *cobra.Command {
 }
 
 func inspectNext(root, name string) (nextWork, error) {
-	if err := ontoFramework.ValidChangeName(name); err != nil {
-		return nextWork{}, err
-	}
-	wf, err := workcli.WorkflowRoot(root)
+	dir, st, err := inspectActiveChange(root, name)
 	if err != nil {
 		return nextWork{}, err
-	}
-	dir := filepath.Join(wf, "changes", name)
-	if err := fsutil.RequireRealParents(wf, dir); err != nil {
-		return nextWork{}, err
-	}
-	for _, file := range []string{"onto-state.yaml", "proposal.md", "design.md", "tasks.md", "plan.md", "verification.md"} {
-		info, err := os.Lstat(filepath.Join(dir, file))
-		if os.IsNotExist(err) {
-			continue
-		}
-		if err != nil {
-			return nextWork{}, err
-		}
-		if !info.Mode().IsRegular() {
-			return nextWork{}, fmt.Errorf("%s must be a regular file", file)
-		}
-	}
-	st, err := ontostate.LoadChange(dir)
-	if err != nil {
-		return nextWork{}, err
-	}
-	if err := st.Validate(); err != nil {
-		return nextWork{}, err
-	}
-	if st.Change != name || st.Archived || st.Abandoned {
-		return nextWork{}, fmt.Errorf("expected an active change matching %q; inspect onto status and recovery records", name)
 	}
 	n := nextWork{Change: name, Workflow: st.Workflow, Phase: st.Phase, Derived: ontostate.DeriveWorkingPhase(dir, st)}
 	gates := phaseGates(root, dir, name, st)
@@ -99,6 +70,43 @@ func inspectNext(root, name string) (nextWork, error) {
 	}
 	n.route()
 	return n, nil
+}
+
+func inspectActiveChange(root, name string) (string, ontostate.State, error) {
+	if err := ontoFramework.ValidChangeName(name); err != nil {
+		return "", ontostate.State{}, err
+	}
+	wf, err := workcli.WorkflowRoot(root)
+	if err != nil {
+		return "", ontostate.State{}, err
+	}
+	dir := filepath.Join(wf, "changes", name)
+	if err := fsutil.RequireRealParents(wf, dir); err != nil {
+		return "", ontostate.State{}, err
+	}
+	for _, file := range []string{"onto-state.yaml", "proposal.md", "design.md", "tasks.md", "plan.md", "verification.md"} {
+		info, err := os.Lstat(filepath.Join(dir, file))
+		if os.IsNotExist(err) {
+			continue
+		}
+		if err != nil {
+			return "", ontostate.State{}, err
+		}
+		if !info.Mode().IsRegular() {
+			return "", ontostate.State{}, fmt.Errorf("%s must be a regular file", file)
+		}
+	}
+	st, err := ontostate.LoadChange(dir)
+	if err != nil {
+		return "", ontostate.State{}, err
+	}
+	if err := st.Validate(); err != nil {
+		return "", ontostate.State{}, err
+	}
+	if st.Change != name || st.Archived || st.Abandoned {
+		return "", ontostate.State{}, fmt.Errorf("expected an active change matching %q; inspect onto status and recovery records", name)
+	}
+	return dir, st, nil
 }
 
 func (n *nextWork) route() {

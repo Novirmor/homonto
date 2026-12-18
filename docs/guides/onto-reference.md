@@ -40,6 +40,8 @@ Every `onto` command, flag, and gate. Concepts and a worked example:
 | `onto bypass <c>` | yes | User-requested emergency skip, audited. |
 | `onto demote <c>` | yes | Convert into a `to` change. |
 | `onto evidence record <c>` | yes | Append a structured verification claim. |
+| `onto evidence pack <c>` | no | Print a pending Markdown draft for independent review. |
+| `onto evidence preflight <c>` | no | Locate a shared pending draft and print bounded read ranges. |
 | `onto status` | no | Derived phase of each active change. |
 | `onto state <c>` | no | Full state. |
 | `onto next <c>` | no | Suggested skill and step for active work, with the first blocking gate. |
@@ -262,6 +264,56 @@ preserved under `.workflow/snapshots/` of the new change.
   registered worktree bindings.
 - `to promote` back without edits restores the original byte-for-byte.
 - Crash recovery is receipt-verified; tampered staging is refused.
+
+## `onto evidence pack <change>`
+
+```text
+onto evidence pack <change> [--dir <config-root>] [--diff] [--checks]
+```
+
+During verify or close, print a `Result: pending` draft to stdout. The index
+lists scenario IDs and declaration locations, then the absolute Cwd, frozen
+base and current commit of each selected source. Section headings give the
+line ranges for bounded reads. Registered worktrees take precedence. Dirty
+source files, missing bases and duplicate scenario IDs block generation.
+
+`--diff` includes committed Git patches with the same workflow exclusions as
+`onto scale`. Supply binary contents separately when needed. `--checks` reads
+one UTF-8 JSON array from stdin. For example, a test runner can emit:
+
+```json
+[{"head":"aabbccddaabbccddaabbccddaabbccddaabbccdd","command":"go test ./search","exit":0,"output":"ok search\n","scenarios":["SC-search"]}]
+```
+
+Use the full commit actually tested and the literal command, integer exit and
+complete output, including an empty string for silent commands. For multiple
+sources include the `repo` alias on every check. Each check runs at that
+source root. `scenarios` and `probe` (literal script body) are optional.
+The JSON input and each patch are limited to 1 MiB apiece. Literal lines
+have a `    |` prefix to isolate them from report markers.
+
+The command checks the supplied commit against HEAD. It cannot authenticate
+the supplied results. It never runs tests, writes a report or creates receipts.
+Review stdout in fresh scratch before sharing, add scope and analysis, and
+finalize the verdict before `onto evidence record`. Do not redirect over an
+existing report: the shell would truncate it even if preparation failed.
+
+## `onto evidence preflight <change>`
+
+```text
+onto evidence preflight <change> [--dir <config-root>]
+```
+
+Before dispatching skeptics, put reviewed, shareable evidence in the active
+change's `verification.md`. Keep a single `Result: pending` line. The command
+reads that regular file during verify or close and prints its absolute path,
+SHA-256 and 1-based inclusive line ranges of at most 8 KiB each. An oversized
+line must be split into readable sections. Use the same ranges for both lenses.
+
+The check uses the workflow records root, including when it is separate from
+the source. It neither grants access nor tests harness permissions. Confirm
+that each worker consumed the evidence. If the records cannot be shared,
+supply the permitted evidence inline. Preserve any finalized report.
 
 ## `onto evidence record <change>`
 

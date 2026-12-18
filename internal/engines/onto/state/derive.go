@@ -2,6 +2,7 @@ package ontostate
 
 import (
 	"bufio"
+	"io"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -39,13 +40,19 @@ func fileExists(path string) bool {
 // Duplicate markers are contradictory evidence, so they return ok=false just
 // like a missing, unreadable, or malformed report.
 func VerificationResultLine(path string) (line string, ok bool) {
-	const prefix = "Result:"
 	f, err := os.Open(path)
 	if err != nil {
 		return "", false
 	}
 	defer f.Close()
-	scanner := bufio.NewScanner(f)
+	return ReadVerificationResult(f)
+}
+
+// ReadVerificationResult applies the same single-marker rule to a snapshot
+// already read by a caller, so its digest and result refer to the same bytes.
+func ReadVerificationResult(r io.Reader) (line string, ok bool) {
+	const prefix = "Result:"
+	scanner := bufio.NewScanner(r)
 	for scanner.Scan() {
 		trimmed := strings.TrimSpace(scanner.Text())
 		if strings.HasPrefix(trimmed, prefix) {

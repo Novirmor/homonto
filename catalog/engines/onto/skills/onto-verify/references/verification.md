@@ -4,6 +4,9 @@ Evidence before assertions, always. The `Result:` line is machine-read
 (phase derivation and close entry both key on it) — never omit it, never
 leave it stale.
 
+A shared draft uses `Result: pending` during independent review. Keep a single
+result line. Replace it with the verdict after triage, before recording receipts.
+
 ## Template
 
 ```markdown
@@ -37,8 +40,9 @@ marker from the task's `[trace #N]`, not its dotted `N.M` plan ID.
 
 ## Design conformance
 
-<key design decisions walked against the implementation; deviations are
-findings, not footnotes>
+<key design decisions checked against the implementation; for universal
+claims cite the boundary probe and result. Link counterexamples to failed
+scenarios or cite the contract exclusion.>
 
 ## Adversarial pass
 

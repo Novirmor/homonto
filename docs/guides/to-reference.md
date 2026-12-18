@@ -85,7 +85,8 @@ delivery unknown; check the requested endpoint (to status --delivery)
 ```
 
 On first completion, `plan.md` needs a non-empty `Final Verify:` and at least
-one checked outcome. Each task needs indented `- Files:`, `- Change:` and
+one checked outcome. Each checkbox, including a nested one, starts a new
+task and needs its own indented `- Files:`, `- Change:` and
 `- Verify:` lines. Finish every unchecked task. Keep the plan above the final
 `## Verification` section; fenced examples do not count as tasks.
 

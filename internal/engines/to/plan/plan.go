@@ -35,7 +35,9 @@ func TaskBlocks(lines []string) []TaskBlock {
 		indent := leadingIndent(lines[i])
 		end := i + 1
 		for end < len(lines) {
-			if strings.TrimSpace(lines[end]) != "" && leadingIndent(lines[end]) <= indent {
+			// Progress counts every checkbox, including an indented one. Its
+			// fields belong to that task and cannot complete its parent.
+			if checkboxLine.MatchString(lines[end]) || (strings.TrimSpace(lines[end]) != "" && leadingIndent(lines[end]) <= indent) {
 				break
 			}
 			end++

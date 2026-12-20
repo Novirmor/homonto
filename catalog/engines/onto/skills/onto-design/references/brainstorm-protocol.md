@@ -2,15 +2,13 @@
 
 Deep design is not optional and it is not "write the design doc." It is a
 disciplined exploration that must happen **before** `design.md` is written, and
-it ends in an approach selected from evidence and user-owned constraints. This is what separates the
-full workflow from the presets.
+it ends in an approach selected from evidence and user-owned constraints.
 
 ## Anti-pattern: "this is too simple to design"
 
 Every full change goes through this. Truly simple changes get a short design (a
 few sentences), but you still explore and record the selected approach. "Simple" is
-exactly where an unexamined assumption wastes the most work; if it is genuinely
-that simple, it was probably `onto light`.
+exactly where an unexamined assumption wastes the most work.
 
 ## The process
 

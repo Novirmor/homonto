@@ -186,7 +186,6 @@ installs or runs them.
 | Evidence token | An `onto set …` record the binary requires before a transition. |
 | Generation | One lifetime of a change name, with its own `identity`. A name reused after archive or cleanup starts a new generation. |
 | Pending | Config edits not yet applied. |
-| Preset | onto's reduced path: `light`, with no design phase and configurable skeptics. |
 | Project context | Optional user-owned Markdown docs (`domain.md`, `issue-tracker.md`, `triage-labels.md`) referenced from `AGENTS.md` for portable skills. |
 | Projector | The core component that loads `homonto.toml`, computes diffs, and applies managed links and settings. |
 | Receipt | onto's record of how an archived change was integrated (`merge:`, `pr:`, `unchanged:`). |

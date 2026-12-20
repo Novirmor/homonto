@@ -177,8 +177,7 @@ func TestMergeDeltasConvergesAfterPartialCommit(t *testing.T) {
 
 // scale used to fall back to `git diff HEAD` (worktree vs HEAD) when no base
 // ref was recorded — but the workflow commits per task, so at verify time the
-// tree is clean and a large committed change measured {0,0} → "light",
-// silently selecting the weakest verification gate on the DEFAULT path.
+// tree is clean and even a large committed change measured {0,0}.
 func TestScaleRequiresBaseRef(t *testing.T) {
 	dir := prepWorkspace(t)
 	seedCloseState(t, dir, ontostate.State{

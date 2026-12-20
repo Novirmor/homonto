@@ -18,8 +18,8 @@ Every `onto` command, flag, and gate. Concepts and a worked example:
   also accepts an applied `[engines.to]`.
 - Read-only commands need no install but still read `homonto.toml` for the
   records root and source scope.
-- Output goes to stderr. Exit `0` on success, non-zero on a refused gate or
-  error.
+- `next --json`, `gate --json` and `state --json` write their results to stdout. Exit `0`
+  means the query succeeded. `advance` exits non-zero on a refused transition.
 - Managed records (`workflow.git = "managed"`): each mutation checkpoints its
   own record changes. If a checkpoint fails after the state write, the command
   exits non-zero; run `homonto workspace recover`, then inspect state before
@@ -42,8 +42,9 @@ Every `onto` command, flag, and gate. Concepts and a worked example:
 | `onto evidence record <c>` | yes | Append a structured verification claim. |
 | `onto status` | no | Derived phase of each active change. |
 | `onto state <c>` | no | Full state. |
-| `onto gate <c>` | no | Pending decisions with resolving commands. |
-| `onto scale <c>` | `--set` only | Measure the diff → verification level. |
+| `onto next <c>` | no | Suggested skill and step for active work, with the first blocking gate. |
+| `onto gate <c>` | no | Blockers, decisions and warnings for the recorded phase. |
+| `onto scale <c>` | `--set` only | Measure the committed diff for verification. |
 | `onto dirt [c]` | no | Classify uncommitted paths. |
 | `onto graph` | no | Dependency graph. |
 | `onto trace [c]` | no | Requirements → scenarios → tasks → evidence. |
@@ -67,16 +68,16 @@ Idempotent: existing paths are reported as skipped.
 ## `onto new <change>`
 
 ```text
-onto new <change> [--workflow full|light] [--repo <alias>]... [--base <alias>=<branch>]...
+onto new <change> [--workflow full] [--repo <alias>]... [--base <alias>=<branch>]...
 ```
 
 Creates `<workflow-root>/changes/<change>/` with `onto-state.yaml` (phase
-`open`) and an empty `proposal.md`; presets also get `tasks.md`. Refuses an
+`open`) and an empty `proposal.md`. Refuses an
 existing name.
 
 | Flag | Notes |
 |---|---|
-| `--workflow` | `full` (default) or `light`. |
+| `--workflow` | `full` (default and only value). |
 | `--repo` | Repeatable `[repos]` alias. Schema 2: required, and the list is the complete source set. Schema 0/1: optional extra siblings beside the implicit config repository. |
 | `--base` | Schema 2 only, repeatable, once per selected alias: integrate into this existing **local** branch, anchored at its current tip. Default: each source's current branch and HEAD. The dirty checkout is not switched. |
 
@@ -86,7 +87,7 @@ $ onto new add-search --repo api --repo web --base api=main --base web=develop -
 
 Anchors are frozen at creation; later worktree creation must match them.
 
-## `onto advance <change> [--to build]`
+## `onto advance <change>`
 
 Attempts one transition and writes nothing unless every check passes, in
 this order:
@@ -96,31 +97,28 @@ this order:
 3. The current phase has a next phase.
 4. **Required artifacts** (cumulative):
 
-   | Leaving | full | light |
-   |---|---|---|
-   | open | `proposal.md` | `proposal.md`, `tasks.md` |
-   | design | + `design.md`, `tasks.md` | (pass-through) |
-   | build | + `plan.md` | — |
-   | verify | + `verification.md` | + `verification.md` |
+   | Leaving | full |
+   |---|---|
+   | open | `proposal.md` |
+   | design | + `design.md`, `tasks.md` |
+   | build | + `plan.md` |
+   | verify | + `verification.md` |
 
 5. **Leaving build:** no `- [ ]` left in `tasks.md`.
 6. **Evidence tokens:**
-   - leaving open (full): `proposal_approved` non-empty;
-   - entering build: `isolation` set; `approach_confirmed` non-empty (full);
+   - leaving open: `proposal_approved` non-empty;
+   - entering build: `isolation` set; `approach_confirmed` non-empty;
      every dependency complete; no dependency cycle;
-   - leaving verify: `verify.result == pass` and exactly one canonical
-     passing `Result:` line in `verification.md`.
+   - leaving verify: `verify.result == pass`, exactly one canonical passing
+     `Result:` line in `verification.md`, and no stale recorded verification heads.
 7. **Entering close:** the selected source checkouts are clean and readable
    (see [cleanliness](#source-cleanliness)). Other transitions only warn
    about dirt.
 
-`--to build` (presets only) walks the hops to build in one call; each hop is
-gated and saved individually.
-
 ```console
 $ onto advance add-search
 error: onto advance: cannot leave open: proposal review not recorded (review the proposal, then run `onto set proposal-approved add-search "<evidence>"`)
-$ onto advance fix-crash --to build
+$ onto advance fix-crash
 error: onto advance: cannot enter build: missing isolation (set branch or worktree)
 ```
 
@@ -131,15 +129,15 @@ token refuses its next advance until that review is recorded.
 
 | Field | Values | Gate / meaning |
 |---|---|---|
-| `proposal-approved <c> "<evidence>"` | text | Leave open (full). |
-| `approach-confirmed <c> "<evidence>"` | text | Enter build (full). |
+| `proposal-approved <c> "<evidence>"` | text | Leave open. |
+| `approach-confirmed <c> "<evidence>"` | text | Enter build. |
 | `isolation <c> <v>` | `branch`, `worktree` | Enter build. |
 | `build-mode <c> <v>` | `direct`, `subagent` | Who edits during build. |
 | `tdd-mode <c> <v>` | `tdd`, `direct` | Whether build writes the failing test first. |
 | `build-pause <c> <v>` | `plan-ready`, `clear` | Record an explicitly requested pause after planning. |
 | `verify-result <c> <v>` | `pending`, `pass`, `fail` | Leave verify, close. `pass` captures selected source HEADs; `fail` increments the round counter. |
-| `verify-scale <c> <v>` | `light`, `full` | Verification level. |
-| `guides <c> <v>` | `pending`, `updated`, `waived:<reason>` | Close (full). |
+| `verify-scale <c> <v>` | `full` | Verification level. |
+| `guides <c> <v>` | `pending`, `updated`, `waived:<reason>` | Close. |
 | `integration <c> <v>` | `merge`, `pr` | Close. |
 | `close-confirmed <c> "<evidence>"` | text | `merge-deltas` and close (all workflows). |
 | `close-merged <c>` | — | Compatibility alias that delegates to `merge-deltas`. |
@@ -149,7 +147,7 @@ token refuses its next advance until that review is recorded.
 | `supersedes <c> --change <name>…` | change names | Shown in `onto graph`. |
 | `deviates-from <c> --from <name>…` | names | Shown in `onto graph`. |
 | `directive <c> "<text>"` | text | A verbatim pre-authorization from you. |
-| `workflow <c> full` | `full` | One-way preset upgrade; invalidates build/verify/close evidence. |
+| `workflow <c> full` | `full` | Upgrade a legacy change in place; return to design and invalidate build/verify/close evidence. |
 
 ## `onto merge-deltas <change>`
 
@@ -176,7 +174,7 @@ Archives a change in phase `close`. Checks, in order:
 2. Phase is `close`.
 3. Every cumulative artifact exists.
 4. Close evidence: `verify.result == pass` with one passing `Result:` line;
-   `guides` `updated` or `waived:…` (full); `integration` set; valid base and
+   `guides` `updated` or `waived:…`; `integration` set; valid base and
    target anchors; `close_confirmed`; `close.merged == true`.
 5. The verified source is intact and the merge receipt matches.
 6. Every dependency's integration is complete.
@@ -310,9 +308,51 @@ Archived changes with pending integration show as
 The full state. JSON includes `derived_phase` (computed from files) and
 `phase_mismatch` when the recorded phase disagrees.
 
+### `onto next <change> [--json]`
+
+Start here when returning to an active change. `phase` is the recorded phase;
+`derived_phase` reflects the files. `skill` and `step` identify where to work.
+The optional `blocker` and `blocker_detail` describe the first blocking entry
+from `gate` for the **recorded** phase. Advisory choices are omitted.
+
+```sh
+onto next add-search --json | jq '{phase, derived_phase, skill, step, action, blocker}'
+```
+
+| `action` | What to do |
+|---|---|
+| `upgrade` | Run `onto set workflow <change> full` to resume a retired workflow. |
+| `repair` | Resume at the earlier step and preserve the recorded phase. For example, a stale verification at `close` needs verification again. |
+| `resolve` | Address the first blocking gate. Use `gate` for the full list and available setters. |
+| `review-exit` | Review the current phase's exit checklist before advancing. Prepared files alone do not authorize a transition. |
+| `review-close` | Review close and delivery prerequisites. Only `close` performs the full archive preflight. |
+
+`next` checks local records. The coordinator still checks contract contents,
+scope and risk. Use `handoff` for excerpts and the workflow snapshot for archives.
+
 ### `onto gate <change> [--json]`
 
-Pending decisions, each with options and the command that resolves it:
+For an active change, `gate` checks the same recorded phase as one hop of
+`advance`. Inspect `blocking`, not the number of entries. For example:
+
+```sh
+onto gate add-search --json | jq '.[]? | select(.blocking)'
+```
+
+| `kind` | Meaning |
+|---|---|
+| `blocker` | Work is missing or invalid. Fix the artifact, checklist, dependency or checkout; there is no setter. |
+| `decision` | A recording command is available. `build-mode` and `tdd-mode` guide execution but do not prevent leaving build. |
+| `warning` | Informational. Uncommitted paths warn before entering close becomes the next step; at verify, blocking dirt prevents that transition. |
+
+`state --json` exposes the same entries under `pending_gates`. Recovery JSON
+keeps only blocking entries; when the first one has no setter, `nextArgv`
+points to read-only state inspection. `advance` checks again under lock.
+The install check still applies to mutations. At the final `close` phase,
+`gate` reports missing artifacts, decisions and receipt problems; only
+`onto close` performs the full archive and integration preflight.
+
+Example with two unanswered design decisions:
 
 ```console
 $ onto gate add-search
@@ -327,15 +367,16 @@ $ onto gate add-search
 ### `onto scale <change> [--json] [--set]`
 
 ```console
-$ onto scale add-search
-add-search: 1 non-test file(s), 11 changed line(s) → verify-scale light
-$ onto scale add-search --json
-{"files":1,"lines":11,"level":"light","recorded":false}
+$ onto scale fix-empty-query
+fix-empty-query: 1 non-test file(s), 11 changed line(s) (8 in tests) → verify-scale full
+$ onto scale fix-empty-query --json
+{"files":1,"lines":11,"test_lines":8,"level":"full","recorded":false}
 ```
 
-Measures committed non-test changes since `base-ref` (schema 2: each
-selected checkout against its frozen base). More than five non-test files →
-`full`. `--set` records the level.
+Measures the committed diff since `base-ref` (schema 2: sum across the
+selected checkouts against their frozen bases). `files` excludes recognized
+tests. `lines` includes additions and deletions, including `test_lines`.
+Workflow bookkeeping is excluded. `--set` records the workflow's level.
 
 ### `onto dirt [change] [--json]`
 

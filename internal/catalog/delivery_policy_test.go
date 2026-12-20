@@ -14,7 +14,7 @@ func TestOntoDeliveryPolicyScenarios(t *testing.T) {
 	}{
 		{"skeptic returns executable repairs", "skills/onto/references/delivery.md", []string{
 			"A skeptic report, failing test, unchecked final verification or recorded repair task is remaining work, not a stopping condition",
-			"Execute the next action in the same invocation", "precise repair task", "owning full or light route",
+			"Execute the next action in the same invocation", "precise repair task", "through `onto-build`",
 		}},
 		{"draft PR is available before verification", "skills/homonto/references/publication.md", []string{
 			"A draft PR is always available: at any phase, whatever the verify result",
@@ -97,7 +97,7 @@ func TestOntoDeliveryPolicyScenarios(t *testing.T) {
 }
 
 func TestOntoEntriesLoadDeliveryLoop(t *testing.T) {
-	for _, skill := range []string{"onto", "onto-open", "onto-design", "onto-build", "onto-verify", "onto-close", "onto-light"} {
+	for _, skill := range []string{"onto", "onto-open", "onto-design", "onto-build", "onto-verify", "onto-close"} {
 		text := hPromptText(t, "skills/"+skill+"/SKILL.md")
 		if !strings.Contains(text, "references/delivery.md") {
 			t.Errorf("%s direct entry does not load the delivery loop", skill)
@@ -108,7 +108,7 @@ func TestOntoEntriesLoadDeliveryLoop(t *testing.T) {
 			t.Errorf("%s loses the delivery loop", file)
 		}
 	}
-	for _, skill := range []string{"onto", "onto-light"} {
+	for _, skill := range []string{"onto"} {
 		text := hPromptText(t, "skills/"+skill+"/SKILL.md")
 		if !strings.Contains(text, "| done |") || !strings.Contains(text, "delivery loop's endpoint check") {
 			t.Errorf("%s must route native done to endpoint confirmation", skill)

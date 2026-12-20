@@ -1,5 +1,5 @@
 ---
-description: Select full onto for a new change — clarify scope and scaffold its workspace, even when a preset could also fit.
+description: Select full onto for a new change — clarify scope and scaffold its workspace.
 agent: homonto
 ---
 

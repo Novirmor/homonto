@@ -1,6 +1,6 @@
 # Centralize workflow policy and preserve preset repairs
 
-- **Status:** Accepted
+- **Status:** Partially superseded by 0123 (preset repairs)
 - **Date:** 2026-09-27
 
 ## Context

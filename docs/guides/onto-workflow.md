@@ -58,7 +58,6 @@ applied (the install gate). Read-only commands always work.
               │        └ design.md, tasks.md, approach-confirmed, isolation
               └ proposal.md, proposal-approved
 
- light:                  open-lite ─▶ build ─▶ verify ─▶ close     (design skipped)
  failure:                onto abandon <change>  → abandoned
  afterwards:             onto cleanup preview|apply <change>  → archive, remove worktrees
 ```
@@ -66,15 +65,16 @@ applied (the install gate). Read-only commands always work.
 Each phase's requirements **accumulate**: leaving verify still needs the
 proposal, design, tasks, and plan.
 
-| Leaving | full workflow needs | light needs |
-|---|---|---|
-| open | `proposal.md`, `proposal-approved` | `proposal.md`, `tasks.md` |
-| design | + `design.md`, `tasks.md`, `approach-confirmed`, `isolation`, deps complete, no dependency cycle | (pass-through) + `isolation` |
-| build | + `plan.md`, every `tasks.md` box checked | every box checked (no `plan.md`) |
-| verify | + `verification.md` with one passing `Result:` line, `verify-result pass`, clean source tree | same |
+| Leaving | full workflow needs |
+|---|---|
+| open | `proposal.md`, `proposal-approved` |
+| design | + `design.md`, `tasks.md`, `approach-confirmed`, `isolation`, deps complete, no dependency cycle |
+| build | + `plan.md`, every `tasks.md` box checked |
+| verify | + `verification.md` with one passing `Result:` line, `verify-result pass`, clean source tree |
 
-`onto gate <change>` always tells you what's missing and the exact command
-that records it.
+`onto gate <change>` shows what blocks the next phase and labels advisory
+items as non-blocking. Decisions include a recording command. For missing
+files or unchecked tasks, complete the work and run `gate` again.
 
 ## Phase by phase
 
@@ -212,15 +212,13 @@ error: onto advance: cannot leave build: tasks.md has unchecked items
 ### verify — try to prove it wrong
 
 ```console
-$ onto scale add-search
-add-search: 1 non-test file(s), 11 changed line(s) → verify-scale light
+$ onto scale fix-empty-query
+fix-empty-query: 1 non-test file(s), 11 changed line(s) (8 in tests) → verify-scale full
 ```
 
-`scale` measures the committed diff since `base-ref`. The skill then applies
-risk overrides — full verification for the full workflow, escalated light
-changes, new capabilities, or **any security-sensitive surface** (secrets,
-remote fetch, deletion, permissions) regardless of size. A light change that
-hits one of those escalates to full instead.
+`scale` measures the committed diff since `base-ref`. Verify the full design
+and assess sensitive surfaces (secrets, remote fetch, deletion, permissions)
+regardless of diff size.
 
 Then:
 
@@ -309,42 +307,26 @@ candidate), `pr:<url>` (an opened PR; an external assertion), or
 `unchanged:<sha>` (a proven no-op). Only after every repository's receipt is
 the change `done`.
 
-## The light preset
+## Resuming a retired workflow
 
-```console
-$ onto new fix-empty-query --workflow light
-$ onto set isolation fix-empty-query branch
-$ onto advance fix-empty-query --to build
-fix-empty-query: open → design
-fix-empty-query: design → build
-```
-
-`onto light` covers a bounded bug fix or a small non-bug change: copy, config,
-docs, prompts, a small feature. Open-lite writes `proposal.md` + `tasks.md`.
-A bug then builds **starting from a failing test that reproduces it**; other
-testable changes use TDD, and content edits implement then verify. Light uses
-`onto-implementer` for non-trivial source work when available. `onto-reviewer`
-reviews each outcome against its inline contract before checkoff, including
-when the coordinator writes the fix directly.
-
-Light skips design and `plan.md`, is exempt from `proposal-approved` and
-`approach-confirmed`, and still needs `close-confirmed`. It uses the same
-configurable skeptic policy as full onto. Verification stays at
-light scale, and the binary refuses `onto set verify-scale <change> full` for
-a light change. `--to build` walks the gated hops in one call.
-
-When the change outgrows light — more than five non-test files, a new
-capability, or a security-sensitive surface (see
-[eligibility](workflows.md#preset-eligibility)) — it escalates:
+If `onto next <change>` reports `workflow-upgrade`, the change still has
+`workflow: light` or a legacy light verification scale. Run:
 
 ```console
 $ onto set workflow fix-empty-query full
 ```
 
-…which returns it to design, invalidates build, verify, and close evidence,
-and brings in full verification with the configured skeptic policy.
+This keeps existing artifacts and source work, returns the change to design,
+and clears downstream decisions. Review the proposal, supply the design and
+plan, and verify again. A `full` change whose only legacy marker is the light
+verification scale keeps its design and build: the command resets verification
+and close decisions, and a change at close returns to verify. Completed archives need no conversion. If an old close
+was interrupted after moving the directory, `onto close` reports the paths to
+restore before upgrading. Never overwrite another change.
 
-Changes **without delta specs** (presets, documentation-only changes) declare
+## Changes without delta specs
+
+Changes **without delta specs** (for example, documentation-only changes) declare
 each scenario once, on its own line, in either `tasks.md` or
 `verification.md`:
 
@@ -356,11 +338,11 @@ Scenario-ID: SC-fix-empty-query
 
 | Token | Recorded by | Meaning |
 |---|---|---|
-| `proposal-approved` | `onto set proposal-approved <c> "<basis>"` | The proposal was reviewed against the request (full only). |
-| `approach-confirmed` | `onto set approach-confirmed <c> "<basis>"` | An approach was chosen and why (full only). |
+| `proposal-approved` | `onto set proposal-approved <c> "<basis>"` | The proposal was reviewed against the request. |
+| `approach-confirmed` | `onto set approach-confirmed <c> "<basis>"` | An approach was chosen and why. |
 | `isolation` | `onto set isolation <c> branch\|worktree` | How build work is isolated. |
 | `verify-result` | `onto set verify-result <c> pass\|fail` | Overall verification outcome; `pass` captures source HEADs. |
-| `guides` | `onto set guides <c> updated\|waived:<reason>` | User docs kept current (full only). |
+| `guides` | `onto set guides <c> updated\|waived:<reason>` | User docs kept current. |
 | `integration` | `onto set integration <c> merge\|pr` | How the branch lands. |
 | `close-confirmed` | `onto set close-confirmed <c> "<basis>"` | The close plan was validated. |
 
@@ -374,7 +356,7 @@ committed, so `git log` over the change directory attributes each answer.
 | `onto-explorer` | open, design, triage | one per independent question |
 | `onto-implementer` | build, repairs | one per checkout; parallel across repositories or worktrees |
 | `onto-reviewer` | build (per task), verify (whole diff) | one per lens |
-| `onto-skeptic` | verify (full and light) | configurable; two by default |
+| `onto-skeptic` | verify | configurable; two by default |
 
 ## Working with a dirty tree
 
@@ -404,7 +386,8 @@ and asks you when unclear.
 | Question | Answer |
 |---|---|
 | Where is it really? | `onto state <c> --json` — `derived_phase` comes from the files; `phase_mismatch` flags a stale claim |
-| What's next? | `onto handoff <c>` — phase, pending gates, excerpts; the first unchecked task |
+| What's next? | `onto next <c>` — suggested skill, work step and first blocking gate |
+| Where did I stop? | `onto handoff <c>` — phase, pending gates, excerpts; the first unchecked task |
 | What's blocking? | `onto gate <c>` |
 | Was it decided or assumed? | evidence tokens and `notes.md` |
 | Did it really pass? | `verification.md`, `onto trace <c>`, `.onto/evidence.json` |

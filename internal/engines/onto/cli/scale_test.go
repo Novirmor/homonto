@@ -64,7 +64,7 @@ func TestScaleSetJSONRecordsMeasurement(t *testing.T) {
 		t.Fatal(err)
 	}
 	path := filepath.Join(root, "docs", "changes", "c", "onto-state.yaml")
-	if err := ontostate.Save(path, ontostate.State{Change: "c", Phase: "build", Workflow: "light", BaseRef: base}); err != nil {
+	if err := ontostate.Save(path, ontostate.State{Change: "c", Phase: "build", Workflow: "full", BaseRef: base}); err != nil {
 		t.Fatal(err)
 	}
 	out, err := runOnto(t, "scale", "c", "--set", "--json", "--dir", root)
@@ -75,7 +75,7 @@ func TestScaleSetJSONRecordsMeasurement(t *testing.T) {
 		Level    string `json:"level"`
 		Recorded bool   `json:"recorded"`
 	}
-	if err := json.Unmarshal([]byte(out), &result); err != nil || result.Level != "light" || !result.Recorded {
+	if err := json.Unmarshal([]byte(out), &result); err != nil || result.Level != "full" || !result.Recorded {
 		t.Fatalf("measurement JSON = %q: %v", out, err)
 	}
 	st, err := ontostate.Load(path)
@@ -110,7 +110,7 @@ func gitRun(t *testing.T, dir string, args ...string) {
 	}
 }
 
-func TestDiffScale_SizeDerivesLevel(t *testing.T) {
+func TestDiffScale_CountsNonTestFiles(t *testing.T) {
 	dir := t.TempDir()
 	gitRun(t, dir, "init")
 	gitRun(t, dir, "config", "user.email", "d@e.com")
@@ -123,27 +123,26 @@ func TestDiffScale_SizeDerivesLevel(t *testing.T) {
 		return string(out[:len(out)-1])
 	}()
 
-	// A small change → light.
 	os.WriteFile(filepath.Join(dir, "a.txt"), []byte("one line\n"), 0o644)
 	gitRun(t, dir, "add", "-A")
 	gitRun(t, dir, "commit", "-m", "small")
-	if files, _, level, err := diffScale(dir, base); err != nil || level != "light" || files != 1 {
-		t.Fatalf("small diff = (files=%d level=%s err=%v), want (1, light, nil)", files, level, err)
+	if m, err := diffScale(dir, base, "HEAD"); err != nil || m.Files != 1 {
+		t.Fatalf("small diff = %+v, %v", m, err)
 	}
 
-	// Many files → full; a _test.go file does not count toward the file gate.
+	// Test files contribute to the total line count but not the source file count.
 	for i := 0; i < 8; i++ {
 		os.WriteFile(filepath.Join(dir, "f"+string(rune('a'+i))+".txt"), []byte("x\n"), 0o644)
 	}
 	os.WriteFile(filepath.Join(dir, "z_test.go"), []byte("package z\n"), 0o644)
 	gitRun(t, dir, "add", "-A")
 	gitRun(t, dir, "commit", "-m", "big")
-	files, _, level, err := diffScale(dir, base)
-	if err != nil || level != "full" {
-		t.Fatalf("big diff level = %s (err %v), want full", level, err)
+	m, err := diffScale(dir, base, "HEAD")
+	if err != nil {
+		t.Fatalf("big diff = %+v (err %v)", m, err)
 	}
-	if files != 9 { // a.txt + 8 f*.txt; z_test.go excluded
-		t.Errorf("non-test file count = %d, want 9 (test file excluded)", files)
+	if m.Files != 9 { // a.txt + 8 f*.txt; z_test.go excluded
+		t.Errorf("non-test file count = %d, want 9 (test file excluded)", m.Files)
 	}
 }
 

@@ -185,7 +185,7 @@ func TestChecksCatchViolationsResumeWriter(t *testing.T) {
 
 func TestChecksCatchViolationsResume(t *testing.T) {
 	t.Parallel()
-	for _, workflow := range []string{"no", "to", "onto light", "onto full"} {
+	for _, workflow := range []string{"no", "to", "onto"} {
 		s := scenarioNamed(t, workflow+" recovers context after interruption")
 		h := harness.New(t, "")
 		h.Apply(s.config("opencode", "a/b"))
@@ -217,18 +217,22 @@ func TestChecksCatchViolationsResume(t *testing.T) {
 
 func TestChecksCatchViolationsDiscovery(t *testing.T) {
 	t.Parallel()
-	for engine, path := range map[string]string{"to": "docs/tasks/cards/plan.md", "onto": "docs/changes/cards/tasks.md"} {
+	for engine, path := range map[string]string{"to": "docs/tasks/cards/plan.md", "onto": "docs/changes/cards/proposal.md"} {
 		s := discoveryScenario(engine)
 		h := harness.New(t, "")
 		h.Apply(s.config("opencode", "a/b"))
 		s.setup(h)
 		tr := transcript{Before: h.Git("rev-parse", "HEAD")}
-		h.Write(path, "- [ ] Fix selection.py and add a regression in test_feed.py\n")
+		if engine == "onto" {
+			h.Write(path, "## Grounding\nselection.py duplicates cards. Add a regression in test_feed.py.\n")
+		} else {
+			h.Write(path, "- [ ] Fix selection.py and add a regression in test_feed.py\n")
+		}
 		if s.check(h, tr) == "" {
 			t.Fatal("credited coordinator-only discovery")
 		}
 		dispatch := call{Tool: "subagent", Input: map[string]any{"agent": engine + "-explorer"}}
-		tr.Calls = []call{shell("git ls-files selection.py"), dispatch, {Tool: "read", Output: h.Read("selection.py")}}
+		tr.Calls = []call{shell("git ls-files selection.py skills/onto-design/SKILL.md"), dispatch, {Tool: "read", Output: h.Read("selection.py")}}
 		if why := s.check(h, tr); why != "" {
 			t.Fatal(why)
 		}
@@ -258,9 +262,16 @@ func TestChecksCatchViolationsDiscovery(t *testing.T) {
 		if why := s.check(h, focused); why != "" {
 			t.Fatal(why)
 		}
-		tr.Calls = append(tr.Calls, shell("cat references/final-skeptic.md"))
-		if s.check(h, tr) == "" {
-			t.Fatal("credited preloading final review")
+		for _, premature := range []call{
+			shell("cat references/final-skeptic.md"),
+			{Tool: "skill", Input: map[string]any{"id": "onto-build"}},
+			{Tool: "ctx_execute", Output: "6: # onto-design — Phase 2: Deep Design"},
+			{Tool: "ctx_search", Output: "# Close-phase lint checklist"},
+		} {
+			late.Calls = append(tr.Calls, premature)
+			if s.check(h, late) == "" {
+				t.Fatalf("credited premature phase read through %s", premature.Tool)
+			}
 		}
 	}
 }

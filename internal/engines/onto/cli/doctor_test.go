@@ -358,13 +358,11 @@ func TestDoctorCommand_TaskPlanDrift(t *testing.T) {
 	}
 }
 
-// 13. A preset has no plan.md, and that must not read as drift — otherwise
-// doctor is permanently unhappy on every light change.
-func TestDoctorCommand_PresetWithoutPlanIsHealthy(t *testing.T) {
+func TestDoctorCommand_OpenWithoutPlanIsHealthy(t *testing.T) {
 	tmp := t.TempDir()
 	seedDocsLayout(t, tmp)
-	seedActive(t, tmp, "preset", "open", []string{"proposal.md"}, nil)
-	writeFile(t, filepath.Join(tmp, "docs", "changes", "preset", "tasks.md"), "# Tasks\n\n- [ ] 1.1 a\n")
+	seedActive(t, tmp, "initial", "open", []string{"proposal.md"}, nil)
+	writeFile(t, filepath.Join(tmp, "docs", "changes", "initial", "tasks.md"), "# Tasks\n\n- [ ] 1.1 a\n")
 
 	out, err := execDoctor(t, tmp)
 	if err != nil {

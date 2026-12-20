@@ -102,6 +102,9 @@ func ReadHandoff(configPath, workflow, change, identity string) (Handoff, error)
 	}
 	planReady := out.readArtifacts(dir)
 	out.NextSkill = handoffNextSkill(out.Change, planReady)
+	if workflow == "onto" && out.RecoveryAction != "" {
+		out.NextSkill = "onto"
+	}
 	return out, nil
 }
 
@@ -117,6 +120,9 @@ func (h *Handoff) loadDecisions(dir, identity string) error {
 			return fmt.Errorf("workflow handoff: selected record became %s: %v", class, err)
 		}
 		id, name, created = s.ID, s.Change, s.Created
+		if h.Change.Status == "active" {
+			h.RecoveryAction = s.UpgradeCommand()
+		}
 		h.Decisions = map[string]string{"isolation": s.Isolation, "integration": s.Integration, "build_mode": s.BuildMode, "tdd_mode": s.TDDMode, "verify.scale": s.Verify.Scale, "verify.result": s.Verify.Result}
 	} else {
 		s, err := tostate.Load(filepath.Join(dir, tostate.FileName))

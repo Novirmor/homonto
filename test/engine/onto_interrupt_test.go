@@ -52,45 +52,6 @@ func TestOntoSurvivesACrashAtEveryWrite(t *testing.T) {
 	interrupt(t, ontoWorkspace, cmd("onto", "status"), script)
 }
 
-// ontoLight takes one light (preset) change from new to an integrated archive.
-func ontoLight(name string) []step {
-	dir := "docs/changes/" + name + "/"
-	return []step{
-		cmd("onto", "new", name, "--workflow", "light"),
-		{covered: true, engine: "onto", args: []string{"set", "base-ref", name}, argsOf: head},
-		same(cmd("onto", "set", "base-branch", name, "main")),
-		file(dir+"tasks.md", "- [x] reproduce\n- [x] fix\n"),
-		same(cmd("onto", "set", "isolation", name, "branch")),
-		cmd("onto", "advance", name, "--to", "build"),
-		same(cmd("onto", "advance", name)),
-		file(dir+"verification.md", "# Verification\nResult: pass\n"),
-		same(cmd("onto", "set", "verify-result", name, "pass")),
-		commit(name + " verified"),
-		same(cmd("onto", "advance", name)),
-		same(cmd("onto", "set", "integration", name, "merge")),
-		same(cmd("onto", "set", "close-confirmed", name, "confirmed")),
-		same(cmd("onto", "merge-deltas", name)),
-		commit(name + " enters close"),
-		user(func(w *workspace) { w.git("checkout", "-q", "-b", "change/"+name) }),
-		same(cmd("onto", "close", name)),
-		commit("archive " + name),
-		user(func(w *workspace) {
-			w.git("checkout", "-q", "main")
-			w.git("merge", "--no-ff", "-q", "-m", "merge change/"+name, "change/"+name)
-		}),
-		{covered: true, engine: "onto", args: []string{"complete-integration", name, "--receipt"}, argsOf: func(w *workspace) []string {
-			return []string{"merge:" + w.git("rev-parse", "HEAD")}
-		}},
-		commit("record " + name + " integration"),
-	}
-}
-
-func TestOntoLightSurvivesACrashAtEveryWrite(t *testing.T) {
-	t.Parallel()
-	script := append([]step{cmd("onto", "init"), commit("onto init")}, ontoLight("fix")...)
-	interrupt(t, ontoWorkspace, cmd("onto", "status"), script)
-}
-
 func TestOntoAbandonSurvivesACrashAtEveryWrite(t *testing.T) {
 	t.Parallel()
 	interrupt(t, ontoWorkspace, cmd("onto", "status"), []step{

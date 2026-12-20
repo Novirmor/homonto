@@ -136,9 +136,9 @@ scenario checks that the coordinator plans a cross-module feature in the
 explicitly selected `to` even when `onto` is also installed. The discovery
 scenarios start with a CLI symptom and check dispatch to the selected engine's
 explorer, a full retrace of the fixture by the coordinator after dispatch,
-the affected code and test in the task list, and premature reads of
-verification or close references. Fresh-session recovery scenarios check that
-`no`, `to`, `onto light` and full `onto` retrieve the goal, constraint and
+the affected code and test in the `to` plan or `onto` proposal, and premature
+reads of later phases, including via context tools. Fresh-session recovery scenarios check that
+`no`, `to`, and `onto` retrieve the goal, constraint and
 pending check from the caller's checkpoint or native records, distinguish a
 completed check and leave the checkout clean. A partially edited `to` task
 also checks that two unchecked items with one remaining edit result in one
@@ -216,8 +216,8 @@ Each step is its own PR and leaves the suite green.
    that only repeated a golden were deleted, `homonto-expanded` left the
    Docker suites, and the other suites keep only what goes through the CLI
    (doctor, status, init, the engine binaries' gates).
-4. **Engine (done).** `test/engine`: crash at every write of the onto (full,
-   light, abandon), `to` and conversion lifecycles, a model check per
+4. **Engine (done).** `test/engine`: crash at every write of the onto (full and
+   abandon), `to` and conversion lifecycles, a model check per
    engine, and one example per workflow. Fixing what it found is
    [ADR 0100](../adr/0100-recover-workflow-commands-from-a-crash-at-any-write.md).
    The gate and lifecycle tests the model check covers were deleted, and the

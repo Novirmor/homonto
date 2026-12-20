@@ -15,12 +15,12 @@ with domain review supplementing its existing review passes.
 | | **onto** | **to** | **no** | **h** |
 |---|---|---|---|---|
 | Kind | engine | engine | engine | workflow |
-| Phases | `open → design → build → verify → close` (+ `light` preset) | `plan → do → done` | none | per skill |
-| Binary | `onto` (owns state, enforces gates) | `to` (owns state, light gates) | — | — |
-| Records | Proposal, tasks, verification and evidence; full adds design, detailed plan and applicable spec deltas | `tasks/<name>/plan.md` and state | session evidence and applicable workspace metadata | none of its own |
+| Phases | `open → design → build → verify → close` | `plan → do → done` | none | per skill |
+| Binary | `onto` (owns state, enforces gates) | `to` (owns state, plan and completion gates) | — | — |
+| Records | Proposal, tasks, verification, evidence, design, detailed plan and applicable spec deltas | `tasks/<name>/plan.md` and state | session evidence and applicable workspace metadata | none of its own |
 | Verification | scenario evidence and receipts, two final skeptics by default for both paths | real checks, `--verified --evidence`, one final skeptic by default | checks + reviewer; final skeptic off by default | per engine used |
 | Best for | formal handoff or audit | ongoing product development with resumable plans | implementation and review without lifecycle records | project tickets and GitHub PRs |
-| Escalation | light → full within onto | scope decision if requirements conflict | scope decision if requirements conflict | — |
+| Escalation | scope decision if requirements conflict | scope decision if requirements conflict | scope decision if requirements conflict | — |
 
 ### Which path fits this change?
 
@@ -30,11 +30,11 @@ Consider a notes app. Choose by what you need to keep and what the change risks:
 |---|---|---|
 | Fix a typo and review the diff in this session. | `no` | No persistent development plan needed. |
 | Build my side project, starting with search across the API and UI. | `to` | A plan, decisions, checks and Git history are enough to continue development across sessions. |
-| Repair a sorting bug and provide formal regression evidence for handoff. | `onto light` | A reproduced bug within one module and an existing contract fits the preset. |
+| Repair a sorting bug and provide formal regression evidence for handoff. | `onto` | The handoff needs recorded design and scenario evidence. |
 | Change who can read shared notes. | Full `onto` | A permission change needs close scrutiny even if the diff is one line. |
 
 You can keep using `to` through the entire life of the app. A new capability
-rules out `onto light`, but it can fit `to`. Choose full `onto` when you need
+can fit `to`. Choose `onto` when you need
 formal design review, specification tracking or evidence gates.
 
 ## How a request is routed
@@ -47,10 +47,8 @@ flowchart TD
     A[Your request or slash command] --> B{Existing task or change matches?}
     B -- yes --> R[Resume in its recorded engine<br/>no new question]
     B -- no --> C{Path chosen explicitly?}
-    C -- "/to, /no, /onto-light, /onto-open" --> E[Use that path]
-    C -- "/onto (family only)" --> F[Ask once: light or full]
-    C -- "no choice" --> G[Ask once: recommend among viable<br/>no, to, onto light, full onto]
-    F --> E
+    C -- "/to, /no, /onto, /onto-open" --> E[Use that path]
+    C -- "no choice" --> G[Ask once: recommend among viable<br/>no, to, onto]
     G --> E
     E --> H[Load the engine's dispatcher<br/>drive to the endpoint]
 ```
@@ -59,26 +57,13 @@ Rules behind the diagram:
 
 - The question is asked **once**, using OpenCode's `question` or Claude Code's `AskUserQuestion`,
   **before** any task is created — never again on resume, after compaction,
-  at a phase boundary, or on automatic preset upgrade.
+  or at a phase boundary.
 - The recommendation follows inspected scope and risk, not "shortest path".
-  Small work may fit `to` or `onto light`; both are offered.
 - Options that can't be used are excluded with a reason (engine not
-  installed, repository policy, preset limit). Answering never installs an
+  installed or repository policy). Answering never installs an
   engine or waives a gate.
 - An informational question ("how does onto verify work?") never starts a
   change.
-
-### Preset eligibility
-
-| Path | Fits when | Upgrades to full onto when |
-|---|---|---|
-| `onto light` | A bug fix reproduced by a failing test, or a non-bug edit (copy, config, docs, prompts, small feature); one module; ≤5 non-test files; no new capability, changed requirement, or security-sensitive surface. Uses the configured final skeptic policy (default two for onto). | >5 non-test files, cross-module, architecture/schema/dependency change, new public API or capability, changed requirement, or a security-sensitive surface |
-| full `onto` | You ask for its record, or design/evidence obligations require it | never downgraded |
-| `to` | Product development with a resumable plan and no requirement for onto's formal gates | incompatible obligations → asks you; stays `to` |
-| `no` | Implementation and review without lifecycle records | incompatible scope → asks you; stays `no` |
-
-Test files and workflow bookkeeping don't count. A security-sensitive change
-gets full verification even when a preset still fits.
 
 ### One engine per task
 
@@ -92,7 +77,7 @@ refuse registered worktree bindings.
 
 ## What counts as a completed task?
 
-`no`, `to`, `onto light` and full `onto` use the same [task loop](../adr/0112-review-each-task-outcome.md).
+`no`, `to`, and `onto` use the same [task loop](../adr/0112-review-each-task-outcome.md).
 The unit of review is an observable outcome. For example, an empty-query
 fix and its regression test go to review together, once the test passes.
 
@@ -267,7 +252,7 @@ and understanding what the coordinator does:
 
 ```sh
 onto status                      # active onto changes and derived phases
-onto gate add-search             # what's blocking, with the exact command
+onto gate add-search             # blockers, decisions and warnings
 to status --all                  # to and onto changes together
 homonto workflow snapshot --json # both workflows, machine-readable
 onto doctor --quiet; echo $?     # exit status only, for hooks

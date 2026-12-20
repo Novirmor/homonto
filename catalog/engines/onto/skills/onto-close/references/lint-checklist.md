@@ -52,18 +52,13 @@ read-only inspection does not authorize spec merging before close.
 - [ ] Every template-based artifact **that exists** follows its
       template's section structure — proposal, design, tasks, notes,
       plan, verification — checked against their references (deviation
-      anywhere is a finding). Unupgraded light proposals use
-      `onto-open/references/preset-proposal.md`, including non-empty Grounding,
-      Capability Impact and Acceptance Scenarios, not the full proposal template.
-      Presets legitimately lack design/plan and possibly notes; without plan,
-      each task has its inline Owner/Repo/Cwd/Files/Change/Verify contract.
-- [ ] Every preset Acceptance Scenario has current report evidence, even with
+      anywhere is a finding).
+- [ ] Every Acceptance Scenario has current report evidence, even with
       no deltas. A no-spec statement is not an exemption from behavior verification.
 - [ ] **`tasks.md` ↔ `plan.md` correspondence** — **run `onto doctor`, do not
       eyeball this.** The binary reports every task number in one file and not
       the other, and any checkbox in `plan.md` (which carries no completion
-      state; `tasks.md` is the single checkoff). A change with no `plan.md` is
-      a preset and reports nothing. Drift means work was appended to one file
+      state; `tasks.md` is the single checkoff). Drift means work was appended to one file
       and not the other, which breaks resuming from the first unchecked item
 - [ ] **Grounding is recorded, not blank**: the proposal's `## Grounding`
       section names the code-intelligence queries run or the recorded
@@ -88,8 +83,7 @@ read-only inspection does not authorize spec merging before close.
 
 ## 4. Pre-archive
 
-- [ ] Full workflows have `guides` resolved; presets leave it unset unless a
-      carried `pending` obligation must be resolved
+- [ ] `guides` is updated or explicitly waived with a reason.
 - [ ] No unresolved `DEFERRED to close:` markers remain in `tasks.md` —
       deferred tasks are executed during close, before close-plan validation;
       archiving one undone is prohibited

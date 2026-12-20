@@ -21,7 +21,7 @@ numbering: [`../agents/adr.md`](../agents/adr.md).
 | ADR | Decision | Status |
 |---|---|---|
 | [0089](0089-configure-to-final-skeptic.md) | Configure final skeptic review for to | Partially superseded by 0090 |
-| [0090](0090-apply-final-skeptic-policy-to-onto-and-no.md) | Apply final skeptic policy to onto and no | Partially superseded by 0092 and 0111 |
+| [0090](0090-apply-final-skeptic-policy-to-onto-and-no.md) | Apply final skeptic policy to onto and no | Partially superseded by 0092, 0111 and 0123 |
 | [0092](0092-override-final-skeptic-per-engine.md) | Override final skeptic policy per engine | Accepted |
 | [0001](0001-plan-confirm-apply-pipeline.md) | Adopt a terraform-style plan/confirm/apply pipeline with tool adapters | Accepted |
 | [0002](0002-secrets-referenced-never-stored.md) | Reference secrets by token; never store or print plaintext | Accepted |
@@ -84,8 +84,8 @@ numbering: [`../agents/adr.md`](../agents/adr.md).
 | [0059](0059-authorize-github-drafts-by-session-and-approval.md) | Authorize GitHub drafts by session and approval | Superseded by 0099 |
 | [0060](0060-raise-github-draft-runtime-capacities.md) | Raise GitHub draft runtime capacities | Accepted |
 | [0061](0061-return-skeptic-findings-to-implementation.md) | Return skeptic findings to implementation | Accepted |
-| [0062](0062-ask-once-before-unselected-workflow-creation.md) | Ask once before creating an unselected workflow change | Accepted |
-| [0063](0063-centralize-workflow-policy-and-preserve-preset-repairs.md) | Centralize workflow policy and preserve preset repairs | Accepted |
+| [0062](0062-ask-once-before-unselected-workflow-creation.md) | Ask once before creating an unselected workflow change | Partially superseded by 0123 |
+| [0063](0063-centralize-workflow-policy-and-preserve-preset-repairs.md) | Centralize workflow policy and preserve preset repairs | Partially superseded by 0123 |
 | [0064](0064-deliver-continuation-policy-through-model-context.md) | Deliver continuation policy through model context | Accepted |
 | [0065](0065-resolve-no-delta-scenarios-for-every-workflow.md) | Resolve no-delta scenarios for every workflow | Accepted |
 | [0066](0066-ground-development-in-codegraph.md) | Ground development in CodeGraph | Accepted |
@@ -100,7 +100,7 @@ numbering: [`../agents/adr.md`](../agents/adr.md).
 | [0075](0075-own-terminal-cleanup-in-the-binaries.md) | Own terminal cleanup in the binaries | Partially superseded by 0086 |
 | [0076](0076-separate-conflict-only-pr-resolution.md) | Separate conflict-only PR resolution | Accepted |
 | [0077](0077-hand-worker-permission-blocks-to-the-coordinator.md) | Hand worker permission blocks to the coordinator | Accepted |
-| [0078](0078-merge-onto-presets-into-light.md) | Merge onto fix and tweak into onto light | Partially superseded by 0090 |
+| [0078](0078-merge-onto-presets-into-light.md) | Merge onto fix and tweak into onto light | Superseded by 0123 |
 | [0079](0079-drop-the-opencode-1-workflow-plugin.md) | Drop the OpenCode 1 workflow plugin | Partially superseded by 0104 |
 | [0080](0080-freeze-workspace-migration.md) | Freeze workspace migration | Superseded by 0081 |
 | [0081](0081-support-only-the-live-version.md) | Support only the live version | Accepted |
@@ -112,7 +112,7 @@ numbering: [`../agents/adr.md`](../agents/adr.md).
 | [0087](0087-provision-dev-tools-with-mise.md) | Provision dev tools with mise | Accepted |
 | [0088](0088-module-path-matches-canonical-repository.md) | Name the Go module after the canonical repository | Accepted |
 | [0089](0089-configure-to-final-skeptic.md) | Configure final skeptic review for to | Partially superseded by 0090 |
-| [0090](0090-apply-final-skeptic-policy-to-onto-and-no.md) | Apply final skeptic policy to onto and no | Partially superseded by 0092 and 0111 |
+| [0090](0090-apply-final-skeptic-policy-to-onto-and-no.md) | Apply final skeptic policy to onto and no | Partially superseded by 0092, 0111 and 0123 |
 | [0091](0091-verify-squash-pr-recovery-with-github.md) | Verify squash PR recovery with GitHub | Accepted |
 | [0092](0092-override-final-skeptic-per-engine.md) | Override final skeptic policy per engine | Accepted |
 | [0093](0093-separate-core-projection-from-development-engines.md) | Separate core projection from development engines | Partially superseded by 0109 |
@@ -135,10 +135,14 @@ numbering: [`../agents/adr.md`](../agents/adr.md).
 | [0110](0110-connect-planning-to-ticket-delivery.md) | Connect independent planning commands to ticket delivery | Accepted |
 | [0111](0111-make-no-final-skeptics-opt-in.md) | Make final skepticism opt-in for no | Accepted |
 | [0112](0112-review-each-task-outcome.md) | Review each task outcome before acceptance | Accepted |
+| [0113](0113-reassess-large-light-changes.md) | Reassess large light changes against risk | Superseded by 0123 |
+| [0114](0114-share-onto-phase-readiness.md) | Share onto phase readiness across inspection and advancement | Accepted |
 | [0115](0115-require-a-minimal-to-completion-record.md) | Require a minimal to completion record | Accepted |
 | [0116](0116-separate-to-archival-from-delivery.md) | Separate to archival from delivery | Accepted |
 | [0117](0117-carry-requirements-into-engine-tasks.md) | Carry requirements into engine tasks | Accepted |
 | [0118](0118-bind-review-results-to-the-assigned-candidate.md) | Bind review results to the assigned candidate | Accepted |
-| [0120](0120-recommend-to-for-end-to-end-development.md) | Recommend to for end-to-end development | Accepted |
+| [0119](0119-suggest-the-next-onto-step.md) | Suggest the next onto step | Accepted |
+| [0120](0120-recommend-to-for-end-to-end-development.md) | Recommend to for end-to-end development | Partially superseded by 0123 |
 | [0121](0121-preserve-the-writer-on-resume.md) | Preserve the writer on resume | Accepted |
 | [0122](0122-compare-before-repeating-verification.md) | Compare before repeating verification | Accepted |
+| [0123](0123-retire-onto-light.md) | Retire onto light | Accepted |

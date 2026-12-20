@@ -250,8 +250,8 @@ spike → confirm delivery and engine → implement → review and verify
 1. **Spike first**, always — "the issue looks tiny" is not a reason to skip.
    The brief isn't posted unless you separately ask.
 2. **Choose the engine.** An existing matching change resumes. Otherwise the
-   coordinator recommends among the installed `no`, `to`, `onto light`,
-   and full `onto` paths and asks once.
+   coordinator recommends among the installed `no`, `to`,
+   and `onto` paths and asks once.
 3. **Run it** under the chosen engine's full contract (see
    [onto](onto-workflow.md), [to](to-workflow.md), [no](no-workflow.md)).
 4. **Deliver** under the agreed policy, preserving required records and receipts.
@@ -268,7 +268,6 @@ prerequisites before starting and again on resume.
 |---|---|
 | `no` | Writer and reviewer assignments, then session evidence. |
 | `to` | Task outcomes and `Verify:` in `plan.md`, with the combined check in `Final Verify:`. |
-| `onto light` | Proposal acceptance scenarios and inline task checks. |
 | Full `onto` | Proposal acceptance scenarios, task outcomes and detailed plan checks. |
 
 Each repository gets its part. A final check exercises the duplicate request

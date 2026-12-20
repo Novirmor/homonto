@@ -13,7 +13,6 @@ onto-build = "engines/onto/skills/onto-build"
 onto-close = "engines/onto/skills/onto-close"
 onto-design = "engines/onto/skills/onto-design"
 onto-open = "engines/onto/skills/onto-open"
-onto-light = "engines/onto/skills/onto-light"
 onto-verify = "engines/onto/skills/onto-verify"
 onto-no-slop = "engines/onto/skills/onto-no-slop"
 
@@ -25,7 +24,6 @@ onto-design = "engines/onto/commands/onto-design.md"
 onto-build = "engines/onto/commands/onto-build.md"
 onto-verify = "engines/onto/commands/onto-verify.md"
 onto-close = "engines/onto/commands/onto-close.md"
-onto-light = "engines/onto/commands/onto-light.md"
 onto-no-slop = "engines/onto/commands/onto-no-slop.md"
 
 # The onto skills delegate to these specialist subagents (see the dispatcher

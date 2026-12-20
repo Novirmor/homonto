@@ -1,7 +1,7 @@
 # TDD protocol (`tdd-mode: tdd`)
 
-New tasks with testable behavior start with a failing test. A bug in `onto-light`
-always retains this reproduction requirement. Content/config/docs with no testable logic
+New tasks with testable behavior start with a failing test. Reproduce a bug
+before fixing it. Content/config/docs with no testable logic
 use the recorded direct mode and their stated verification instead.
 
 ## Red → green → refactor

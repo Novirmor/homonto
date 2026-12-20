@@ -23,6 +23,7 @@ Callers must now supply the result on first completion. The CLI cannot judge
 the evidence or prove tests ran. Unscoped work can still finish without Git.
 Older archives remain readable; a retry after the terminal write finishes
 the move without revalidating the plan or replacing the original snapshot.
-A scoped record that carries `completion_heads` is written as schema 2, so an
+A record that carries `completion_heads` is written as schema 2, so an
 older binary refuses it as too new instead of failing on an unknown field;
-records without the snapshot stay at schema 1.
+legacy unversioned scope remains legacy and records without the snapshot
+retain their earlier schema.

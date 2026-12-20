@@ -74,8 +74,8 @@ type State struct {
 	Verified        bool              `yaml:"verified,omitempty" json:"verified,omitempty"`
 	Evidence        string            `yaml:"evidence,omitempty" json:"evidence,omitempty"`
 	CompletionHeads map[string]string `yaml:"completion_heads,omitempty" json:"completion_heads,omitempty"`
-	// Unversioned records retain legacy scope. Versioned records pin both the
-	// scope model and each selected authority's canonical Git common directory.
+	// Legacy scope has no repo_mode, even after a completion snapshot bumps
+	// the schema. New scopes pin the mode and each authority's Git common dir.
 	Repos     []string            `yaml:"repos,omitempty" json:"repos,omitempty"`
 	RepoMode  string              `yaml:"repo_mode,omitempty" json:"repo_mode,omitempty"`
 	RepoBases map[string]RepoBase `yaml:"repo_bases,omitempty" json:"repo_bases,omitempty"`
@@ -114,7 +114,7 @@ func (s State) validateSourceScope() error {
 	if s.SchemaVersion < 0 {
 		return fmt.Errorf("to-state: schema_version must be non-negative")
 	}
-	if s.SchemaVersion == 0 {
+	if s.SchemaVersion == 0 || s.SchemaVersion == CurrentSchemaVersion && s.RepoMode == "" {
 		if s.RepoMode != "" || len(s.RepoBases) != 0 {
 			return fmt.Errorf("to-state: source provenance requires schema_version %d", ScopeSchemaVersion)
 		}
@@ -187,10 +187,17 @@ func Load(path string) (State, error) {
 // Save writes s to path as YAML, creating parent directories as needed through
 // the shared no-follow control-plane writer.
 func Save(path string, s State) error {
+	if s.SchemaVersion == 0 && len(s.CompletionHeads) > 0 {
+		// Keep the legacy scope unchanged while making old readers refuse the
+		// snapshot instead of silently ignoring it.
+		s.SchemaVersion = CurrentSchemaVersion
+	}
 	if s.SchemaVersion >= ScopeSchemaVersion && s.SchemaVersion <= CurrentSchemaVersion {
 		s.SchemaVersion = ScopeSchemaVersion
 		if len(s.CompletionHeads) > 0 {
 			s.SchemaVersion = CurrentSchemaVersion
+		} else if s.RepoMode == "" {
+			s.SchemaVersion = 0
 		}
 	}
 	if err := s.validateSourceScope(); err != nil {

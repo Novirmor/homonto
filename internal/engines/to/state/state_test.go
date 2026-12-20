@@ -155,8 +155,15 @@ func TestCompletionHeadsRaiseSchemaVersion(t *testing.T) {
 	if err := Save(path, unscoped); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := Load(path); err != nil || got.SchemaVersion != 0 {
-		t.Fatalf("unscoped record schema = %d (%v); want 0, which older binaries decode leniently", got.SchemaVersion, err)
+	if got, err := Load(path); err != nil || got.SchemaVersion != CurrentSchemaVersion || got.RepoMode != "" || got.CompletionHeads[""] != head {
+		t.Fatalf("unscoped snapshot = %+v (%v); want versioned legacy snapshot", got, err)
+	}
+	legacyScoped := State{Change: "old", Phase: PhaseDone, Verified: true, Repos: []string{"api"}, CompletionHeads: map[string]string{"api": head}}
+	if err := Save(path, legacyScoped); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := Load(path); err != nil || got.SchemaVersion != CurrentSchemaVersion || got.RepoMode != "" || got.CompletionHeads["api"] != head {
+		t.Fatalf("legacy scoped snapshot = %+v (%v)", got, err)
 	}
 }
 

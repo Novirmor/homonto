@@ -261,6 +261,9 @@ func acquireSpecMergeLock(root string) (*applylock.Lock, error) {
 }
 
 func deltaSpecPaths(deltaDir string) ([]string, error) {
+	if info, err := os.Lstat(deltaDir); err == nil && !info.IsDir() {
+		return nil, fmt.Errorf("delta specs path %s must be a real directory", deltaDir)
+	}
 	entries, err := os.ReadDir(deltaDir)
 	if os.IsNotExist(err) {
 		return nil, nil
@@ -273,8 +276,8 @@ func deltaSpecPaths(deltaDir string) ([]string, error) {
 		if entry.IsDir() || !strings.EqualFold(filepath.Ext(entry.Name()), ".md") || strings.EqualFold(entry.Name(), "README.md") {
 			continue
 		}
-		if entry.Type()&os.ModeSymlink != 0 {
-			return nil, fmt.Errorf("delta spec %s must not be a symlink", entry.Name())
+		if !entry.Type().IsRegular() {
+			return nil, fmt.Errorf("delta spec %s must be a regular file, not a symlink or special file", entry.Name())
 		}
 		paths = append(paths, filepath.Join(deltaDir, entry.Name()))
 	}

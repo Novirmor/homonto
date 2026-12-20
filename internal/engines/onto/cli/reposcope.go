@@ -158,6 +158,10 @@ func stateWorktreeDirt(root string, st ontostate.State) ([]scopedDirt, error) {
 	if err != nil {
 		return nil, err
 	}
+	return sourceDirt(root, st, dirs)
+}
+
+func sourceDirt(root string, st ontostate.State, dirs map[string]string) ([]scopedDirt, error) {
 	names := make([]string, 0, len(dirs))
 	for alias := range dirs {
 		names = append(names, alias)

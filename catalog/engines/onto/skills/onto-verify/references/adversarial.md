@@ -33,16 +33,43 @@ literal commands, exit statuses and full output, evidence table, regression
 results, the current user request and assignment boundary (even when narrower than
 the original PR), supported environments/scenarios, explicit non-goals, accepted decisions,
 and known gaps/findings with their dispositions. Run regression before the final skeptic
-dispatch so that it can attack the complete claim. Confirm pack consumption;
-coordinator tool output is not automatically shared. A summary or one-line pack
-is insufficient. Prepare the common evidence once for both lenses, checking access
-before dispatch. Inline short literal results with their command, cwd and exit
-status. For long results, supply a complete artifact in the worker's allowed
-workspace. Label which material is inline and which must be opened.
-Use stable scenario and evidence IDs so both workers can cite the same inputs.
+dispatch so that it can attack the complete claim.
+
+### Share the evidence once
+
+- Assemble a large shared draft once. Run `onto evidence pack <name> --dir
+  "<configRoot>" --diff --checks` into fresh authorized scratch. Feed a JSON
+  array on stdin from the captured runs, not from memory. Each check needs
+  `head` (full tested OID), `command`, `exit` (integer), `output` (full text),
+  `repo` for multiple sources, and optional `scenarios` (IDs) and `probe`
+  (script body). Include the body for external scripts. Use only commands
+  run at that source root. Supply other evidence separately. Omit `--checks`
+  for index-only preparation, or `--diff` when sharing the patch separately.
+- Check success, scope, provenance and safe contents before using the draft
+  in `verification.md`. Never redirect over a report. Append the request,
+  boundaries, decisions, findings and scenario verdicts by evidence ID.
+  Link readable source records by path and section. Preserve the generated
+  ranges or recompute them after editing. Keep `Result: pending` until triage.
+- Check access from the worker's scope. Builtin skeptics can read the change
+  records. A coordinator's successful scratch read proves nothing about that
+  worker. Never assign a private scratch file as the pack or link one as a
+  required input. Include the permitted probe bodies and output in the draft.
+- Run `onto evidence preflight <name> --dir "<configRoot>"` on the finished
+  pending draft. Send each lens Repo/Cwd, candidate, scope, lens and the same
+  returned absolute path, digest and read ranges. Do not paste the pack again.
+  On resume compare the digest and candidate before reusing prior conclusions.
+- Never overwrite a finalized report to stage a pack. For small packs,
+  inaccessible records or material unsuitable for the records, provide complete
+  permitted evidence inline. If impossible, report the gap. A summary is insufficient.
+- Keep the pack fixed during review. Confirm consumption by candidate, lens
+  and evidence IDs. Supply missing items to the blocked lens. Finalize the
+  report after triage and before receipts; a draft is never a verdict.
+
 Check the [review result](../../homonto/references/review-triage.md#review-results)
-for the assigned candidate and lens. A blocked pass needs the missing evidence
-and a retry. A changed candidate needs every required pass again (below).
+for the assigned candidate and lens. Require the exact first line `Status: complete`
+before counting it. For a formatting error, ask the same worker to restate
+the verdict, without repeating the investigation. A blocked pass needs the missing
+evidence and a retry. A changed candidate needs every required pass again (below).
 Each is prompted to **REFUTE, never approve** — an
 approving skeptic has failed its job; "I could not refute X because
 <evidence>" is the only acceptable positive form.
@@ -104,6 +131,12 @@ finding blocks delivery, identify its supported scenario, violated requirement
 or existing safety invariant, concrete evidence and impact on this endpoint.
 Ground an implicit invariant in actual behavior; do not invent a requirement to
 justify a label. Missing evidence is an evidence request, not a proven defect.
+
+One reproducible counterexample defeats a universal guarantee. Compare the
+input with the declared domain, not the largest example tested. A platform
+limit may explain a failure; it cannot by itself justify dismissal. Cite the
+existing exclusion or record the failure. Escalate conflicting requirements
+instead of choosing the narrower one to pass.
 
 | Finding | Action |
 |---|---|

@@ -58,7 +58,9 @@ state its verification isn't ready. Follow the shared
 focused commits, dispatch fallback and candidate-bound evidence. Split distinct
 outcomes, not a fixed line count. Read `notes.md` first if present.
 
-`tasks.md` owns completion state; `plan.md` owns the detail. Every item must
+`tasks.md` owns completion state; `plan.md` owns the detail. Connect the
+proposal's scenarios and any supplied criterion IDs to plan checks, keeping
+native task and trace numbers separate. Every item must
 have its task and every task its item — a number in one file and not the
 other is drift, and the close lint checks for it.
 
@@ -69,8 +71,9 @@ of the plan heading: `1.1` pairs with `## Task 1.1`, while `#N` is passed to
 ### 2. Plan review and build config
 
 Review the plan against `tasks.md` and the confirmed design, repair drift, and
-surface a concise summary while continuing. Derive and record the build
-configuration without asking:
+surface a concise summary while continuing. On resume reuse the recorded
+build and TDD modes while their inputs hold. Derive missing settings from
+the plan, not the size of the remaining edit:
 
 - `onto set build-mode <name> subagent` when real dispatch capability exists
   and the plan has non-trivial executable tasks; use `direct` for trivial work

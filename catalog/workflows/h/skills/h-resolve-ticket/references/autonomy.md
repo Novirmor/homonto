@@ -56,12 +56,10 @@ Several plausible matches require a user decision unless the request uniquely
 identifies one. A harmless name collision is solved with another unique name,
 not a new workflow-choice dialog.
 
-For resolve's new work without an explicit path, offer `no` for model-directed work
-without lifecycle records, `to` for bounded
-work, `onto light` for a small bug or non-bug change needing a handoff record
-without design, or full `onto` for design, security-sensitive, or
-cross-cutting work. Present viable options and ask once
-after the spike brief, before creation.
+For new work without an explicit path, apply the shared selection policy.
+Recommend by the required record and risk. A ticket for a whole feature can
+fit `to` when a resumable plan and verification suffice. Present viable
+options and ask once after the spike brief, before creation.
 The spike brief informs the recommendation; it is not an extra approval gate.
 Check the selected workflow's tooling before driving it; missing required
 tooling is a blocker, not permission to silently substitute another workflow.

@@ -25,13 +25,16 @@ including workspace roots and dirty-work decisions, even on direct entry.
 
 ## Steps
 
-1. **Understand before writing.** Ground every claim about the codebase in
-   reading. Read the repository's relevant ADRs and nearby design documents
-   before planning a behavior or architecture change. Use `to-explorer` for
+1. **Understand before writing.** [Carry requirements forward](../homonto/references/execution.md#carry-requirements-forward).
+   Before opening source or tests, use `to-explorer` for
    unfamiliar code, unclear ownership or integration impact under the shared
    [focused exploration policy](../homonto/references/execution.md#focused-exploration),
    not only for questions spanning many files. Run independent questions
-   concurrently and validate the cited conclusions before choosing task boundaries.
+   concurrently. Ground the plan in the explorer's cited reads. Spot-check the
+   decisive lines or run a targeted probe, then use the returned owner and
+   regression test in `Files:` and `Verify:`. Follow up only on unresolved claims.
+   Read the relevant ADRs and nearby design documents before planning a
+   behavior or architecture change.
    For converted work, carry Owner/Repo/Cwd and Files/Change/Verify from the
    preserved snapshot when concrete, then validate against the actual records
    owner/source binding. Do not drop ownership/root fields during translation.
@@ -58,6 +61,9 @@ including workspace roots and dirty-work decisions, even on direct entry.
 3. **Write `<workflow-root>/tasks/<name>/plan.md`:**
    - A short statement of the goal, the chosen approach, and
      the important boundary (what this change deliberately does not do).
+     Include a safe source reference and relevant accepted decisions here
+     or in `## Notes`. Keep supplied criterion IDs beside their outcomes;
+     use `Verify:` and `Final Verify:` for focused and combined checks.
    - An ordered task list. Every task must be executable from cold context and
      use this compact contract:
 
@@ -116,8 +122,10 @@ including workspace roots and dirty-work decisions, even on direct entry.
 
 ## Rules
 
-- Keep the plan under a screen where possible. A plan nobody reads is
-  ceremony, and ceremony is what to exists to avoid.
+- Keep the plan as short as the work allows. For a larger feature, group tasks
+  by observable outcome, state dependencies and verify the combined behavior.
+  Record design decisions in `## Notes` or link existing project documents.
+  Keep the requested scope intact; do not turn each task into another change.
 - A task is bite-sized when one implementer can finish and verify it without
   inventing requirements. Split by independently reviewable behavior, not by
   arbitrary file count or by separate "code" and "tests" tasks.

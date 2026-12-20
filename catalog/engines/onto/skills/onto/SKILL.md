@@ -15,8 +15,10 @@ informational questions without creating workflow state.
 Follow [autonomy](../homonto/references/autonomy.md), including the native question tool (OpenCode's built-in `question` tool, Claude Code's `AskUserQuestion`, Antigravity's `ask_question`) for required decisions. Continue through the full success endpoint:
 verification, archival, integration and authorized publication. An explicit earlier
 endpoint, pause, blocking decision or hard blocker can stop the invocation.
-Load the [delivery loop](references/delivery.md) to carry the requested endpoint
-through repairs, close and remote readiness checks.
+At entry [capture the endpoint](references/delivery.md#capture-the-endpoint) and
+[check prerequisites](references/delivery.md#check-delivery-prerequisites-early).
+Read only the routed skill and applicable policy sections. Defer verification
+protocols, close lint and publication detail until those actions are due.
 
 ## Required inputs
 
@@ -30,6 +32,11 @@ through repairs, close and remote readiness checks.
 ## Ordered actions
 
 ### 1. Preflight
+
+Inspect the workspace and workflow records separately from source code.
+If behavior ownership, callers or test coverage need discovery, dispatch
+`onto-explorer` before reading source or tests, including during light setup.
+Use the returned citations to ground the proposal.
 
 Run `onto version` and check the framework-install gate at configRoot. For missing
 or incompatible tooling, follow [bootstrap recovery](../homonto/references/autonomy.md#root-and-bootstrap).
@@ -60,6 +67,8 @@ table; verification risk is assessed separately by `onto-verify`.
 Read `onto state <name> --json --dir "<configRoot>"` and the referenced artifacts.
 Use its `derived_phase` and `phase_mismatch`, not conversation history. On resume,
 read `onto handoff <name>` and any truncated source artifacts before acting.
+Recover constraints, pending checks and blockers from the current proposal,
+tasks and notes. Follow state field references only for fields in question.
 
 Files win downward; gates win upward. For mismatches, missing state, preset
 upgrades or a defect after a passing report, follow

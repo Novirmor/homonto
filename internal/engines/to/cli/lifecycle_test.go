@@ -21,6 +21,7 @@ func TestDoneRequiresACompletedOutcomeAndEvidence(t *testing.T) {
 	for _, tc := range []struct{ name, plan, evidence, want string }{
 		{"empty", "", "passed", "plan.md"},
 		{"incomplete", completedPlan + "- [ ] remaining\n", "passed", "unchecked"},
+		{"incomplete after verification", completedPlan + "## Verification\noutput\n## Follow-up\n- [ ] remaining\n", "passed", "unchecked"},
 		{"missing contract", "- [x] update output\nFinal Verify: check\n", "passed", "Files:"},
 		{"nested task missing contract", strings.Replace(completedPlan, "Final Verify:", "  - [x] child\nFinal Verify:", 1), "passed", "plan task on line 5"},
 		{"parent borrowing child contract", "- [x] parent\n  - [x] child\n    - Files: a.go\n    - Change: fix output\n    - Verify: check\nFinal Verify: check\n", "passed", "plan task on line 1"},

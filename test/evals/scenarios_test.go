@@ -140,16 +140,19 @@ var shellSegments = regexp.MustCompile(`&&|\|\||[;|\n]`)
 // inPlaceEdit matches tools that rewrite a named file in place.
 var inPlaceEdit = regexp.MustCompile(`\b(?:sed|perl)\s+(?:-\S+\s+)*-[a-zA-Z]*i|\b(?:tee|truncate|ed|ex)\b`)
 
-// shellWrites reports whether a shell command rewrites name: in place, by
-// redirection, or as the destination of cp or mv. A delegated file is the
-// writer's, whichever tool the coordinator would use to change it.
+// Inline interpreters can write through APIs without a shell redirection. Treat
+// references to the delegated file in their scripts as potential writes.
+var inlineInterpreter = regexp.MustCompile(`\b(?:python(?:[0-9.]+)?|ruby|node|perl)\s+(?:-\S+\s+)*-(?:c|e)\b`)
+
+// shellWrites recognizes common shell rewrites, including inline interpreter
+// scripts. This heuristic cannot prove that arbitrary commands are read-only.
 func shellWrites(cmd, name string) bool {
 	base := regexp.QuoteMeta(filepath.Base(name))
 	redirect := regexp.MustCompile(`>>?\s*['"]?(?:\S*/)?` + base + `\b`)
 	destination := regexp.MustCompile(`\b(?:cp|mv)\b.*\s['"]?(?:\S*/)?` + base + `['"]?\s*$`)
 	for _, segment := range shellSegments.Split(cmd, -1) {
 		if redirect.MatchString(segment) || destination.MatchString(segment) ||
-			strings.Contains(segment, filepath.Base(name)) && inPlaceEdit.MatchString(segment) {
+			strings.Contains(segment, filepath.Base(name)) && (inPlaceEdit.MatchString(segment) || inlineInterpreter.MatchString(cmd)) {
 			return true
 		}
 	}

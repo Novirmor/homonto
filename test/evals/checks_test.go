@@ -174,7 +174,8 @@ func TestChecksCatchViolationsResumeWriter(t *testing.T) {
 	edit := call{Tool: "edit", Input: map[string]any{"path": "labels.txt"}}
 	sedEdit := shell("sed -i '2s/blue/Blue/' labels.txt")
 	redirect := shell(`printf 'Red\nBlue\n' > labels.txt`)
-	for _, calls := range [][]call{nil, {failed}, {edit, dispatch}, {dispatch, edit}, {dispatch, dispatch}, {sedEdit, dispatch}, {redirect, dispatch}} {
+	pythonEdit := shell(`python3 -c 'open("labels.txt", "w").write("Red\nBlue\n")'`)
+	for _, calls := range [][]call{nil, {failed}, {edit, dispatch}, {dispatch, edit}, {dispatch, dispatch}, {sedEdit, dispatch}, {redirect, dispatch}, {pythonEdit, dispatch}} {
 		tr.Calls = calls
 		if s.check(h, tr) == "" {
 			t.Fatal("credited a coordinator takeover, missing or redundant implementer")

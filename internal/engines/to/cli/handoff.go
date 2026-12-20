@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -12,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	toplan "github.com/Novirmor/homonto/internal/engines/to/plan"
 	"github.com/Novirmor/homonto/internal/engines/to/state"
 	"github.com/Novirmor/homonto/internal/handoff"
 	"github.com/Novirmor/homonto/internal/opid"
@@ -35,26 +37,27 @@ func excerptPlan(content string) string {
 		return strings.TrimRight(content, "\n")
 	}
 
-	blocks := planTaskBlocks(lines)
+	contentLines := toplan.Lines(content)
+	blocks := toplan.TaskBlocks(contentLines)
 
 	// Do not cut a task contract in half at the head boundary.
 	headEnd := planHeadLines
 	for _, block := range blocks {
-		if block.start < headEnd && block.end > headEnd {
-			headEnd = block.start
+		if block.Start < headEnd && block.End > headEnd {
+			headEnd = block.Start
 			break
 		}
 	}
 	out := append([]string{}, lines[:headEnd]...)
 	out = append(out, "… (plan.md truncated; unchecked tasks below)")
 	for _, block := range blocks {
-		if block.end <= headEnd || !uncheckedTask.MatchString(lines[block.start]) {
+		if block.End <= headEnd || !block.Unchecked {
 			continue
 		}
-		out = append(out, lines[block.start:block.end]...)
+		out = append(out, lines[block.Start:block.End]...)
 	}
-	for i, line := range lines {
-		if i >= headEnd && strings.HasPrefix(strings.TrimSpace(line), finalVerifyLabel) {
+	for i, line := range contentLines {
+		if i >= headEnd && strings.HasPrefix(strings.TrimSpace(line), toplan.FinalVerifyLabel) {
 			out = append(out, line)
 		}
 	}
@@ -122,12 +125,17 @@ func nextStep(name, phase, plan string) string {
 	case tostate.PhasePlan:
 		return fmt.Sprintf("continue planning with `/to-plan` for %s", name)
 	case tostate.PhaseDo:
-		if hasUncheckedTask(plan) {
+		if toplan.HasUncheckedTask(plan) {
 			return fmt.Sprintf("resume implementation with `/to-do` for %s", name)
 		}
-		return fmt.Sprintf("all plan tasks are checked; finish with `/to-done` for %s", name)
+		if findings := toplan.Findings(plan); len(findings) > 0 {
+			return fmt.Sprintf("repair the plan with `/to-plan` for %s, keeping phase do: %s", name, findings[0])
+		}
+		return fmt.Sprintf("verify the outcome and finish with `/to-done` for %s", name)
+	case tostate.PhaseDone, tostate.PhaseAbandoned:
+		return "terminal state still active; inspect `to doctor` and recover the interrupted archive before checking delivery"
 	default:
-		return "none — the change is terminal"
+		return "inspect `to doctor`"
 	}
 }
 
@@ -151,13 +159,22 @@ func runHandoff(cmd *cobra.Command, root, name string, jsonMode, doWrite bool) e
 		}
 	}
 
-	b, err := os.ReadFile(planPath(root, name))
+	f, err := openPlan(planPath(root, name))
+	if err != nil {
+		return fmt.Errorf("to handoff: %w", err)
+	}
+	defer f.Close()
+	b, err := io.ReadAll(f)
 	if err != nil {
 		return fmt.Errorf("to handoff: reading %s: %w", planPath(root, name), err)
 	}
 	plan := string(b)
 	excerpt := excerptPlan(plan)
 	next := nextStep(name, st.Phase, plan)
+	progress := toplan.Summarize(plan)
+	if st.Phase == tostate.PhaseDo && progress.FirstUncheckedLine > 0 {
+		next += fmt.Sprintf("; first open task at plan.md:%d (%d/%d checked); check prerequisites", progress.FirstUncheckedLine, progress.Completed, progress.Total)
+	}
 	nextArgv := toNextArgv(name, st.Phase, plan)
 	control, err := filepath.Abs(root)
 	if err != nil {
@@ -202,6 +219,7 @@ func runHandoff(cmd *cobra.Command, root, name string, jsonMode, doWrite bool) e
 			"operationId":   recOperationID(name, st, plan),
 			"generated":     opid.New().Now().Format(time.RFC3339),
 			"phase":         st.Phase,
+			"progress":      progress,
 			"derivedPhase":  st.Phase,
 			"repoAliases":   st.Repos,
 			"sourceDirs":    sources,
@@ -278,13 +296,11 @@ func toWorkflowDigests(changeDir string) []handoff.ArtifactDigest {
 func toNextArgv(name, phase, plan string) []string {
 	switch phase {
 	case tostate.PhasePlan:
-		if len(planContractFindings(plan)) == 0 {
+		if len(toplan.Findings(plan)) == 0 {
 			return []string{"to", "phase", name}
 		}
-	case tostate.PhaseDo:
-		if !hasUncheckedTask(plan) {
-			return []string{"to", "status", "--json"}
-		}
+	case tostate.PhaseDone, tostate.PhaseAbandoned:
+		return []string{"to", "doctor"}
 	}
 	return []string{"to", "status", "--json"}
 }

@@ -5,6 +5,36 @@ owns its actions; this reference owns dispatch fallback, task granularity, and
 evidence reuse. Follow [autonomy](autonomy.md) and the
 [workspace policy](workspace-policy.md) throughout.
 
+## Task loop
+
+Use this loop for each independently verifiable outcome in `no`, `to`, and
+both `onto` workflows. Keep the engine's existing task and evidence format.
+Apply [worker availability](#worker-availability) separately to implementation
+and review. Direct implementation changes who edits, not who reviews.
+
+1. **Implement.** Give the engine's implementer the outcome, acceptance criteria,
+   owner, checkout, base, allowed files and expected check result. The coordinator
+   handles records and any permitted direct edits. Respect the engine's TDD rule:
+   a failing reproduction is evidence for the fix, not a finished outcome.
+2. **Verify.** Inspect the actual diff and [check the evidence](#candidate-bound-verification)
+   against the criteria. Run missing or invalidated checks. An unexpected failure
+   returns to the writer for diagnosis and repair.
+3. **Review.** Pause writers on that checkout. Give the engine's read-only
+   reviewer the original contract, exact candidate diff and verification results.
+   Check correctness and completeness. Review a joined batch on the integrated
+   tree, covering each task. Independent checkouts may proceed in parallel.
+4. **Repair.** [Triage findings](review-triage.md). Return confirmed in-scope
+   defects to the writer. Recheck affected behavior and have the reviewer assess
+   the repair and adjacent risks on the new candidate. Reuse unchanged evidence
+   only when its inputs and coverage still match.
+5. **Accept.** Resolve blocking findings and account for every criterion before
+   checking off the task or starting dependent work. On resume, finish any
+   missing verification or review of existing edits before accepting them.
+   A commit alone is not acceptance.
+
+After the tasks, run the engine's final verification and configured skeptic
+passes. Neither a domain expert nor a final skeptic replaces task review.
+
 ## Dispatch capability
 
 ### Parallel repository assignments
@@ -70,9 +100,10 @@ workflows, including re-verification after integration:
 | Worker failed or returned blocked | Resolve evidence requests and retry with the complete pack; an unsuccessful attempt is not absence and is not a completed pass |
 
 Use one worker per focused question, with bounded concurrency appropriate to
-scope and cost. Small source tasks may run directly. With dispatch available,
-onto, to and no use their configured final skeptic policy (default one for to,
-two for onto and no); it does not replace the task reviewer.
+scope and cost. Small source tasks may be implemented directly where the
+engine permits it. With dispatch available,
+onto, to and no use their configured final skeptic policy (defaults: `two`
+for onto, `one` for to, `off` for no). The task reviewer is separate.
 Technical inability must be recorded as a gap, not a passing worker verdict.
 An exhausted recovery is a factual blocker under autonomy.
 

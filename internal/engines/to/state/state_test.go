@@ -37,7 +37,7 @@ func TestSaveLoadRoundTrip(t *testing.T) {
 func TestSourceProvenanceRoundTripAndValidation(t *testing.T) {
 	for _, scope := range []string{SourceExplicit, SourceLegacy} {
 		t.Run(scope, func(t *testing.T) {
-			st := State{SchemaVersion: CurrentSchemaVersion, ID: "stable-id", Change: "scope", Phase: PhaseDo,
+			st := State{SchemaVersion: ScopeSchemaVersion, ID: "stable-id", Change: "scope", Phase: PhaseDo,
 				Repos: []string{"api"}, RepoMode: scope, RepoBases: map[string]RepoBase{"api": {GitCommonDir: "/sources/api/.git", BaseRef: strings.Repeat("a", 40), BaseBranch: "main"}}}
 			if scope == SourceLegacy {
 				st.RepoBases[""] = RepoBase{GitCommonDir: "/config/.git"}
@@ -64,7 +64,7 @@ func TestExplicitAnchorsRequiredAndLegacyAnchorsOptional(t *testing.T) {
 		{BaseRef: "HEAD", BaseBranch: "main"}, {BaseRef: "abc123", BaseBranch: "main"},
 		{BaseRef: strings.Repeat("a", 40), BaseBranch: " "},
 	} {
-		st := State{SchemaVersion: CurrentSchemaVersion, Change: "anchors", Phase: PhasePlan,
+		st := State{SchemaVersion: ScopeSchemaVersion, Change: "anchors", Phase: PhasePlan,
 			RepoMode: SourceExplicit, Repos: []string{"api"}, RepoBases: map[string]RepoBase{"api": base}}
 		base.GitCommonDir = "/api/.git"
 		st.RepoBases["api"] = base
@@ -76,7 +76,7 @@ func TestExplicitAnchorsRequiredAndLegacyAnchorsOptional(t *testing.T) {
 		}
 	}
 	for _, length := range []int{40, 64} {
-		st := State{SchemaVersion: CurrentSchemaVersion, Change: "anchors", Phase: PhasePlan,
+		st := State{SchemaVersion: ScopeSchemaVersion, Change: "anchors", Phase: PhasePlan,
 			RepoMode: SourceExplicit, Repos: []string{"api"}, RepoBases: map[string]RepoBase{
 				"api": {GitCommonDir: "/api/.git", BaseRef: strings.Repeat("a", length), BaseBranch: "main"},
 			}}
@@ -84,7 +84,7 @@ func TestExplicitAnchorsRequiredAndLegacyAnchorsOptional(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	st := State{SchemaVersion: CurrentSchemaVersion, Change: "legacy", Phase: PhasePlan,
+	st := State{SchemaVersion: ScopeSchemaVersion, Change: "legacy", Phase: PhasePlan,
 		RepoMode: SourceLegacy, Repos: []string{"api"}, RepoBases: map[string]RepoBase{
 			"": {GitCommonDir: "/control/.git"}, "api": {GitCommonDir: "/api/.git"},
 		}}
@@ -123,6 +123,47 @@ func TestLoadSourceSchemaFailsClosed(t *testing.T) {
 	}
 	if _, err := os.Stat(path); !os.IsNotExist(err) {
 		t.Fatalf("future schema created a file: %v", err)
+	}
+}
+
+// Binaries before completion_heads decode versioned records strictly, so a
+// record carrying the field must announce a newer schema to them.
+func TestCompletionHeadsRaiseSchemaVersion(t *testing.T) {
+	path := filepath.Join(t.TempDir(), FileName)
+	head := strings.Repeat("a", 40)
+	st := State{
+		SchemaVersion: ScopeSchemaVersion, Change: "c", Phase: PhaseDone, Verified: true,
+		RepoMode: SourceLegacy, Repos: []string{"api"},
+		RepoBases:       map[string]RepoBase{"": {GitCommonDir: "/cfg/.git"}, "api": {GitCommonDir: "/api/.git"}},
+		CompletionHeads: map[string]string{"api": head},
+	}
+	if err := Save(path, st); err != nil {
+		t.Fatal(err)
+	}
+	got, err := Load(path)
+	if err != nil || got.SchemaVersion != CurrentSchemaVersion || got.CompletionHeads["api"] != head {
+		t.Fatalf("Load = %+v, %v; want schema %d with heads", got, err, CurrentSchemaVersion)
+	}
+	got.CompletionHeads = nil
+	if err := Save(path, got); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := Load(path); err != nil || got.SchemaVersion != ScopeSchemaVersion {
+		t.Fatalf("cleared heads kept schema %d (%v); want %d", got.SchemaVersion, err, ScopeSchemaVersion)
+	}
+	unscoped := State{Change: "u", Phase: PhaseDone, Verified: true, CompletionHeads: map[string]string{"": head}}
+	if err := Save(path, unscoped); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := Load(path); err != nil || got.SchemaVersion != CurrentSchemaVersion || got.RepoMode != "" || got.CompletionHeads[""] != head {
+		t.Fatalf("unscoped snapshot = %+v (%v); want versioned legacy snapshot", got, err)
+	}
+	legacyScoped := State{Change: "old", Phase: PhaseDone, Verified: true, Repos: []string{"api"}, CompletionHeads: map[string]string{"api": head}}
+	if err := Save(path, legacyScoped); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := Load(path); err != nil || got.SchemaVersion != CurrentSchemaVersion || got.RepoMode != "" || got.CompletionHeads["api"] != head {
+		t.Fatalf("legacy scoped snapshot = %+v (%v)", got, err)
 	}
 }
 

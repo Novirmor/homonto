@@ -83,11 +83,11 @@ workflow execution trees or edit the copied `tasks.md`, `plan.md`, or workflow
 state. Every workflow call retains `--dir "<configRoot>"`, never a task worktree
 as its state owner.
 
-Review and commit returned source edits, then join them into the coordinator's change
-branch in plan order. Perform every checkoff and bookkeeping commit serially
-after the joins; run final review only after the last join. Verify the integrated
-candidate before continuing to workflow verification and close. Partial joins
-are recorded and resumed, never reset or replayed blindly.
+Inspect and commit returned source edits, then join them into the coordinator's
+change branch in plan order. Verify the integrated candidate and review each
+outcome after the last join. Only then perform every checkoff and bookkeeping
+commit serially. Partial joins are recorded and resumed, never reset or replayed
+blindly.
 
 After the task commits are integrated, remove only the exact owned task tree,
 with removal authorized and its status clean including untracked/ignored files:

@@ -313,7 +313,11 @@ func TestCommandHistoryArchiveAndConversionWriteSets(t *testing.T) {
 	for generation := 0; generation < 2; generation++ {
 		requireCommand(t, tocli.NewRootCmd(), "new", "recurring", "--repo", "source", "--dir", l.ConfigRoot)
 		requireCommand(t, tocli.NewRootCmd(), "phase", "recurring", "--dir", l.ConfigRoot)
-		requireCommand(t, tocli.NewRootCmd(), "done", "recurring", "--verified", "--dir", l.ConfigRoot)
+		commandWrite(t, filepath.Join(l.WorkflowRoot, "tasks/recurring/plan.md"), "No changes: source already matches\nFinal Verify: git diff HEAD\n")
+		if err := workspace.Checkpoint(l, []string{"tasks/recurring/plan.md"}, "review source"); err != nil {
+			t.Fatal(err)
+		}
+		requireCommand(t, tocli.NewRootCmd(), "done", "recurring", "--verified", "--evidence", "git diff HEAD clean", "--dir", l.ConfigRoot)
 		paths := commandGit(t, l.WorkflowRoot, "show", "--format=", "--name-only", "--no-renames", "HEAD")
 		for _, p := range strings.Split(paths, "\n") {
 			if !strings.HasPrefix(p, "tasks/recurring/") && !strings.HasPrefix(p, "tasks/archive/") {

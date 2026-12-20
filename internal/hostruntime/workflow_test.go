@@ -15,6 +15,23 @@ import (
 
 const testConfig = "/ws/homonto.toml"
 
+func TestToArchiveNoticeDoesNotClaimDelivery(t *testing.T) {
+	t.Parallel()
+	var n Notifier
+	c := SnapshotChange{Identity: "id", Workflow: "to", Name: "fix", Status: "active", Phase: "do"}
+	s := sampleSnapshot(c)
+	n.Observe(&s)
+	c.Status, c.Phase = "completed", "done"
+	s = sampleSnapshot(c)
+	notices := n.Observe(&s)
+	if len(notices) != 1 || notices[0].Variant != "info" || !strings.Contains(notices[0].Message, "delivery unknown") {
+		t.Fatalf("archive notice: %+v", notices)
+	}
+	if len(n.Observe(&s)) != 0 || len(new(Notifier).Observe(&s)) != 0 || !c.Terminal() {
+		t.Fatal("historical archives must stay terminal and quiet")
+	}
+}
+
 func sampleSnapshot(changes ...SnapshotChange) WorkflowSnapshot {
 	if changes == nil {
 		changes = []SnapshotChange{}

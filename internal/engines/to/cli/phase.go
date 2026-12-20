@@ -49,7 +49,7 @@ func runPhase(cmd *cobra.Command, root, name string, jsonMode bool) error {
 	case tostate.PhasePlan:
 		// fall through to the one legal advance below
 	case tostate.PhaseDo:
-		return fmt.Errorf("to phase: change %q is already at do; finish it with `to done %s --verified` or exit with `to abandon %s`", name, name, name)
+		return fmt.Errorf("to phase: change %q is already at do; finish it with `to done %s --verified --evidence \"<result>\"` or exit with `to abandon %s`", name, name, name)
 	default:
 		return fmt.Errorf("to phase: change %q is %s, which is terminal", name, st.Phase)
 	}

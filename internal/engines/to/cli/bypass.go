@@ -73,6 +73,7 @@ func runBypass(cmd *cobra.Command, root, name, target, reason string) error {
 		st.Finished = ""
 		st.Verified = false
 		st.Evidence = ""
+		st.CompletionHeads = nil
 		if err := tostate.Save(statePath(root, name), st); err != nil {
 			return fmt.Errorf("to bypass: saving state: %w", err)
 		}
@@ -104,6 +105,7 @@ func bypassTerminal(cmd *cobra.Command, root string, st tostate.State, record by
 	if st.Phase == tostate.PhaseDone {
 		st.Verified = false
 		st.Evidence = ""
+		st.CompletionHeads = nil
 		if err := tostate.Save(statePath(root, change), st); err != nil {
 			return fmt.Errorf("to bypass: saving terminal state: %w", err)
 		}
@@ -120,6 +122,7 @@ func bypassTerminal(cmd *cobra.Command, root string, st tostate.State, record by
 	st.Phase = tostate.PhaseDone
 	st.Verified = false
 	st.Evidence = ""
+	st.CompletionHeads = nil
 	st.Finished = finished
 	if err := tostate.Save(statePath(root, change), st); err != nil {
 		return fmt.Errorf("to bypass: saving terminal state: %w", err)

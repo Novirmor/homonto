@@ -21,7 +21,7 @@ numbering: [`../agents/adr.md`](../agents/adr.md).
 | ADR | Decision | Status |
 |---|---|---|
 | [0089](0089-configure-to-final-skeptic.md) | Configure final skeptic review for to | Partially superseded by 0090 |
-| [0090](0090-apply-final-skeptic-policy-to-onto-and-no.md) | Apply final skeptic policy to onto and no | Partially superseded by 0092 |
+| [0090](0090-apply-final-skeptic-policy-to-onto-and-no.md) | Apply final skeptic policy to onto and no | Partially superseded by 0092 and 0111 |
 | [0092](0092-override-final-skeptic-per-engine.md) | Override final skeptic policy per engine | Accepted |
 | [0001](0001-plan-confirm-apply-pipeline.md) | Adopt a terraform-style plan/confirm/apply pipeline with tool adapters | Accepted |
 | [0002](0002-secrets-referenced-never-stored.md) | Reference secrets by token; never store or print plaintext | Accepted |
@@ -112,7 +112,7 @@ numbering: [`../agents/adr.md`](../agents/adr.md).
 | [0087](0087-provision-dev-tools-with-mise.md) | Provision dev tools with mise | Accepted |
 | [0088](0088-module-path-matches-canonical-repository.md) | Name the Go module after the canonical repository | Accepted |
 | [0089](0089-configure-to-final-skeptic.md) | Configure final skeptic review for to | Partially superseded by 0090 |
-| [0090](0090-apply-final-skeptic-policy-to-onto-and-no.md) | Apply final skeptic policy to onto and no | Partially superseded by 0092 |
+| [0090](0090-apply-final-skeptic-policy-to-onto-and-no.md) | Apply final skeptic policy to onto and no | Partially superseded by 0092 and 0111 |
 | [0091](0091-verify-squash-pr-recovery-with-github.md) | Verify squash PR recovery with GitHub | Accepted |
 | [0092](0092-override-final-skeptic-per-engine.md) | Override final skeptic policy per engine | Accepted |
 | [0093](0093-separate-core-projection-from-development-engines.md) | Separate core projection from development engines | Partially superseded by 0109 |
@@ -133,3 +133,7 @@ numbering: [`../agents/adr.md`](../agents/adr.md).
 | [0108](0108-support-antigravity-harness.md) | Support Antigravity as a native harness | Accepted |
 | [0109](0109-separate-ticket-intake-from-delivery.md) | Separate ticket intake from delivery in h | Accepted |
 | [0110](0110-connect-planning-to-ticket-delivery.md) | Connect independent planning commands to ticket delivery | Accepted |
+| [0111](0111-make-no-final-skeptics-opt-in.md) | Make final skepticism opt-in for no | Accepted |
+| [0112](0112-review-each-task-outcome.md) | Review each task outcome before acceptance | Accepted |
+| [0115](0115-require-a-minimal-to-completion-record.md) | Require a minimal to completion record | Accepted |
+| [0116](0116-separate-to-archival-from-delivery.md) | Separate to archival from delivery | Accepted |

@@ -56,7 +56,10 @@ candidate pinning, exact PR reuse, recovery, and repository-qualified issue inte
    tooling is a blocker, not grounds to silently switch workflows.
    For a selected to task, inspect matching archives under
    [to delivery recovery](../to/references/recovery.md) before creating anything;
-   an empty active inventory does not prove previous delivery finished.
+   bind the exact generation to the canonical ticket and source scope. For
+   `reconcile-delivery`, compare each recorded candidate to the receiver and
+   remote. Resume only missing authorized work; if already delivered, report
+   the observed result and skip creation. Exclude abandoned and bypassed archives.
 3. **Open the change.** For no, load its informational skill and follow
    [no task execution](../no/references/execution.md), including its
    implementer/reviewer and shared multirepository execution policy; no
@@ -134,19 +137,16 @@ candidate pinning, exact PR reuse, recovery, and repository-qualified issue inte
       contract. Continue with the common PR steps below, using the verified
       outcome/evidence instead of an archived plan. On resume reconcile task
       checkouts, the recorded candidate and remote state before repeating work.
-    - **to:** after `to done` archives the change, integrate and reverify the
-      actual receiving tree per `to-done` and pin the verified delivery OID.
+    - **to:** follow `to-done` for any missing integration and verification of
+      the actual receiving tree. Pin the verified delivery OID.
 
-    **Common no/to PR publication:** reconcile any prior delivery first. If not
-    already delivered, push the pinned delivery OID using the shared explicit
-    non-force refspec and confirm the remote head. Look for an existing open PR
-    for that head and base before creating one:
-      `gh pr list --repo HOST/OWNER/REPO --head "$BRANCH" --base "$BASE" --state
-      open --json number,url` (paginate; this is a candidate filter only).
-      Fetch canonical head repo/owner/ref/headRefOid and base identity for every
-      candidate as specified in the publication contract, not branch-name-only
-      reuse. Reuse the single exact match instead of creating a
-      second PR; several matches → stop and report. Otherwise open one PR
+    **Common no/to PR publication:** reconcile prior delivery before any write.
+    After an uncertain response check the known PR number or search all states
+    per [pin and reconcile](../homonto/references/publication.md#pin-and-reconcile).
+    Push only if missing, with the shared explicit non-force refspec; confirm
+    the remote head. Paginate candidates and compare canonical head and base
+    identities and delivered OID. Reuse the single exact match if OPEN. Stop on
+    ambiguity. Only after establishing absence, open one PR
       with a fresh per-repo session-tmp body built from archived `plan.md` for to,
       or the verified no outcome and session/handoff evidence, on
       every attempt, never a cached origin-specific body reused across repos:

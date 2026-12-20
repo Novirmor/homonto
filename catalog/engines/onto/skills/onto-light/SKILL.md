@@ -88,18 +88,21 @@ of allocating again; a frozen-base mismatch blocks, never retarget it.
     HEAD as source. Legacy combined mode retains scalar setters.
   - `onto set deps <name> --dep <a> --dep <b>` for prerequisite active changes
     identified from the request or repository (omit when there are none).
-  - Default the decisions (light enters build directly): `onto set isolation
-    <name> branch|worktree`, `onto set build-mode <name> direct`, and `onto set
-    tdd-mode <name> tdd|direct` from the classification. Never default a bug to
-    `tdd-mode direct`.
+  - Record `onto set isolation <name> branch|worktree`. Use
+    `onto set build-mode <name> subagent` for non-trivial source work when
+    dispatch is available; use `direct` for trivial edits or unavailable dispatch.
+    Independently set
+    `onto set tdd-mode <name> tdd|direct` from the classification. Never default
+    a bug to `tdd-mode direct`.
 - `proposal.md` uses [the reduced preset template](../onto-open/references/preset-proposal.md):
   `Preset: light`, Why, What Changes, Non-Goals, Capability Impact, Acceptance
   Scenarios, and non-empty Grounding. Close lint uses that template.
 - `tasks.md` uses canonical dotted IDs with `[trace #N]` and inline
   Owner/Repo/Cwd/Files/Change/Verify contracts (template:
-  `onto-open/references/tasks.md`), for example reproduce → fix → regression.
+  `onto-open/references/tasks.md`). For a bug, keep reproduce → fix → regression
+  in one outcome.
   The checklist is live: in-scope discovered work is APPENDED as a new unchecked
-  item before its code is written and checked off as its commit lands, never
+  item before its code is written and checked off after review and landing, never
   done silently. Scope-exceeding work hits the escalation gate instead.
 
 No design and no plan.md. Inspect dirt and resolve the shared
@@ -141,9 +144,10 @@ return through the dispatcher without advancing the later state.
 
 ### 2. Build
 
-Follow [task execution and evidence](../homonto/references/execution.md) for
-reviewable outcomes, focused commits, checkoffs only after landing, dispatch
-fallback and evidence reuse. On unexpected failure, follow
+Apply the [task loop](../homonto/references/execution.md#task-loop) to each
+inline contract in `tasks.md`. In subagent mode give `onto-implementer` the
+source task, trace ID and TDD rule. The coordinator owns direct edits, records,
+commits and checkoffs. On unexpected failure, follow
 [systematic debugging](../homonto/references/debugging.md) before attempting a fix.
 
 **A bug starts with a failing reproduction test, regardless of any other
@@ -152,6 +156,13 @@ minimal fix, watch the test pass, run the surrounding tests. Preserve the failin
 reproduction as evidence; a later green run does not replace it. Other `tdd`
 tasks follow `onto-build/references/tdd-protocol.md`; `direct` tasks implement,
 then verify.
+
+Pause writers and give `onto-reviewer` the inline contract, candidate diff and
+verification evidence in both build modes. Resolve findings and recheck repairs
+before marking the landed outcome complete. Keep reproduction, fix and regression
+coverage together for review; do not interrupt a red-to-green cycle for review.
+Use the shared [dispatch fallback](../homonto/references/execution.md#worker-availability)
+if a worker is unavailable.
 
 On verification failure or a defect found before archive, resume this step with
 an appended inline Owner/Repo/Cwd/Files/Change/Verify repair task. Keep the light
@@ -221,7 +232,7 @@ Never keep patching past a trigger "because it's almost done".
       `onto set isolation <name> branch|worktree` recorded and created; advanced
       to build via `onto advance <name> --to build` only from recorded open/design
 - [ ] Build: a bug's failing test seen failing, root cause stated, fix committed
-      and seen passing; other tasks checked and committed one by one; tree
+      and seen passing; each outcome verified, reviewed and landed; tree
       clean; advanced build → verify only from recorded build
 - [ ] Verify: scale measured light with no risk trigger (else escalated);
       `verification.md` with fresh evidence, regression results, and the final

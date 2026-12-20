@@ -946,7 +946,7 @@ func generate(spec directionSpec, work string, m manifest) error {
 			Repos:   st.Repos,
 		}
 		if st.RepoMode != "" {
-			tst.SchemaVersion = tostate.CurrentSchemaVersion
+			tst.SchemaVersion = tostate.ScopeSchemaVersion
 			tst.RepoMode = st.RepoMode
 			tst.RepoBases = make(map[string]tostate.RepoBase, len(st.RepoBases))
 			for alias, base := range st.RepoBases {

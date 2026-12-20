@@ -37,6 +37,9 @@ func TestManagedTerminalUsesPreparedDateAcrossMidnight(t *testing.T) {
 			if err := tostate.Save(statePath(l.ConfigRoot, "clocked"), st); err != nil {
 				t.Fatal(err)
 			}
+			if tc.phase == tostate.PhaseDo {
+				writeFile(t, planPath(l.ConfigRoot, "clocked"), completedPlan)
+			}
 			if err := workspace.Checkpoint(l, nil, "seed phase"); err != nil {
 				t.Fatal(err)
 			}
@@ -63,7 +66,7 @@ func TestManagedTerminalUsesPreparedDateAcrossMidnight(t *testing.T) {
 				todayFn = func() string { return day.AddDate(0, 0, 1).Format("2006-01-02") }
 				switch tc.operation {
 				case "done":
-					return runDone(cmd, l.ConfigRoot, "clocked", true, "", false)
+					return runDone(cmd, l.ConfigRoot, "clocked", true, "go test passed", false)
 				case "abandon":
 					return runAbandon(cmd, l.ConfigRoot, "clocked", false)
 				default:

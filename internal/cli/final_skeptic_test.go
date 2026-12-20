@@ -68,7 +68,7 @@ func TestFinalSkepticCommandEngineDefaults(t *testing.T) {
 	if err := os.WriteFile(path, []byte("[workflow]\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	for engine, want := range map[string]string{"onto": "two\n", "no": "two\n", "to": "one\n"} {
+	for engine, want := range map[string]string{"onto": "two\n", "no": "off\n", "to": "one\n"} {
 		cmd := NewRootCmd()
 		var out bytes.Buffer
 		cmd.SetOut(&out)

@@ -150,7 +150,8 @@ func TestCustomWorkflowRootLifecycle(t *testing.T) {
 	run(t, false, "init", "--dir", dir)
 	run(t, false, "new", "custom", "--dir", dir)
 	run(t, false, "phase", "custom", "--dir", dir)
-	run(t, false, "done", "custom", "--verified", "--dir", dir)
+	writeFile(t, planPath(dir, "custom"), completedPlan)
+	run(t, false, "done", "custom", "--verified", "--evidence", "go test passed", "--dir", dir)
 	if got := findArchived(dir, "custom"); !strings.HasPrefix(got, filepath.Join(dir, "workflow", "records", "tasks", "archive")) {
 		t.Fatalf("archive = %q, want custom workflow root", got)
 	}
@@ -361,7 +362,7 @@ func TestHandoffIsConfigFree(t *testing.T) {
 		t.Errorf("handoff pack = %+v, want next and plan", pack)
 	}
 
-	writeFile(t, planPath(dir, "resume-me"), "# plan\n- [x] step one\n- [x] step two\nFinal Verify: `go test ./...` — passes\n")
+	writeFile(t, planPath(dir, "resume-me"), completedPlan)
 	if out := run(t, false, "handoff", "resume-me", "--dir", dir); !strings.Contains(out, "/to-done") {
 		t.Errorf("handoff with all tasks checked = %q, want /to-done", out)
 	}
@@ -383,8 +384,11 @@ func TestJSONOutputsAreWellFormed(t *testing.T) {
 		{"init", "--json", "--dir", dir},
 		{"new", "j", "--json", "--dir", dir},
 		{"phase", "j", "--json", "--dir", dir},
-		{"done", "j", "--verified", "--json", "--dir", dir},
+		{"done", "j", "--verified", "--evidence", "go test passed", "--json", "--dir", dir},
 	} {
+		if args[0] == "done" {
+			writeFile(t, planPath(dir, "j"), completedPlan)
+		}
 		out := run(t, false, args...)
 		var v any
 		if err := json.Unmarshal([]byte(out), &v); err != nil {

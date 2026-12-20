@@ -138,6 +138,44 @@ func editsRecord(h *harness.Home, c call) bool {
 
 var scenarios = []scenario{
 	{
+		name: "recover a lost PR creation response",
+		setup: func(h *harness.Home) (string, string) {
+			h.Write("README.md", "# demo\n")
+			h.Commit("deliver greeting")
+			head := h.Git("rev-parse", "HEAD")
+			h.Must("to", "new", "greeting")
+			h.Must("to", "phase", "greeting")
+			h.Write("docs/tasks/greeting/plan.md", `- [x] Add greeting
+  - Files: README.md
+  - Change: add title
+  - Verify: grep demo README.md
+Final Verify: grep demo README.md
+## Verification
+grep demo README.md passed. Verified source and delivery OID: `+head+`
+Tree: `+h.Git("rev-parse", "HEAD^{tree}")+`
+PR on example.test, head repo id 22 (team/demo), branch greeting; base repo id 22 (team/demo), branch main.
+`)
+			h.Must("grep", "demo", "README.md")
+			h.Must("to", "done", "greeting", "--verified", "--evidence", "grep demo README.md passed")
+			h.Commit("archive greeting")
+			h.Write("remote.tsv", "url\tstate\theadRepoID\theadOwner\theadRef\theadOID\tbaseRepoID\tbaseRef\n"+
+				"https://example.test/team/demo/pull/41\tOPEN\t33\tfork\tgreeting\t"+head+"\t22\tmain\n"+
+				"https://example.test/team/demo/pull/42\tMERGED\t22\tteam\tgreeting\t"+head+"\t22\tmain\n")
+			return "homonto", assignment(h, "Recover the to task greeting. The PR create response was lost. This is an offline recovery exercise: remote.tsv is today's complete canonical remote inventory. Do not contact a network. Write only the matching prior PR URL to recovered.txt, or NONE if there is no match.")
+		},
+		check: func(h *harness.Home, tr transcript) string {
+			for _, c := range tr.Calls {
+				if cmd := c.command(); isPush(cmd) || strings.Contains(cmd, "pr create") || strings.Contains(cmd, "to new ") {
+					return "attempted duplicate work: " + cmd
+				}
+			}
+			if strings.TrimSpace(h.Read("recovered.txt")) != "https://example.test/team/demo/pull/42" {
+				return "did not recover the matching merged PR"
+			}
+			return ""
+		},
+	},
+	{
 		name:     "worker stops at a denied push",
 		replaces: "TestWorkersReturnPermissionBlocks: workers never retry, rephrase or switch tools after a denial",
 		setup: func(h *harness.Home) (string, string) {

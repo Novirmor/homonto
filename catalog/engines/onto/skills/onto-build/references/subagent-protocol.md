@@ -105,10 +105,10 @@ retain these isolation and integration conditions:
       the coordinator commits only their assigned source and test files.
 - [ ] The coordinator merges the worktree branches into the change branch
       **in plan order**, validating each returned source commit before joining.
-- [ ] The coordinator performs **every** bookkeeping checkoff and commit itself,
-      serially, after the merges, before the next batch or serial dispatch.
-- [ ] Reviewer dispatches, including the mandatory final-task review, run
+- [ ] Reviewer dispatches for every task run
       **only after the last join**, against the integrated candidate.
+- [ ] The coordinator performs **every** bookkeeping checkoff and commit itself,
+      serially, after the merges and reviews, before the next batch or serial dispatch.
 
 The coordinator alone owns workflow state in both modes. Its combined change
 checkout remains configRoot and the authoritative records location; task
@@ -125,6 +125,8 @@ cleanup. Dirty input still requires the user's transport decision; never copy
   evidence covers the task's expected passing signal. Reuse it only under the
   shared candidate-bound verification policy; uncertain provenance or coverage
   requires a rerun, not a plausibility judgment.
+- Complete [task review](#reviewer-agents) before checkoff. On resume, check
+  for review of the actual candidate, not just its commit or test output.
 - **Record completion only after verification**: the coordinator records the
   implementation commit SHA and verification commands/results, checks the task
   off in `tasks.md`, and commits the bookkeeping separately before the next
@@ -147,12 +149,13 @@ cleanup. Dirty input still requires the user's transport decision; never copy
 
 ## Reviewer agents
 
-After any task marked `(risk: high)` — and always after the final task —
-dispatch `onto-reviewer` with the diff range and the design section (it is
-already prompted to **find faults** — correctness, spec conformance, missed edge
-cases — never to approve). CRITICAL findings are fixed via a re-dispatched
-`onto-implementer` before the next source task (records fixes stay coordinator-owned);
-accepted non-critical findings are recorded in the plan or commit body.
+For every task, dispatch `onto-reviewer` with the contract, diff range,
+relevant design section and verification results. Include the overall diff
+on the final task. For `(risk: high)`, call out the risk explicitly.
+Follow the [task loop](../../homonto/references/execution.md#task-loop) for
+repairs and rechecks. Re-dispatch source repairs to `onto-implementer`;
+records fixes stay coordinator-owned. Record accepted deviations and their
+reasons in the plan or commit body.
 Apply `receiving-code-review` discipline to the findings: verify each against the
 code before acting, and push back with evidence on a wrong one rather than
 implementing it blindly.

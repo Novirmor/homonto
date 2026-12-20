@@ -313,12 +313,13 @@ $ $EDITOR docs/tasks/tune-cache/plan.md       # goal, boundary, task contracts
 $ to phase tune-cache
 change "tune-cache" advanced plan → do
 
-# … implement, review, commit each task …
+# … implement, review, commit and check off each task; run Final Verify: …
 
 $ to done tune-cache
 error: to done: --verified is required; verify the change first (the to-done skill), then assert it
 $ to done tune-cache --verified --evidence "go test ./... ok; to-skeptic: no blocking findings"
 change "tune-cache" done, archived at docs/tasks/archive/2026-10-27-tune-cache
+delivery unknown; check the requested endpoint (to status --delivery)
 ```
 
 `--verified` is a recorded assertion, not a check. The `to-done` skill is

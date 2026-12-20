@@ -20,7 +20,14 @@ import (
 // FileName is the state file the to binary owns inside each change directory.
 const FileName = "to-state.yaml"
 
-const CurrentSchemaVersion = 1
+// ScopeSchemaVersion is written by every scoped record. CurrentSchemaVersion
+// marks only records that also carry completion_heads: binaries before that
+// field decode versioned records strictly, so the bump makes them refuse with
+// ErrTooNew instead of an unknown-field error. Save keeps the two in step.
+const (
+	ScopeSchemaVersion   = 1
+	CurrentSchemaVersion = 2
+)
 
 const (
 	SourceLegacy   = "legacy"
@@ -52,22 +59,23 @@ var validPhases = map[string]bool{
 	PhaseAbandoned: true,
 }
 
-// State records source authority, not mutable Git facts such as HEAD or dirt.
+// State records source authority and an optional terminal commit snapshot.
 // Verified is a self-asserted checkbox, not a guarantee; Evidence is the
-// optional text asserted alongside it (`to done --evidence`), recorded
+// text asserted alongside it (`to done --evidence`), recorded
 // verbatim and never checked — it makes a real verification distinguishable
 // from a skipped one after the fact, nothing more.
 type State struct {
-	SchemaVersion int    `yaml:"schema_version,omitempty" json:"schema_version,omitempty"`
-	ID            string `yaml:"id,omitempty" json:"id,omitempty"`
-	Change        string `yaml:"change" json:"change"`
-	Phase         string `yaml:"phase" json:"phase"`
-	Created       string `yaml:"created,omitempty" json:"created,omitempty"`
-	Finished      string `yaml:"finished,omitempty" json:"finished,omitempty"`
-	Verified      bool   `yaml:"verified,omitempty" json:"verified,omitempty"`
-	Evidence      string `yaml:"evidence,omitempty" json:"evidence,omitempty"`
-	// Unversioned records retain legacy scope. Versioned records pin both the
-	// scope model and each selected authority's canonical Git common directory.
+	SchemaVersion   int               `yaml:"schema_version,omitempty" json:"schema_version,omitempty"`
+	ID              string            `yaml:"id,omitempty" json:"id,omitempty"`
+	Change          string            `yaml:"change" json:"change"`
+	Phase           string            `yaml:"phase" json:"phase"`
+	Created         string            `yaml:"created,omitempty" json:"created,omitempty"`
+	Finished        string            `yaml:"finished,omitempty" json:"finished,omitempty"`
+	Verified        bool              `yaml:"verified,omitempty" json:"verified,omitempty"`
+	Evidence        string            `yaml:"evidence,omitempty" json:"evidence,omitempty"`
+	CompletionHeads map[string]string `yaml:"completion_heads,omitempty" json:"completion_heads,omitempty"`
+	// Legacy scope has no repo_mode, even after a completion snapshot bumps
+	// the schema. New scopes pin the mode and each authority's Git common dir.
 	Repos     []string            `yaml:"repos,omitempty" json:"repos,omitempty"`
 	RepoMode  string              `yaml:"repo_mode,omitempty" json:"repo_mode,omitempty"`
 	RepoBases map[string]RepoBase `yaml:"repo_bases,omitempty" json:"repo_bases,omitempty"`
@@ -91,6 +99,11 @@ func (s State) Validate() error {
 		}
 		seenRepos[repo] = true
 	}
+	for alias, head := range s.CompletionHeads {
+		if s.Phase != PhaseDone || !s.Verified || !canonicalCommit.MatchString(head) || !(seenRepos[alias] || alias == "" && s.RepoMode != SourceExplicit) {
+			return fmt.Errorf("to-state: invalid completion head for %q", alias)
+		}
+	}
 	return nil
 }
 
@@ -101,9 +114,9 @@ func (s State) validateSourceScope() error {
 	if s.SchemaVersion < 0 {
 		return fmt.Errorf("to-state: schema_version must be non-negative")
 	}
-	if s.SchemaVersion == 0 {
+	if s.SchemaVersion == 0 || s.SchemaVersion == CurrentSchemaVersion && s.RepoMode == "" {
 		if s.RepoMode != "" || len(s.RepoBases) != 0 {
-			return fmt.Errorf("to-state: source provenance requires schema_version %d", CurrentSchemaVersion)
+			return fmt.Errorf("to-state: source provenance requires schema_version %d", ScopeSchemaVersion)
 		}
 		return nil
 	}
@@ -174,6 +187,19 @@ func Load(path string) (State, error) {
 // Save writes s to path as YAML, creating parent directories as needed through
 // the shared no-follow control-plane writer.
 func Save(path string, s State) error {
+	if s.SchemaVersion == 0 && len(s.CompletionHeads) > 0 {
+		// Keep the legacy scope unchanged while making old readers refuse the
+		// snapshot instead of silently ignoring it.
+		s.SchemaVersion = CurrentSchemaVersion
+	}
+	if s.SchemaVersion >= ScopeSchemaVersion && s.SchemaVersion <= CurrentSchemaVersion {
+		s.SchemaVersion = ScopeSchemaVersion
+		if len(s.CompletionHeads) > 0 {
+			s.SchemaVersion = CurrentSchemaVersion
+		} else if s.RepoMode == "" {
+			s.SchemaVersion = 0
+		}
+	}
 	if err := s.validateSourceScope(); err != nil {
 		return err
 	}

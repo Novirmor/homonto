@@ -155,11 +155,19 @@ func buildEvidencePack(root, name string, diff bool, checks []packCheck) (string
 			return "", fmt.Errorf("%s", problem)
 		}
 		d := index[id][0]
-		fmt.Fprintf(&b, "- %q at %q:%d", id, d.Path, d.Line)
+		if d.Path == "verification.md" {
+			fmt.Fprintf(&b, "- %q declared below (previously at %q:%d)", id, d.Path, d.Line)
+		} else {
+			fmt.Fprintf(&b, "- %q at %q:%d", id, d.Path, d.Line)
+		}
 		if d.Name != "" {
 			fmt.Fprintf(&b, " — %q / %q", d.Requirement, d.Name)
 		}
 		b.WriteByte('\n')
+		if d.Path == "verification.md" {
+			// Staging this draft replaces the declaration's original location.
+			fmt.Fprintf(&b, "Scenario-ID: %s\n", id)
+		}
 	}
 	if len(index) == 0 {
 		b.WriteString("No scenario IDs found. Check declarations before claiming coverage.\n")

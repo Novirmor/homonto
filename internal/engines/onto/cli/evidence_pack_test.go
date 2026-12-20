@@ -84,6 +84,32 @@ func TestEvidencePackReadOnly(t *testing.T) {
 	}
 }
 
+func TestEvidencePackPreservesReportScenarioDeclarations(t *testing.T) {
+	root, dir, _, _ := packFixture(t)
+	if err := os.Remove(filepath.Join(dir, "specs", "login.md")); err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, filepath.Join(dir, "verification.md"), "Result: pending\nScenario-ID: SC-report\n")
+	pack, err := runPack(root, "ev", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, filepath.Join(dir, "verification.md"), pack)
+	index, err := loadScenarioIndex(dir)
+	if err != nil || len(index["SC-report"]) != 1 || index["SC-report"][0].Path != "verification.md" {
+		t.Fatalf("staged draft lost declaration: %v, %v", index, err)
+	}
+	if _, err := runOntoErr(t, "evidence", "preflight", "ev", "--dir", root); err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, filepath.Join(dir, "verification.md"), strings.Replace(pack, "Result: pending", "Result: pass", 1))
+	output := filepath.Join(dir, "output.txt")
+	writeFile(t, output, "PASS\n")
+	if out, err := runOntoErr(t, "evidence", "record", "ev", "--dir", root, "--task", "1", "--scenario", "SC-report", "--exec", "test", "--cmd-hash", cmdHash, "--exit", "0", "--output", output); err != nil {
+		t.Fatalf("record after staging: %s: %v", out, err)
+	}
+}
+
 func TestEvidencePackRefusesUnsafeRecords(t *testing.T) {
 	root, dir, _, _ := packFixture(t)
 	mutateState(t, root, "ev", func(st *ontostate.State) { st.Verify.Scale = "light" })

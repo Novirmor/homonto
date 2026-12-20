@@ -6,6 +6,18 @@ import (
 )
 
 func TestPlanContractFindings(t *testing.T) {
+	t.Run("tasks after verification are not hidden", func(t *testing.T) {
+		plan := "- [x] first\n  - Files: a\n  - Change: update\n  - Verify: test\nFinal Verify: test\n## Verification\n- [ ] example output\n## More work\n- [ ] second\n  - Files: b\n  - Change: update\n  - Verify: test\n"
+		if !HasUncheckedTask(plan) || Summarize(plan).Total != 2 || Summarize(plan).FirstUncheckedLine != 9 {
+			t.Fatalf("lost task after verification: %+v", Summarize(plan))
+		}
+		if findings := Findings(plan); len(findings) != 0 {
+			t.Fatal(findings)
+		}
+		if got, err := Scan(strings.NewReader(plan)); err != nil || got != Summarize(plan) {
+			t.Fatalf("streamed progress = %+v, %v", got, err)
+		}
+	})
 	t.Run("nested outcomes have independent contracts", func(t *testing.T) {
 		plan := `- [x] parent
   - Files: a.go

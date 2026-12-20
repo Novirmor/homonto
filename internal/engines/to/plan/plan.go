@@ -54,7 +54,8 @@ func leadingIndent(line string) int {
 
 // Examples and pasted output are neither tasks nor completion evidence.
 type section struct {
-	fence string
+	fence        string
+	verification bool
 }
 
 func (s *section) next(line string) (string, bool) {
@@ -67,7 +68,12 @@ func (s *section) next(line string) (string, bool) {
 	case strings.HasPrefix(text, "```") || strings.HasPrefix(text, "~~~"):
 		s.fence = text[:len(text)-len(strings.TrimLeft(text, text[:1]))]
 	case text == "## Verification":
-		return "", false
+		s.verification = true
+	case s.verification:
+		if strings.HasPrefix(text, "# ") || strings.HasPrefix(text, "## ") {
+			s.verification = false
+			return line, true
+		}
 	default:
 		return line, true
 	}

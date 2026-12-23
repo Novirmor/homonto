@@ -13,7 +13,7 @@ var files = map[string]string{
 # the harness directly; homonto does not manage them.
 
 # Harnesses: declarations without their own targets go to OpenCode unless
-# this lists others. Claude Code: docs/guides/claude-code.md.
+# this lists others. See docs/guides/claude-code.md and docs/guides/antigravity.md.
 # harnesses = ["opencode", "claude"]
 
 # [engines.onto]
@@ -67,6 +67,17 @@ var files = map[string]string{
 # [plugins.claude.homonto]         # workflow runtime (on with onto, to or h)
 # config = { status_line = true, permission_suggestions = true }
 # [plugins.claude.hud]             # heads-up display (placeholder)
+
+# Antigravity worker models: set harnesses = ["antigravity"] above.
+# [subagents.engine.implementer.antigravity]
+# model = "Gemini Neon"
+# effort = "high"
+# [subagents.engine.reviewer.antigravity]
+# model = "Gemini Carbon"
+# effort = "medium"
+# [subagents.engine.explorer.antigravity]
+# model = "Gemini Hydrogen"
+# effort = "low"
 
 # The main session model is operator-controlled. homonto projects it ONLY when
 # you declare it explicitly here; otherwise the tool uses its own default.

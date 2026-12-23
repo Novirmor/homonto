@@ -11,6 +11,8 @@ func TestEngineModelValidationAndLegacyNoExplorer(t *testing.T) {
 		{"[subagents.engine.explorer.missing]\nmodel = 'x'", "unknown configuration fields"},
 		{"[subagents.engine.explorer.opencode]\nmodel = 'x#high'", "#variant"},
 		{"[subagents.engine.to.explorer.claude]\nvariant = 'high'", "Claude Code"},
+		{"[subagents.engine.reviewer.antigravity]\nmodel = 'pro'\neffort = 'high'", "effort"},
+		{"[subagents.engine.explorer.antigravity]\nmodel = 'Gemini Neon#high'", "#variant"},
 		{"[subagents.engine.explorer.opencode]\nmodel = \"abc\\nxyz\"", "controls or line breaks"},
 		{"[subagents.foo.explorer.opencode]\nmodel = 'x'", "nested engine roles"},
 	} {
@@ -55,6 +57,43 @@ model = "opus"
 	r := c.SubagentOverridesFor("claude", map[string]bool{"to-explorer": true})["to-explorer"]
 	if r.Model != "opus" || r.Effort != "high" {
 		t.Fatalf("merged route = %+v", r)
+	}
+}
+
+func TestAntigravityRoleModels(t *testing.T) {
+	const base = `harnesses = ["antigravity"]
+[engines.to]
+source = "builtin:to"
+scope = "project"
+[subagents.engine.implementer.antigravity]
+model = "Gemini Neon"
+effort = "high"
+[subagents.engine.reviewer.antigravity]
+model = "Claude Sonnet 5.5"
+effort = "medium"
+[subagents.engine.explorer.antigravity]
+model = "Gemini Hydrogen"
+effort = "low"
+`
+	c, err := loadDocCfg(t, base+"[subagents.engine.to.implementer.antigravity]\neffort = 'xhigh'\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	routes := c.SubagentOverridesFor(HarnessAntigravity, map[string]bool{
+		"to-explorer": true, "to-implementer": true, "to-reviewer": true, "to-skeptic": true,
+	})
+	for name, want := range map[string]ModelRoute{
+		"to-implementer": {Model: "Gemini Neon", Effort: "xhigh"},
+		"to-explorer":    {Model: "Gemini Hydrogen", Effort: "low"},
+		"to-reviewer":    {Model: "Claude Sonnet 5.5", Effort: "medium"},
+		"to-skeptic":     {Model: "Claude Sonnet 5.5", Effort: "medium"},
+	} {
+		if got := routes[name]; got.Model != want.Model || got.Effort != want.Effort {
+			t.Errorf("%s = %+v, want %+v", name, got, want)
+		}
+	}
+	if _, err := loadDocCfg(t, base+"[subagents.to-implementer.antigravity]\nmodel = 'Gemini Neon (Low)'\n"); err == nil {
+		t.Fatal("accepted both a model suffix and inherited effort")
 	}
 }
 

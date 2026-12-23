@@ -15,6 +15,18 @@ harnesses = ["antigravity"]
 source = "builtin:to"
 scope  = "project"
 
+[subagents.engine.implementer.antigravity]
+model = "Gemini Neon"
+effort = "high"
+
+[subagents.engine.reviewer.antigravity]
+model = "Gemini Carbon"
+effort = "medium"
+
+[subagents.engine.explorer.antigravity]
+model = "Gemini Hydrogen"
+effort = "low"
+
 [experts.database]
 source = "builtin:database"
 scope  = "project"
@@ -24,7 +36,7 @@ Run `homonto plan` and `homonto apply`. From the project root, check
 `agy plugin validate .agents/plugins/homonto --json`. The CLI infers command
 skill names from their directories and may warn about missing `name` fields.
 Use `/hooks` in the session to check that the hooks loaded.
-For consultation alone, omit `[engines.to]`. The coordinator, expert inventory
+For consultation alone, omit the engine and role blocks. The coordinator, expert inventory
 and policy hook work without the workflow server.
 
 ## What gets projected
@@ -60,4 +72,26 @@ the MCP command and arguments against the selected config.
 
 ## Models
 
-`[subagents.<name>.antigravity]` accepts `model` (`inherit`, `flash`, `pro`). `variant` and `effort` are rejected.
+Use the model's display name and a separate `effort` (`low`, `medium`, `high`
+or `xhigh`) as in the quick start. Role defaults apply across `no`, `to`
+and `onto`. An explorer without a model inherits the implementer's route;
+a skeptic inherits the reviewer's. Override just one field for one engine:
+
+```toml
+[subagents.engine.to.implementer.antigravity]
+effort = "medium"
+```
+
+The dispatch hook sends `Model = "Gemini Neon (Medium)"` to
+`invoke_subagent`. You can also give the complete display name without
+`effort`. Do not use a provider prefix, `#variant`, or `variant`.
+
+`agy models` lists session models. The available worker models may be a
+subset: `agy` 1.6.3 listed `Claude Sonnet 5.5 (Medium)` for the session
+but rejected it for a worker in our Gemini session. Check the choices in
+the tool error. Homonto does not substitute a different model.
+
+For native automatic routing, set `model` to `inherit`, `flash_lite`,
+`flash` or `pro` without `effort`. These are the only model tiers supported
+in [static agent frontmatter](https://antigravity.google/docs/build-plugins).
+Use `agy --model` for the coordinator.

@@ -756,8 +756,9 @@ model = "anthropic/claude-sonnet-5-5"
 model = "anthropic/claude-opus-5-5"
 ```
 
-`[subagents.engine.<role>.<harness>]` supplies model and variant (or Claude
-effort) defaults across `no`, `to` and `onto`, not workflow or expert subagents.
+`[subagents.engine.<role>.<harness>]` supplies model and variant (or `effort`
+on Claude Code and [Antigravity](antigravity.md#models)) defaults across
+`no`, `to` and `onto`, not workflow or expert subagents.
 `[subagents.engine.<engine>.<role>.<harness>]` overrides individual fields for
 one engine. Existing `[subagents.<engine>-<role>.<harness>]` blocks take highest
 precedence and still support steps and permission tuning. Fields merge

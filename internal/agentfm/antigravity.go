@@ -30,11 +30,12 @@ type AntigravityPolicy struct {
 	NoDialogs    bool         `json:"noDialogs,omitempty"`
 	NoSpawn      bool         `json:"noSpawn,omitempty"`
 	Coordinator  bool         `json:"coordinator,omitempty"`
+	Model        string       `json:"model,omitempty"` // invoke_subagent display name
 }
 
 func (p AntigravityPolicy) empty() bool {
 	return len(p.Bash) == 0 && len(p.EditDeny) == 0 && !p.Scoped && len(p.ExternalDeny) == 0 && p.Spawn == nil &&
-		!p.ReadOnly && !p.NoBash && !p.NoNetwork && !p.NoDialogs && !p.NoSpawn && !p.Coordinator
+		!p.ReadOnly && !p.NoBash && !p.NoNetwork && !p.NoDialogs && !p.NoSpawn && !p.Coordinator && p.Model == ""
 }
 
 // EncodeAntigravityPolicy renders a policy as a base64 JSON scalar.
@@ -63,17 +64,45 @@ var (
 	antigravityNetworkTools = []string{"search_web"}
 )
 
+// AntigravityDispatchModel resolves a named worker model for invoke_subagent.
+// Native frontmatter tiers need no dispatch override. An effort-only override
+// may still inherit its model when the engine roles are merged.
+func AntigravityDispatchModel(model, effort string) (string, error) {
+	if strings.ContainsAny(model, "#/") {
+		return "", fmt.Errorf("use an Antigravity model display name, not a provider path or #variant: %q", model)
+	}
+	level := map[string]string{"low": "Low", "medium": "Medium", "high": "High", "xhigh": "XHigh"}[effort]
+	if effort != "" && level == "" {
+		return "", fmt.Errorf("unsupported Antigravity effort %q (low, medium, high, xhigh)", effort)
+	}
+	switch model {
+	case "":
+		return "", nil
+	case "inherit", "flash_lite", "flash", "pro":
+		if effort != "" {
+			return "", fmt.Errorf("effort requires a named Antigravity model, not %q", model)
+		}
+		return "", nil
+	}
+	if effort == "" {
+		return model, nil
+	}
+	if strings.HasSuffix(model, ")") {
+		return "", fmt.Errorf("model %q already has a suffix; omit effort or use the base name", model)
+	}
+	return model + " (" + level + ")", nil
+}
+
 func renderAntigravity(name string, h Homonto, spec ModelSpec, ctx *RenderContext, dirs claudeDirs) ([]string, error) {
 	if spec.Variant != "" {
 		return nil, fmt.Errorf("agentfm: agent %q: an Antigravity agent does not take a variant", name)
 	}
-	if spec.Effort != "" {
-		return nil, fmt.Errorf("agentfm: agent %q: an Antigravity agent does not take an effort", name)
+	model, err := AntigravityDispatchModel(spec.Model, spec.Effort)
+	if err != nil {
+		return nil, fmt.Errorf("agentfm: agent %q: %w", name, err)
 	}
-	switch spec.Model {
-	case "", "inherit", "flash", "pro":
-	default:
-		return nil, fmt.Errorf("agentfm: agent %q: model %q must be an Antigravity model (inherit, flash, pro)", name, spec.Model)
+	if spec.Effort != "" && spec.Model == "" {
+		return nil, fmt.Errorf("agentfm: agent %q: effort requires a named Antigravity model", name)
 	}
 	if err := prepareBash(name, &h, &spec, ctx); err != nil {
 		return nil, err
@@ -86,7 +115,10 @@ func renderAntigravity(name string, h Homonto, spec ModelSpec, ctx *RenderContex
 	isCoord := builtin && role.Coordinator
 
 	var lines []string
-	if spec.Model != "" {
+	if isCoord && model != "" {
+		return nil, fmt.Errorf("agentfm: agent %q: use agy --model for the coordinator", name)
+	}
+	if spec.Model != "" && model == "" {
 		lines = append(lines, fmt.Sprintf("model: %q", spec.Model))
 	}
 	// Static agents use a native tools list. enable_* flags belong to the
@@ -107,6 +139,7 @@ func renderAntigravity(name string, h Homonto, spec ModelSpec, ctx *RenderContex
 	}
 
 	p := AntigravityPolicy{
+		Model:       model,
 		ReadOnly:    h.ReadOnly,
 		NoBash:      h.ReadOnly || (h.Bash != nil && !*h.Bash),
 		NoNetwork:   h.Network != nil && !*h.Network,

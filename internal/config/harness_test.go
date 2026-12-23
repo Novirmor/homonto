@@ -183,8 +183,8 @@ model = "flash"
 
 	for doc, want := range map[string]string{
 		"harnesses = [\"antigravity\"]\n[subagents.no-reviewer.antigravity]\nvariant = \"high\"\n": "does not use variants",
-		"harnesses = [\"antigravity\"]\n[subagents.no-reviewer.antigravity]\neffort = \"max\"\n":   "does not use effort levels",
-		"harnesses = [\"antigravity\"]\n[subagents.no-reviewer.antigravity]\nmodel = \"opus\"\n":   "must be an Antigravity model",
+		"harnesses = [\"antigravity\"]\n[subagents.no-reviewer.antigravity]\neffort = \"turbo\"\n": "effort",
+		"harnesses = [\"antigravity\"]\n[subagents.no-reviewer.antigravity]\nmodel = \"p/opus\"\n": "model",
 		"[plugins.antigravity.other]\nsource = \"other\"\n":                                        "homonto manages only its own Antigravity plugins",
 	} {
 		if _, err := loadDocCfg(t, doc); err == nil || !strings.Contains(err.Error(), want) {

@@ -87,6 +87,36 @@ func agentPolicy(dirs []string, agent string) (agentfm.AntigravityPolicy, bool, 
 	return agentfm.AntigravityPolicy{}, false, nil
 }
 
+// dispatchModels runs only after policy and runtime authorization. Antigravity
+// merges overwrite shallowly, so a batch must retain every original entry.
+func dispatchModels(dirs []string, args map[string]any) (map[string]any, error) {
+	batch, batched := args["Subagents"].([]any)
+	if !batched {
+		batch = []any{args}
+	}
+	changed := false
+	for _, raw := range batch {
+		spec, _ := raw.(map[string]any)
+		name, _ := spec["TypeName"].(string)
+		policy, ok, err := agentPolicy(dirs, name)
+		if err != nil {
+			return nil, err
+		}
+		if !ok || policy.Model == "" {
+			continue
+		}
+		if !batched {
+			return map[string]any{"Model": policy.Model}, nil
+		}
+		spec["Model"] = policy.Model
+		changed = true
+	}
+	if changed {
+		return map[string]any{"Subagents": batch}, nil
+	}
+	return nil, nil
+}
+
 // The lazy MCP wrapper nests Arguments; eager tools take them directly.
 // Preserve the wrapper's argument representation in the shallow overwrite.
 type runtimeCall struct {
@@ -234,8 +264,8 @@ func RunHook(in io.Reader, out io.Writer, configPath string, deps HookDeps) erro
 
 	var policy agentfm.Decision
 	var call runtimeCall
+	var args map[string]any
 	if input.Event == "PreToolUse" || input.Event == "PostToolUse" {
-		var args map[string]any
 		if toolName == "" || json.Unmarshal(toolInput, &args) != nil || args == nil {
 			if input.Event == "PreToolUse" {
 				return writePreToolUse(out, "deny", "invalid tool input")
@@ -315,6 +345,15 @@ func RunHook(in io.Reader, out io.Writer, configPath string, deps HookDeps) erro
 		}
 		if call.name != "" {
 			return call.authorize(out, reply.CallToken)
+		}
+		if ev.ToolName == "invoke_subagent" {
+			overwrite, err := dispatchModels(deps.AgentDirs, args)
+			if err != nil {
+				return writePreToolUse(out, "deny", "cannot read worker model policy; re-run homonto apply")
+			}
+			if overwrite != nil {
+				return json.NewEncoder(out).Encode(map[string]any{"decision": "allow", "overwrite": overwrite})
+			}
 		}
 		if policy.Action == "allow" || policy.Action == "ask" {
 			return writePreToolUse(out, policy.Action, "homonto policy for this agent")

@@ -151,3 +151,4 @@ numbering: [`../agents/adr.md`](../agents/adr.md).
 | [0126](0126-assemble-pending-evidence-in-onto.md) | Assemble pending evidence in onto | Accepted |
 | [0127](0127-preflight-the-shared-skeptic-draft.md) | Preflight the shared skeptic draft | Accepted |
 | [0128](0128-share-engine-role-models.md) | Share engine role models | Accepted |
+| [0131](0131-select-antigravity-worker-models-at-dispatch.md) | Select Antigravity worker models at dispatch | Accepted |

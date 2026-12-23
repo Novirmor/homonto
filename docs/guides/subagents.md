@@ -55,6 +55,16 @@ instead (below).
 For **OpenCode 2**, set a model on each builtin agent. `no-skeptic` can
 inherit `no-reviewer`'s model and variant. For **Claude Code**, an agent can
 inherit the session model or use a [Claude override](claude-code.md#turn-it-on).
+For **Antigravity**, set the [worker model and effort](antigravity.md#models)
+by role, for example:
+
+```toml
+[subagents.engine.implementer.antigravity]
+model = "Gemini Neon"
+effort = "high"
+```
+
+OpenCode example:
 
 ```toml
 [subagents.onto-skeptic.opencode]

@@ -309,10 +309,18 @@ asks once. A resumed task keeps its recorded target.
 3. Check out the PR only if needed to inspect surrounding code or confirm a
    suspicion, and only over a clean tree. Relevant tests may run under the
    trusted shell policy.
-4. Dispatch `h-review` with the whole pack and a lens.
-5. Validate each finding against the code; drop unsupported ones.
-6. Show the draft (findings ranked by severity, verification run, residual
-   risk). Post exactly that draft only after you approve it.
+4. Give `h-review` the whole pack. It compares old and new behavior, follows
+   callers beyond the diff and checks whether tests would catch a regression.
+   A second reviewer can investigate an independent high-risk question.
+5. The coordinator independently tries to disprove each candidate against
+   the pinned code. Only confirmed defects become findings. Unresolved
+   questions and test gaps appear separately.
+6. Show the draft. Post exactly that draft only after you approve it.
+
+Findings range from P0 (stop release) to P3 (low impact). Each says whether
+it blocks merge and why. Suggestions are optional and excluded from counts.
+A formal GitHub approval requires an explicit request and is unavailable for
+P0, P1 or any merge-blocking finding.
 
 ### `/h-address-feedback` — act on feedback
 
@@ -359,7 +367,8 @@ by default, and conflict-free does not mean CI is green.
 ```
 
 Default limit 10; the author filter is applied server-side. One `h-review`
-worker per PR runs in bounded waves. The workflow asks whether changes are
+worker per PR runs in bounded waves, with the same independent verification
+and priority rules as `/h-review-pr`. The workflow asks whether changes are
 independent or connected unless you already said; connected reviews include
 relevant cross-PR context and interactions. A PR that can't be fetched is reported as a
 failure without stopping the batch. All drafts are shown together, then one

@@ -58,8 +58,8 @@ include the reviewed OIDs before preview. Read the returned full preview, not
 the original body alone. Each body is limited to 8 KiB, each batch to ten items
 and 32 KiB of bodies; do not silently truncate a larger draft.
 
-Show the exact returned preview, then pass the returned question arguments
-unchanged to the native question tool: on OpenCode its `question` value; on
+Use the native dialog as the exact preview. Keep tool JSON out of chat.
+Pass the returned question arguments unchanged: on OpenCode its `question` value; on
 Claude Code each entry of `questionBatches`, one `AskUserQuestion` call per
 batch, in order. Each item offers Decline, Revise, or a unique Publish choice. Only the matching question reply approves that
 item. A model-provided approval flag, tool permission, or earlier conversation
@@ -70,8 +70,9 @@ No question tool or no reply means no publication.
 
 Call `homonto_github_publish` with the returned `draftID` after the decision.
 It sends only approved items, rechecks remote context after tool permission,
-and returns per-item states and confirmed URLs. Stale items need a fresh review
-and draft. Uncertain sends are reconcile-only: do not switch to shell posting,
+and returns per-item states and confirmed URLs. Report each outcome in one line
+with its confirmed link or the reason it did not publish. Stale items need a
+fresh review and draft. Uncertain sends are reconcile-only: do not switch to shell posting,
 stage another batch, or blindly retry. Repeating publish may confirm an existing
 remote result but never resends an uncertain item. Declined items stay unpublished.
 

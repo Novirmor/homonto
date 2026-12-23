@@ -239,6 +239,9 @@ func TestRelayPublishesOnlyAfterTheCorrelatedQuestionAnswer(t *testing.T) {
 	if q["multiple"] != false || q["header"] != "Fake 1" {
 		t.Fatalf("question: %v", q)
 	}
+	if q["question"] != "Publish PR comment as @me?\nfake://host.example/team/app/change/7\n\n"+itemOf(view)["body"].(string) {
+		t.Fatalf("native preview: %q", q["question"])
+	}
 	publishLabel := q["options"].([]any)[2].(map[string]any)["label"].(string)
 	draftID := view["draftID"].(string)
 

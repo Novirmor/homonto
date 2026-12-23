@@ -2,8 +2,39 @@ package hostruntime
 
 import (
 	"errors"
+	"fmt"
 	"slices"
+	"strconv"
+	"strings"
+	"unicode"
 )
+
+// approvalText is shown verbatim by the native question dialogs. The staged
+// body already includes the reviewed commits; keep its Markdown and line breaks.
+func approvalText(i *Item, number, total int) string {
+	action := "issue comment"
+	switch i.Kind {
+	case KindPRComment:
+		action = "PR comment"
+	case KindPRReview:
+		action = "PR review (" + i.ReviewEvent + ")"
+	}
+	prefix := ""
+	if total > 1 {
+		// Claude keys answers by question text, even for similar items.
+		prefix = fmt.Sprintf("%d/%d · ", number, total)
+	}
+	body := i.Body
+	format := ""
+	// Never send terminal controls or directional overrides to the dialog.
+	if strings.ContainsFunc(body, func(r rune) bool {
+		return (unicode.IsControl(r) && r != '\n' && r != '\t') || unicode.Is(unicode.Bidi_Control, r)
+	}) {
+		format = " (escaped body)"
+		body = strconv.Quote(body)
+	}
+	return fmt.Sprintf("%sPublish %s as @%s?%s\n%s\n\n%s", prefix, action, i.Snapshot.Actor.Login, format, i.Target.URL, body)
+}
 
 // Dialect is a harness's native question tool: the shape a draft's approval
 // question takes and the events that correlate its answer.

@@ -176,8 +176,9 @@ func newFixture(t *testing.T) *fixture {
 type view struct {
 	DraftID string `json:"draftID"`
 	Items   []struct {
-		Status string `json:"status"`
-		Reason string `json:"reason"`
+		Status  string                `json:"status"`
+		Reason  string                `json:"reason"`
+		Receipt *struct{ URL string } `json:"receipt"`
 	} `json:"items"`
 	Question claudeQuestions   `json:"question"`
 	Batches  []claudeQuestions `json:"questionBatches"`
@@ -291,6 +292,37 @@ func TestApprovalGatesPublication(t *testing.T) {
 	}
 }
 
+func TestPublishReportsOutcomesWithoutRepeatingThePreview(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	c := &fakeCall{session: "s1"}
+	d := f.stage(c, issueItem, changeItem)
+	f.approve(d, d.Question.Questions[0].Options[2].Label, "Decline")
+	args := map[string]any{"draftID": d.DraftID}
+	for range 2 { // The no-op retry must be just as concise as the first send.
+		out, err := f.s.Publish(c, args)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var result view
+		if err := json.Unmarshal([]byte(out), &result); err != nil {
+			t.Fatal(err)
+		}
+		if len(result.Question.Questions) != 0 || len(result.Batches) != 0 || strings.Contains(out, `"body"`) {
+			t.Fatalf("publish repeated the preview: %s", out)
+		}
+		if len(result.Items) != 2 || result.Items[0].Status != "published" || result.Items[0].Receipt == nil ||
+			result.Items[0].Receipt.URL != "fake://host.example/team/app/issue/1#1" ||
+			result.Items[1].Status != "declined" || result.Items[1].Receipt != nil {
+			t.Fatalf("missing or misleading publication outcome: %s", out)
+		}
+	}
+	status, err := f.s.Status(c, args)
+	if err != nil || !strings.Contains(status, `"body":"Findings."`) || !strings.Contains(status, `"questionBatches"`) {
+		t.Fatalf("status lost the full preview: %s (%v)", status, err)
+	}
+}
+
 func TestUncertainSendIsReconciledNeverResent(t *testing.T) {
 	t.Run("lost response is found", func(t *testing.T) {
 		f := newFixture(t)
@@ -359,6 +391,40 @@ func TestDeniedPermissionAndSessionLifecycle(t *testing.T) {
 	}
 	if _, err := f.s.Stage(&fakeCall{session: "s3", aborted: true}, f.args(`{"items":[`+issueItem+`]}`)); err == nil || !strings.Contains(err.Error(), "[invocation_cancelled]") {
 		t.Fatalf("aborted call = %v", err)
+	}
+}
+
+func TestApprovalShowsTheStagedText(t *testing.T) {
+	f := newFixture(t)
+	c := &fakeCall{session: "s1"}
+	body := "### Zażółć\n\n- `a < b` & \"quoted\"\n- C:\\src\n"
+	review := InputItem{Kind: KindPRReview, URL: "fake://host.example/team/app/change/2",
+		Body: body, BaseOID: fakeOID, HeadOID: fakeOID, ReviewEvent: EventRequestChanges}
+	d := f.stage(c, issueItem, marshal(review, false))
+	want := []string{
+		"1/2 · Publish issue comment as @me?\nfake://host.example/team/app/issue/1\n\nFindings.",
+		"2/2 · Publish PR review (REQUEST_CHANGES) as @me?\n" + review.URL + "\n\n" +
+			body + "\n\nReviewed base: " + fakeOID + "\nReviewed head: " + fakeOID,
+	}
+	for n, text := range want {
+		if got := d.Question.Questions[n].Question; got != text {
+			t.Errorf("preview %d: %q, want %q", n, got, text)
+		}
+	}
+}
+
+func TestApprovalEscapesTerminalControlsWithoutChangingThePayload(t *testing.T) {
+	f := newFixture(t)
+	c := &fakeCall{session: "s1"}
+	raw := strings.Replace(issueItem, "Findings.", `before\u001b[2J\rafter\u202e`, 1)
+	d := f.stage(c, raw)
+	text := d.Question.Questions[0].Question
+	if !strings.HasSuffix(text, `"before\x1b[2J\rafter\u202e"`) {
+		t.Fatalf("unsafe preview: %q", text)
+	}
+	f.approve(d)
+	if got := f.publish(c, d); got[0] != "published" || f.args(f.p.posted[0]).(map[string]any)["body"] != "before\x1b[2J\rafter\u202e" {
+		t.Fatalf("payload changed: %v", f.p.posted)
 	}
 }
 

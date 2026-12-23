@@ -35,8 +35,8 @@ model = "provider/skeptic"
 variant = "high"
 [subagents.homonto.opencode]
 model = "provider/coordinator"
-[subagents.h-spike.opencode]
-model = "provider/workflow-spike"
+[subagents.h-analyst.opencode]
+model = "provider/workflow-analyst"
 [subagents.h-review.opencode]
 model = "provider/workflow-review"
 [subagents.to-explorer.opencode]
@@ -56,7 +56,7 @@ model = "provider/override"
 		"to-reviewer": "provider/review", "to-skeptic": "provider/skeptic",
 		"onto-explorer": "provider/explore#low", "onto-implementer": "provider/implement",
 		"onto-reviewer": "provider/review", "onto-skeptic": "provider/skeptic",
-		"homonto": "provider/coordinator", "h-spike": "provider/workflow-spike", "h-review": "provider/workflow-review",
+		"homonto": "provider/coordinator", "h-analyst": "provider/workflow-analyst", "h-review": "provider/workflow-review",
 	} {
 		if got := renderedModel(t, e, name+".opencode.md"); got != want {
 			t.Errorf("%s model = %q, want %q", name, got, want)

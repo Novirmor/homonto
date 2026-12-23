@@ -50,9 +50,9 @@ func TestOpenCodeLoadsTheProjectionAndRuntime(t *testing.T) {
 	}
 
 	// The instance lists what it loaded once a session has started there.
-	requireAll(t, "OpenCode's skills", h.names("skill.list"), "homonto", "to", "to-plan", "h-review-pr", "expert", "expert-database")
-	requireAll(t, "OpenCode's commands", h.names("command.list"), "to", "to-bypass", "to-plan", "h-review-pr", "expert", "database-design")
-	requireAll(t, "OpenCode's agents", h.names("agent.list"), "homonto", "to-implementer", "to-reviewer", "h-review", "expert-database", "expert-database-reviewer")
+	requireAll(t, "OpenCode's skills", h.names("skill.list"), "homonto", "to", "to-plan", "h-analysis", "h-review-pr", "expert", "expert-database")
+	requireAll(t, "OpenCode's commands", h.names("command.list"), "to", "to-bypass", "to-plan", "h-spike-ticket", "h-review-pr", "expert", "database-design")
+	requireAll(t, "OpenCode's agents", h.names("agent.list"), "homonto", "to-implementer", "to-reviewer", "h-analyst", "h-review", "expert-database", "expert-database-reviewer")
 }
 
 // A worker never gets homonto's runtime tools (S7, ADR 0099).

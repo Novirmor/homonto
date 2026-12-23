@@ -77,6 +77,9 @@ below without an extra approval dialog; context validation remains required.
    deduplicate confirmed findings. Require the worker's Context
    used report to identify the pack it actually read. A missing-context return
    is not a completed review.
+   If ambiguous intent could change a finding, ask `h-analyst` to trace
+   the disputed behavior against the pinned diff and relevant requirements.
+   Verify its sources yourself; keep its conclusions out of reviewer prompts.
 7. **Draft** per [`references/draft-format.md`](references/draft-format.md)
     with the reviewed PR identity and pinned base/head. Keep validated
     findings available privately for `/h-address-feedback` if requested;

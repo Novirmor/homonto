@@ -65,8 +65,7 @@ retain the explicit shown-draft approval path below rather than truncating them.
    and report the selected scope, never silently truncate an "all" request.
 4. **Ask about relationships.** Before analysis, ask whether the selected
    changes are independent or connected unless the user already specified it.
-   For connected changes, determine relevant dependencies and ordering from
-   the PRs, asking when material relationships remain unclear. Give each
+   For connected changes, check the PRs for dependencies and ordering. Give each
    worker relevant cross-PR intent, dependency and interface context as clearly
    attributed evidence; review interactions and compatibility as well as each
    diff. A shared goal does not imply a branch dependency. For independent
@@ -79,10 +78,13 @@ retain the explicit shown-draft approval path below rather than truncating them.
    from the shared contract: defer HTTP 5xx diffs while other PRs proceed,
    retry within the same three-attempt budget, then try the pinned local-diff
    fallback only if its identity, objects, and inventory can be verified.
-   A PR whose pack
-   still cannot be completed (fetch failure, broken pagination) is
+   A PR whose pack still cannot be completed (fetch failure, broken pagination) is
    marked failed and skipped; the others proceed. Partial success is the
    design, not an error.
+   For shared interfaces or unclear dependencies, give `h-analyst` the
+   interface or ordering question and relevant pinned evidence from each
+   connected PR. Ask the user about any remaining material gaps. Share only
+   verified evidence with reviewers, never the analyst's conclusions.
 6. **Dispatch in waves.** One `h-review` worker per PR, a few at a time
    (three to five concurrent keeps results tractable); each gets its own
    complete pack's absolute manifest/component paths and pinned refs.

@@ -154,7 +154,7 @@ command-pattern checks; they do not inspect what a script does.
 |---|---|---|---|---|---|---|
 | `homonto` (coordinator) | yes | allow, with protected asks | yes | yes | installed specialists and configured external experts | 1200 |
 | `onto-implementer`, `to-implementer`, `no-implementer` | yes | allow, with asks and denies | yes | no | no | 300 |
-| explorers, reviewers, skeptics, `h-spike`, `h-review` | no | denied | yes | no | no | 120 |
+| explorers, reviewers, skeptics, `h-analyst`, `h-review` | no | denied | yes | no | no | 120 |
 | `no-reviewer` | no | denied | yes | no | no | 160 |
 | `expert-*` analysts / reviewers | no | denied | yes | no | no | 180 / 160 |
 

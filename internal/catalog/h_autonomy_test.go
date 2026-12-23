@@ -31,8 +31,8 @@ func TestHSkillBundleNamingAndEntryPoints(t *testing.T) {
 		"h-grill", "h-wayfinder", "h-spec", "h-tickets", "h-spike-ticket", "h-resolve-ticket",
 		"h-review-pr", "h-address-feedback", "h-resolve-conflicts", "h-review-batch", "h-address-feedback-batch",
 	}
-	if len(h.Skills) != len(entries)+1 || len(h.Commands) != len(entries) {
-		t.Errorf("h must declare its shared skill plus %d skill/command entry points, got %d skills and %d commands", len(entries), len(h.Skills), len(h.Commands))
+	if len(h.Skills) != len(entries)+2 || len(h.Commands) != len(entries) {
+		t.Errorf("h must declare homonto and h-analysis plus %d skill/command entry points, got %d skills and %d commands", len(entries), len(h.Skills), len(h.Commands))
 	}
 	for _, name := range entries {
 		t.Run(name, func(t *testing.T) {

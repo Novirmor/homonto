@@ -52,19 +52,36 @@ instead (below).
 
 ## Models
 
-For **OpenCode 2**, set a model on each builtin agent. `no-skeptic` can
-inherit `no-reviewer`'s model and variant. For **Claude Code**, an agent can
-inherit the session model or use a [Claude override](claude-code.md#turn-it-on).
-For **Antigravity**, set the [worker model and effort](antigravity.md#models)
-by role, for example:
+Set [engine role defaults](configuration.md#engine-role-defaults) once per
+harness, then override only the fields that differ. A block without a
+`source` tunes an installed agent.
+
+For **Antigravity**, use the worker model's display name and a separate
+`effort`. For example, to give `to` a different reviewer:
 
 ```toml
-[subagents.engine.implementer.antigravity]
+[subagents.engine.reviewer.antigravity]
+model = "Gemini Carbon"
+effort = "medium"
+
+[subagents.engine.to.reviewer.antigravity]
 model = "Gemini Neon"
+
+[subagents.to-reviewer.antigravity]
 effort = "high"
 ```
 
-OpenCode example:
+The `no` and `onto` reviewers use Gemini Carbon at medium effort. The `to`
+reviewer inherits medium effort until the last block raises it to high.
+With no skeptic overrides, `to-skeptic` also uses Gemini Neon at high effort.
+See [Antigravity models](antigravity.md#models) for worker availability and
+how `agy` selects the model at dispatch.
+
+For **Claude Code**, agents inherit the session model unless you select a
+model by role or [override it for an agent](claude-code.md#turn-it-on).
+
+For **OpenCode 2**, every builtin agent needs a model, either inherited or
+set explicitly:
 
 ```toml
 [subagents.onto-skeptic.opencode]
@@ -73,8 +90,7 @@ variant = "high"
 steps = 120
 ```
 
-A block without a `source` *tunes* an installed agent rather than declaring
-one. Keep `model` and `variant` separate in TOML. OpenCode receives a single
+Keep `model` and `variant` separate in TOML. OpenCode receives a single
 `model: "anthropic/claude-opus-5-5#high"` in the generated file.
 `steps` overrides the iteration budget and must be positive. OpenCode has
 no effort setting; declaring one is an error.

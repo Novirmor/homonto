@@ -1,12 +1,47 @@
 # Antigravity (experimental)
 
-Use Google Antigravity CLI 1.5.22 or later for `rootConversationId` and
-`PostToolUse.result`. You can target `antigravity` alongside `opencode` and
-`claude`. The plugin and runtime have offline compatibility tests. There is
-also a [live dispatch probe](../agents/testing.md#antigravity-dispatch-lab)
-for read-only workers. Approval dialogs still need manual verification.
+Use `agy` with the project plugin to run homonto workflows. Start with
+[`to` and the session model](#quick-start), [pick a model for each role](#models),
+or [share role defaults across two engines](examples.md#26-antigravity-with-two-engines).
+
+Install [homonto and the workflow binaries](installation.md) and Google
+Antigravity CLI 1.5.22 or later. The named worker examples below use `agy`
+1.6.3. You can include `antigravity` alongside `opencode` and `claude` in
+`harnesses`.
 
 ## Quick start
+
+In a Git repository, save this as `homonto.toml` to run `to` with the
+session model:
+
+```toml
+harnesses = ["antigravity"]
+
+[engines.to]
+source = "builtin:to"
+scope  = "project"
+```
+
+From the repository root:
+
+```sh
+homonto plan
+homonto apply
+agy plugin validate .agents/plugins/homonto --json
+agy
+```
+
+In the session, use `/hooks` to check that homonto's hooks loaded. For a
+first read-only task, try:
+
+```text
+Ask to-explorer to read README.md and summarize the setup steps. Do not edit files.
+```
+
+## Models
+
+Replace the minimal `homonto.toml` with this one to give the implementer
+more reasoning effort than the explorer and add a database expert:
 
 ```toml
 harnesses = ["antigravity"]
@@ -16,15 +51,15 @@ source = "builtin:to"
 scope  = "project"
 
 [subagents.engine.implementer.antigravity]
-model = "Gemini Neon"
+model  = "Gemini Neon"
 effort = "high"
 
 [subagents.engine.reviewer.antigravity]
-model = "Gemini Carbon"
+model  = "Gemini Carbon"
 effort = "medium"
 
 [subagents.engine.explorer.antigravity]
-model = "Gemini Hydrogen"
+model  = "Gemini Hydrogen"
 effort = "low"
 
 [experts.database]
@@ -32,12 +67,69 @@ source = "builtin:database"
 scope  = "project"
 ```
 
-Run `homonto plan` and `homonto apply`. From the project root, check
-`agy plugin validate .agents/plugins/homonto --json`. The CLI infers command
-skill names from their directories and may warn about missing `name` fields.
-Use `/hooks` in the session to check that the hooks loaded.
-For consultation alone, omit the engine and role blocks. The coordinator, expert inventory
-and policy hook work without the workflow server.
+Run `homonto plan` and `homonto apply` after editing the config. Here's
+what each `to` worker requests in this example:
+
+| Worker | Model at dispatch | Source |
+|---|---|---|
+| `to-explorer` | `Gemini Hydrogen (Low)` | `engine.explorer` |
+| `to-implementer` | `Gemini Neon (High)` | `engine.implementer` |
+| `to-reviewer` | `Gemini Carbon (Medium)` | `engine.reviewer` |
+| `to-skeptic` | `Gemini Carbon (Medium)` | Inherits from the reviewer |
+
+Use a display name in `model` and a separate `effort` (`low`, `medium`,
+`high` or `xhigh`). If you omit the explorer block, the explorer inherits
+the implementer's model and effort. The skeptic follows the reviewer
+unless you choose a different model. These defaults cover `no`, `to` and
+`onto`. Choose the coordinator's session model with `agy --model`.
+
+### Override one role
+
+For a second opinion on `to` changes, append this block to the example
+above. It changes the skeptic without changing the reviewer:
+
+```toml
+[subagents.engine.to.skeptic.antigravity]
+model  = "Gemini Neon"
+effort = "high"
+```
+
+### Let Antigravity pick a model
+
+To let `agy` pick a model for a role, **replace** that role's block with
+a native tier. For example:
+
+```toml
+[subagents.engine.explorer.antigravity]
+model = "flash"
+```
+
+Choose `inherit`, `flash_lite`, `flash` or `pro` without `effort`.
+Only these tiers belong in [static agent frontmatter](https://antigravity.google/docs/build-plugins).
+For named models, homonto sends the full display name through the
+`PreToolUse` hook when the coordinator calls `invoke_subagent`.
+
+`agy models` lists session models. Workers may have fewer choices.
+See [troubleshooting](troubleshooting.md#antigravity) if a worker rejects
+a model or you cannot find its name in the agent file.
+
+## Database advice without an engine
+
+For a repository where you want advice but no workflow records, use this
+standalone `homonto.toml`. The coordinator, expert inventory and policy
+hook work without a workflow MCP server.
+
+```toml
+harnesses = ["antigravity"]
+
+[experts.database]
+source = "builtin:database"
+scope  = "project"
+```
+
+```text
+Ask the database expert to review the migration in this diff for lock contention.
+```
 
 ## What gets projected
 
@@ -46,7 +138,7 @@ and policy hook work without the workflow server.
 - **Runtime plugin** (`.agents/plugins/homonto/`):
   - `plugin.json`: declares the `homonto` plugin.
   - `hooks.json`: wires `SessionStart`, `PreInvocation`, `PreToolUse`, `PostToolUse`, and `Stop` to `homonto runtime hook --harness antigravity`.
-  - `mcp_config.json`: starts `homonto runtime mcp --harness antigravity` (multi-session MCP server).
+  - `mcp_config.json`: starts `homonto runtime mcp --harness antigravity` when a workflow needs the server.
   - `rules/AGENTS.md`: coordinator instructions without touching your root `AGENTS.md`.
   - `skills/<command>/SKILL.md` and `agents/`: command skills and static agent definitions.
 
@@ -70,28 +162,7 @@ the MCP command and arguments against the selected config.
   (`answers` keyed by question text). Unrecognized results cannot approve a
   publication. Never substitute a chat or shell confirmation.
 
-## Models
-
-Use the model's display name and a separate `effort` (`low`, `medium`, `high`
-or `xhigh`) as in the quick start. Role defaults apply across `no`, `to`
-and `onto`. An explorer without a model inherits the implementer's route;
-a skeptic inherits the reviewer's. Override just one field for one engine:
-
-```toml
-[subagents.engine.to.implementer.antigravity]
-effort = "medium"
-```
-
-The dispatch hook sends `Model = "Gemini Neon (Medium)"` to
-`invoke_subagent`. You can also give the complete display name without
-`effort`. Do not use a provider prefix, `#variant`, or `variant`.
-
-`agy models` lists session models. The available worker models may be a
-subset: `agy` 1.6.3 listed `Claude Sonnet 5.5 (Medium)` for the session
-but rejected it for a worker in our Gemini session. Check the choices in
-the tool error. Homonto does not substitute a different model.
-
-For native automatic routing, set `model` to `inherit`, `flash_lite`,
-`flash` or `pro` without `effort`. These are the only model tiers supported
-in [static agent frontmatter](https://antigravity.google/docs/build-plugins).
-Use `agy --model` for the coordinator.
+For a live check of two read-only workers, see the
+[Antigravity dispatch lab](../agents/testing.md#antigravity-dispatch-lab).
+The lab checks dispatch and child reads. Approval dialogs still need
+manual verification.

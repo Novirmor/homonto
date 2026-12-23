@@ -145,7 +145,9 @@ or [Claude Code](docs/guides/claude-code.md#trust-the-config-root) and try:
 ```
 
 Walkthrough with real output: [getting started](docs/guides/getting-started.md).
-More configs: [examples](docs/guides/examples.md).
+Using `agy`? Start with the [Antigravity quick start](docs/guides/antigravity.md#quick-start)
+or [choose a model for each worker](docs/guides/antigravity.md#models).
+See [examples](docs/guides/examples.md) for more configurations.
 
 ## What's inside
 
@@ -227,7 +229,7 @@ Full references: [homonto](docs/guides/cli-reference.md) ·
 | [Examples](docs/guides/examples.md) | Configs and sessions |
 | [OpenCode 2](docs/guides/opencode.md) | Workflow plugin, background service and terminal settings |
 | [Claude Code](docs/guides/claude-code.md) | Hooks, project trust, MCP server and status line |
-| [Antigravity (experimental)](docs/guides/antigravity.md) | Project plugin, hooks, MCP server and subagent limits |
+| [Antigravity (experimental)](docs/guides/antigravity.md) | Worker models and effort, project plugin, hooks and MCP server |
 | [Configuration](docs/guides/configuration.md) | Every field |
 | [Catalog](docs/guides/catalog.md) | Every skill, command, and agent |
 | [Workflows](docs/guides/workflows.md) | onto, to, no, h — choosing and behavior |

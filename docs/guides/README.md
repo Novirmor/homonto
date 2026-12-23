@@ -33,6 +33,7 @@ For a first installation, follow these guides in order:
 | [Remote sources](remote-sources.md) | Pinned, verified `remote:` installs |
 | [OpenCode 2](opencode.md) | Workflow plugin, background service, status panel, GitHub drafts and terminal settings |
 | [Claude Code](claude-code.md) | Project trust, hooks, MCP server, status line and permissions |
+| [Antigravity (experimental)](antigravity.md) | Set up `agy`, choose worker models and effort, check the plugin and hooks |
 
 ## Work
 

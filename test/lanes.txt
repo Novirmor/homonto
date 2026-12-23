@@ -299,6 +299,7 @@ engine     test/engine/example_test.go
 evals      test/evals/checks_test.go
 evals      test/evals/evals_test.go
 evals      test/evals/scenarios_test.go
+compat     test/compat/antigravity_lab_test.go
 compat     test/compat/antigravity_test.go
 compat     test/compat/claude_test.go
 compat     test/compat/compat_test.go

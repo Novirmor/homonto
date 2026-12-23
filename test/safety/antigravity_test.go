@@ -133,6 +133,23 @@ func TestS11_AntigravityCoordinatorDispatchesOnlyDeclaredWorkers(t *testing.T) {
 		}
 		return antigravityDecide(t, w, "homonto", false, "invoke_subagent", map[string]any{"Subagents": specs})
 	}
+	single := func(args map[string]any) string {
+		return antigravityDecide(t, w, "homonto", false, "invoke_subagent", args)
+	}
+	if d := single(map[string]any{"TypeName": "to-reviewer", "Prompt": "review"}); d != "allow" {
+		t.Errorf("installed single worker: %q", d)
+	}
+	for _, args := range []map[string]any{
+		{"TypeName": "unlisted-agent"},
+		{"TypeName": "", "Role": "to-reviewer"},
+		{"TypeName": "to-reviewer", "Subagents": nil},
+		{"TypeName": "unlisted-agent", "Subagents": []any{map[string]any{"TypeName": "to-reviewer"}}},
+		{"TypeName": "to-reviewer", "Subagents": []any{map[string]any{"TypeName": "unlisted-agent"}}},
+	} {
+		if d := single(args); d != "deny" {
+			t.Errorf("invalid dispatch %v: %q", args, d)
+		}
+	}
 	if d := invoke("to-implementer", "expert-database"); d != "allow" {
 		t.Errorf("installed workers: %q", d)
 	}

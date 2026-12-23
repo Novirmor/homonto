@@ -182,9 +182,17 @@ func (p AntigravityPolicy) Evaluate(tool string, args map[string]any, cwd, root 
 		if p.NoSpawn || p.Spawn == nil || len(*p.Spawn) == 0 {
 			return Decision{"deny", "homonto policy: this agent may not dispatch subagents"}
 		}
-		specs, ok := args["Subagents"].([]any)
-		if !ok || len(specs) == 0 {
-			return Decision{"deny", "homonto policy: expected Subagents with explicit TypeName"}
+		// agy 1.6.3 sends one top-level TypeName per dispatch. Check it
+		// against the same inventory as every entry in a batch.
+		specs := []any{args}
+		if batch, ok := args["Subagents"]; ok {
+			if _, single := args["TypeName"]; single {
+				return Decision{"deny", "homonto policy: specify either TypeName or Subagents, not both"}
+			}
+			specs, _ = batch.([]any)
+			if len(specs) == 0 {
+				return Decision{"deny", "homonto policy: expected Subagents with explicit TypeName"}
+			}
 		}
 		for _, raw := range specs {
 			spec, _ := raw.(map[string]any)

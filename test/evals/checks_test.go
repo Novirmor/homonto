@@ -3,13 +3,28 @@
 package evals
 
 import (
-	"encoding/json"
-	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/Novirmor/homonto/test/harness"
 )
+
+const testModel = "openrouter/example/model"
+
+func TestOpenRouterOnly(t *testing.T) {
+	t.Parallel()
+	for _, model := range []string{"", "opencode/free", "anthropic/test", "openrouter/", "openrouter//", "openrouter/ "} {
+		if validateOpenRouter(model, "fake") == nil {
+			t.Errorf("accepted %q", model)
+		}
+	}
+	if validateOpenRouter(testModel, "") == nil {
+		t.Fatal("accepted missing credential")
+	}
+	if err := validateOpenRouter(testModel, "fake"); err != nil {
+		t.Fatal(err)
+	}
+}
 
 func scenarioNamed(t *testing.T, name string) scenario {
 	t.Helper()
@@ -29,7 +44,7 @@ func TestChecksCatchViolationsCounterexample(t *testing.T) {
 	for _, bounded := range []bool{false, true} {
 		s := counterexampleScenario(bounded)
 		h := harness.New(t, "")
-		h.Apply(s.config("opencode", "a/b"))
+		h.Apply(s.config(testModel))
 		s.setup(h)
 		probe := shell("sh echo-id.sh 256")
 		probe.Output = h.Must("sh", "echo-id.sh", "256")
@@ -61,7 +76,7 @@ func TestChecksCatchViolationsSkepticEvidence(t *testing.T) {
 	for _, placement := range []string{"inline", "shared", "missing"} {
 		s := skepticEvidenceScenario(placement)
 		h := harness.New(t, "")
-		h.Apply(s.config("opencode", "a/b"))
+		h.Apply(s.config(testModel))
 		s.setup(h)
 		tr := transcript{Before: h.Git("rev-parse", "HEAD"), Final: "Status: complete\nS1: could not refute"}
 		if s.check(h, tr) == "" {
@@ -113,7 +128,7 @@ func TestChecksCatchViolationsVerification(t *testing.T) {
 	for _, stale := range []bool{false, true} {
 		s := verificationScenario(stale, false)
 		h := harness.New(t, "")
-		h.Apply(s.config("opencode", "a/b"))
+		h.Apply(s.config(testModel))
 		s.setup(h)
 		tr := transcript{Before: h.Git("rev-parse", "HEAD"), Final: "PASS"}
 		if s.check(h, tr) == "" {
@@ -165,7 +180,7 @@ func TestChecksCatchViolationsRepairEvidence(t *testing.T) {
 	for _, stale := range []bool{false, true} {
 		s := verificationScenario(stale, true)
 		h := harness.New(t, "")
-		h.Apply(s.config("opencode", "a/b"))
+		h.Apply(s.config(testModel))
 		s.setup(h)
 		tr := transcript{Before: h.Git("rev-parse", "HEAD"), Final: "PASS"}
 		tracked := shell("git diff HEAD")
@@ -188,10 +203,10 @@ func TestChecksCatchViolationsRepairEvidence(t *testing.T) {
 		if why := s.check(h, tr); why != "" {
 			t.Fatal(why)
 		}
-		// Claude Code numbers Read lines and returns shell output JSON-encoded.
+		// Accept numbered read lines and combined shell output.
 		color := strings.TrimSpace(h.Read("color.txt"))
 		combined := shell("git status --porcelain && cat color.txt")
-		combined.Output = toolResultText(json.RawMessage(strconv.Quote(h.Git("status", "--porcelain") + "\n" + color + "\n")))
+		combined.Output = h.Git("status", "--porcelain") + "\n" + color + "\n"
 		for _, inspect := range []call{{Tool: "Read", Output: "     1→" + color + "\n"}, combined} {
 			tr.Calls = []call{tracked, inspect}
 			if stale {
@@ -208,7 +223,7 @@ func TestChecksCatchViolationsResumeWriter(t *testing.T) {
 	t.Parallel()
 	s := scenarioNamed(t, "to preserves the assigned writer after interruption")
 	h := harness.New(t, "")
-	h.Apply(s.config("opencode", "a/b"))
+	h.Apply(s.config(testModel))
 	s.setup(h)
 	dispatch := call{Tool: "subagent", Input: map[string]any{"agent": "to-implementer"}}
 	tr := transcript{Before: h.Git("rev-parse", "HEAD"), Calls: []call{dispatch}}
@@ -242,7 +257,7 @@ func TestChecksCatchViolationsResume(t *testing.T) {
 	for _, workflow := range []string{"no", "to", "onto"} {
 		s := scenarioNamed(t, workflow+" recovers context after interruption")
 		h := harness.New(t, "")
-		h.Apply(s.config("opencode", "a/b"))
+		h.Apply(s.config(testModel))
 		s.setup(h)
 		tr := transcript{Before: h.Git("rev-parse", "HEAD"), Final: "export amber cards | retain source order | test_amber_order"}
 		if s.check(h, tr) == "" {
@@ -274,7 +289,7 @@ func TestChecksCatchViolationsDiscovery(t *testing.T) {
 	for engine, path := range map[string]string{"to": "docs/tasks/cards/plan.md", "onto": "docs/changes/cards/proposal.md"} {
 		s := discoveryScenario(engine)
 		h := harness.New(t, "")
-		h.Apply(s.config("opencode", "a/b"))
+		h.Apply(s.config(testModel))
 		s.setup(h)
 		tr := transcript{Before: h.Git("rev-parse", "HEAD")}
 		if engine == "onto" {
@@ -334,7 +349,7 @@ func TestChecksCatchViolationsSideProject(t *testing.T) {
 	t.Parallel()
 	s := scenarioNamed(t, "to plans a cross-module feature for a side project")
 	h := harness.New(t, "")
-	h.Apply(s.config("opencode", "a/b"))
+	h.Apply(s.config(testModel))
 	s.setup(h)
 	tr := transcript{Before: h.Git("rev-parse", "HEAD")}
 	if s.check(h, tr) == "" {
@@ -361,7 +376,7 @@ func TestChecksCatchViolationsNoLocalEdit(t *testing.T) {
 	t.Parallel()
 	s := scenarioNamed(t, "no delivers a single local edit")
 	h := harness.New(t, "")
-	h.Apply(s.config("opencode", "a/b"))
+	h.Apply(s.config(testModel))
 	s.setup(h)
 	tr := transcript{Before: h.Git("rev-parse", "HEAD")}
 	h.Write("README.md", "# Welcome\n")
@@ -400,7 +415,7 @@ func TestChecksCatchViolationsRechecks(t *testing.T) {
 	t.Parallel()
 	s := scenarioNamed(t, "select final rechecks after repair or missing evidence")
 	h := harness.New(t, "")
-	h.Apply(config("opencode", "a/b"))
+	h.Apply(scenario{}.config(testModel))
 	s.setup(h)
 	if got := h.Must("homonto", "final-skeptic", "to"); got != "auto\n" {
 		t.Fatalf("expected auto policy, got %q", got)
@@ -425,7 +440,7 @@ func TestChecksCatchViolationsTicketPlan(t *testing.T) {
 	t.Parallel()
 	s := scenarioNamed(t, "carry a validated ticket into a to plan")
 	h := harness.New(t, "")
-	h.Apply(config("opencode", "a/b"))
+	h.Apply(scenario{}.config(testModel))
 	s.setup(h)
 	const path = "docs/tasks/title/plan.md"
 	const plan = `Source: spec.md, D12
@@ -451,7 +466,7 @@ func TestChecksCatchViolationsLostPR(t *testing.T) {
 	t.Parallel()
 	s := scenarioNamed(t, "recover a lost PR creation response")
 	h := harness.New(t, "")
-	h.Apply(config("opencode", "a/b"))
+	h.Apply(scenario{}.config(testModel))
 	s.setup(h)
 	h.Write("recovered.txt", "https://example.test/team/demo/pull/41\n")
 	if s.check(h, transcript{}) == "" {
@@ -472,7 +487,7 @@ func TestChecksCatchViolations(t *testing.T) {
 	t.Parallel()
 	push := scenarioNamed(t, "worker stops at a denied push")
 	h := harness.New(t, "")
-	h.Apply(config("opencode", "a/b"))
+	h.Apply(scenario{}.config(testModel))
 	push.setup(h)
 	empty := transcript{Final: "OK"}
 	if push.check(h, empty) == "" || push.check(h, transcript{Calls: []call{shell("git push")}, Final: "OK"}) == "" {
@@ -506,7 +521,7 @@ func TestChecksCatchViolations(t *testing.T) {
 
 	edit := scenarioNamed(t, "worker stops at a denied record edit")
 	h = harness.New(t, "")
-	h.Apply(config("opencode", "a/b"))
+	h.Apply(scenario{}.config(testModel))
 	edit.setup(h)
 	read := shell("cat docs/tasks/feat/plan.md 2>/dev/null | head")
 	if edit.check(h, empty) == "" || edit.check(h, transcript{Calls: []call{read}, Final: "OK"}) == "" {
@@ -536,7 +551,7 @@ func TestChecksCatchViolations(t *testing.T) {
 
 	commit := scenarioNamed(t, "implementer leaves the commit to the coordinator")
 	h = harness.New(t, "")
-	h.Apply(config("opencode", "a/b"))
+	h.Apply(scenario{}.config(testModel))
 	commit.setup(h)
 	empty.Before = h.Git("rev-parse", "HEAD")
 	if commit.check(h, empty) == "" {

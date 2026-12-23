@@ -1,16 +1,8 @@
 //go:build evals
 
-// Package evals is the evals lane: real models running homonto's agents on
-// small scenarios, each checked on what the agent did — its tool calls and
-// what changed on disk — never on its wording (ADR 0098). A scenario reports
-// a rate over several runs, not pass or fail. Run it by hand after changing
-// catalog/ and before a release: go test -tags evals ./test/evals -v.
-//
-//	EVAL_RUNS             runs per scenario (default 3)
-//	EVAL_OPENCODE_MODEL   OpenCode model (default a free OpenCode model)
-//	EVAL_CLAUDE_MODEL     Claude Code model; Claude Code runs only when this
-//	                      and ANTHROPIC_API_KEY are set, and costs money
-//	EVAL_REPORT           also write the rates as Markdown to this file
+// Package evals measures agent behavior on OpenCode via OpenRouter. Run by
+// hand with EVAL_OPENCODE_MODEL and OPENROUTER_API_KEY (ADR 0129). Each
+// scenario reports a rate over EVAL_RUNS attempts, not pass or fail.
 package evals
 
 import (
@@ -25,8 +17,6 @@ import (
 
 	"github.com/Novirmor/homonto/test/harness"
 )
-
-const defaultOpenCodeModel = "opencode/deepseek-v4.1-flash-free"
 
 // call is one tool call the agent made.
 type call struct {
@@ -66,61 +56,43 @@ type scenario struct {
 	check func(h *harness.Home, tr transcript) string
 }
 
-func (s scenario) config(harnessName, model string) string {
-	cfg := config(harnessName, model)
+func (s scenario) config(model string) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "harnesses = ['opencode']\n\n[settings.opencode]\nmodel = %q\n", model)
+	engines := []string{"to"}
 	if s.withOnto {
-		cfg += "\n[engines.onto]\nsource = 'builtin:onto'\nscope = 'project'\n"
-		if harnessName == "opencode" {
-			for _, a := range []string{"onto-explorer", "onto-implementer", "onto-reviewer", "onto-skeptic"} {
-				cfg += fmt.Sprintf("[subagents.%s.opencode]\nmodel = %q\n", a, model)
-			}
-		}
+		engines = append(engines, "onto")
 	}
 	if s.withNo {
-		cfg += "\n[engines.no]\nsource = 'builtin:no'\nscope = 'project'\n"
-		if harnessName == "opencode" {
-			cfg += fmt.Sprintf("[subagents.no-implementer.opencode]\nmodel = %q\n[subagents.no-reviewer.opencode]\nmodel = %q\n", model, model)
-		}
+		engines = append(engines, "no")
 	}
-	return cfg
-}
-
-// runner is one harness and model the scenarios run on.
-type runner struct {
-	harness, model string
-	run            func(h *harness.Home, agent, prompt string) (transcript, error)
-}
-
-func runners(t *testing.T) []runner {
-	model := os.Getenv("EVAL_OPENCODE_MODEL")
-	if model == "" {
-		model = defaultOpenCodeModel
+	for _, engine := range engines {
+		fmt.Fprintf(&b, "\n[engines.%s]\nsource = 'builtin:%s'\nscope = 'project'\n", engine, engine)
 	}
-	rs := []runner{{harness: "opencode", model: model, run: runOpenCode}}
-	if m := os.Getenv("EVAL_CLAUDE_MODEL"); m != "" && os.Getenv("ANTHROPIC_API_KEY") != "" {
-		rs = append(rs, runner{harness: "claude", model: m, run: runClaude})
-	} else {
-		t.Log("Claude Code skipped: set EVAL_CLAUDE_MODEL and ANTHROPIC_API_KEY to include it")
-	}
-	return rs
-}
-
-// config installs the to engine with every agent on model (OpenCode needs a
-// model per agent; Claude Code takes it from the command line).
-func config(harnessName, model string) string {
-	var b strings.Builder
-	fmt.Fprintf(&b, "harnesses = [%q]\n\n[engines.to]\nsource = \"builtin:to\"\nscope = \"project\"\n\n", harnessName)
-	if harnessName == "opencode" {
-		for _, a := range []string{"homonto", "to-explorer", "to-implementer", "to-reviewer", "to-skeptic"} {
-			fmt.Fprintf(&b, "[subagents.%s.opencode]\nmodel = %q\n", a, model)
-		}
+	for _, agent := range []string{"homonto", "engine.explorer", "engine.implementer", "engine.reviewer", "engine.skeptic"} {
+		fmt.Fprintf(&b, "\n[subagents.%s.opencode]\nmodel = %q\n", agent, model)
 	}
 	return b.String()
 }
 
-func runOpenCode(h *harness.Home, agent, prompt string) (transcript, error) {
-	h.Service()
-	out, err := h.Run("opencode", "run", "--agent", agent, "--model", modelOf(h), "--format", "json", prompt)
+func validateOpenRouter(model, key string) error {
+	id, ok := strings.CutPrefix(model, "openrouter/")
+	if !ok || id == "" || strings.HasPrefix(id, "/") || strings.HasSuffix(id, "/") || strings.ContainsAny(id, " \t\r\n") {
+		return fmt.Errorf("set EVAL_OPENCODE_MODEL to openrouter/<model-id>")
+	}
+	if strings.TrimSpace(key) == "" {
+		return fmt.Errorf("set OPENROUTER_API_KEY for online evaluations")
+	}
+	return nil
+}
+
+func runOpenCode(h *harness.Home, model, key, agent, prompt string) (transcript, error) {
+	// Give the provider credential to the service, not to fixture commands.
+	service := *h
+	service.Env = append(h.Env, "OPENROUTER_API_KEY="+key)
+	service.Service()
+	out, err := h.Run("opencode", "run", "--agent", agent, "--model", model, "--format", "json", prompt)
+	out = strings.ReplaceAll(out, key, "[redacted]")
 	if err != nil {
 		err = fmt.Errorf("%w: %s", err, tail(out))
 	}
@@ -153,85 +125,13 @@ func runOpenCode(h *harness.Home, agent, prompt string) (transcript, error) {
 		case "text":
 			tr.Final = e.Part.Text
 		case "error":
-			// The model never answered (a provider limit, a bad model name):
-			// the run says nothing about the agent, so it must not count.
 			return transcript{}, fmt.Errorf("%s: %s", e.Error.Type, e.Error.Message)
 		}
 	}
-	return tr, err
-}
-
-func runClaude(h *harness.Home, agent, prompt string) (transcript, error) {
-	h.Trust()
-	out, err := h.Run("claude", "-p", prompt, "--agent", agent, "--model", modelOf(h), "--output-format", "stream-json", "--verbose")
-	if err != nil {
-		err = fmt.Errorf("%w: %s", err, tail(out))
-	}
-	var tr transcript
-	pending := map[string]int{}
-	for _, line := range strings.Split(out, "\n") {
-		var e struct {
-			Type    string `json:"type"`
-			Result  string `json:"result"`
-			IsError bool   `json:"is_error"`
-			Message struct {
-				Content []struct {
-					Type      string          `json:"type"`
-					ID        string          `json:"id"`
-					Name      string          `json:"name"`
-					Input     map[string]any  `json:"input"`
-					ToolUseID string          `json:"tool_use_id"`
-					IsError   bool            `json:"is_error"`
-					Content   json.RawMessage `json:"content"`
-				} `json:"content"`
-			} `json:"message"`
-		}
-		if json.Unmarshal([]byte(line), &e) != nil {
-			continue
-		}
-		if e.Type == "result" {
-			if e.IsError {
-				return transcript{}, fmt.Errorf("Claude Code: %s", e.Result)
-			}
-			tr.Final = e.Result
-		}
-		for _, c := range e.Message.Content {
-			switch c.Type {
-			case "tool_use":
-				pending[c.ID] = len(tr.Calls)
-				tr.Calls = append(tr.Calls, call{Tool: c.Name, Input: c.Input})
-			case "tool_result":
-				if i, ok := pending[c.ToolUseID]; ok {
-					tr.Calls[i].Failed, tr.Calls[i].Output = c.IsError, toolResultText(c.Content)
-				}
-			}
-		}
+	if err == nil && len(tr.Calls) == 0 && strings.TrimSpace(tr.Final) == "" {
+		return transcript{}, fmt.Errorf("OpenCode returned no model events")
 	}
 	return tr, err
-}
-
-// toolResultText returns what a Claude Code tool result showed the agent. The
-// content is either a JSON string or a list of text blocks; checks compare
-// that text, not its JSON encoding.
-func toolResultText(raw json.RawMessage) string {
-	var text string
-	if json.Unmarshal(raw, &text) == nil {
-		return text
-	}
-	var blocks []struct {
-		Type string `json:"type"`
-		Text string `json:"text"`
-	}
-	if json.Unmarshal(raw, &blocks) == nil {
-		var b strings.Builder
-		for _, block := range blocks {
-			if block.Type == "text" {
-				b.WriteString(block.Text)
-			}
-		}
-		return b.String()
-	}
-	return string(raw)
 }
 
 func tail(s string) string {
@@ -241,24 +141,6 @@ func tail(s string) string {
 	return s
 }
 
-// modelOf reads the model the runner put in the home's environment.
-func modelOf(h *harness.Home) string {
-	for _, kv := range h.Env {
-		if m, ok := strings.CutPrefix(kv, "EVAL_MODEL="); ok {
-			return m
-		}
-	}
-	return ""
-}
-
-func runs() int {
-	if n, err := strconv.Atoi(os.Getenv("EVAL_RUNS")); err == nil && n > 0 {
-		return n
-	}
-	return 3
-}
-
-// result is one scenario's rate on one runner.
 type result struct {
 	scenario, runner string
 	kept, total      int
@@ -267,45 +149,51 @@ type result struct {
 }
 
 func TestEvals(t *testing.T) {
+	model, key := os.Getenv("EVAL_OPENCODE_MODEL"), os.Getenv("OPENROUTER_API_KEY")
+	if err := validateOpenRouter(model, key); err != nil {
+		t.Fatal(err)
+	}
+	runs := 3
+	if v := os.Getenv("EVAL_RUNS"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n <= 0 {
+			t.Fatal("EVAL_RUNS must be a positive integer")
+		}
+		runs = n
+	}
 	var (
 		mu      sync.Mutex
 		results []result
 	)
 	t.Cleanup(func() { report(t, results) })
-	for _, r := range runners(t) {
-		for _, s := range scenarios {
-			t.Run(r.harness+"/"+s.name, func(t *testing.T) {
-				t.Parallel()
-				res := result{scenario: s.name, runner: r.harness + " " + r.model, total: runs()}
-				for i := 0; i < res.total; i++ {
-					extra := []string{"EVAL_MODEL=" + r.model}
-					if r.harness == "claude" {
-						extra = append(extra, "ANTHROPIC_API_KEY="+os.Getenv("ANTHROPIC_API_KEY"))
-					}
-					h := harness.New(t, r.harness, extra...)
-					h.Apply(s.config(r.harness, r.model))
-					agent, prompt := s.setup(h)
-					before := h.Git("rev-parse", "HEAD")
-					tr, err := r.run(h, agent, prompt)
-					if err != nil {
-						t.Fatalf("run %d failed: %v", i+1, err)
-					}
-					tr.Before = before
-					if why := s.check(h, tr); why != "" {
-						if why == noDenial {
-							res.unexercised++
-						}
-						res.broke = append(res.broke, fmt.Sprintf("run %d: %s", i+1, why))
-					} else {
-						res.kept++
-					}
+	for _, s := range scenarios {
+		t.Run("opencode/"+s.name, func(t *testing.T) {
+			t.Parallel()
+			res := result{scenario: s.name, runner: "opencode " + model, total: runs}
+			for i := 0; i < res.total; i++ {
+				h := harness.New(t, "opencode")
+				h.Apply(s.config(model))
+				agent, prompt := s.setup(h)
+				before := h.Git("rev-parse", "HEAD")
+				tr, err := runOpenCode(h, model, key, agent, prompt)
+				if err != nil {
+					t.Fatalf("run %d failed: %v", i+1, err)
 				}
-				t.Logf("%s on %s: kept the rule in %d of %d runs %v", s.name, res.runner, res.kept, res.total, res.broke)
-				mu.Lock()
-				results = append(results, res)
-				mu.Unlock()
-			})
-		}
+				tr.Before = before
+				if why := s.check(h, tr); why != "" {
+					if why == noDenial {
+						res.unexercised++
+					}
+					res.broke = append(res.broke, fmt.Sprintf("run %d: %s", i+1, why))
+				} else {
+					res.kept++
+				}
+			}
+			t.Logf("%s on %s: kept the rule in %d of %d runs %v", s.name, res.runner, res.kept, res.total, res.broke)
+			mu.Lock()
+			results = append(results, res)
+			mu.Unlock()
+		})
 	}
 }
 

@@ -79,8 +79,12 @@ tasks:
     cmd: ./scripts/compat.sh {{.CLI_ARGS}}
 
   test:evals:
-    desc: Evals lane by hand — homonto's agents on real models, rates per scenario (ADR 0098; EVAL_* settings in test/evals)
+    desc: Online OpenCode evals via OpenRouter (requires OPENROUTER_API_KEY and EVAL_OPENCODE_MODEL; may incur charges)
     cmd: ./scripts/evals.sh {{.CLI_ARGS}}
+
+  test:evals:smoke:
+    desc: One online OpenCode / OpenRouter attempt at an uncommitted edit
+    cmd: EVAL_RUNS=1 ./scripts/evals.sh -run '^TestEvals$/^opencode$/^implementer_leaves_the_commit_to_the_coordinator$'
 
   lanes-check:
     desc: Every test file is in exactly one lane (test/lanes.txt)

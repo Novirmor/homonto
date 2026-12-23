@@ -90,6 +90,7 @@ unit       internal/config/config_bench_test.go
 unit       internal/config/config_fuzz_test.go
 projection internal/config/config_remote_test.go
 projection internal/config/config_test.go
+projection internal/config/engine_models_test.go
 projection internal/config/experts_test.go
 projection internal/config/final_skeptic_test.go
 projection internal/config/framework_source_test.go
@@ -220,6 +221,7 @@ projection internal/projection/claude_test.go
 projection internal/projection/compat_e2e_test.go
 projection internal/projection/doctortooling_test.go
 projection internal/projection/e2e_test.go
+projection internal/projection/engine_models_test.go
 projection internal/projection/experts_test.go
 projection internal/projection/faultisolation_test.go
 projection internal/projection/localframework_test.go

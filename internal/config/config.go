@@ -94,6 +94,83 @@ type Subagent struct {
 	Claude      ModelRoute `toml:"claude"`
 	OpenCode    ModelRoute `toml:"opencode"`
 	Antigravity ModelRoute `toml:"antigravity"`
+	// Reserved for the [subagents.engine.*] role configuration namespace.
+	Explorer    *EngineRole  `toml:"explorer"`
+	Implementer *EngineRole  `toml:"implementer"`
+	Reviewer    *EngineRole  `toml:"reviewer"`
+	Skeptic     *EngineRole  `toml:"skeptic"`
+	No          *EngineRoles `toml:"no"`
+	To          *EngineRoles `toml:"to"`
+	Onto        *EngineRoles `toml:"onto"`
+}
+
+// EngineRole contains harness-specific role tuning, separate from individual agents.
+type EngineRole struct {
+	OpenCode    EngineModelRoute `toml:"opencode"`
+	Claude      EngineModelRoute `toml:"claude"`
+	Antigravity EngineModelRoute `toml:"antigravity"`
+}
+
+type EngineModelRoute struct {
+	Model   string `toml:"model"`
+	Variant string `toml:"variant"`
+	Effort  string `toml:"effort"`
+}
+
+type EngineRoles struct {
+	Explorer    *EngineRole `toml:"explorer"`
+	Implementer *EngineRole `toml:"implementer"`
+	Reviewer    *EngineRole `toml:"reviewer"`
+	Skeptic     *EngineRole `toml:"skeptic"`
+}
+
+func (r EngineRoles) role(name string) *EngineRole {
+	switch name {
+	case "explorer":
+		return r.Explorer
+	case "implementer":
+		return r.Implementer
+	case "reviewer":
+		return r.Reviewer
+	case "skeptic":
+		return r.Skeptic
+	}
+	return nil
+}
+
+func (r *EngineRole) route(tool string) ModelRoute {
+	if r == nil {
+		return ModelRoute{}
+	}
+	var m EngineModelRoute
+	switch tool {
+	case HarnessOpenCode:
+		m = r.OpenCode
+	case HarnessClaude:
+		m = r.Claude
+	case HarnessAntigravity:
+		m = r.Antigravity
+	}
+	return ModelRoute{Model: strings.TrimSpace(m.Model), Variant: strings.TrimSpace(m.Variant), Effort: strings.TrimSpace(m.Effort)}
+}
+
+func mergeRoleRoute(base, override ModelRoute) ModelRoute {
+	if override.Model != "" {
+		base.Model = override.Model
+	}
+	if override.Variant != "" {
+		base.Variant = override.Variant
+	}
+	if override.Effort != "" {
+		base.Effort = override.Effort
+	}
+	if override.Steps != nil {
+		base.Steps = override.Steps
+	}
+	if len(override.BashAllowAdd) > 0 {
+		base.BashAllowAdd = override.BashAllowAdd
+	}
+	return base
 }
 
 // ModelOverrideFor returns this subagent's override for tool.
@@ -321,10 +398,12 @@ type Config struct {
 	// Packages is the normalized union of workflows, engines and managed experts. It is kept
 	// internal to the config API while the projection pipeline is generalized;
 	// it is never decoded from a [frameworks] TOML table.
-	Packages  map[string]Resource `toml:"-"`
-	Skills    map[string]Resource `toml:"skills"`
-	Commands  map[string]Resource `toml:"commands"`
-	Subagents map[string]Subagent `toml:"subagents"`
+	Packages            map[string]Resource    `toml:"-"`
+	Skills              map[string]Resource    `toml:"skills"`
+	Commands            map[string]Resource    `toml:"commands"`
+	Subagents           map[string]Subagent    `toml:"subagents"`
+	EngineRoleDefaults  EngineRoles            `toml:"-"`
+	EngineRoleOverrides map[string]EngineRoles `toml:"-"`
 	// Repos maps code repository names to paths relative to this config file.
 	// Schema 0/1 implicitly includes the config repo and forbids listing it;
 	// schema 2 uses only explicit declarations and permits path ".".
@@ -438,26 +517,24 @@ func (w Workflow) FinalSkepticFor(engine string) string {
 	return "one"
 }
 
-// SkepticFallback retains the skeptic's own settings while inheriting the
-// reviewer's model and variant (or effort) when no skeptic model was
-// specified.
-func SkepticFallback(skeptic, reviewer ModelRoute) ModelRoute {
-	if skeptic.Model == "" {
-		skeptic.Model = reviewer.Model
-		if skeptic.Variant == "" {
-			skeptic.Variant = reviewer.Variant
+// roleFallback keeps role-specific tuning while inheriting a related role's
+// model and variant (or effort) when no model was selected.
+func roleFallback(role, parent ModelRoute) ModelRoute {
+	if role.Model == "" {
+		role.Model = parent.Model
+		if role.Variant == "" {
+			role.Variant = parent.Variant
 		}
 		// Claude Code's counterpart of variant; always empty on OpenCode.
-		if skeptic.Effort == "" {
-			skeptic.Effort = reviewer.Effort
+		if role.Effort == "" {
+			role.Effort = parent.Effort
 		}
 	}
-	return skeptic
+	return role
 }
 
 // SubagentOverridesFor returns catalog-keyed ModelRoutes for tool, applying
-// engine-level fallback policy (such as no-skeptic inheriting no-reviewer's
-// model and variant when installed).
+// the same shared defaults and fallback policy for all engine roles.
 func (c *Config) SubagentOverridesFor(tool string, installed map[string]bool) map[string]ModelRoute {
 	m := map[string]ModelRoute{}
 	for key, sa := range c.Subagents {
@@ -479,9 +556,35 @@ func (c *Config) SubagentOverridesFor(tool string, installed map[string]bool) ma
 		}
 		m[name] = r
 	}
-	if installed["no-skeptic"] {
-		if skeptic := SkepticFallback(m["no-skeptic"], m["no-reviewer"]); skeptic.IsSet() {
-			m["no-skeptic"] = skeptic
+	for _, engine := range []string{"no", "to", "onto"} {
+		for _, role := range []string{"explorer", "implementer", "reviewer", "skeptic"} {
+			name := engine + "-" + role
+			r := mergeRoleRoute(c.EngineRoleDefaults.role(role).route(tool), c.EngineRoleOverrides[engine].role(role).route(tool))
+			r = mergeRoleRoute(r, m[name])
+			if r.IsSet() {
+				m[name] = r
+			}
+		}
+	}
+	for _, engine := range []string{"no", "to", "onto"} {
+		for role, parentRole := range map[string]string{"explorer": "implementer", "skeptic": "reviewer"} {
+			name := engine + "-" + role
+			if !installed[name] {
+				continue
+			}
+			parent := m[engine+"-"+parentRole]
+			if route := roleFallback(m[name], parent); route.IsSet() {
+				m[name] = route
+			}
+		}
+	}
+	for _, engine := range []string{"no", "to", "onto"} {
+		for _, role := range []string{"explorer", "implementer", "reviewer", "skeptic"} {
+			name := engine + "-" + role
+			if !installed[name] {
+				// Preserve explicit routes for standalone agents, but do not synthesize defaults.
+				delete(m, name)
+			}
 		}
 	}
 	return m

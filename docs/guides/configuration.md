@@ -188,11 +188,13 @@ copy-mode subagent.
 
 ## Agent models — `[subagents.<name>.opencode]`
 
-**Every builtin agent targeting OpenCode needs a model** — whether a package installs it or you
-declare it with a `builtin:` source. The one inheritance exception is
-`no-skeptic`, which inherits `no-reviewer`'s model and variant unless given
-its own `[subagents.no-skeptic.opencode]` model
-([ADR 0090](../adr/0090-apply-final-skeptic-policy-to-onto-and-no.md)).
+**Every builtin agent targeting OpenCode needs a resolved model** — whether a
+package installs it or you declare it with a `builtin:` source. The four engine
+roles can use shared `[subagents.engine.<role>.opencode]` defaults. If no model is selected
+for an explorer or skeptic, it inherits its engine's implementer or reviewer
+model, respectively, including variant unless overridden. A per-agent model
+takes precedence over a shared role default. Workflow and expert agents remain
+separately configured.
 `local:` and `remote:` agents are projected verbatim and may
 **not** have this block; set `model:` in their own frontmatter instead:
 
@@ -210,7 +212,7 @@ bash_allow_add = ["make lint"]          # optional exact-command allows
 
 | Field | Required | Notes |
 |---|---|---|
-| `model` | yes | `provider/model`. No control characters, line breaks, or `#variant` suffix. |
+| `model` | unless supplied by a role default or fallback | `provider/model`. No control characters, line breaks, or `#variant` suffix. |
 | `variant` | no | A provider-defined variant (`high`, `xhigh`, `max`, `thinking`, …). Letters, digits, `.`, `_`, `-`. |
 | `steps` | no | Positive integer overriding the agent's iteration budget. |
 | `bash_allow_add` | no | Exact commands appended to the agent's allowlist. See below. |
@@ -306,7 +308,7 @@ scope  = "project"
 |---|---|---|
 | `builtin:onto` | 9 skills, 9 commands, workflow plugin | `homonto`, `onto-explorer`, `onto-implementer`, `onto-reviewer`, `onto-skeptic` |
 | `builtin:to` | 6 skills, 6 commands, workflow plugin | `homonto`, `to-explorer`, `to-implementer`, `to-reviewer`, `to-skeptic` |
-| `builtin:no` | `no` and `homonto` skills, `/no` command | `no-implementer`, `no-reviewer`, `no-skeptic` |
+| `builtin:no` | `no` and `homonto` skills, `/no` command | `no-explorer`, `no-implementer`, `no-reviewer`, `no-skeptic` |
 
 Engines coexist; `homonto` is declared once even when several packages
 install it. The full inventory is in the [catalog](catalog.md). A `local:` or
@@ -733,28 +735,34 @@ model = "anthropic/claude-opus-5-5"
 [tui.opencode]
 theme = { name = "gruvbox", mode = "system" }
 
-# Every installed agent needs a model.
+# Coordinator and workflow agents are configured independently.
 [subagents.homonto.opencode]
 model = "anthropic/claude-opus-5-5"
-[subagents.onto-explorer.opencode]
+[subagents.engine.explorer.opencode]
 model = "anthropic/claude-haiku-5-5"
-[subagents.onto-implementer.opencode]
+[subagents.engine.implementer.opencode]
 model = "anthropic/claude-sonnet-5-5"
-[subagents.onto-reviewer.opencode]
+[subagents.engine.reviewer.opencode]
 model = "anthropic/claude-opus-5-5"
-[subagents.onto-skeptic.opencode]
+[subagents.engine.skeptic.opencode]
 model = "anthropic/claude-opus-5-5"
 variant = "high"
-[subagents.to-explorer.opencode]
-model = "anthropic/claude-haiku-5-5"
-[subagents.to-implementer.opencode]
-model = "anthropic/claude-sonnet-5-5"
-[subagents.to-reviewer.opencode]
-model = "anthropic/claude-opus-5-5"
-[subagents.to-skeptic.opencode]
-model = "anthropic/claude-opus-5-5"
+# Override only the variant for onto's skeptic.
+[subagents.engine.onto.skeptic.opencode]
+variant = "max"
 [subagents.h-spike.opencode]
 model = "anthropic/claude-sonnet-5-5"
 [subagents.h-review.opencode]
 model = "anthropic/claude-opus-5-5"
 ```
+
+`[subagents.engine.<role>.<harness>]` supplies model and variant (or Claude
+effort) defaults across `no`, `to` and `onto`, not workflow or expert subagents.
+`[subagents.engine.<engine>.<role>.<harness>]` overrides individual fields for
+one engine. Existing `[subagents.<engine>-<role>.<harness>]` blocks take highest
+precedence and still support steps and permission tuning. Fields merge
+individually: when overriding a model, also override its variant if the shared
+variant is unsuitable for the new model. Model identifiers are harness-specific,
+so configure each targeted harness separately. For every engine, an explorer
+without a selected model inherits the implementer's model and variant or effort;
+a skeptic similarly inherits from the reviewer. Explicit agent tuning wins.

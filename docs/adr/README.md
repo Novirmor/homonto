@@ -38,7 +38,7 @@ numbering: [`../agents/adr.md`](../agents/adr.md).
 | [0013](0013-remote-source-trust-boundary.md) | Establish a pinned, fail-closed remote-source trust boundary | Accepted |
 | [0014](0014-adapter-contract.md) | Adopt a format-agnostic adapter contract for tool projection | Accepted |
 | [0015](0015-ship-only-onto-frameworks.md) | Ship only homonto-native frameworks (onto, and later `to`) | Accepted |
-| [0016](0016-remove-model-tiers.md) | Declare subagent models explicitly; drop model tiers | Accepted |
+| [0016](0016-remove-model-tiers.md) | Declare subagent models explicitly; drop model tiers | Partially superseded by 0128 |
 | [0017](0017-stop-committing-workflow-artifacts.md) | Stop committing workflow artifacts; the ADR is the record | Accepted |
 | [0018](0018-tasks-md-is-the-single-checkoff.md) | Make tasks.md onto's single checkoff; plan.md carries detail only | Accepted |
 | [0019](0019-parallelism-follows-write-scope.md) | Gate subagent parallelism on write-scope, not on framework | Superseded by 0035 |
@@ -150,3 +150,4 @@ numbering: [`../agents/adr.md`](../agents/adr.md).
 | [0125](0125-share-onto-verification-evidence.md) | Share onto verification evidence | Accepted |
 | [0126](0126-assemble-pending-evidence-in-onto.md) | Assemble pending evidence in onto | Accepted |
 | [0127](0127-preflight-the-shared-skeptic-draft.md) | Preflight the shared skeptic draft | Accepted |
+| [0128](0128-share-engine-role-models.md) | Share engine role models | Accepted |

@@ -1466,6 +1466,7 @@ homonto:
 -- repo/.homonto/catalog/subagents/to-skeptic.antigravity.md (frontmatter) --
 name: "to-skeptic"
 description: Use in to-done to attack the "it works" claim from a fresh context before archiving. Read-only, so several may run concurrently, each with a distinct lens. Every completed pass must describe the unchanged final candidate — a verdict invalidated by later code changes is rerun against the new candidate.
+model: "flash"
 mainAgent: false
 subagent: true
 tools: [read_file, send_message, search_web]

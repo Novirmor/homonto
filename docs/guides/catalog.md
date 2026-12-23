@@ -179,6 +179,7 @@ pause.
 | `to-implementer` | to | Executes one assignment in one repository and returns edits plus evidence; the coordinator commits. Parallel across repositories, one per checkout. |
 | `to-reviewer` | to | Reviews the implementer's diff; one per lens. |
 | `to-skeptic` | to | Attacks the "it works" claim before archiving. Each completed pass must describe the unchanged final candidate; a code change means a new pass. |
+| `no-explorer` | no | Investigates codebase questions without edits, like the other engine explorers. |
 | `no-implementer` | no | Implements the assigned change and runs the verification the task warrants. No delegation, workflow state, or publication. |
 | `no-reviewer` | no | Reviews one implementation diff for correctness and task conformance. |
 | `no-skeptic` | no | Independently challenges final-candidate claims and evidence when required. Off by default. |
@@ -186,9 +187,10 @@ pause.
 | `h-review` | h | Reviews a PR from a supplied context packet (metadata, diff, linked issues, checks, existing threads); ranked findings. Several run concurrently across PRs or lenses. |
 
 Permissions for each are in [subagents](subagents.md#what-the-shipped-agents-may-do).
-[OpenCode model blocks](configuration.md#agent-models--subagentsnameopencode)
-are required except for `no-skeptic`, which can inherit `no-reviewer`'s model.
-Claude Code agents can inherit the session model.
+[OpenCode models](configuration.md#agent-models--subagentsnameopencode)
+must resolve for each agent; engine roles can share defaults and explorers and
+skeptics can inherit from their engine's implementer or reviewer. Claude Code
+agents can also inherit the session model.
 
 ## Plugins
 

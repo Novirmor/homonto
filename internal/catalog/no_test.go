@@ -23,8 +23,8 @@ func TestNoEngineHasMinimalCatalogSurface(t *testing.T) {
 	if len(no.Commands) != 1 || no.Commands["no"] != "engines/no/commands/no.md" {
 		t.Fatalf("no commands = %#v, want only no", no.Commands)
 	}
-	if len(no.Subagents) != 3 || no.Subagents["no-implementer"] == "" || no.Subagents["no-reviewer"] == "" || no.Subagents["no-skeptic"] == "" {
-		t.Fatalf("no subagents = %#v, want implementer, reviewer and skeptic", no.Subagents)
+	if len(no.Subagents) != 4 || no.Subagents["no-explorer"] == "" || no.Subagents["no-implementer"] == "" || no.Subagents["no-reviewer"] == "" || no.Subagents["no-skeptic"] == "" {
+		t.Fatalf("no subagents = %#v, want explorer, implementer, reviewer and skeptic", no.Subagents)
 	}
 
 	entries, err := c.Expand([]string{"no"})
@@ -38,7 +38,7 @@ func TestNoEngineHasMinimalCatalogSurface(t *testing.T) {
 	}
 
 	skill := hPromptText(t, "skills/no/SKILL.md")
-	for _, want := range []string{"`no` provides three subagents", "`no-implementer`", "`no-reviewer`", "`no-skeptic`"} {
+	for _, want := range []string{"`no` provides four subagents", "`no-explorer`", "`no-implementer`", "`no-reviewer`", "`no-skeptic`"} {
 		if !strings.Contains(skill, want) {
 			t.Errorf("no skill missing %q", want)
 		}

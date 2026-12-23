@@ -778,10 +778,9 @@ func ValidateBashAllowAdd(add string) error {
 
 // validateModels ensures every declared subagent resolves an explicit per-tool
 // model for every tool it is enabled for, and that every model/variant/effort
-// value is one the target tool can actually express. A subagent that lacks a
-// model for an enabled tool fails loading — there is no tier or role default
-// to fall back on, so the agent would otherwise render with no model line at
-// all.
+// value is one the target tool can actually express. An OpenCode subagent that
+// lacks a model after engine role defaults and fallbacks fails loading, rather
+// than rendering with no model line.
 //
 // The must-declare check applies only to builtin: subagents: local:/remote:
 // content is projected verbatim (never rendered through agentfm), so an
@@ -827,7 +826,9 @@ func validateModels(c *Config) error {
 				continue
 			}
 			label := "subagents." + name + "." + tool
-			if err := validateModelSpec(tool, label, sa.ModelOverrideFor(tool), modelRequired(tool)); err != nil {
+			cat, _ := SubagentCatalogName(sa.Source)
+			route := c.SubagentOverridesFor(tool, map[string]bool{cat: true})[cat]
+			if err := validateModelSpec(tool, label, route, modelRequired(tool)); err != nil {
 				return err
 			}
 		}
@@ -865,35 +866,25 @@ func validateModels(c *Config) error {
 				aliases[cat] = entry.Name
 			}
 		}
-		routeByCat := map[string]ModelRoute{}
 		declaredByCat := map[string]bool{}
 		for _, name := range sortedSubagentNames(c) {
 			sa := c.Subagents[name]
-			var cat string
 			if sa.IsTuneOnly() {
-				// A tune-only entry names the catalog agent directly (its
-				// retune target). Its override still applies, but it does
-				// not count as an explicit declaration for the must-declare
-				// check (which the explicit walk owns).
-				cat = name
-			} else {
-				catName, ok := SubagentCatalogName(sa.Source)
-				if !ok {
-					continue
-				}
-				cat = catName
-				// A declaration only covers an expanded agent for tools it
-				// targets. Its override may still be a model source for either
-				// rendered tool, matching engine.subagentRenderContext.
-				if slices.Contains(sa.TargetsOrAll(), tool) {
-					declaredByCat[cat] = true
-				}
+				// Tune-only entries are not explicit declarations.
+				continue
 			}
-			if r := sa.ModelOverrideFor(tool); r.IsSet() {
-				routeByCat[cat] = r
+			cat, ok := SubagentCatalogName(sa.Source)
+			if ok && slices.Contains(sa.TargetsOrAll(), tool) {
+				declaredByCat[cat] = true
 			}
 		}
-		routeByCat["no-skeptic"] = SkepticFallback(routeByCat["no-skeptic"], routeByCat["no-reviewer"])
+		installed := map[string]bool{}
+		for _, e := range expanded {
+			if cat, ok := SubagentCatalogName(e.Resource.Source); ok {
+				installed[cat] = true
+			}
+		}
+		routeByCat := c.SubagentOverridesFor(tool, installed)
 		for _, e := range expanded {
 			cat, ok := SubagentCatalogName(e.Resource.Source)
 			if !ok {

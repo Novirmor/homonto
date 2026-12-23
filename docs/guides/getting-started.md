@@ -153,26 +153,16 @@ scope = "project"
 [subagents.homonto.opencode]
 model = "anthropic/claude-opus-5-5"
 
-# onto specialists
-[subagents.onto-explorer.opencode]
+# Shared by the corresponding roles in onto, to and no.
+[subagents.engine.explorer.opencode]
 model = "anthropic/claude-haiku-5-5"
-[subagents.onto-implementer.opencode]
+[subagents.engine.implementer.opencode]
 model = "anthropic/claude-sonnet-5-5"
-[subagents.onto-reviewer.opencode]
+[subagents.engine.reviewer.opencode]
 model = "anthropic/claude-opus-5-5"
-[subagents.onto-skeptic.opencode]
+[subagents.engine.skeptic.opencode]
 model = "anthropic/claude-opus-5-5"
 variant = "high"
-
-# to specialists
-[subagents.to-explorer.opencode]
-model = "anthropic/claude-haiku-5-5"
-[subagents.to-implementer.opencode]
-model = "anthropic/claude-sonnet-5-5"
-[subagents.to-reviewer.opencode]
-model = "anthropic/claude-opus-5-5"
-[subagents.to-skeptic.opencode]
-model = "anthropic/claude-opus-5-5"
 ```
 
 Use model IDs your OpenCode providers offer. Forget one and the config fails

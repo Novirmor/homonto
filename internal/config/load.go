@@ -41,6 +41,31 @@ func decode(data []byte) (*Config, error) {
 		}
 		return nil, fmt.Errorf("parse config: %w", err)
 	}
+	for name, s := range c.Subagents {
+		hasRoles := s.Explorer != nil || s.Implementer != nil || s.Reviewer != nil || s.Skeptic != nil || s.No != nil || s.To != nil || s.Onto != nil
+		if !hasRoles {
+			continue
+		}
+		if name != "engine" || s.Source != "" || s.Scope != "" || s.Repo != "" || s.Mode != "" || s.Version != "" || s.Digest != "" || len(s.Targets) != 0 || s.IsTuneOnly() {
+			return nil, fmt.Errorf("parse config: nested engine roles are only allowed under [subagents.engine] without an agent declaration")
+		}
+		c.EngineRoleDefaults = EngineRoles{Explorer: s.Explorer, Implementer: s.Implementer, Reviewer: s.Reviewer, Skeptic: s.Skeptic}
+		c.EngineRoleOverrides = map[string]EngineRoles{}
+		for engine, roles := range map[string]*EngineRoles{"no": s.No, "to": s.To, "onto": s.Onto} {
+			if roles != nil {
+				c.EngineRoleOverrides[engine] = *roles
+			}
+		}
+		delete(c.Subagents, name)
+	}
+	for engine, roles := range c.EngineRoleOverrides {
+		if err := validateEngineRoles("subagents.engine."+engine, roles); err != nil {
+			return nil, err
+		}
+	}
+	if err := validateEngineRoles("subagents.engine", c.EngineRoleDefaults); err != nil {
+		return nil, err
+	}
 	// Validate before normalization can trim a model's control characters away.
 	for _, name := range sortedSubagentNames(&c) {
 		for _, tool := range harnessIDs {
@@ -66,6 +91,21 @@ func decode(data []byte) (*Config, error) {
 		}
 	}
 	return &c, nil
+}
+
+func validateEngineRoles(label string, roles EngineRoles) error {
+	for _, name := range []string{"explorer", "implementer", "reviewer", "skeptic"} {
+		r := roles.role(name)
+		if r == nil {
+			continue
+		}
+		for tool, model := range map[string]EngineModelRoute{HarnessOpenCode: r.OpenCode, HarnessClaude: r.Claude, HarnessAntigravity: r.Antigravity} {
+			if err := validateModelSpec(tool, label+"."+name+"."+tool, ModelRoute{Model: model.Model, Variant: model.Variant, Effort: model.Effort}, false); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // migrate folds legacy declaration forms into their current equivalents.

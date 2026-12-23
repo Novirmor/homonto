@@ -123,15 +123,26 @@ resume an active session and dispatch another writer, even on a different port.
 in the compat image: each scenario gives one of homonto's agents a task on a
 real model and checks what it did — its tool calls and what changed on disk,
 never its wording — over several runs, and reports a rate per scenario, not
-pass or fail. Only OpenCode uses a live model, through OpenRouter
-([ADR 0129](../adr/0129-run-online-evals-only-through-openrouter.md)).
-Set `OPENROUTER_API_KEY` in your environment and select a tool-capable model
-explicitly. Runs may cost money. Start with one attempt:
+pass or fail. Only OpenCode uses a live model. Local runs default to
+`opencode/deepseek-v4.1-flash-free` ([ADR 0130](../adr/0130-allow-local-opencode-provider-selection.md)).
+Start with one attempt:
 
 ```sh
-export EVAL_OPENCODE_MODEL='openrouter/<author>/<model>'
 task test:evals:smoke
 ```
+
+To use another tool-capable model, set `EVAL_OPENCODE_MODEL` to its full
+OpenCode ID (`provider/model`). The isolated home does not inherit your
+OpenCode login. If the provider needs an API key, supply `EVAL_API_KEY`
+alongside the model, for example:
+
+```sh
+EVAL_OPENCODE_MODEL=zai-coding-plan/glm-5.3-flash \
+  EVAL_API_KEY="$ZHIPU_API_KEY" EVAL_REPORT=report.md task test:evals:smoke
+```
+
+Other models may incur charges. If the free quota runs out, the run stops
+without switching providers.
 
 `task test:evals` runs every scenario three times by default. `EVAL_RUNS`
 sets attempts per scenario and `EVAL_REPORT` writes the rates as Markdown.

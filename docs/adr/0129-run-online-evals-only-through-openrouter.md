@@ -1,6 +1,6 @@
 # Run online evals only through OpenRouter
 
-- **Status:** Accepted
+- **Status:** Partially superseded by 0130 (local provider selection)
 - **Date:** 2026-12-23
 
 ## Context

@@ -1,7 +1,7 @@
 //go:build evals
 
-// Package evals measures agent behavior on OpenCode via OpenRouter. Run by
-// hand with EVAL_OPENCODE_MODEL and OPENROUTER_API_KEY (ADR 0129). Each
+// Package evals measures agent behavior on OpenCode. Run by hand with
+// optional EVAL_OPENCODE_MODEL and EVAL_API_KEY overrides (ADR 0129). Each
 // scenario reports a rate over EVAL_RUNS attempts, not pass or fail.
 package evals
 
@@ -75,24 +75,33 @@ func (s scenario) config(model string) string {
 	return b.String()
 }
 
-func validateOpenRouter(model, key string) error {
-	id, ok := strings.CutPrefix(model, "openrouter/")
-	if !ok || id == "" || strings.HasPrefix(id, "/") || strings.HasSuffix(id, "/") || strings.ContainsAny(id, " \t\r\n") {
-		return fmt.Errorf("set EVAL_OPENCODE_MODEL to openrouter/<model-id>")
+func evalModel(model, key string) (string, error) {
+	if model == "" {
+		if key != "" {
+			return "", fmt.Errorf("set EVAL_OPENCODE_MODEL explicitly when using EVAL_API_KEY")
+		}
+		return "opencode/deepseek-v4.1-flash-free", nil
 	}
-	if strings.TrimSpace(key) == "" {
-		return fmt.Errorf("set OPENROUTER_API_KEY for online evaluations")
+	provider, id, ok := strings.Cut(model, "/")
+	if !ok || provider == "" || id == "" || strings.Contains(model, "//") || strings.HasSuffix(id, "/") || strings.ContainsAny(model, " \t\r\n") {
+		return "", fmt.Errorf("set EVAL_OPENCODE_MODEL to <provider>/<model-id>")
 	}
-	return nil
+	return model, nil
 }
 
 func runOpenCode(h *harness.Home, model, key, agent, prompt string) (transcript, error) {
 	// Give the provider credential to the service, not to fixture commands.
 	service := *h
-	service.Env = append(h.Env, "OPENROUTER_API_KEY="+key)
+	if key != "" {
+		provider, _, _ := strings.Cut(model, "/")
+		config := fmt.Sprintf(`{"providers":{%q:{"settings":{"apiKey":"{env:EVAL_API_KEY}"}}}}`, provider)
+		service.Env = append(h.Env, "EVAL_API_KEY="+key, "OPENCODE_CONFIG_CONTENT="+config)
+	}
 	service.Service()
 	out, err := h.Run("opencode", "run", "--agent", agent, "--model", model, "--format", "json", prompt)
-	out = strings.ReplaceAll(out, key, "[redacted]")
+	if key != "" {
+		out = strings.ReplaceAll(out, key, "[redacted]")
+	}
 	if err != nil {
 		err = fmt.Errorf("%w: %s", err, tail(out))
 	}
@@ -149,8 +158,9 @@ type result struct {
 }
 
 func TestEvals(t *testing.T) {
-	model, key := os.Getenv("EVAL_OPENCODE_MODEL"), os.Getenv("OPENROUTER_API_KEY")
-	if err := validateOpenRouter(model, key); err != nil {
+	key := os.Getenv("EVAL_API_KEY")
+	model, err := evalModel(os.Getenv("EVAL_OPENCODE_MODEL"), key)
+	if err != nil {
 		t.Fatal(err)
 	}
 	runs := 3

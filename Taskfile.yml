@@ -79,11 +79,11 @@ tasks:
     cmd: ./scripts/compat.sh {{.CLI_ARGS}}
 
   test:evals:
-    desc: Online OpenCode evals via OpenRouter (requires OPENROUTER_API_KEY and EVAL_OPENCODE_MODEL; may incur charges)
+    desc: Online OpenCode evals (defaults to free DeepSeek V4.1 Flash; other models may incur charges)
     cmd: ./scripts/evals.sh {{.CLI_ARGS}}
 
   test:evals:smoke:
-    desc: One online OpenCode / OpenRouter attempt at an uncommitted edit
+    desc: One online OpenCode attempt at an uncommitted edit
     cmd: EVAL_RUNS=1 ./scripts/evals.sh -run '^TestEvals$/^opencode$/^implementer_leaves_the_commit_to_the_coordinator$'
 
   lanes-check:

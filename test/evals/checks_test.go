@@ -9,20 +9,25 @@ import (
 	"github.com/Novirmor/homonto/test/harness"
 )
 
-const testModel = "openrouter/example/model"
+const testModel = "example/vendor/model"
 
-func TestOpenRouterOnly(t *testing.T) {
+func TestEvalModel(t *testing.T) {
 	t.Parallel()
-	for _, model := range []string{"", "opencode/free", "anthropic/test", "openrouter/", "openrouter//", "openrouter/ "} {
-		if validateOpenRouter(model, "fake") == nil {
+	for _, model := range []string{"no-provider", "/model", "provider/", "p//model", "p/a/", "p/a b"} {
+		if _, err := evalModel(model, ""); err == nil {
 			t.Errorf("accepted %q", model)
 		}
 	}
-	if validateOpenRouter(testModel, "") == nil {
-		t.Fatal("accepted missing credential")
+	if got, err := evalModel("", ""); err != nil || got != "opencode/deepseek-v4.1-flash-free" {
+		t.Fatalf("default model = %q, %v", got, err)
 	}
-	if err := validateOpenRouter(testModel, "fake"); err != nil {
-		t.Fatal(err)
+	if _, err := evalModel("", "secret"); err == nil {
+		t.Fatal("would send a key to an implicit provider")
+	}
+	for _, model := range []string{"zai-coding-plan/glm-5.3-flash", testModel} {
+		if got, err := evalModel(model, "secret"); err != nil || got != model {
+			t.Errorf("model = %q, %v; want %q", got, err, model)
+		}
 	}
 }
 

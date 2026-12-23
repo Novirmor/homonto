@@ -5,7 +5,19 @@ release page for a tag shows only that release's notes
 ([`docs/release-notes.md`](docs/release-notes.md)) plus the generated commit
 list. Release candidates are folded into their stable release.
 
-## Unreleased
+## v0.40.0 — Shared engine roles and evidence-bound delivery
+
+All three binaries are stamped v0.40.0. The embedded catalog is 0.40.0
+(onto 0.30.0, to 0.27.0, h 0.18.0, no 0.5.0 and four experts at 0.1.0).
+
+- Share engine role models and variants through
+  `[subagents.engine.<role>.<harness>]`; override individual engines through
+  `[subagents.engine.<engine>.<role>.<harness>]`. Existing per-agent blocks
+  retain precedence. Workflow subagents remain separately configured.
+- `no` now includes a read-only `no-explorer`. Across engines, an explorer
+  without a model inherits its implementer's model and a skeptic inherits its
+  reviewer's, including variant or effort. On Claude and Antigravity this may
+  replace inherited session defaults with the paired role's explicit model.
 
 - **Breaking (`onto`):** `onto light`, `/onto-light` and `onto advance --to
   build` are retired. Run `onto set workflow <change> full` to resume a legacy

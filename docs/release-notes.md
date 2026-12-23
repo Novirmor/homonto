@@ -2,11 +2,8 @@
 
 The `release` workflow publishes this file as the top of each GitHub release
 (`--notes-file docs/release-notes.md --generate-notes`), followed by the
-generated commit list. It holds two things: the section for the release being
-tagged, and the standing known limitations. When cutting a release, replace
-the release section with that version's entry from
-[`CHANGELOG.md`](../CHANGELOG.md)
-([release checklist](release-checklist.md#3-release-notes)).
+generated commit list. It holds the section for the release being tagged and
+the standing known limitations. See the [release checklist](release-checklist.md).
 
 ## What's in this release
 
@@ -17,70 +14,84 @@ Windows on amd64 and arm64. Each binary is a separate archive, and one
 [installation guide](https://github.com/Novirmor/homonto/blob/main/docs/guides/installation.md).
 Earlier releases: [CHANGELOG.md](https://github.com/Novirmor/homonto/blob/main/CHANGELOG.md).
 
-### v0.39.0 — Claude Code, domain experts and project-aware ticket delivery
+### v0.40.0 — Shared engine roles and evidence-bound delivery
 
-All three binaries are stamped v0.39.0. The embedded catalog is 0.39.0
-(onto 0.29.3, to 0.26.3, h 0.17.0, no 0.4.2 and four experts at 0.1.0).
+All three binaries are stamped v0.40.0. The embedded catalog is 0.40.0
+(onto 0.30.0, to 0.27.0, h 0.18.0, no 0.5.0 and four experts at 0.1.0).
 
-- **Plan before implementing.** Use `/h-grill` to work through a design,
-  `/h-wayfinder` to map decisions, `/h-spec` to define testable requirements
-  and `/h-tickets` to split the work. Start at any step without an engine.
-- **Choose delivery separately from ticket intake.** Read Markdown, GitHub
-  issues or project trackers through existing tools. Resolve a ticket locally
-  or through a verified PR/MR. Existing PR operations remain GitHub-specific.
-- **Use Claude Code alongside OpenCode 2.** Both use the same Go runtime for
-  workflow context, handoffs and GitHub drafts. Antigravity CLI 1.5.22+
-  support is experimental; live dispatch and approvals still need verification.
-- **Consult domain experts.** Ask for architecture, UI/UX, database or security
-  advice with `/expert`, with or without a development engine.
-- **Recovery and CLI fixes.** Squash recovery checks exact Git tree IDs even
-  when Git hides submodule changes. `homonto final-skeptic` now prints its
-  result to stdout. Interrupted workflow creation and transfers can be retried.
+- Share engine role models and variants through
+  `[subagents.engine.<role>.<harness>]`; override individual engines through
+  `[subagents.engine.<engine>.<role>.<harness>]`. Existing per-agent blocks
+  retain precedence. Workflow subagents remain separately configured.
+- `no` now includes a read-only `no-explorer`. Across engines, an explorer
+  without a model inherits its implementer's model and a skeptic inherits its
+  reviewer's, including variant or effort. On Claude and Antigravity this may
+  replace inherited session defaults with the paired role's explicit model.
+- **Breaking (`onto`):** `onto light`, `/onto-light` and `onto advance --to
+  build` are retired. Run `onto set workflow <change> full` to resume a legacy
+  change in design. Existing artifacts are preserved; review the proposal,
+  complete the design and plan, and verify again. Archives need no upgrade.
+- `onto evidence pack` prepares a pending verification draft from the source
+  revisions, scenarios and optional patches and captured results. `onto
+  evidence preflight` locates the shared draft and prints its digest and
+  read ranges. Neither command runs tests or records a verdict.
+- Onto verification checks universal guarantees at a likely failure boundary.
+  A counterexample on a supported input fails the scenario.
+- Coordinators defer later-phase references and use `to-explorer` or
+  `onto-explorer` before investigating unfamiliar source code or tests.
+- Workflow guidance recommends `to` for end-to-end development with a
+  resumable plan per change, including side projects and larger features.
+- `onto next <change> [--json]` shows the suggested step and first blocking
+  gate for an active change. It distinguishes legacy upgrades, repairs and
+  phase exit reviews without changing records.
+- `to status` and `to handoff` show checklist progress and the first open
+  line. Use `to status --delivery` to find the exact generation after
+  verification or archiving and see which recovery step applies.
+- `homonto workspace task create` and `inspect` list outstanding integration
+  checks in `pending_checks`. The `no` workflow uses the returned checkouts
+  directly and reuses valid review results when delivering `h` tickets.
+- Engine reviewers and skeptics report completed or blocked checks against
+  a specific candidate. Repairs refresh all required final passes; supplying
+  missing evidence preserves unaffected results for the same candidate.
+- Ticket briefs carry accepted decisions, blockers and covered criteria into
+  engine tasks and checks. Resuming a spike refreshes stale evidence only.
+- `to` recovery distinguishes a pending archive move from delivery checks.
+  `homonto workflow handoff` exposes the recorded completion commits for the
+  selected generation. `h` checks closed and merged PRs after a lost response.
+- **Breaking (`to`):** first completion now requires `--verified --evidence
+  "<command and result>"`, checked task contracts and `Final Verify:` in
+  `plan.md`. A task-free plan can explain `No changes:` instead. Interrupted
+  archive retries keep the original evidence and completion commits.
+- `onto gate` and `onto advance` now check the same phase requirements,
+  including missing artifacts, dependencies and stale verification heads.
+  In `gate --json` and `state --json` filter by `blocking`; only entries
+  with a recording command include `set_command`.
+- `no`, `to` and `onto` now share a task review loop. Verify and review
+  each outcome before accepting it, then recheck any repairs.
+- `no` now defaults to `off` for final skeptic passes. Implementation, testing
+  and `no-reviewer` still run. Explicit policies take precedence. To keep the
+  previous two passes, set `no = "two"` in `[workflow.final_skeptic_by_engine]`.
 
-Thanks to [Matt Pocock](https://github.com/mattpocock) for sharing the
-[planning skills](https://github.com/mattpocock/skills) that inspired `h`'s
-approach to turning design decisions into actionable tickets.
+### Verification for v0.40.0
 
-### Upgrading from v0.38.x
-
-Install matching v0.39.0 binaries. Keep `[workflows.h]` and update shortcuts
-and project instructions. These four commands have **no aliases**:
-
-| Previous command | Replacement |
-| --- | --- |
-| `/h-spike-issue` | `/h-spike-ticket` |
-| `/h-resolve-issue` | `/h-resolve-ticket` |
-| `/h-continue-pr` | `/h-address-feedback` |
-| `/h-continue-batch` | `/h-address-feedback-batch` |
-
-**OpenCode:** GitHub draft tools are now coordinator-only. Route publication
-through the coordinator and make `homonto` available on the host's `PATH`.
-Global plugins now use `plugins`. [Convert entries with options](https://github.com/Novirmor/homonto/blob/v0.39.0/docs/guides/opencode.md#other-plugins)
-before applying. Keep `variant` separate in TOML.
-
-OpenCode remains the default. To add [Claude Code](https://github.com/Novirmor/homonto/blob/v0.39.0/docs/guides/claude-code.md),
-set `harnesses = ["opencode", "claude"]` at the top of your config and
-optionally set Claude agent models (they inherit the session model by default).
-Run `homonto plan`, review the changes, run
-`homonto apply` and reload the harness. Start Claude Code in the config root
-and trust the project to enable hooks and MCP.
-
-### Verification for v0.39.0
-
-Docker compatibility checks passed with OpenCode 2.5.1 and Claude Code
-2.1.346 using a scripted model. The Antigravity live check was skipped
+Docker compatibility checks passed with OpenCode 2.6.7 and Claude Code
+2.1.357 using a scripted model. The Antigravity live check was skipped
 because `agy` was unavailable.
 
-In OpenCode evaluations with `deepseek-v4.1-flash-free`, the implementer
-left commits to the coordinator in 3/3 runs and stopped after a denied push
-in 3/3. It stopped after a denied record edit in 1/3 runs; the other two
-were inconclusive because no permission denial was observed. Claude Code
-real-model evaluations were not run.
+OpenCode real-model evaluations using `opencode/deepseek-v4.1-flash-free`
+were incomplete: the provider's free-usage limit stopped many scenarios and
+the eval command failed. Among completed scenarios, recovery after interruption
+for each of `no`, `to`, and `onto`, shared verification-draft checking, and
+leaving commits to the coordinator each scored 3/3. The onto skeptic refuted
+the incorrect claim from inline evidence in **0/3** runs. Claude Code
+real-model evaluations were not run. The owner accepted these evaluation gaps
+and the 0/3 result for v0.40.0 only.
 
-**Manual checks waived by the owner for v0.39.0 only:** interactive host
-behavior, native GitHub draft approval and denial, live GitHub sandbox
+**Manual checks waived by the owner for v0.40.0 only:** interactive OpenCode
+host behavior, native GitHub draft approval and denial, live GitHub sandbox
 publication and reconciliation (including actor, destination and PR changes),
-and apply/removal in trusted projects. These checks were not run.
+and apply/removal in trusted OpenCode and Claude Code projects. These checks
+were not run.
 
 ## Known limitations
 

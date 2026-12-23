@@ -1,6 +1,6 @@
 name = "no"
 kind = "engine"
-version = "0.4.2"
+version = "0.5.0"
 description = "Minimal model-directed development and review engine"
 
 [dependencies]

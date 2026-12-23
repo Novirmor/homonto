@@ -12,8 +12,9 @@ decisions, proceed without a plan or another question. For `h`, reuse its ticket
 checkout decisions and delivery target.
 
 Read `references/workspace.md` when generated, otherwise inspect the active
-configuration. Check the affected checkouts. Inspect unclear behavior directly;
-`no` has no explorer. Read only the relevant policy sections for the selected
+configuration. Check the affected checkouts. Dispatch `no-explorer` for independent
+codebase questions when useful, supplying the repository and absolute checkout;
+follow worker availability if it cannot be dispatched. Read only the relevant policy sections for the selected
 checkout and endpoint. For schema 2 with declared repos,
 use the [workspace steps](#workspace-steps) even for one repository.
 

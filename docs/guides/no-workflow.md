@@ -21,9 +21,9 @@ model = "anthropic/claude-sonnet-5-5"
 model = "anthropic/claude-opus-5-5"
 ```
 
-This installs the `no` and shared `homonto` skills, the `/no` command, and the three agents. When
-no separate skeptic model is configured, `no-skeptic` inherits
-the pinned `no-reviewer` model and its variant. It does
+This installs the `no` and shared `homonto` skills, the `/no` command, and four agents.
+Without separate role models, `no-explorer` inherits the implementer's model
+and variant, and `no-skeptic` inherits the reviewer's. It does
 **not** install the `homonto` coordinator; `/no` runs in your current agent.
 Install `onto`, `to`, or `h` alongside to get the coordinator as well.
 

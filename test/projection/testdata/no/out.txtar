@@ -5,6 +5,7 @@ opencode:
   + skill.grilling = $ROOT/repo/.opencode/skills/grilling -> ../../.homonto/catalog/skills/grilling
   + skill.homonto = $ROOT/repo/.opencode/skills/homonto -> ../../.homonto/catalog/skills/homonto
   + skill.no = $ROOT/repo/.opencode/skills/no -> ../../.homonto/catalog/skills/no
+  + subagent.no-explorer = $ROOT/repo/.opencode/agent/no-explorer.md -> ../../.homonto/catalog/subagents/no-explorer.md
   + subagent.no-implementer = $ROOT/repo/.opencode/agent/no-implementer.md -> ../../.homonto/catalog/subagents/no-implementer.md
   + subagent.no-reviewer = $ROOT/repo/.opencode/agent/no-reviewer.md -> ../../.homonto/catalog/subagents/no-reviewer.md
   + subagent.no-skeptic = $ROOT/repo/.opencode/agent/no-skeptic.md -> ../../.homonto/catalog/subagents/no-skeptic.md
@@ -15,9 +16,11 @@ claude:
   + skill.grilling = $ROOT/repo/.claude/skills/grilling -> ../../.homonto/catalog/skills/grilling
   + skill.homonto = $ROOT/repo/.claude/skills/homonto -> ../../.homonto/catalog/skills/homonto
   + skill.no = $ROOT/repo/.claude/skills/no -> ../../.homonto/catalog/skills/no
+  + subagent.no-explorer = $ROOT/repo/.claude/agents/no-explorer.md -> ../../.homonto/catalog/subagents/no-explorer.md
   + subagent.no-implementer = $ROOT/repo/.claude/agents/no-implementer.md -> ../../.homonto/catalog/subagents/no-implementer.md
   + subagent.no-reviewer = $ROOT/repo/.claude/agents/no-reviewer.md -> ../../.homonto/catalog/subagents/no-reviewer.md
   + subagent.no-skeptic = $ROOT/repo/.claude/agents/no-skeptic.md -> ../../.homonto/catalog/subagents/no-skeptic.md
+-- repo/.claude/agents/no-explorer.md -> ../../.homonto/catalog/subagents/no-explorer.claude.md --
 -- repo/.claude/agents/no-implementer.md -> ../../.homonto/catalog/subagents/no-implementer.claude.md --
 -- repo/.claude/agents/no-reviewer.md -> ../../.homonto/catalog/subagents/no-reviewer.claude.md --
 -- repo/.claude/agents/no-skeptic.md -> ../../.homonto/catalog/subagents/no-skeptic.claude.md --
@@ -69,6 +72,63 @@ claude:
 -- repo/.homonto/catalog/skills/no/SKILL.md (catalog) --
 -- repo/.homonto/catalog/skills/no/references/execution.md (catalog) --
 -- repo/.homonto/catalog/skills/no/references/tooling.md (catalog) --
+-- repo/.homonto/catalog/subagents/no-explorer.claude.md (frontmatter) --
+name: "no-explorer"
+description: Use to answer questions about how a codebase works or to locate where behavior lives, by reading across many files and returning conclusions rather than raw dumps. Read-only, so dispatch one per independent question concurrently rather than serializing them.
+disallowedTools: Edit, Write, MultiEdit, NotebookEdit, Bash, AskUserQuestion, Agent, Task, mcp__homonto
+maxTurns: 120
+homonto_policy (decoded):
+  external:
+    "$ROOT/repo/.claude/skills/grilling"
+    "$ROOT/repo/.claude/skills/homonto"
+    "$ROOT/repo/.claude/skills/no"
+    "$ROOT/repo/.homonto/catalog/skills/grilling"
+    "$ROOT/repo/.homonto/catalog/skills/homonto"
+    "$ROOT/repo/.homonto/catalog/skills/no"
+    "$ROOT/repo/docs"
+  scoped: true
+-- repo/.homonto/catalog/subagents/no-explorer.md (frontmatter) --
+name: no-explorer
+description: Use to answer questions about how a codebase works or to locate where behavior lives, by reading across many files and returning conclusions rather than raw dumps. Read-only, so dispatch one per independent question concurrently rather than serializing them.
+mode: subagent
+# Neutral capability intent rendered by internal/agentfm. Exploration denies
+# edits and shell commands so concurrent explorers hold no workspace write
+# handle. The installer picks its model ([subagents.no-explorer.<tool>]).
+homonto:
+  steps: 120
+  read_only: true
+  bash: false
+  network: true
+  dialogs: false
+  spawn: []
+-- repo/.homonto/catalog/subagents/no-explorer.opencode.md (frontmatter) --
+name: "no-explorer"
+description: Use to answer questions about how a codebase works or to locate where behavior lives, by reading across many files and returning conclusions rather than raw dumps. Read-only, so dispatch one per independent question concurrently rather than serializing them.
+mode: subagent
+model: "anthropic/claude-sonnet-5-5"
+steps: 120
+permissions:
+  - {action: edit, resource: "*", effect: deny}
+  - {action: shell, resource: "*", effect: deny}
+  - {action: webfetch, resource: "*", effect: allow}
+  - {action: websearch, resource: "*", effect: allow}
+  - {action: external_directory, resource: "*", effect: deny}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/grilling/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/homonto/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/no/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/grilling/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/homonto/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/no/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/docs/**", effect: allow}
+  - {action: question, resource: "*", effect: deny}
+  - {action: subagent, resource: "*", effect: deny}
+  - {action: homonto_status, resource: "*", effect: deny}
+  - {action: homonto_handoff, resource: "*", effect: deny}
+  - {action: homonto_read, resource: "*", effect: deny}
+  - {action: homonto_github_draft, resource: "*", effect: deny}
+  - {action: homonto_github_status, resource: "*", effect: deny}
+  - {action: homonto_github_publish, resource: "*", effect: deny}
+  - {action: homonto_github_read, resource: "*", effect: deny}
 -- repo/.homonto/catalog/subagents/no-implementer.claude.md (frontmatter) --
 name: "no-implementer"
 description: Implement the assigned change and run the verification the task warrants. It writes code but does not delegate, manage workflow state, or publish.
@@ -1213,6 +1273,7 @@ claude projsetting.hooks.PreToolUse {"kind":"direct"}
 claude skill.grilling {"kind":"direct"}
 claude skill.homonto {"kind":"direct"}
 claude skill.no {"kind":"direct"}
+claude subagent.no-explorer {"kind":"direct"}
 claude subagent.no-implementer {"kind":"direct"}
 claude subagent.no-reviewer {"kind":"direct"}
 claude subagent.no-skeptic {"kind":"direct"}
@@ -1221,9 +1282,11 @@ opencode command.no {"kind":"framework","framework":"no","provider":"no","source
 opencode skill.grilling {"kind":"direct","source":"builtin:grilling","scope":"project"}
 opencode skill.homonto {"kind":"framework","framework":"no","provider":"no","source":"builtin:homonto","scope":"project"}
 opencode skill.no {"kind":"framework","framework":"no","provider":"no","source":"builtin:no","scope":"project"}
+opencode subagent.no-explorer {"kind":"framework","framework":"no","provider":"no","source":"builtin:no-explorer","scope":"project"}
 opencode subagent.no-implementer {"kind":"framework","framework":"no","provider":"no","source":"builtin:no-implementer","scope":"project"}
 opencode subagent.no-reviewer {"kind":"framework","framework":"no","provider":"no","source":"builtin:no-reviewer","scope":"project"}
 opencode subagent.no-skeptic {"kind":"framework","framework":"no","provider":"no","source":"builtin:no-skeptic","scope":"project"}
+-- repo/.opencode/agent/no-explorer.md -> ../../.homonto/catalog/subagents/no-explorer.opencode.md --
 -- repo/.opencode/agent/no-implementer.md -> ../../.homonto/catalog/subagents/no-implementer.opencode.md --
 -- repo/.opencode/agent/no-reviewer.md -> ../../.homonto/catalog/subagents/no-reviewer.opencode.md --
 -- repo/.opencode/agent/no-skeptic.md -> ../../.homonto/catalog/subagents/no-skeptic.opencode.md --

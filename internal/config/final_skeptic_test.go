@@ -119,7 +119,7 @@ func TestNoSkepticModelFallback(t *testing.T) {
 		{ModelRoute{Variant: "low"}, "provider/reviewer", "low"},
 		{ModelRoute{Model: "provider/other"}, "provider/other", ""},
 	} {
-		got := SkepticFallback(tc.skeptic, reviewer)
+		got := roleFallback(tc.skeptic, reviewer)
 		if got.Model != tc.model || got.Variant != tc.variant {
 			t.Errorf("got %+v", got)
 		}

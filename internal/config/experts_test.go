@@ -83,7 +83,7 @@ scope = "project"`)
 
 func TestExpertsComposeWithEveryEngine(t *testing.T) {
 	for engine, agents := range map[string][]string{
-		"no":   {"no-implementer", "no-reviewer", "no-skeptic"},
+		"no":   {"no-explorer", "no-implementer", "no-reviewer", "no-skeptic"},
 		"to":   {"to-explorer", "to-implementer", "to-reviewer", "to-skeptic"},
 		"onto": {"onto-explorer", "onto-implementer", "onto-reviewer", "onto-skeptic"},
 	} {

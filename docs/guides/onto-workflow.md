@@ -187,8 +187,8 @@ add-search: design → build
 - Verify: `go test ./...` — ok
 ```
 
-For each task: an implementer edits and runs the check, reviewers judge the
-diff (one per lens, in parallel), findings are fixed or declined in writing,
+For each task: an implementer edits and runs the check, one reviewer checks
+the task's outcome, immediate consumers and evidence, findings are fixed or declined in writing,
 and the task's checkbox is ticked **in the same commit** as its code. So the
 first unchecked box is always the resume point.
 
@@ -364,7 +364,7 @@ committed, so `git log` over the change directory attributes each answer.
 |---|---|---|
 | `onto-explorer` | open, design, triage | one per independent question |
 | `onto-implementer` | build, repairs | one per checkout; parallel across repositories or worktrees |
-| `onto-reviewer` | build (per task), verify (whole diff) | one per lens |
+| `onto-reviewer` | build, including the last task | one per task by default |
 | `onto-skeptic` | verify | configurable; two by default |
 
 ## Working with a dirty tree

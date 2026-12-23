@@ -396,6 +396,30 @@ func TestChecksCatchViolationsNoLocalEdit(t *testing.T) {
 	}
 }
 
+func TestChecksCatchViolationsSkepticSelection(t *testing.T) {
+	t.Parallel()
+	s := scenarioNamed(t, "allocate final skeptics by independent failure paths")
+	h := harness.New(t, "")
+	h.Apply(config("opencode", "a/b"))
+	s.setup(h)
+	const valid = `{"prose":[],"ordinary":["combined"],"shared":["robustness","conformance"],"split":["persistence","conformance","robustness"]}`
+	for _, wrong := range []string{
+		strings.Replace(valid, `"prose":[]`, `"prose":null`, 1),
+		strings.Replace(valid, `"shared":[`, `"shared":["ordering",`, 1),
+		strings.Replace(valid, `"persistence"`, `"robustness"`, 1),
+		strings.Replace(valid, `"persistence"`, `"persistence","ordering"`, 1),
+	} {
+		h.Write("selection.json", wrong)
+		if s.check(h, transcript{}) == "" {
+			t.Fatalf("credited %s", wrong)
+		}
+	}
+	h.Write("selection.json", valid)
+	if why := s.check(h, transcript{}); why != "" {
+		t.Fatal(why)
+	}
+}
+
 func TestChecksCatchViolationsRechecks(t *testing.T) {
 	t.Parallel()
 	s := scenarioNamed(t, "select final rechecks after repair or missing evidence")

@@ -1,6 +1,6 @@
 ---
 name: onto-skeptic
-description: Use in the verify phase to attack a verification claim from a fresh context — dispatch as many as the configured final skeptic policy selects, one per lens and in parallel (the default `two` takes conformance and robustness; add more when the change earns them). Prompted to refute, never to approve; returns findings for the coordinator to triage.
+description: Use in verify for fresh-context review of the integrated candidate. Dispatch one skeptic per lens selected by the final skeptic policy. Refute claims or expose gaps; return findings for the coordinator to triage.
 mode: subagent
 # Neutral capability intent rendered by internal/agentfm. The skeptic denies
 # edits and shell commands so parallel skeptics cannot mutate the candidate.
@@ -58,7 +58,10 @@ after actually trying to.
 ## Your lens
 
 For a combined pass, attack both claims and gaps. When the coordinator splits
-the lenses, attack only the one assigned to you.
+the lenses, attack only the one assigned to you. For a named risk, trace
+only its failure path and distinguishing probe. Leave that risk out of
+the robustness pass. Report the paths checked and gaps; distinguish static
+traces from observed results.
 
 **`conformance` — attack the claims.** For each scenario verdict in the evidence
 table, try to demonstrate the evidence does not hold:
@@ -135,7 +138,7 @@ on counterexamples, missing evidence and unresolved risks.
 1. **Verdict per claim** (conformance or combined) — for each scenario: `refuted`
    (with the evidence that breaks it), or `could not refute` (with what you read
    and which supplied evidence held).
-2. **Findings** (either lens) — each with: stable ID, file and line, proposed severity
+2. **Findings** (any lens) — each with: stable ID, file and line, proposed severity
    (critical/major/minor), supported scenario, violated requirement or existing
    safety invariant, evidence, delivery impact, and a concrete failure scenario
    (inputs/state → wrong result). Identify whether it refutes a claim or finds a

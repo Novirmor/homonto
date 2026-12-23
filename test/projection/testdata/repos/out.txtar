@@ -2510,7 +2510,7 @@ permissions:
   - {action: homonto_github_read, resource: "*", effect: deny}
 -- repo/.homonto/catalog/subagents/to-reviewer.claude.md (frontmatter) --
 name: "to-reviewer"
-description: Use to review the implementer's diff for correctness, security, and clarity before it lands; reports findings ranked by severity. Read-only, so several may run concurrently on one diff — give each a distinct lens instead of dispatching the same review twice.
+description: Run a focused, read-only review of one task diff against its contract, immediate consumers and verification evidence.
 disallowedTools: Edit, Write, MultiEdit, NotebookEdit, Bash, AskUserQuestion, Agent, Task, mcp__homonto
 maxTurns: 120
 homonto_policy (decoded):
@@ -2561,7 +2561,7 @@ homonto_policy (decoded):
   scoped: true
 -- repo/.homonto/catalog/subagents/to-reviewer.md (frontmatter) --
 name: to-reviewer
-description: Use to review the implementer's diff for correctness, security, and clarity before it lands; reports findings ranked by severity. Read-only, so several may run concurrently on one diff — give each a distinct lens instead of dispatching the same review twice.
+description: Run a focused, read-only review of one task diff against its contract, immediate consumers and verification evidence.
 mode: subagent
 # Neutral capability intent rendered by internal/agentfm. The reviewer denies
 # edits and shell commands, spawns nothing, and receives the diff from its
@@ -2575,7 +2575,7 @@ homonto:
   spawn: []
 -- repo/.homonto/catalog/subagents/to-reviewer.opencode.md (frontmatter) --
 name: "to-reviewer"
-description: Use to review the implementer's diff for correctness, security, and clarity before it lands; reports findings ranked by severity. Read-only, so several may run concurrently on one diff — give each a distinct lens instead of dispatching the same review twice.
+description: Run a focused, read-only review of one task diff against its contract, immediate consumers and verification evidence.
 mode: subagent
 model: "anthropic/claude-opus-5-5"
 steps: 120

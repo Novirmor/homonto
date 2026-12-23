@@ -69,18 +69,19 @@ source-only implementer to edit records. Source tasks use the loop below.
    [verification policy](../homonto/references/execution.md#candidate-bound-verification).
    Check for the expected passing signal. An empty test selection is not a
    verified outcome.
-3. **Review the candidate.** With dispatch available, send `to-reviewer` the original task contract, the resulting
-   diff, and the verification result. Ask it to judge both correctness and
-   whether the stated outcome is actually complete. Reviewers are read-only and
-   may run concurrently — on a task worth more than one angle, dispatch several
-   at once with distinct lenses (correctness, security, completeness) rather
-   than one after another. Always **after** the implementer returns, never
-   alongside it: reviewing a tree still being written reviews nothing.
+3. **Review the task.** Once the writer stops, dispatch one read-only
+   `to-reviewer` per task by default. Supply the original task contract,
+   exact candidate diff and verification result. Check acceptance, the
+   immediate consumer and whether the check would catch a plausible wrong
+   result. Limit context to direct dependencies and interfaces affected by
+   this task. Honor explicit review requirements. Leave full integrated
+   review to the final skeptic in `to-done`.
 4. **Act on findings.** Apply shared [review triage](../homonto/references/review-triage.md).
    Fix confirmed in-scope findings before moving on
    (re-dispatch the implementer for substantial fixes; apply trivial ones
    directly). Reverify affected behavior and return the repaired candidate to
-   review before checkoff. Declined findings are recorded with a reason under `## Notes` in
+   review before checkoff, focusing on the fix and nearby regressions.
+   Declined findings are recorded with a reason under `## Notes` in
    `plan.md` — never silently dropped.
 5. **Check off the task** only when its stated outcome is present and its exact
    verification has the expected result. Resolve technical subagent questions

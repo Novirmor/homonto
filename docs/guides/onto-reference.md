@@ -308,7 +308,7 @@ Before dispatching skeptics, put reviewed, shareable evidence in the active
 change's `verification.md`. Keep a single `Result: pending` line. The command
 reads that regular file during verify or close and prints its absolute path,
 SHA-256 and 1-based inclusive line ranges of at most 8 KiB each. An oversized
-line must be split into readable sections. Use the same ranges for both lenses.
+line must be split into readable sections. Use the same ranges for every lens.
 
 The check uses the workflow records root, including when it is separate from
 the source. It neither grants access nor tests harness permissions. Confirm

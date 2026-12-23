@@ -29,6 +29,7 @@ projection internal/catalog/catalog_test.go
 projection internal/catalog/commands_embed_test.go wording
 projection internal/catalog/compat_test.go
 projection internal/catalog/delivery_policy_test.go wording
+projection internal/catalog/engine_review_test.go wording
 projection internal/catalog/entry_consistency_test.go wording
 projection internal/catalog/expand_test.go
 projection internal/catalog/experts_test.go

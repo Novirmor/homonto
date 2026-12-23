@@ -59,7 +59,11 @@ return a `Permission block` to the coordinator: the tool, exact command or
 resource, the denial text, why the work needs it, and what is already done.
 Never retry, rephrase or switch tools to get around it.
 
-Work the claims first, then the gaps — in that order, one pass.
+Review the integrated change across tasks, following the assigned lens.
+For a combined pass work claims then gaps. For conformance work only claims;
+for robustness work only gaps outside any separately assigned risk. For a
+named risk, trace only its failure path and distinguishing probe. Report the
+paths checked and gaps; distinguish static traces from observed results.
 
 **Attack the claims.** For each "it works" statement in the coordinator's summary,
 the verification output, or the reviewer dispositions:

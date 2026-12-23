@@ -19,9 +19,9 @@ defects self-review missed).
 
 ## Skeptic lenses
 
-Each is the **`onto-skeptic`** subagent that ships with onto. When two are
-required, dispatch concurrently with `conformance` and `robustness` lenses;
-for one, assign both claims and gaps to a single skeptic. It denies edits and shell
+Give each **`onto-skeptic`** its [whole-change assignment](../../homonto/references/final-skeptic.md#whole-change-review).
+For one, combine claims and gaps. For two or three, dispatch `conformance`,
+`robustness` and any selected risk lens concurrently. The worker denies edits and shell
 commands so parallel skeptics cannot mutate the candidate. The coordinator
 runs any exact probes they request and returns the literal output for a fresh
 pass.
@@ -84,42 +84,30 @@ approving skeptic has failed its job; "I could not refute X because
    data-loss and credential-exposure paths in local development; it does not
    import unrelated production deployment requirements.
 
-## More than two
+## Third lens under `auto`
 
-Skeptics deny edits and shell commands. Add bounded, distinct lenses when their
-expected coverage justifies the latency, context and token cost, in the same parallel
-batch and named in the report's Adversarial section:
+Only when the shared policy selects three, name one distinct failure path,
+its probe and the lens in the report's Adversarial section. Examples:
 
 - **abuse** — drive the shipped behavior as a hostile user would: untrusted
-  input, secrets, path traversal, privilege, deletion and overwrite paths. Add
-  for anything touching the projection engine, remote sources, or file removal.
+   input, secrets, path traversal, privilege, deletion and overwrite paths.
 - **data/migration** — existing state written by an older version, partial
-  writes, crash points, rollback. Add for any schema or state-format change.
+   writes, crash points, rollback.
 - **compatibility** — take a user's existing file or command and break it: a
   public API, config key, or CLI flag that changed shape without a stated
-  migration. Add for anything a user's file could reference.
+   migration.
 
-Redundant lenses waste tokens and bury real findings in agreement; a lens
-that cannot name what it would look for is not a lens. Two skeptics with
-distinct angles beat four that overlap.
-
-### Skeptic lenses are not reviewer lenses
-
-`onto-reviewer` in build also works "by lens" (correctness, security,
-contract/scope, clarity) and the two sets must not be confused, because they
-ask different questions of different material:
+### Task review and final review
 
 | | `onto-reviewer`, in build | `onto-skeptic`, in verify |
 |---|---|---|
-| Material | the diff, as written | the built system, running |
+| Material | the task diff and immediate consumers | the integrated change and its evidence |
 | Question | is this code right? | is the evidence true? |
 | Output | findings on the change | refutations of a claim |
 
-A reviewer's `security` lens reads the new code for defects. A skeptic's
-`abuse` lens tries to make the finished thing misbehave. Running one does not
-discharge the other, and a skeptic dispatched with a reviewer's lens name will
-re-read the diff instead of attacking the claim — which is why the names here
-are deliberately different words.
+A task reviewer checks a changed permission guard. A skeptic checks whether
+the finished system enforces that permission through every supported entry
+point. Running one does not discharge the other.
 
 ## Triage (coordinator, into the report)
 

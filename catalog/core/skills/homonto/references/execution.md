@@ -34,7 +34,7 @@ decision cannot be recovered, ask for that decision rather than guessing.
 ## Task loop
 
 Use this loop for each independently verifiable outcome in `no`, `to`, and
-both `onto` workflows. Keep the engine's existing task and evidence format.
+`onto`. Keep the engine's existing task and evidence format.
 Apply [worker availability](#worker-availability) separately to implementation
 and review. Direct implementation changes who edits, not who reviews.
 
@@ -48,11 +48,14 @@ and review. Direct implementation changes who edits, not who reviews.
 2. **Verify.** Inspect the actual diff and [check the evidence](#candidate-bound-verification)
    against the criteria. Run missing or invalidated checks. An unexpected failure
    returns to the writer for diagnosis and repair.
-3. **Review.** Pause writers on that checkout. Give the engine's read-only
-   reviewer the original contract, exact candidate diff and verification results.
-   Check correctness and completeness using the [review result contract](review-triage.md#review-results).
-   Review a joined batch on the integrated
-   tree, covering each task. Independent checkouts may proceed in parallel.
+3. **Review.** Pause writers on that checkout. Give one read-only reviewer
+   the task contract, exact task diff and verification results. Check the
+   outcome, its immediate consumers and whether the check would catch a
+   plausible wrong result. For a joined batch cover each task and the seams
+   between them on the integrated tree. Independent checkouts may proceed
+   in parallel. Use the [review result contract](review-triage.md#review-results).
+   Even the last task stays local to its delta. The [final skeptic](final-skeptic.md)
+   owns whole-change review; disabling it does not expand task review.
 4. **Repair.** [Triage findings and bound rechecks](review-triage.md). Return confirmed in-scope
    defects to the writer. Set check ownership before dispatch: the writer
    reproduces and verifies the defect, the coordinator covers remaining checks.

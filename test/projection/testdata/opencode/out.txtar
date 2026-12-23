@@ -1376,7 +1376,7 @@ permissions:
   - {action: homonto_github_read, resource: "*", effect: deny}
 -- repo/.homonto/catalog/subagents/onto-reviewer.md (frontmatter) --
 name: onto-reviewer
-description: Use to review a diff or set of changes for correctness, security, and clarity before merging; reports findings ranked by severity. Read-only, so several may run concurrently — across independent tasks, or on one diff with a distinct lens each.
+description: Use for a quick read-only check of one onto task's diff, acceptance criteria and verification evidence before checkoff.
 mode: subagent
 # Neutral capability intent rendered by internal/agentfm. The reviewer denies
 # edits and shell commands, spawns nothing, and receives the diff from its
@@ -1390,7 +1390,7 @@ homonto:
   spawn: []
 -- repo/.homonto/catalog/subagents/onto-reviewer.opencode.md (frontmatter) --
 name: "onto-reviewer"
-description: Use to review a diff or set of changes for correctness, security, and clarity before merging; reports findings ranked by severity. Read-only, so several may run concurrently — across independent tasks, or on one diff with a distinct lens each.
+description: Use for a quick read-only check of one onto task's diff, acceptance criteria and verification evidence before checkoff.
 mode: subagent
 model: "anthropic/claude-opus-5-5"
 steps: 120
@@ -1452,7 +1452,7 @@ permissions:
   - {action: homonto_github_read, resource: "*", effect: deny}
 -- repo/.homonto/catalog/subagents/onto-skeptic.md (frontmatter) --
 name: onto-skeptic
-description: Use in the verify phase to attack a verification claim from a fresh context — dispatch as many as the configured final skeptic policy selects, one per lens and in parallel (the default `two` takes conformance and robustness; add more when the change earns them). Prompted to refute, never to approve; returns findings for the coordinator to triage.
+description: Use in verify for fresh-context review of the integrated candidate. Dispatch one skeptic per lens selected by the final skeptic policy. Refute claims or expose gaps; return findings for the coordinator to triage.
 mode: subagent
 # Neutral capability intent rendered by internal/agentfm. The skeptic denies
 # edits and shell commands so parallel skeptics cannot mutate the candidate.
@@ -1466,7 +1466,7 @@ homonto:
   spawn: []
 -- repo/.homonto/catalog/subagents/onto-skeptic.opencode.md (frontmatter) --
 name: "onto-skeptic"
-description: Use in the verify phase to attack a verification claim from a fresh context — dispatch as many as the configured final skeptic policy selects, one per lens and in parallel (the default `two` takes conformance and robustness; add more when the change earns them). Prompted to refute, never to approve; returns findings for the coordinator to triage.
+description: Use in verify for fresh-context review of the integrated candidate. Dispatch one skeptic per lens selected by the final skeptic policy. Refute claims or expose gaps; return findings for the coordinator to triage.
 mode: subagent
 model: "anthropic/claude-opus-5-5#high"
 steps: 120

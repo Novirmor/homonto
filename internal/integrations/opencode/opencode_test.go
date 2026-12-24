@@ -10,7 +10,7 @@ import (
 	"github.com/Novirmor/homonto/internal/config"
 	"github.com/Novirmor/homonto/internal/jsonutil"
 	"github.com/Novirmor/homonto/internal/secret"
-	"github.com/Novirmor/homonto/internal/state"
+	"github.com/Novirmor/homonto/test/statetest"
 	"github.com/tidwall/gjson"
 )
 
@@ -35,7 +35,7 @@ func TestOpenCodeProjectsSettingAndPreservesKeys(t *testing.T) {
 	os.WriteFile(filepath.Join(dir, "opencode.jsonc"), []byte("{\n  // keep me\n  \"theme\":\"x\",\n  \"plugin\":[\"existing\"]\n}"), 0o644)
 
 	a := New(home, t.TempDir())
-	st, _ := state.Load(t.TempDir())
+	st := statetest.Load(t, t.TempDir())
 	c := &config.Config{
 		Settings: config.Settings{OpenCode: map[string]any{"share": "manual"}},
 		Plugins:  config.Plugins{OpenCode: map[string]config.Plugin{"quota": {Source: "@slkiser/opencode-quota"}}},
@@ -73,7 +73,7 @@ func TestOpenCodeProjectsSettingAndPreservesKeys(t *testing.T) {
 func TestOpenCodeSecretSettingIsIdempotent(t *testing.T) {
 	home := t.TempDir()
 	a := New(home, t.TempDir())
-	st, _ := state.Load(t.TempDir())
+	st := statetest.Load(t, t.TempDir())
 	c := &config.Config{
 		Settings: config.Settings{OpenCode: map[string]any{"provider": map[string]any{"brave": map[string]any{"options": map[string]any{"apiKey": "${pass:ai/brave}"}}}}},
 	}
@@ -102,7 +102,7 @@ func TestOpenCodeStateAbsentDiskValueIsRedacted(t *testing.T) {
 	os.WriteFile(filepath.Join(dir, "opencode.jsonc"), []byte(disk), 0o600)
 
 	a := New(home, t.TempDir())
-	st, _ := state.Load(t.TempDir()) // empty state: provenance unknown
+	st := statetest.Load(t, t.TempDir()) // empty state: provenance unknown
 	c := &config.Config{
 		Settings: config.Settings{OpenCode: map[string]any{"provider": map[string]any{"brave": map[string]any{"options": map[string]any{"apiKey": "literal"}}}}},
 	}
@@ -143,7 +143,7 @@ func TestOpenCodeAdoptOnlyApplyLeavesFileByteIdentical(t *testing.T) {
 	os.WriteFile(cfgPath, []byte(original), 0o644)
 
 	a := New(home, t.TempDir())
-	st, _ := state.Load(t.TempDir()) // empty state → declared matches yield adopt
+	st := statetest.Load(t, t.TempDir()) // empty state → declared matches yield adopt
 	c := &config.Config{
 		Settings: config.Settings{OpenCode: map[string]any{"theme": "x"}},
 		Plugins:  config.Plugins{OpenCode: map[string]config.Plugin{"existing": {Source: "existing"}}},
@@ -180,7 +180,7 @@ func TestOpenCodeAdoptOnlyApplyLeavesFileByteIdentical(t *testing.T) {
 func TestOpenCodeCreateStillWritesFile(t *testing.T) {
 	home := t.TempDir()
 	a := New(home, t.TempDir())
-	st, _ := state.Load(t.TempDir())
+	st := statetest.Load(t, t.TempDir())
 	c := &config.Config{
 		Settings: config.Settings{OpenCode: map[string]any{"share": "manual"}},
 	}
@@ -210,7 +210,7 @@ func TestOpenCodeReleasesProjectedMCPsWithoutTouchingFiles(t *testing.T) {
 	os.WriteFile(filepath.Join(project, "opencode.jsonc"), []byte(local), 0o644)
 
 	a := New(home, t.TempDir()).WithProjectRoot(project)
-	st, _ := state.Load(t.TempDir())
+	st := statetest.Load(t, t.TempDir())
 	st.Set("opencode", "mcp.codegraph", `{"type":"local"}`, "h1")
 	st.Set("opencode", "projmcp.github", `{"type":"local"}`, "h2")
 	c := &config.Config{}
@@ -252,7 +252,7 @@ func TestOpenCodeLinksOwnedSkill(t *testing.T) {
 	content := t.TempDir()
 	os.MkdirAll(filepath.Join(content, "skills", "graphify"), 0o755)
 	a := New(home, content)
-	st, _ := state.Load(t.TempDir())
+	st := statetest.Load(t, t.TempDir())
 	c := cfgWithSkills("user", "graphify")
 
 	cs, _ := a.Plan(c, st)
@@ -270,7 +270,7 @@ func TestOpenCodeSkillsOnlyPlanShowsLinkChanges(t *testing.T) {
 	content := t.TempDir()
 	os.MkdirAll(filepath.Join(content, "skills", "onto"), 0o755)
 	a := New(home, content)
-	st, _ := state.Load(t.TempDir())
+	st := statetest.Load(t, t.TempDir())
 	c := cfgWithSkills("user", "onto")
 
 	cs, err := a.Plan(c, st)

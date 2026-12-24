@@ -10,7 +10,7 @@ import (
 	"github.com/Novirmor/homonto/internal/config"
 	"github.com/Novirmor/homonto/internal/jsonutil"
 	"github.com/Novirmor/homonto/internal/plan"
-	"github.com/Novirmor/homonto/internal/state"
+	"github.com/Novirmor/homonto/test/statetest"
 	"github.com/tidwall/gjson"
 )
 
@@ -32,7 +32,7 @@ func TestForeignSkillSymlinkAborts(t *testing.T) {
 	}
 
 	a := New(home, content)
-	st, _ := state.Load(t.TempDir())
+	st := statetest.Load(t, t.TempDir())
 	c := cfgWithSkills("user", "onto")
 
 	if _, err := a.Plan(c, st); err == nil || !strings.Contains(err.Error(), "conflict") {
@@ -69,7 +69,7 @@ func objKeys(t *testing.T, path, root string) map[string]bool {
 func TestOpenCodeDottedNamesLandAsLiteralKeysAndConverge(t *testing.T) {
 	home := t.TempDir()
 	a := New(home, t.TempDir())
-	st, _ := state.Load(t.TempDir())
+	st := statetest.Load(t, t.TempDir())
 	c := &config.Config{
 		Settings: config.Settings{OpenCode: map[string]any{"a.b": "v"}},
 	}
@@ -108,7 +108,7 @@ func TestOpenCodeDottedNamesLandAsLiteralKeysAndConverge(t *testing.T) {
 func TestOpenCodePlanRenderIsDeterministic(t *testing.T) {
 	home := t.TempDir()
 	a := New(home, t.TempDir())
-	st, _ := state.Load(t.TempDir())
+	st := statetest.Load(t, t.TempDir())
 	c := cfgWithSkills("user", "one", "two", "three")
 	c.Settings = config.Settings{OpenCode: map[string]any{"model": "x", "theme": "dark", "alpha": "a", "bravo": "b", "charlie": "c", "delta": "d"}}
 	var first string
@@ -142,7 +142,7 @@ func TestOpenCodeNonObjectRootIsAnError(t *testing.T) {
 		t.Fatal(err)
 	}
 	a := New(home, t.TempDir())
-	st, _ := state.Load(t.TempDir())
+	st := statetest.Load(t, t.TempDir())
 	c := &config.Config{Settings: config.Settings{OpenCode: map[string]any{"model": "x"}}}
 	_, err := a.Plan(c, st)
 	if err == nil {

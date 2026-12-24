@@ -8,6 +8,7 @@ import (
 	"github.com/Novirmor/homonto/internal/config"
 	"github.com/Novirmor/homonto/internal/jsonutil"
 	"github.com/Novirmor/homonto/internal/state"
+	"github.com/Novirmor/homonto/test/statetest"
 )
 
 // applyObserveCfg applies a config touching every recorded prefix
@@ -17,7 +18,7 @@ func applyObserveCfg(t *testing.T, home, content string) (*Adapter, *state.State
 	os.MkdirAll(filepath.Join(content, "skills", "onto"), 0o755)
 
 	a := New(home, content)
-	st, _ := state.Load(t.TempDir())
+	st := statetest.Load(t, t.TempDir())
 	c := cfgWithSkills("user", "onto")
 	c.Settings = config.Settings{OpenCode: map[string]any{"theme": "dark"}}
 	c.Plugins = config.Plugins{OpenCode: map[string]config.Plugin{"quota": {Source: "@slkiser/opencode-quota"}}}

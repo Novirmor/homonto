@@ -8,7 +8,7 @@ import (
 
 	"github.com/Novirmor/homonto/internal/config"
 	"github.com/Novirmor/homonto/internal/jsonutil"
-	"github.com/Novirmor/homonto/internal/state"
+	"github.com/Novirmor/homonto/test/statetest"
 	"github.com/tidwall/gjson"
 )
 
@@ -48,7 +48,7 @@ func TestManagedPluginMovesWithUserList(t *testing.T) {
 	home := t.TempDir()
 	path := writeCfg(t, home, `{"plugin":["first","quota","last"]}`)
 	a := New(home, t.TempDir())
-	st, _ := state.Load(t.TempDir())
+	st := statetest.Load(t, t.TempDir())
 	st.Set("opencode", "plugin.quota", `"quota"`, "hash")
 	c := &config.Config{Plugins: config.Plugins{OpenCode: map[string]config.Plugin{"quota": {Source: "quota"}}}}
 	cs, err := a.Plan(c, st)
@@ -70,7 +70,7 @@ func TestNativePluginsTakePrecedenceAndKeepOptions(t *testing.T) {
 	home := t.TempDir()
 	path := writeCfg(t, home, `{"plugin":["dormant"],"plugins":[{"package":"mine","options":{"n":3}}]}`)
 	a := New(home, t.TempDir())
-	st, _ := state.Load(t.TempDir())
+	st := statetest.Load(t, t.TempDir())
 	c := &config.Config{Plugins: config.Plugins{OpenCode: map[string]config.Plugin{"quota": {Source: "quota"}}}}
 	for _, step := range []struct {
 		cfg  *config.Config
@@ -104,7 +104,7 @@ func TestRejectAmbiguousPluginWrite(t *testing.T) {
 	} {
 		home := t.TempDir()
 		a := New(home, t.TempDir())
-		st, _ := state.Load(t.TempDir())
+		st := statetest.Load(t, t.TempDir())
 		c := &config.Config{Plugins: config.Plugins{OpenCode: map[string]config.Plugin{"quota": {Source: "quota"}}}}
 		cs, err := a.Plan(c, st)
 		if err != nil {
@@ -129,7 +129,7 @@ func TestOpenCodeEnabledPluginAppendedNoDup(t *testing.T) {
 	home := t.TempDir()
 	p := writeCfg(t, home, `{"plugin":["existing"]}`)
 	a := New(home, t.TempDir())
-	st, _ := state.Load(t.TempDir())
+	st := statetest.Load(t, t.TempDir())
 	c := &config.Config{Plugins: config.Plugins{OpenCode: map[string]config.Plugin{"quota": {Source: "@x/quota"}}}}
 
 	cs, err := a.Plan(c, st)
@@ -159,7 +159,7 @@ func TestOpenCodeDisabledManagedPluginRemoved(t *testing.T) {
 	home := t.TempDir()
 	p := writeCfg(t, home, `{"plugin":["existing"]}`)
 	a := New(home, t.TempDir())
-	st, _ := state.Load(t.TempDir())
+	st := statetest.Load(t, t.TempDir())
 
 	// First, adopt the plugin as enabled (managed, present).
 	on := &config.Config{Plugins: config.Plugins{OpenCode: map[string]config.Plugin{"quota": {Source: "@x/quota"}}}}
@@ -200,7 +200,7 @@ func TestOpenCodeDisabledPluginAbsentIsNoop(t *testing.T) {
 	home := t.TempDir()
 	writeCfg(t, home, `{"plugin":["existing"]}`)
 	a := New(home, t.TempDir())
-	st, _ := state.Load(t.TempDir())
+	st := statetest.Load(t, t.TempDir())
 	c := &config.Config{Plugins: config.Plugins{OpenCode: map[string]config.Plugin{"quota": disabled()}}}
 
 	cs, err := a.Plan(c, st)
@@ -221,7 +221,7 @@ func TestOpenCodeDisabledUnmanagedEntryPreserved(t *testing.T) {
 	home := t.TempDir()
 	p := writeCfg(t, home, `{"plugins":["@x/quota","other"]}`)
 	a := New(home, t.TempDir())
-	st, _ := state.Load(t.TempDir()) // empty state → @x/quota is unmanaged
+	st := statetest.Load(t, t.TempDir()) // empty state → @x/quota is unmanaged
 	c := &config.Config{Plugins: config.Plugins{OpenCode: map[string]config.Plugin{"quota": disabled()}}}
 
 	cs, err := a.Plan(c, st)

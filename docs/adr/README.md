@@ -151,4 +151,7 @@ numbering: [`../agents/adr.md`](../agents/adr.md).
 | [0126](0126-assemble-pending-evidence-in-onto.md) | Assemble pending evidence in onto | Accepted |
 | [0127](0127-preflight-the-shared-skeptic-draft.md) | Preflight the shared skeptic draft | Accepted |
 | [0128](0128-share-engine-role-models.md) | Share engine role models | Accepted |
+| [0129](0129-verify-h-review-findings-before-drafting.md) | Verify h review findings before drafting | Accepted |
+| [0130](0130-delegate-context-analysis-in-h.md) | Delegate context analysis in h | Accepted |
+| [0131](0131-run-online-evals-on-opencode-with-a-selectable-provider.md) | Run online evals on OpenCode with a selectable provider | Accepted |
 | [0131](0131-select-antigravity-worker-models-at-dispatch.md) | Select Antigravity worker models at dispatch | Accepted |

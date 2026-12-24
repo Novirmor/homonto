@@ -19,6 +19,7 @@ opencode:
   + command.to-plan = $ROOT/repo/.opencode/command/to-plan.md -> ../../.homonto/catalog/commands/to-plan.md
   + skill.h-address-feedback = $ROOT/repo/.opencode/skills/h-address-feedback -> ../../.homonto/catalog/skills/h-address-feedback
   + skill.h-address-feedback-batch = $ROOT/repo/.opencode/skills/h-address-feedback-batch -> ../../.homonto/catalog/skills/h-address-feedback-batch
+  + skill.h-analysis = $ROOT/repo/.opencode/skills/h-analysis -> ../../.homonto/catalog/skills/h-analysis
   + skill.h-grill = $ROOT/repo/.opencode/skills/h-grill -> ../../.homonto/catalog/skills/h-grill
   + skill.h-resolve-conflicts = $ROOT/repo/.opencode/skills/h-resolve-conflicts -> ../../.homonto/catalog/skills/h-resolve-conflicts
   + skill.h-resolve-ticket = $ROOT/repo/.opencode/skills/h-resolve-ticket -> ../../.homonto/catalog/skills/h-resolve-ticket
@@ -34,8 +35,8 @@ opencode:
   + skill.to-done = $ROOT/repo/.opencode/skills/to-done -> ../../.homonto/catalog/skills/to-done
   + skill.to-no-slop = $ROOT/repo/.opencode/skills/to-no-slop -> ../../.homonto/catalog/skills/to-no-slop
   + skill.to-plan = $ROOT/repo/.opencode/skills/to-plan -> ../../.homonto/catalog/skills/to-plan
+  + subagent.h-analyst = $ROOT/repo/.opencode/agent/h-analyst.md -> ../../.homonto/catalog/subagents/h-analyst.md
   + subagent.h-review = $ROOT/repo/.opencode/agent/h-review.md -> ../../.homonto/catalog/subagents/h-review.md
-  + subagent.h-spike = $ROOT/repo/.opencode/agent/h-spike.md -> ../../.homonto/catalog/subagents/h-spike.md
   + subagent.homonto = $ROOT/repo/.opencode/agent/homonto.md -> ../../.homonto/catalog/subagents/homonto.md
   + subagent.to-explorer = $ROOT/repo/.opencode/agent/to-explorer.md -> ../../.homonto/catalog/subagents/to-explorer.md
   + subagent.to-implementer = $ROOT/repo/.opencode/agent/to-implementer.md -> ../../.homonto/catalog/subagents/to-implementer.md
@@ -77,6 +78,7 @@ claude:
   + projsetting.permissions.deny = ["Bash(homonto runtime:*)"]
   + skill.h-address-feedback = $ROOT/repo/.claude/skills/h-address-feedback -> ../../.homonto/catalog/skills/h-address-feedback
   + skill.h-address-feedback-batch = $ROOT/repo/.claude/skills/h-address-feedback-batch -> ../../.homonto/catalog/skills/h-address-feedback-batch
+  + skill.h-analysis = $ROOT/repo/.claude/skills/h-analysis -> ../../.homonto/catalog/skills/h-analysis
   + skill.h-grill = $ROOT/repo/.claude/skills/h-grill -> ../../.homonto/catalog/skills/h-grill
   + skill.h-resolve-conflicts = $ROOT/repo/.claude/skills/h-resolve-conflicts -> ../../.homonto/catalog/skills/h-resolve-conflicts
   + skill.h-resolve-ticket = $ROOT/repo/.claude/skills/h-resolve-ticket -> ../../.homonto/catalog/skills/h-resolve-ticket
@@ -92,15 +94,15 @@ claude:
   + skill.to-done = $ROOT/repo/.claude/skills/to-done -> ../../.homonto/catalog/skills/to-done
   + skill.to-no-slop = $ROOT/repo/.claude/skills/to-no-slop -> ../../.homonto/catalog/skills/to-no-slop
   + skill.to-plan = $ROOT/repo/.claude/skills/to-plan -> ../../.homonto/catalog/skills/to-plan
+  + subagent.h-analyst = $ROOT/repo/.claude/agents/h-analyst.md -> ../../.homonto/catalog/subagents/h-analyst.md
   + subagent.h-review = $ROOT/repo/.claude/agents/h-review.md -> ../../.homonto/catalog/subagents/h-review.md
-  + subagent.h-spike = $ROOT/repo/.claude/agents/h-spike.md -> ../../.homonto/catalog/subagents/h-spike.md
   + subagent.homonto = $ROOT/repo/.claude/agents/homonto.md -> ../../.homonto/catalog/subagents/homonto.md
   + subagent.to-explorer = $ROOT/repo/.claude/agents/to-explorer.md -> ../../.homonto/catalog/subagents/to-explorer.md
   + subagent.to-implementer = $ROOT/repo/.claude/agents/to-implementer.md -> ../../.homonto/catalog/subagents/to-implementer.md
   + subagent.to-reviewer = $ROOT/repo/.claude/agents/to-reviewer.md -> ../../.homonto/catalog/subagents/to-reviewer.md
   + subagent.to-skeptic = $ROOT/repo/.claude/agents/to-skeptic.md -> ../../.homonto/catalog/subagents/to-skeptic.md
+-- repo/.claude/agents/h-analyst.md -> ../../.homonto/catalog/subagents/h-analyst.claude.md --
 -- repo/.claude/agents/h-review.md -> ../../.homonto/catalog/subagents/h-review.claude.md --
--- repo/.claude/agents/h-spike.md -> ../../.homonto/catalog/subagents/h-spike.claude.md --
 -- repo/.claude/agents/homonto.md -> ../../.homonto/catalog/subagents/homonto.claude.md --
 -- repo/.claude/agents/to-explorer.md -> ../../.homonto/catalog/subagents/to-explorer.claude.md --
 -- repo/.claude/agents/to-implementer.md -> ../../.homonto/catalog/subagents/to-implementer.claude.md --
@@ -174,6 +176,7 @@ claude:
 }
 -- repo/.claude/skills/h-address-feedback -> ../../.homonto/catalog/skills/h-address-feedback --
 -- repo/.claude/skills/h-address-feedback-batch -> ../../.homonto/catalog/skills/h-address-feedback-batch --
+-- repo/.claude/skills/h-analysis -> ../../.homonto/catalog/skills/h-analysis --
 -- repo/.claude/skills/h-grill -> ../../.homonto/catalog/skills/h-grill --
 -- repo/.claude/skills/h-resolve-conflicts -> ../../.homonto/catalog/skills/h-resolve-conflicts --
 -- repo/.claude/skills/h-resolve-ticket -> ../../.homonto/catalog/skills/h-resolve-ticket --
@@ -228,6 +231,13 @@ claude:
 -- repo/.homonto/catalog/plugins/permission-observer/v2.ts (catalog) --
 -- repo/.homonto/catalog/skills/h-address-feedback-batch/SKILL.md (catalog) --
 -- repo/.homonto/catalog/skills/h-address-feedback/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/h-analysis/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/h-analysis/references/conflicts.md (catalog) --
+-- repo/.homonto/catalog/skills/h-analysis/references/dependencies.md (catalog) --
+-- repo/.homonto/catalog/skills/h-analysis/references/feedback.md (catalog) --
+-- repo/.homonto/catalog/skills/h-analysis/references/impact.md (catalog) --
+-- repo/.homonto/catalog/skills/h-analysis/references/investigation.md (catalog) --
+-- repo/.homonto/catalog/skills/h-analysis/references/requirements.md (catalog) --
 -- repo/.homonto/catalog/skills/h-grill/SKILL.md (catalog) --
 -- repo/.homonto/catalog/skills/h-grill/references/interview.md (catalog) --
 -- repo/.homonto/catalog/skills/h-resolve-conflicts/SKILL.md (catalog) --
@@ -237,6 +247,7 @@ claude:
 -- repo/.homonto/catalog/skills/h-review-pr/SKILL.md (catalog) --
 -- repo/.homonto/catalog/skills/h-review-pr/references/context-pack.md (catalog) --
 -- repo/.homonto/catalog/skills/h-review-pr/references/draft-format.md (catalog) --
+-- repo/.homonto/catalog/skills/h-review-pr/references/review-protocol.md (catalog) --
 -- repo/.homonto/catalog/skills/h-spec/SKILL.md (catalog) --
 -- repo/.homonto/catalog/skills/h-spec/references/planning.md (catalog) --
 -- repo/.homonto/catalog/skills/h-spike-ticket/SKILL.md (catalog) --
@@ -263,15 +274,16 @@ claude:
 -- repo/.homonto/catalog/skills/to/SKILL.md (catalog) --
 -- repo/.homonto/catalog/skills/to/references/recovery.md (catalog) --
 -- repo/.homonto/catalog/skills/to/references/tooling.md (catalog) --
--- repo/.homonto/catalog/subagents/h-review.claude.md (frontmatter) --
-name: "h-review"
-description: Use to review a GitHub pull request from a supplied context packet — metadata, diff, linked issues, checks, and existing review threads — and report findings ranked by severity. Read-only, so several may run concurrently — across PRs, or on one PR with a distinct lens each.
+-- repo/.homonto/catalog/subagents/h-analyst.claude.md (frontmatter) --
+name: "h-analyst"
+description: Analyze requirements, ticket scope, root causes, impact, dependencies, PR feedback or conflict intent from supplied evidence. Return cited advice to the coordinator. Read-only.
 disallowedTools: Edit, Write, MultiEdit, NotebookEdit, Bash, AskUserQuestion, Agent, Task, mcp__homonto
 maxTurns: 120
 homonto_policy (decoded):
   external:
     "$ROOT/repo/.claude/skills/h-address-feedback"
     "$ROOT/repo/.claude/skills/h-address-feedback-batch"
+    "$ROOT/repo/.claude/skills/h-analysis"
     "$ROOT/repo/.claude/skills/h-grill"
     "$ROOT/repo/.claude/skills/h-resolve-conflicts"
     "$ROOT/repo/.claude/skills/h-resolve-ticket"
@@ -289,6 +301,7 @@ homonto_policy (decoded):
     "$ROOT/repo/.claude/skills/to-plan"
     "$ROOT/repo/.homonto/catalog/skills/h-address-feedback"
     "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch"
+    "$ROOT/repo/.homonto/catalog/skills/h-analysis"
     "$ROOT/repo/.homonto/catalog/skills/h-grill"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket"
@@ -306,15 +319,14 @@ homonto_policy (decoded):
     "$ROOT/repo/.homonto/catalog/skills/to-plan"
     "$ROOT/repo/docs"
   scoped: true
--- repo/.homonto/catalog/subagents/h-review.md (frontmatter) --
-name: h-review
-description: Use to review a GitHub pull request from a supplied context packet — metadata, diff, linked issues, checks, and existing review threads — and report findings ranked by severity. Read-only, so several may run concurrently — across PRs, or on one PR with a distinct lens each.
+-- repo/.homonto/catalog/subagents/h-analyst.md (frontmatter) --
+name: h-analyst
+description: Analyze requirements, ticket scope, root causes, impact, dependencies, PR feedback or conflict intent from supplied evidence. Return cited advice to the coordinator. Read-only.
 mode: subagent
 # Neutral capability intent rendered by internal/agentfm (ADR 0035): the
-# reviewer denies edits and shell commands, spawns nothing, and receives the
-# full context packet from its coordinator — it never touches GitHub itself,
-# so concurrent reviews cannot mutate the workspace or post anything. The
-# installer picks its model ([subagents.h-review.<tool>]).
+# analyst denies edits and shell commands. The coordinator supplies authoritative
+# context; supporting web research grants no workspace write handle.
+# The installer picks its model ([subagents.h-analyst.<tool>]).
 homonto:
   steps: 120
   read_only: true
@@ -322,11 +334,11 @@ homonto:
   network: true
   dialogs: false
   spawn: []
--- repo/.homonto/catalog/subagents/h-review.opencode.md (frontmatter) --
-name: "h-review"
-description: Use to review a GitHub pull request from a supplied context packet — metadata, diff, linked issues, checks, and existing review threads — and report findings ranked by severity. Read-only, so several may run concurrently — across PRs, or on one PR with a distinct lens each.
+-- repo/.homonto/catalog/subagents/h-analyst.opencode.md (frontmatter) --
+name: "h-analyst"
+description: Analyze requirements, ticket scope, root causes, impact, dependencies, PR feedback or conflict intent from supplied evidence. Return cited advice to the coordinator. Read-only.
 mode: subagent
-model: "anthropic/claude-opus-5-5"
+model: "anthropic/claude-sonnet-5-5"
 steps: 120
 permissions:
   - {action: edit, resource: "*", effect: deny}
@@ -336,6 +348,7 @@ permissions:
   - {action: external_directory, resource: "*", effect: deny}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-address-feedback/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-analysis/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-grill/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket/**", effect: allow}
@@ -353,6 +366,7 @@ permissions:
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/to-plan/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-address-feedback/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-address-feedback-batch/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-analysis/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-grill/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-resolve-conflicts/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-resolve-ticket/**", effect: allow}
@@ -378,15 +392,16 @@ permissions:
   - {action: homonto_github_status, resource: "*", effect: deny}
   - {action: homonto_github_publish, resource: "*", effect: deny}
   - {action: homonto_github_read, resource: "*", effect: deny}
--- repo/.homonto/catalog/subagents/h-spike.claude.md (frontmatter) --
-name: "h-spike"
-description: Research a project ticket or open question read-only. Investigate the codebase against a supplied packet and return findings, candidate code paths, unknowns, risks, and a workflow recommendation.
+-- repo/.homonto/catalog/subagents/h-review.claude.md (frontmatter) --
+name: "h-review"
+description: Use to review a GitHub pull request from a supplied context packet — metadata, diff, linked issues, checks, and existing review threads — and return candidate findings in priority order for the coordinator to verify. Read-only, so several may run concurrently — one per PR in a batch, or a second on one PR's independent high-risk question.
 disallowedTools: Edit, Write, MultiEdit, NotebookEdit, Bash, AskUserQuestion, Agent, Task, mcp__homonto
 maxTurns: 120
 homonto_policy (decoded):
   external:
     "$ROOT/repo/.claude/skills/h-address-feedback"
     "$ROOT/repo/.claude/skills/h-address-feedback-batch"
+    "$ROOT/repo/.claude/skills/h-analysis"
     "$ROOT/repo/.claude/skills/h-grill"
     "$ROOT/repo/.claude/skills/h-resolve-conflicts"
     "$ROOT/repo/.claude/skills/h-resolve-ticket"
@@ -404,6 +419,7 @@ homonto_policy (decoded):
     "$ROOT/repo/.claude/skills/to-plan"
     "$ROOT/repo/.homonto/catalog/skills/h-address-feedback"
     "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch"
+    "$ROOT/repo/.homonto/catalog/skills/h-analysis"
     "$ROOT/repo/.homonto/catalog/skills/h-grill"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket"
@@ -421,14 +437,15 @@ homonto_policy (decoded):
     "$ROOT/repo/.homonto/catalog/skills/to-plan"
     "$ROOT/repo/docs"
   scoped: true
--- repo/.homonto/catalog/subagents/h-spike.md (frontmatter) --
-name: h-spike
-description: Research a project ticket or open question read-only. Investigate the codebase against a supplied packet and return findings, candidate code paths, unknowns, risks, and a workflow recommendation.
+-- repo/.homonto/catalog/subagents/h-review.md (frontmatter) --
+name: h-review
+description: Use to review a GitHub pull request from a supplied context packet — metadata, diff, linked issues, checks, and existing review threads — and return candidate findings in priority order for the coordinator to verify. Read-only, so several may run concurrently — one per PR in a batch, or a second on one PR's independent high-risk question.
 mode: subagent
 # Neutral capability intent rendered by internal/agentfm (ADR 0035): the
-# spiker denies edits and shell commands. The coordinator supplies authoritative
-# ticket context; supporting web research grants no workspace write handle.
-# The installer picks its model ([subagents.h-spike.<tool>]).
+# reviewer denies edits and shell commands, spawns nothing, and receives the
+# full context packet from its coordinator — it never touches GitHub itself,
+# so concurrent reviews cannot mutate the workspace or post anything. The
+# installer picks its model ([subagents.h-review.<tool>]).
 homonto:
   steps: 120
   read_only: true
@@ -436,11 +453,11 @@ homonto:
   network: true
   dialogs: false
   spawn: []
--- repo/.homonto/catalog/subagents/h-spike.opencode.md (frontmatter) --
-name: "h-spike"
-description: Research a project ticket or open question read-only. Investigate the codebase against a supplied packet and return findings, candidate code paths, unknowns, risks, and a workflow recommendation.
+-- repo/.homonto/catalog/subagents/h-review.opencode.md (frontmatter) --
+name: "h-review"
+description: Use to review a GitHub pull request from a supplied context packet — metadata, diff, linked issues, checks, and existing review threads — and return candidate findings in priority order for the coordinator to verify. Read-only, so several may run concurrently — one per PR in a batch, or a second on one PR's independent high-risk question.
 mode: subagent
-model: "anthropic/claude-sonnet-5-5"
+model: "anthropic/claude-opus-5-5"
 steps: 120
 permissions:
   - {action: edit, resource: "*", effect: deny}
@@ -450,6 +467,7 @@ permissions:
   - {action: external_directory, resource: "*", effect: deny}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-address-feedback/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-analysis/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-grill/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket/**", effect: allow}
@@ -467,6 +485,7 @@ permissions:
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/to-plan/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-address-feedback/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-address-feedback-batch/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-analysis/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-grill/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-resolve-conflicts/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-resolve-ticket/**", effect: allow}
@@ -787,6 +806,7 @@ homonto_policy (decoded):
   external:
     "$ROOT/repo/.claude/skills/h-address-feedback"
     "$ROOT/repo/.claude/skills/h-address-feedback-batch"
+    "$ROOT/repo/.claude/skills/h-analysis"
     "$ROOT/repo/.claude/skills/h-grill"
     "$ROOT/repo/.claude/skills/h-resolve-conflicts"
     "$ROOT/repo/.claude/skills/h-resolve-ticket"
@@ -804,6 +824,7 @@ homonto_policy (decoded):
     "$ROOT/repo/.claude/skills/to-plan"
     "$ROOT/repo/.homonto/catalog/skills/h-address-feedback"
     "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch"
+    "$ROOT/repo/.homonto/catalog/skills/h-analysis"
     "$ROOT/repo/.homonto/catalog/skills/h-grill"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket"
@@ -822,8 +843,8 @@ homonto_policy (decoded):
     "$ROOT/repo/docs"
   scoped: true
   spawn:
+    "h-analyst"
     "h-review"
-    "h-spike"
     "to-explorer"
     "to-implementer"
     "to-reviewer"
@@ -842,7 +863,7 @@ homonto:
   dialogs: true
   read_only: false
   network: true
-  spawn: [onto-implementer, onto-explorer, onto-reviewer, onto-skeptic, to-implementer, to-explorer, to-reviewer, to-skeptic, no-implementer, no-reviewer, no-skeptic, h-spike, h-review]
+  spawn: [onto-implementer, onto-explorer, onto-reviewer, onto-skeptic, to-implementer, to-explorer, to-reviewer, to-skeptic, no-implementer, no-reviewer, no-skeptic, h-analyst, h-review]
   # Trusted general shell, not a script sandbox. Exceptions match requests only.
   bash_default: allow
   bash_ask: [
@@ -1168,6 +1189,7 @@ permissions:
   - {action: external_directory, resource: "*", effect: deny}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-address-feedback/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-analysis/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-grill/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket/**", effect: allow}
@@ -1185,6 +1207,7 @@ permissions:
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/to-plan/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-address-feedback/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-address-feedback-batch/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-analysis/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-grill/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-resolve-conflicts/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-resolve-ticket/**", effect: allow}
@@ -1203,8 +1226,8 @@ permissions:
   - {action: external_directory, resource: "$ROOT/repo/docs/**", effect: allow}
   - {action: question, resource: "*", effect: allow}
   - {action: subagent, resource: "*", effect: deny}
+  - {action: subagent, resource: "h-analyst", effect: allow}
   - {action: subagent, resource: "h-review", effect: allow}
-  - {action: subagent, resource: "h-spike", effect: allow}
   - {action: subagent, resource: "to-explorer", effect: allow}
   - {action: subagent, resource: "to-implementer", effect: allow}
   - {action: subagent, resource: "to-reviewer", effect: allow}
@@ -1225,6 +1248,7 @@ homonto_policy (decoded):
   external:
     "$ROOT/repo/.claude/skills/h-address-feedback"
     "$ROOT/repo/.claude/skills/h-address-feedback-batch"
+    "$ROOT/repo/.claude/skills/h-analysis"
     "$ROOT/repo/.claude/skills/h-grill"
     "$ROOT/repo/.claude/skills/h-resolve-conflicts"
     "$ROOT/repo/.claude/skills/h-resolve-ticket"
@@ -1242,6 +1266,7 @@ homonto_policy (decoded):
     "$ROOT/repo/.claude/skills/to-plan"
     "$ROOT/repo/.homonto/catalog/skills/h-address-feedback"
     "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch"
+    "$ROOT/repo/.homonto/catalog/skills/h-analysis"
     "$ROOT/repo/.homonto/catalog/skills/h-grill"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket"
@@ -1287,6 +1312,7 @@ permissions:
   - {action: external_directory, resource: "*", effect: deny}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-address-feedback/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-analysis/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-grill/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket/**", effect: allow}
@@ -1304,6 +1330,7 @@ permissions:
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/to-plan/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-address-feedback/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-address-feedback-batch/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-analysis/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-grill/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-resolve-conflicts/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-resolve-ticket/**", effect: allow}
@@ -1804,6 +1831,7 @@ homonto_policy (decoded):
   external:
     "$ROOT/repo/.claude/skills/h-address-feedback"
     "$ROOT/repo/.claude/skills/h-address-feedback-batch"
+    "$ROOT/repo/.claude/skills/h-analysis"
     "$ROOT/repo/.claude/skills/h-grill"
     "$ROOT/repo/.claude/skills/h-resolve-conflicts"
     "$ROOT/repo/.claude/skills/h-resolve-ticket"
@@ -1821,6 +1849,7 @@ homonto_policy (decoded):
     "$ROOT/repo/.claude/skills/to-plan"
     "$ROOT/repo/.homonto/catalog/skills/h-address-feedback"
     "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch"
+    "$ROOT/repo/.homonto/catalog/skills/h-analysis"
     "$ROOT/repo/.homonto/catalog/skills/h-grill"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket"
@@ -2369,6 +2398,7 @@ permissions:
   - {action: external_directory, resource: "*", effect: deny}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-address-feedback/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-analysis/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-grill/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket/**", effect: allow}
@@ -2386,6 +2416,7 @@ permissions:
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/to-plan/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-address-feedback/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-address-feedback-batch/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-analysis/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-grill/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-resolve-conflicts/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-resolve-ticket/**", effect: allow}
@@ -2420,6 +2451,7 @@ homonto_policy (decoded):
   external:
     "$ROOT/repo/.claude/skills/h-address-feedback"
     "$ROOT/repo/.claude/skills/h-address-feedback-batch"
+    "$ROOT/repo/.claude/skills/h-analysis"
     "$ROOT/repo/.claude/skills/h-grill"
     "$ROOT/repo/.claude/skills/h-resolve-conflicts"
     "$ROOT/repo/.claude/skills/h-resolve-ticket"
@@ -2437,6 +2469,7 @@ homonto_policy (decoded):
     "$ROOT/repo/.claude/skills/to-plan"
     "$ROOT/repo/.homonto/catalog/skills/h-address-feedback"
     "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch"
+    "$ROOT/repo/.homonto/catalog/skills/h-analysis"
     "$ROOT/repo/.homonto/catalog/skills/h-grill"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket"
@@ -2482,6 +2515,7 @@ permissions:
   - {action: external_directory, resource: "*", effect: deny}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-address-feedback/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-analysis/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-grill/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket/**", effect: allow}
@@ -2499,6 +2533,7 @@ permissions:
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/to-plan/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-address-feedback/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-address-feedback-batch/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-analysis/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-grill/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-resolve-conflicts/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-resolve-ticket/**", effect: allow}
@@ -2533,6 +2568,7 @@ homonto_policy (decoded):
   external:
     "$ROOT/repo/.claude/skills/h-address-feedback"
     "$ROOT/repo/.claude/skills/h-address-feedback-batch"
+    "$ROOT/repo/.claude/skills/h-analysis"
     "$ROOT/repo/.claude/skills/h-grill"
     "$ROOT/repo/.claude/skills/h-resolve-conflicts"
     "$ROOT/repo/.claude/skills/h-resolve-ticket"
@@ -2550,6 +2586,7 @@ homonto_policy (decoded):
     "$ROOT/repo/.claude/skills/to-plan"
     "$ROOT/repo/.homonto/catalog/skills/h-address-feedback"
     "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch"
+    "$ROOT/repo/.homonto/catalog/skills/h-analysis"
     "$ROOT/repo/.homonto/catalog/skills/h-grill"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket"
@@ -2595,6 +2632,7 @@ permissions:
   - {action: external_directory, resource: "*", effect: deny}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-address-feedback/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-analysis/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-grill/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket/**", effect: allow}
@@ -2612,6 +2650,7 @@ permissions:
   - {action: external_directory, resource: "$ROOT/repo/.homonto/catalog/skills/to-plan/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-address-feedback/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-address-feedback-batch/**", effect: allow}
+  - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-analysis/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-grill/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-resolve-conflicts/**", effect: allow}
   - {action: external_directory, resource: "$ROOT/repo/.opencode/skills/h-resolve-ticket/**", effect: allow}
@@ -2678,6 +2717,7 @@ claude projsetting.permissions.ask {"kind":"direct"}
 claude projsetting.permissions.deny {"kind":"direct"}
 claude skill.h-address-feedback {"kind":"direct"}
 claude skill.h-address-feedback-batch {"kind":"direct"}
+claude skill.h-analysis {"kind":"direct"}
 claude skill.h-grill {"kind":"direct"}
 claude skill.h-resolve-conflicts {"kind":"direct"}
 claude skill.h-resolve-ticket {"kind":"direct"}
@@ -2693,8 +2733,8 @@ claude skill.to-do {"kind":"direct"}
 claude skill.to-done {"kind":"direct"}
 claude skill.to-no-slop {"kind":"direct"}
 claude skill.to-plan {"kind":"direct"}
+claude subagent.h-analyst {"kind":"direct"}
 claude subagent.h-review {"kind":"direct"}
-claude subagent.h-spike {"kind":"direct"}
 claude subagent.homonto {"kind":"direct"}
 claude subagent.to-explorer {"kind":"direct"}
 claude subagent.to-implementer {"kind":"direct"}
@@ -2719,6 +2759,7 @@ opencode command.to-no-slop {"kind":"framework","framework":"to","provider":"to"
 opencode command.to-plan {"kind":"framework","framework":"to","provider":"to","source":"builtin:to-plan","scope":"project"}
 opencode skill.h-address-feedback {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-address-feedback","scope":"project"}
 opencode skill.h-address-feedback-batch {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-address-feedback-batch","scope":"project"}
+opencode skill.h-analysis {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-analysis","scope":"project"}
 opencode skill.h-grill {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-grill","scope":"project"}
 opencode skill.h-resolve-conflicts {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-resolve-conflicts","scope":"project"}
 opencode skill.h-resolve-ticket {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-resolve-ticket","scope":"project"}
@@ -2734,8 +2775,8 @@ opencode skill.to-do {"kind":"framework","framework":"to","provider":"to","sourc
 opencode skill.to-done {"kind":"framework","framework":"to","provider":"to","source":"builtin:to-done","scope":"project"}
 opencode skill.to-no-slop {"kind":"framework","framework":"to","provider":"to","source":"builtin:to-no-slop","scope":"project"}
 opencode skill.to-plan {"kind":"framework","framework":"to","provider":"to","source":"builtin:to-plan","scope":"project"}
+opencode subagent.h-analyst {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-analyst","scope":"project"}
 opencode subagent.h-review {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-review","scope":"project"}
-opencode subagent.h-spike {"kind":"framework","framework":"h","provider":"h","source":"builtin:h-spike","scope":"project"}
 opencode subagent.homonto {"kind":"framework","framework":"h","provider":"h","source":"builtin:homonto","scope":"project"}
 opencode subagent.to-explorer {"kind":"framework","framework":"to","provider":"to","source":"builtin:to-explorer","scope":"project"}
 opencode subagent.to-implementer {"kind":"framework","framework":"to","provider":"to","source":"builtin:to-implementer","scope":"project"}
@@ -2750,8 +2791,8 @@ opencode subagent.to-skeptic {"kind":"framework","framework":"to","provider":"to
 	"--host",
 	"github"
 ], "command": "homonto", "type": "stdio"}}}
+-- repo/.opencode/agent/h-analyst.md -> ../../.homonto/catalog/subagents/h-analyst.opencode.md --
 -- repo/.opencode/agent/h-review.md -> ../../.homonto/catalog/subagents/h-review.opencode.md --
--- repo/.opencode/agent/h-spike.md -> ../../.homonto/catalog/subagents/h-spike.opencode.md --
 -- repo/.opencode/agent/homonto.md -> ../../.homonto/catalog/subagents/homonto.opencode.md --
 -- repo/.opencode/agent/to-explorer.md -> ../../.homonto/catalog/subagents/to-explorer.opencode.md --
 -- repo/.opencode/agent/to-implementer.md -> ../../.homonto/catalog/subagents/to-implementer.opencode.md --
@@ -2777,6 +2818,7 @@ opencode subagent.to-skeptic {"kind":"framework","framework":"to","provider":"to
 -- repo/.opencode/plugins/homonto-workflow-context -> ../../.homonto/catalog/plugins/homonto-workflow --
 -- repo/.opencode/skills/h-address-feedback -> ../../.homonto/catalog/skills/h-address-feedback --
 -- repo/.opencode/skills/h-address-feedback-batch -> ../../.homonto/catalog/skills/h-address-feedback-batch --
+-- repo/.opencode/skills/h-analysis -> ../../.homonto/catalog/skills/h-analysis --
 -- repo/.opencode/skills/h-grill -> ../../.homonto/catalog/skills/h-grill --
 -- repo/.opencode/skills/h-resolve-conflicts -> ../../.homonto/catalog/skills/h-resolve-conflicts --
 -- repo/.opencode/skills/h-resolve-ticket -> ../../.homonto/catalog/skills/h-resolve-ticket --
@@ -2813,7 +2855,7 @@ model = "anthropic/claude-sonnet-5-5"
 model = "anthropic/claude-opus-5-5"
 [subagents.to-skeptic.opencode]
 model = "anthropic/claude-opus-5-5"
-[subagents.h-spike.opencode]
+[subagents.h-analyst.opencode]
 model = "anthropic/claude-sonnet-5-5"
 [subagents.h-review.opencode]
 model = "anthropic/claude-opus-5-5"

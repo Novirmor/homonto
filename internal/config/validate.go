@@ -795,6 +795,25 @@ func validateModels(c *Config) error {
 			return fmt.Errorf("parse config: subagents.%s.opencode names the retired %s primary — rename the model block to [subagents.homonto.opencode] (ADR 0045)", name, name)
 		}
 	}
+	for _, workflow := range c.Workflows {
+		sa := c.Subagents["h-spike"]
+		if workflow.Source != "builtin:h" || !sa.IsTuneOnly() {
+			continue
+		}
+		// A custom package can still provide its own h-spike alongside h.
+		cl, err := c.PackageCatalog()
+		if err != nil {
+			return err
+		}
+		if _, provided := cl.SubagentPath("h-spike"); provided || c.unresolvedRemoteExperts() {
+			break
+		}
+		for _, tool := range harnessIDs {
+			if sa.ModelOverrideFor(tool).IsSet() {
+				return fmt.Errorf("parse config: builtin:h retired h-spike — rename [subagents.h-spike.%s] to [subagents.h-analyst.%s] and keep its settings", tool, tool)
+			}
+		}
+	}
 	for _, tool := range c.EnabledModelTools() {
 		for _, name := range sortedSubagentNames(c) {
 			sa := c.Subagents[name]

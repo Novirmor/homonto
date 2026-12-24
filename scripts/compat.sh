@@ -10,4 +10,4 @@ IMAGE="${HOMONTO_COMPAT_IMAGE:-homonto-compat}"
 
 cd "$ROOT"
 docker build -f test/compat/Dockerfile --build-arg HARNESS_REFRESH="$(date +%F)" -t "$IMAGE" .
-docker run --rm "$IMAGE" "$@"
+docker run --rm --network none "$IMAGE" "$@"

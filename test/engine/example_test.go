@@ -211,7 +211,7 @@ func TestToExample(t *testing.T) {
 	// repository has uncommitted work.
 	svc := &workspace{t: t, root: t.TempDir(), home: w.home}
 	svc.write("tracked", "baseline\n")
-	svc.git("init", "-q", "-b", "main")
+	svc.initRepo("main")
 	svc.commit("init")
 	config, _ := os.ReadFile(filepath.Join(w.root, "homonto.toml"))
 	w.write("homonto.toml", string(config)+"\n[repos]\nservice = \""+svc.root+"\"\n")

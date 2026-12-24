@@ -35,6 +35,7 @@ projection internal/catalog/experts_test.go
 projection internal/catalog/h_autonomy_test.go wording
 projection internal/catalog/h_conflicts_test.go wording
 projection internal/catalog/h_review_context_test.go wording
+projection internal/catalog/h_review_protocol_test.go wording
 projection internal/catalog/harness_doctrine_test.go wording
 projection internal/catalog/integration_prompt_test.go wording
 projection internal/catalog/localframework_test.go
@@ -309,6 +310,7 @@ compat     test/compat/opencode_test.go
 engine     test/engine/workspace_example_test.go
 engine     test/engine/harness_test.go
 engine     test/engine/interrupt_test.go
+engine     test/engine/isolation_test.go
 engine     test/engine/model_test.go
 engine     test/engine/onto_interrupt_test.go
 unit       test/harness/harness_test.go

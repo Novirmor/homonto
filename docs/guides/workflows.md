@@ -119,7 +119,7 @@ defect by ID and records the evidence for fixing or dismissing it.
                         │ delegates     │ delegates
           ┌─────────────▼───┐   ┌───────▼──────────────────────────────┐
           │ implementers    │   │ explorers · reviewers · skeptics ·   │
-          │ (write code,    │   │ h-spike · h-review                   │
+          │ (write code,    │   │ h-analyst · h-review                 │
           │ run checks)     │   │ (read-only, many in parallel)        │
           └─────────────────┘   └──────────────────────────────────────┘
 ```

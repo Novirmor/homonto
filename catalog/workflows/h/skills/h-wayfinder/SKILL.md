@@ -13,6 +13,10 @@ as links so the map is readable without opening every item.
 with the next available questions or the reason none are available. Honor an
 earlier endpoint or a request to pause.
 
+For a new or resumed map, if a factual gap could change which decision
+comes next, give `h-analyst` that question, relevant sources and prior
+answers. Verify the evidence before changing dependencies.
+
 ## New goal
 
 1. Establish the destination: what must be known, by whom and for which

@@ -393,19 +393,30 @@ func (s *Service) snapshot(x Transport, t Target) (Snapshot, error) {
 // --- views ----------------------------------------------------------------
 
 type preview struct {
-	ItemID      string `json:"itemID"`
-	Kind        string `json:"kind"`
-	URL         string `json:"url"`
-	Repository  Repo   `json:"repository"`
-	Actor       Actor  `json:"actor"`
-	Body        string `json:"body"`
-	BaseOID     string `json:"baseOID"`
-	HeadOID     string `json:"headOID"`
-	ReviewEvent string `json:"reviewEvent"`
+	Repository Repo   `json:"repository"`
+	Actor      Actor  `json:"actor"`
+	Body       string `json:"body"`
+	BaseOID    string `json:"baseOID"`
+	HeadOID    string `json:"headOID"`
 }
 
-func previewOf(i *Item) preview {
-	return preview{i.ItemID, i.Kind, i.Target.URL, i.Snapshot.Repo, i.Snapshot.Actor, i.Body, i.BaseOID, i.HeadOID, i.ReviewEvent}
+type itemView struct {
+	ItemID string `json:"itemID"`
+	Kind   string `json:"kind"`
+	URL    string `json:"url"`
+	*preview
+	ReviewEvent string   `json:"reviewEvent"`
+	Status      string   `json:"status"`
+	Receipt     *Receipt `json:"receipt,omitempty"`
+	Reason      string   `json:"reason,omitempty"`
+}
+
+type draftView struct {
+	DraftID   string            `json:"draftID"`
+	ExpiresAt int64             `json:"expiresAt"`
+	Items     []itemView        `json:"items"`
+	Question  any               `json:"question,omitempty"`
+	Batches   []claudeQuestions `json:"questionBatches,omitempty"`
 }
 
 func marshal(v any, indent bool) string {
@@ -419,41 +430,35 @@ func marshal(v any, indent bool) string {
 	return strings.TrimSuffix(b.String(), "\n")
 }
 
-func (s *Service) view(d *draft) string {
+// Publish returns outcomes only. Draft and status add the full preview and
+// native approval arguments, which can repeat an entire batch of bodies.
+func (s *Service) outcomes(d *draft) draftView {
 	s.expire()
-	type itemView struct {
-		preview
-		Status  string   `json:"status"`
-		Receipt *Receipt `json:"receipt,omitempty"`
-		Reason  string   `json:"reason,omitempty"`
-	}
 	items := make([]itemView, len(d.items))
 	for n, i := range d.items {
-		items[n] = itemView{previewOf(i), i.Status, i.Receipt, i.Reason}
+		items[n] = itemView{
+			ItemID: i.ItemID, Kind: i.Kind, URL: i.Target.URL, ReviewEvent: i.ReviewEvent,
+			Status: i.Status, Receipt: i.Receipt, Reason: i.Reason,
+		}
 	}
-	if s.dialect == DialectOpenCode {
-		return marshal(struct {
-			DraftID   string     `json:"draftID"`
-			ExpiresAt int64      `json:"expiresAt"`
-			Items     []itemView `json:"items"`
-			Question  any        `json:"question"`
-		}{d.id, d.expiresAt, items, openCodeQuestionsOf(d)}, false)
+	return draftView{DraftID: d.id, ExpiresAt: d.expiresAt, Items: items}
+}
+
+func (s *Service) view(d *draft) string {
+	v := s.outcomes(d)
+	for n, i := range d.items {
+		v.Items[n].preview = &preview{i.Snapshot.Repo, i.Snapshot.Actor, i.Body, i.BaseOID, i.HeadOID}
 	}
-	if s.dialect == DialectAntigravity {
-		return marshal(struct {
-			DraftID   string     `json:"draftID"`
-			ExpiresAt int64      `json:"expiresAt"`
-			Items     []itemView `json:"items"`
-			Question  any        `json:"question"`
-		}{d.id, d.expiresAt, items, antigravityQuestionsOf(d)}, false)
+	switch s.dialect {
+	case DialectOpenCode:
+		v.Question = openCodeQuestionsOf(d)
+	case DialectAntigravity:
+		v.Question = antigravityQuestionsOf(d)
+	default:
+		v.Batches = questionBatches(d)
+		v.Question = v.Batches[0]
 	}
-	return marshal(struct {
-		DraftID   string     `json:"draftID"`
-		ExpiresAt int64      `json:"expiresAt"`
-		Items     []itemView `json:"items"`
-		Question  any        `json:"question"`
-		Batches   any        `json:"questionBatches"`
-	}{d.id, d.expiresAt, items, questionsOf(d, d.batches[0]), questionBatches(d)}, false)
+	return marshal(v, false)
 }
 
 func (s *Service) get(c Call, args any) (*draft, error) {
@@ -595,7 +600,8 @@ func (s *Service) stageItems(c Call, sess *session, d *draft, inputs []InputItem
 	}
 	for n, i := range d.items {
 		d.question.Questions = append(d.question.Questions, question{
-			Header: fmt.Sprintf("%s %d", s.label(), n+1), Question: marshal(previewOf(i), true),
+			Header:   fmt.Sprintf("%s %d", s.label(), n+1),
+			Question: approvalText(i, n+1, len(d.items)),
 			Options: []option{
 				{"Decline", "Do not publish this item."},
 				{"Revise", "Request a new immutable draft."},
@@ -654,7 +660,7 @@ func (s *Service) Publish(c Call, args any) (string, error) {
 		}
 	}
 	if len(selected) == 0 {
-		return s.view(d), nil
+		return marshal(s.outcomes(d), false), nil
 	}
 	if err := s.live(c, d); err != nil {
 		return "", err
@@ -679,7 +685,7 @@ func (s *Service) Publish(c Call, args any) (string, error) {
 			}
 		}
 	}
-	return s.view(d), nil
+	return marshal(s.outcomes(d), false), nil
 }
 
 func shellQuote(argv []string) string {

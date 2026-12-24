@@ -55,7 +55,7 @@ model = "anthropic/claude-opus-5-5"
 [subagents.onto-skeptic.opencode]
 model = "anthropic/claude-opus-5-5"
 variant = "high"
-[subagents.h-spike.opencode]
+[subagents.h-analyst.opencode]
 model = "anthropic/claude-sonnet-5-5"
 [subagents.h-review.opencode]
 model = "anthropic/claude-opus-5-5"
@@ -113,7 +113,7 @@ model = "anthropic/claude-opus-5-5"
 [subagents.onto-skeptic.opencode]
 model = "anthropic/claude-opus-5-5"
 variant = "high"
-[subagents.h-spike.opencode]
+[subagents.h-analyst.opencode]
 model = "anthropic/claude-sonnet-5-5"
 [subagents.h-review.opencode]
 model = "anthropic/claude-opus-5-5"

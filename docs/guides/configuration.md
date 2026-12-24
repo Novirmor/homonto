@@ -344,17 +344,22 @@ scope  = "project"
 
 [subagents.homonto.opencode]
 model = "anthropic/claude-opus-5-5"
-[subagents.h-spike.opencode]
+[subagents.h-analyst.opencode]
 model = "anthropic/claude-sonnet-5-5"
 [subagents.h-review.opencode]
 model = "anthropic/claude-opus-5-5"
 ```
 
-`builtin:h` installs the `homonto` skill and coordinator, eleven `h-*` skills
-and commands, and the `h-spike` and `h-review` workers; the OpenCode workflow
-plugin (`[plugins.opencode.homonto]`) supplies the GitHub draft tools alongside
-it. It installs **no** engine. `/h-resolve-ticket` needs one installed engine
-to implement with; the other `h` commands do not.
+`builtin:h` installs the `homonto` skill and coordinator, eleven `h-*` commands
+and their skills, the internal `h-analysis` skill, and two read-only workers:
+`h-analyst` and `h-review`. The OpenCode workflow plugin
+(`[plugins.opencode.homonto]`) supplies the GitHub draft tools. The workflow
+installs **no** engine. Only `/h-resolve-ticket` needs one to implement a change.
+
+**Upgrading:** rename `[subagents.h-spike.<tool>]` to
+`[subagents.h-analyst.<tool>]` for each tool, keeping the settings in place.
+The old table name is not an alias. Keep `[subagents.h-review.<tool>]` as is
+and continue using `/h-spike-ticket` for ticket research.
 
 Builtin roles are fixed. `builtin:h` under `[engines]` fails:
 
@@ -770,7 +775,7 @@ variant = "high"
 # Override only the variant for onto's skeptic.
 [subagents.engine.onto.skeptic.opencode]
 variant = "max"
-[subagents.h-spike.opencode]
+[subagents.h-analyst.opencode]
 model = "anthropic/claude-sonnet-5-5"
 [subagents.h-review.opencode]
 model = "anthropic/claude-opus-5-5"

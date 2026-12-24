@@ -20,8 +20,8 @@ Add every new test file to `test/lanes.txt`.
 | projection | `test/projection` | `task test:projection` | every PR |
 | engine | `test/engine` | `task test:engine` | every PR |
 | safety | `test/safety` | `task test:safety` | every PR |
-| compat | `test/compat` (build tag `compat`) | `task test:compat` | by hand |
-| evals | `test/evals` (build tag `evals`) | `task test:evals` | by hand |
+| compat | `test/compat` (build tag `compat`) | `task test:compat` | by hand; offline checks in PR static |
+| evals | `test/evals` (build tag `evals`) | `task test:evals` | by hand; scoring checks in PR static |
 
 The `test/` packages may import `internal/` packages; they are in the same
 module.
@@ -107,7 +107,10 @@ worker is never offered the runtime tools. A native question cannot be
 answered headless, so the draft approval stays a by-hand step of the
 [release checklist](../release-checklist.md). Run it before a release and
 after touching `internal/integrations`, `internal/hostruntime` or the
-OpenCode plugins; the run logs the harness versions it checked.
+OpenCode plugins; the run logs the harness versions it checked. The image
+build downloads the clients; the tests run with Docker networking disabled.
+Antigravity's projected hook and MCP commands run offline even without `agy`.
+Only plugin validation skips if `agy` is missing from PATH.
 
 Keep each OpenCode service in its own harness home, including its session
 database (`XDG_DATA_HOME`) and service registration (`XDG_STATE_HOME`). Do
@@ -139,12 +142,30 @@ synthetic events, so the compat lane and PR static checks run it offline.
 in the compat image: each scenario gives one of homonto's agents a task on a
 real model and checks what it did — its tool calls and what changed on disk,
 never its wording — over several runs, and reports a rate per scenario, not
-pass or fail. OpenCode uses a free OpenCode model by default
-(`EVAL_OPENCODE_MODEL`); Claude Code runs only with `EVAL_CLAUDE_MODEL` and
-`ANTHROPIC_API_KEY` set, and costs money. `EVAL_RUNS` sets the runs per
-scenario and `EVAL_REPORT` writes the rates as Markdown. A run whose model
-never answered (a provider limit) is an error, not a broken rule; OpenCode's
-anonymous free models stop with a free-usage limit after a few dozen runs.
+pass or fail. Only OpenCode uses a live model. Local runs default to
+`opencode/deepseek-v4.1-flash-free` ([ADR 0131](../adr/0131-run-online-evals-on-opencode-with-a-selectable-provider.md)).
+Start with one attempt:
+
+```sh
+task test:evals:smoke
+```
+
+To use another tool-capable model, set `EVAL_OPENCODE_MODEL` to its full
+OpenCode ID (`provider/model`). The isolated home does not inherit your
+OpenCode login. If the provider needs an API key, supply `EVAL_API_KEY`
+alongside the model, for example:
+
+```sh
+EVAL_OPENCODE_MODEL=zai-coding-plan/glm-5.3-flash \
+  EVAL_API_KEY="$ZHIPU_API_KEY" EVAL_REPORT=report.md task test:evals:smoke
+```
+
+Other models may incur charges. If the free quota runs out, the run stops
+without switching providers.
+
+`task test:evals` runs every scenario three times by default. `EVAL_RUNS`
+sets attempts per scenario and `EVAL_REPORT` writes the rates as Markdown.
+A run whose model never answered (a provider limit) is an error, not a broken rule.
 The coordinator carries a ticket's criterion into a `to` plan and, in a separate
 scenario, recovers a lost PR creation response from an archived task and an
 offline inventory containing a misleading open PR from a fork. A review
@@ -255,5 +276,7 @@ Each step is its own PR and leaves the suite green.
    `TestWorkersReturnPermissionBlocks` and the implementers' "Do not commit"
    phrase checks. Each further phrase check goes when a scenario covers it.
 
-Compat and evals stay out of CI: a person runs them, after catalog changes
-and before a release.
+Only their offline checks run in CI: `scripts/pr-static.sh` compiles both
+tagged packages and runs the status relay, the scoring checks and the model
+guard. The lanes themselves stay out: a person runs them, after catalog
+changes and before a release.

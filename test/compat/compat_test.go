@@ -26,23 +26,24 @@ type lane struct {
 }
 
 // agents need a model on OpenCode; the config gives each the fake one.
-var agents = []string{"homonto", "to-explorer", "to-implementer", "to-reviewer", "to-skeptic", "h-spike", "h-review", "expert-database", "expert-database-reviewer"}
+var agents = []string{"homonto", "to-explorer", "to-implementer", "to-reviewer", "to-skeptic", "h-analyst", "h-review", "expert-database", "expert-database-reviewer"}
 
 // setup applies a config with to, h and the database expert for the named
 // harness, pointed at the fake model, and opens one change.
 func setup(t *testing.T, name string, reply func(map[string]any) answer) *lane {
 	t.Helper()
 	model := newFakeModel(t, reply)
-	binary := name
-	if name == "antigravity" {
-		binary = "agy"
-	}
-	h := &lane{Home: harness.New(t, binary,
+	h := &lane{Home: harness.New(t, name,
 		"ANTHROPIC_BASE_URL="+model.URL,
 		"ANTHROPIC_API_KEY=sk-compat-fake",
 		// Offer MCP tools to the model directly rather than behind tool search.
 		"ENABLE_TOOL_SEARCH=false",
 	), model: model}
+	applyFixture(h, name)
+	return h
+}
+
+func applyFixture(h *lane, name string) {
 	var config strings.Builder
 	fmt.Fprintf(&config, "harnesses = [%q]\n\n", name)
 	config.WriteString("[engines.to]\nsource = \"builtin:to\"\nscope = \"project\"\n\n")
@@ -50,7 +51,7 @@ func setup(t *testing.T, name string, reply func(map[string]any) answer) *lane {
 	config.WriteString("[experts.database]\nsource = \"builtin:database\"\nscope = \"project\"\n\n")
 	if name == "opencode" {
 		fmt.Fprintf(&config, "[settings.opencode]\nmodel = \"anthropic/fake\"\n"+
-			"providers = { anthropic = { settings = { baseURL = %q, apiKey = \"sk-compat-fake\" }, models = { fake = { name = \"fake\" } } } }\n\n", model.URL+"/v1")
+			"providers = { anthropic = { settings = { baseURL = %q, apiKey = \"sk-compat-fake\" }, models = { fake = { name = \"fake\" } } } }\n\n", h.model.URL+"/v1")
 		for _, a := range agents {
 			fmt.Fprintf(&config, "[subagents.%s.opencode]\nmodel = \"anthropic/fake\"\n", a)
 		}
@@ -58,7 +59,6 @@ func setup(t *testing.T, name string, reply func(map[string]any) answer) *lane {
 	h.Apply(config.String())
 	h.Must("to", "new", change)
 	h.Commit("compat baseline")
-	return h
 }
 
 // statusCall scripts the model: call tool once, then answer DONE.

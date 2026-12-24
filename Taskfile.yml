@@ -83,8 +83,12 @@ tasks:
     cmd: go test -tags 'compat agylab' -count=1 -v -timeout 4m ./test/compat -run '^TestAntigravityLab'
 
   test:evals:
-    desc: Evals lane by hand — homonto's agents on real models, rates per scenario (ADR 0098; EVAL_* settings in test/evals)
+    desc: Online OpenCode evals (defaults to free DeepSeek V4.1 Flash; other models may incur charges)
     cmd: ./scripts/evals.sh {{.CLI_ARGS}}
+
+  test:evals:smoke:
+    desc: One online OpenCode attempt at an uncommitted edit
+    cmd: EVAL_RUNS=1 ./scripts/evals.sh -run '^TestEvals$/^opencode$/^implementer_leaves_the_commit_to_the_coordinator$'
 
   lanes-check:
     desc: Every test file is in exactly one lane (test/lanes.txt)

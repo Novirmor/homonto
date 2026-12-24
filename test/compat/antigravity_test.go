@@ -14,12 +14,21 @@ import (
 	"github.com/Novirmor/homonto/test/harness"
 )
 
-func TestAntigravityValidatesPluginAndRelaysStatus(t *testing.T) {
+const plugin = ".agents/plugins/homonto"
+
+func antigravityFixture(t *testing.T) *lane {
+	t.Helper()
+	h := &lane{Home: harness.New(t, "")}
+	applyFixture(h, "antigravity")
+	return h
+}
+
+func TestAntigravityValidatesPlugin(t *testing.T) {
+	t.Parallel()
 	if _, err := exec.LookPath("agy"); err != nil {
 		t.Skip("agy binary not on PATH; skipping Antigravity live compat check")
 	}
-	h := setup(t, "antigravity", statusCall("homonto_status"))
-	const plugin = ".agents/plugins/homonto"
+	h := antigravityFixture(t)
 	t.Log(h.Must("agy", "--version"))
 	report := h.Must("agy", "plugin", "validate", plugin, "--json")
 	var checked struct {
@@ -43,7 +52,12 @@ func TestAntigravityValidatesPluginAndRelaysStatus(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(h.Repo, ".agents/skills/expert-database/SKILL.md")); err != nil {
 		t.Fatal(err)
 	}
-	// Exercise the exact projected commands without authenticating a model.
+}
+
+// Exercise the projected commands even on machines without the agy CLI.
+func TestAntigravityRelaysStatus(t *testing.T) {
+	t.Parallel()
+	h := antigravityFixture(t)
 	var config struct {
 		MCPServers map[string]struct {
 			Command string

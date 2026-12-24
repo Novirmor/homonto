@@ -531,7 +531,7 @@ write_package_config() {
     case "$package" in
       onto) names+=(onto-explorer onto-reviewer onto-implementer onto-skeptic) ;;
       to) names+=(to-explorer to-reviewer to-implementer to-skeptic) ;;
-      h) names+=(h-spike h-review) ;;
+      h) names+=(h-analyst h-review) ;;
     esac
   done
   for name in ${names[@]+"${names[@]}"}; do

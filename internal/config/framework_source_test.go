@@ -111,7 +111,7 @@ func TestLoad_AcceptsStandaloneHWorkflow(t *testing.T) {
 	if err := os.WriteFile(p, []byte(`[workflows.h]
 source = "builtin:h"
 scope = "project"
-`+modelsFor("homonto", "h-spike", "h-review")), 0o644); err != nil {
+`+modelsFor("homonto", "h-analyst", "h-review")), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	cfg, err := Load(p)
@@ -123,6 +123,65 @@ scope = "project"
 	}
 	if len(cfg.Engines) != 0 {
 		t.Fatalf("h-only config unexpectedly has engines: %#v", cfg.Engines)
+	}
+}
+
+func TestLoad_RetiredHSpikeModel(t *testing.T) {
+	t.Parallel()
+	// Every required model is present, so the retired override is the only
+	// reason the first config can fail.
+	const base = `
+[workflows.tickets]
+source = "builtin:h"
+scope = "project"
+`
+	err := loadDoc(t, base+modelsFor("homonto", "h-analyst", "h-review", "h-spike"))
+	if err == nil || !strings.Contains(err.Error(), "retired h-spike") {
+		t.Fatalf("retired h-spike model: %v, want the rename error", err)
+	}
+	if err := loadDoc(t, base+modelsFor("homonto", "h-analyst", "h-review")); err != nil {
+		t.Fatalf("analyst model rejected: %v", err)
+	}
+}
+
+func TestLoad_AcceptsCustomHSpikeAlongsideBuiltinH(t *testing.T) {
+	t.Parallel()
+	err := loadDoc(t, `[workflows.h]
+source = "builtin:h"
+scope = "project"
+[subagents.h-spike]
+source = "local:mine"
+`+modelsFor("homonto", "h-analyst", "h-review"))
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestLoad_TunesCustomPackageHSpikeAlongsideBuiltinH(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	for file, body := range map[string]string{
+		"framework.toml": `name = "custom"
+kind = "workflow"
+version = "0.1.0"
+[subagents]
+h-spike = "h-spike.md"
+`,
+		"h-spike.md": "Custom agent.\n",
+	} {
+		if err := os.WriteFile(filepath.Join(dir, file), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	err := loadDoc(t, fmt.Sprintf(`[workflows.h]
+source = "builtin:h"
+scope = "project"
+[workflows.custom]
+source = "local:%s"
+scope = "project"
+`, dir)+modelsFor("homonto", "h-analyst", "h-review", "h-spike"))
+	if err != nil {
+		t.Fatal(err)
 	}
 }
 

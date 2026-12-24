@@ -90,12 +90,13 @@ With `[workflows.h]`, the plugin registers:
 |---|---|
 | `homonto_github_draft` | Stage an immutable, memory-only batch: issue comments, PR comments, or commit-bound `COMMENT` / `REQUEST_CHANGES` reviews. |
 | `homonto_github_status` | Show statuses, the exact full preview, and the native question arguments. |
-| `homonto_github_publish` | Publish only items approved through the matching native question replies. |
+| `homonto_github_publish` | Publish approved items and return each outcome with its confirmed link or failure reason. |
 
-The flow: stage → show the full preview → ask with OpenCode's native question
-dialog (passing the returned arguments unchanged) → publish approved items by
-draft ID. Declining or revising publishes nothing. A permission reply alone,
-or a model-supplied "approved" flag, never counts.
+OpenCode's native question dialog shows the action, posting account, destination
+and full text, including the reviewed commits for PRs. The coordinator passes
+the returned question arguments unchanged and publishes by draft ID. Only a
+matching Publish reply approves an item. A permission reply alone or a
+model-supplied "approved" flag never counts.
 
 Limits: ≤10 items per batch, 8 KiB per body, 32 KiB per batch, 15-minute
 lifetime, lost on restart. Restaging invalidates earlier approvals. Uncertain

@@ -2,8 +2,50 @@ package hostruntime
 
 import (
 	"errors"
+	"fmt"
 	"slices"
+	"strconv"
+	"strings"
+	"unicode"
 )
+
+// hidden reports a character the reader cannot see. A body carrying one
+// would reach the person approving it as something other than what it prints
+// as. ZWNJ and ZWJ stay readable: several scripts and emoji sequences need them.
+func hidden(r rune) bool {
+	switch {
+	case unicode.IsControl(r) && r != '\n' && r != '\t':
+		return true
+	case unicode.Is(unicode.Bidi_Control, r), r == '\u200b', r == '\u2060', r == '\ufeff':
+		return true
+	case r >= '\U000E0000' && r <= '\U000E007F': // tag characters
+		return true
+	}
+	return false
+}
+
+// approvalText is shown verbatim by the native question dialogs. The staged
+// body already includes the reviewed commits; keep its Markdown and line breaks.
+func approvalText(i *Item, number, total int) string {
+	action := "issue comment"
+	switch i.Kind {
+	case KindPRComment:
+		action = "PR comment"
+	case KindPRReview:
+		action = "PR review (" + i.ReviewEvent + ")"
+	}
+	prefix := ""
+	if total > 1 {
+		// Claude keys answers by question text, even for similar items.
+		prefix = fmt.Sprintf("%d/%d · ", number, total)
+	}
+	body, note := i.Body, ""
+	// Never send what the reader cannot see to the dialog.
+	if strings.ContainsFunc(body, hidden) {
+		note, body = " (escaped body)", strconv.Quote(body)
+	}
+	return fmt.Sprintf("%sPublish %s as @%s?%s\n%s\n\n%s", prefix, action, i.Snapshot.Actor.Login, note, i.Target.URL, body)
+}
 
 // Dialect is a harness's native question tool: the shape a draft's approval
 // question takes and the events that correlate its answer.

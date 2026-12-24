@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -176,8 +177,9 @@ func newFixture(t *testing.T) *fixture {
 type view struct {
 	DraftID string `json:"draftID"`
 	Items   []struct {
-		Status string `json:"status"`
-		Reason string `json:"reason"`
+		Status  string                `json:"status"`
+		Reason  string                `json:"reason"`
+		Receipt *struct{ URL string } `json:"receipt"`
 	} `json:"items"`
 	Question claudeQuestions   `json:"question"`
 	Batches  []claudeQuestions `json:"questionBatches"`
@@ -291,6 +293,37 @@ func TestApprovalGatesPublication(t *testing.T) {
 	}
 }
 
+func TestPublishReportsOutcomesWithoutRepeatingThePreview(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	c := &fakeCall{session: "s1"}
+	d := f.stage(c, issueItem, changeItem)
+	f.approve(d, d.Question.Questions[0].Options[2].Label, "Decline")
+	args := map[string]any{"draftID": d.DraftID}
+	for range 2 { // The no-op retry must be just as concise as the first send.
+		out, err := f.s.Publish(c, args)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var result view
+		if err := json.Unmarshal([]byte(out), &result); err != nil {
+			t.Fatal(err)
+		}
+		if len(result.Question.Questions) != 0 || len(result.Batches) != 0 || strings.Contains(out, `"body"`) {
+			t.Fatalf("publish repeated the preview: %s", out)
+		}
+		if len(result.Items) != 2 || result.Items[0].Status != "published" || result.Items[0].Receipt == nil ||
+			result.Items[0].Receipt.URL != "fake://host.example/team/app/issue/1#1" ||
+			result.Items[1].Status != "declined" || result.Items[1].Receipt != nil {
+			t.Fatalf("missing or misleading publication outcome: %s", out)
+		}
+	}
+	status, err := f.s.Status(c, args)
+	if err != nil || !strings.Contains(status, `"body":"Findings."`) || !strings.Contains(status, `"questionBatches"`) {
+		t.Fatalf("status lost the full preview: %s (%v)", status, err)
+	}
+}
+
 func TestUncertainSendIsReconciledNeverResent(t *testing.T) {
 	t.Run("lost response is found", func(t *testing.T) {
 		f := newFixture(t)
@@ -359,6 +392,83 @@ func TestDeniedPermissionAndSessionLifecycle(t *testing.T) {
 	}
 	if _, err := f.s.Stage(&fakeCall{session: "s3", aborted: true}, f.args(`{"items":[`+issueItem+`]}`)); err == nil || !strings.Contains(err.Error(), "[invocation_cancelled]") {
 		t.Fatalf("aborted call = %v", err)
+	}
+}
+
+// issueComment is one comment on the fixture issue with body.
+func issueComment(body string) string {
+	return marshal(InputItem{Kind: KindIssueComment, URL: "fake://host.example/team/app/issue/1", Body: body}, false)
+}
+
+// What the dialog shows is what is sent: each item's own destination, staged
+// text and reviewed commits, with nothing invisible and no text shared by two
+// items, because an answer is keyed by the question it answers.
+func TestApprovalShowsTheStagedText(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	c := &fakeCall{session: "s1"}
+	body := "### Zażółć\n\n- `a < b` & \"quoted\"\n- C:\\src\n"
+	review := InputItem{Kind: KindPRReview, URL: "fake://host.example/team/app/change/2",
+		Body: body, BaseOID: fakeOID, HeadOID: fakeOID, ReviewEvent: EventRequestChanges}
+	const issue = "fake://host.example/team/app/issue/1"
+	followUp := issueComment("Follow-up.")
+	d := f.stage(c, issueItem, followUp, marshal(review, false))
+	for n, want := range [][]string{{issue, "Findings."}, {issue, "Follow-up."}, {review.URL, body, fakeOID}} {
+		text := d.Question.Questions[n].Question
+		for _, part := range want {
+			if !strings.Contains(text, part) {
+				t.Errorf("approval %d omits %q: %q", n, part, text)
+			}
+		}
+		if strings.ContainsFunc(text, hidden) {
+			t.Errorf("approval %d carries an invisible character: %q", n, text)
+		}
+		for m := range n {
+			if d.Question.Questions[m].Question == text {
+				t.Errorf("approvals %d and %d share one text", m, n)
+			}
+		}
+	}
+	for n, other := range []string{"Follow-up.", "Findings."} {
+		if text := d.Question.Questions[n].Question; strings.Contains(text, other) {
+			t.Errorf("approval %d shows another item's text: %q", n, text)
+		}
+	}
+}
+
+func TestApprovalEscapesInvisibleCharactersWithoutChangingThePayload(t *testing.T) {
+	t.Parallel()
+	for name, raw := range map[string]string{
+		"terminal controls and a bidi override": "before\x1b[2J\rafter\u202e",
+		"zero-width space and word joiner":      "approve\u200b now\u2060",
+		"byte-order mark":                       "\ufeffapproved",
+		"tag characters":                        "ok\U000E0061\U000E0062",
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newFixture(t)
+			c := &fakeCall{session: "s1"}
+			d := f.stage(c, issueComment(raw))
+			text := d.Question.Questions[0].Question
+			if !strings.HasSuffix(text, strconv.Quote(raw)) || strings.Contains(text, raw) {
+				t.Fatalf("unsafe preview: %q", text)
+			}
+			f.approve(d)
+			if got := f.publish(c, d); got[0] != "published" || f.args(f.p.posted[0]).(map[string]any)["body"] != raw {
+				t.Fatalf("payload changed: %v", f.p.posted)
+			}
+		})
+	}
+}
+
+// ZWNJ and ZWJ carry meaning in several scripts and emoji sequences.
+func TestApprovalKeepsJoinersReadable(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	c := &fakeCall{session: "s1"}
+	const raw = "می\u200cرویم 👩\u200d💻"
+	d := f.stage(c, issueComment(raw))
+	if text := d.Question.Questions[0].Question; !strings.Contains(text, raw) {
+		t.Fatalf("readable text was escaped: %q", text)
 	}
 }
 

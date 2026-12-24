@@ -398,9 +398,9 @@ verification, push and reporting safeguards of `/h-address-feedback`.
 With `h` installed, the workflow runtime provides
 `homonto_github_draft`, `homonto_github_status`, and `homonto_github_publish`.
 The coordinator stages issue comments, PR comments, or formal reviews
-(`COMMENT` / `REQUEST_CHANGES`), shows the exact preview, and publishes only
-items you approve through the harness's native question dialog — a permission
-reply alone never approves.
+(`COMMENT` / `REQUEST_CHANGES`) and publishes only the items you approve. The
+approval is the harness's native question dialog, which shows the exact text to
+post; a permission reply alone never approves.
 
 Limits: memory-only, at most ten items per batch, 8 KiB per body, 32 KiB per
 batch, 15-minute lifetime; restaging invalidates earlier approvals; a restart

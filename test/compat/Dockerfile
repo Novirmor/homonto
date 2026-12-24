@@ -9,15 +9,17 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       curl ca-certificates git unzip \
     && rm -rf /var/lib/apt/lists/*
 
-ENV HOME=/root
+RUN useradd --create-home runner
+USER runner
+ENV HOME=/home/runner
 ARG HARNESS_REFRESH=unset
 RUN echo "harnesses fetched for ${HARNESS_REFRESH}" \
     && curl -fsSL https://opencode.ai/v2/install | bash \
     && curl -fsSL https://claude.ai/install.sh | bash
-ENV PATH="/root/.opencode/bin:/root/.local/bin:${PATH}"
+ENV PATH="/home/runner/.opencode/bin:/home/runner/.local/bin:${PATH}"
 RUN opencode --version && claude --version
 
-WORKDIR /src
+WORKDIR /home/runner/src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .

@@ -103,13 +103,3 @@ func (e *Projector) enrichApply() func(cs adapter.ChangeSet, st *state.State) (p
 		return func() { en.record(cs, deletes, st) }
 	}
 }
-
-// Describe reports one resource's descriptor, if currently declared.
-func (e *Projector) Describe(tool, key string) (adapter.ManagedResource, bool) {
-	for _, r := range e.DescribeAll() {
-		if r.Tool == tool && r.Key == key {
-			return r, true
-		}
-	}
-	return adapter.ManagedResource{}, false
-}

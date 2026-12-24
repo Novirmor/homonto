@@ -73,30 +73,10 @@ func MkdirAll(path string, perm os.FileMode) error {
 	return os.MkdirAll(path, perm)
 }
 
-func Create(name string) (*os.File, error) {
-	Before("create", name)
-	return os.Create(name)
-}
-
 // OpenFile marks only opens that can change the file system.
 func OpenFile(name string, flag int, perm os.FileMode) (*os.File, error) {
 	if flag&(os.O_WRONLY|os.O_RDWR|os.O_CREATE|os.O_TRUNC|os.O_APPEND) != 0 {
 		Before("open", name)
 	}
 	return os.OpenFile(name, flag, perm)
-}
-
-func Symlink(oldname, newname string) error {
-	Before("symlink", newname)
-	return os.Symlink(oldname, newname)
-}
-
-func Link(oldname, newname string) error {
-	Before("link", newname)
-	return os.Link(oldname, newname)
-}
-
-func Chmod(name string, mode os.FileMode) error {
-	Before("chmod", name)
-	return os.Chmod(name, mode)
 }

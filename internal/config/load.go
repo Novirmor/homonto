@@ -67,7 +67,7 @@ func decode(data []byte) (*Config, error) {
 		return nil, err
 	}
 	// Validate before normalization can trim a model's control characters away.
-	for _, name := range sortedSubagentNames(&c) {
+	for _, name := range sortedKeys(c.Subagents) {
 		for _, tool := range harnessIDs {
 			if err := validateModelSpec(tool, "subagents."+name+"."+tool, c.Subagents[name].ModelOverrideFor(tool), false); err != nil {
 				return nil, err

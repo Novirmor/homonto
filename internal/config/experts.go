@@ -3,7 +3,6 @@ package config
 import (
 	"fmt"
 	"slices"
-	"sort"
 	"strings"
 	"unicode"
 
@@ -44,15 +43,6 @@ func expertSupport(kind string) []string {
 	return nil
 }
 
-func sortedExpertNames(experts map[string]Expert) []string {
-	names := make([]string, 0, len(experts))
-	for name := range experts {
-		names = append(names, name)
-	}
-	sort.Strings(names)
-	return names
-}
-
 func (c *Config) ExpertPackages() map[string]Resource {
 	packages := map[string]Resource{}
 	for name, expert := range c.Experts {
@@ -64,7 +54,7 @@ func (c *Config) ExpertPackages() map[string]Resource {
 }
 
 func (c *Config) validateExperts() error {
-	for _, name := range sortedExpertNames(c.Experts) {
+	for _, name := range sortedKeys(c.Experts) {
 		e := c.Experts[name]
 		if _, ok := c.Workflows[name]; ok {
 			return fmt.Errorf("parse config: %q is declared as both an expert and a workflow", name)
@@ -189,7 +179,7 @@ func (c *Config) ResolvedExperts(tool string) ([]catalog.ExpertDescriptor, error
 		return nil, err
 	}
 	var out []catalog.ExpertDescriptor
-	for _, name := range sortedExpertNames(c.Experts) {
+	for _, name := range sortedKeys(c.Experts) {
 		e := c.Experts[name]
 		if !slices.Contains(e.TargetsOrAll(), tool) {
 			continue

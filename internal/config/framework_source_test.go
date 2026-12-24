@@ -128,18 +128,19 @@ scope = "project"
 
 func TestLoad_RetiredHSpikeModel(t *testing.T) {
 	t.Parallel()
-	// Include all other required models so the retired override is the
-	// only difference between the two configs.
-	doc := `
+	// Every required model is present, so the retired override is the only
+	// reason the first config can fail.
+	const base = `
 [workflows.tickets]
 source = "builtin:h"
 scope = "project"
-` + modelsFor("homonto", "h-review", "h-spike")
-	if err := loadDoc(t, doc); err == nil {
-		t.Fatal("accepted retired h-spike model")
+`
+	err := loadDoc(t, base+modelsFor("homonto", "h-analyst", "h-review", "h-spike"))
+	if err == nil || !strings.Contains(err.Error(), "retired h-spike") {
+		t.Fatalf("retired h-spike model: %v, want the rename error", err)
 	}
-	if err := loadDoc(t, strings.Replace(doc, "h-spike", "h-analyst", 1)); err != nil {
-		t.Fatalf("renamed analyst model rejected: %v", err)
+	if err := loadDoc(t, base+modelsFor("homonto", "h-analyst", "h-review")); err != nil {
+		t.Fatalf("analyst model rejected: %v", err)
 	}
 }
 

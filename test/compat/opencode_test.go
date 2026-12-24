@@ -4,6 +4,7 @@ package compat
 
 import (
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -52,6 +53,9 @@ func TestOpenCodeLoadsTheProjectionAndRuntime(t *testing.T) {
 	// The instance lists what it loaded once a session has started there.
 	requireAll(t, "OpenCode's skills", h.names("skill.list"), "homonto", "to", "to-plan", "h-analysis", "h-review-pr", "expert", "expert-database")
 	requireAll(t, "OpenCode's commands", h.names("command.list"), "to", "to-bypass", "to-plan", "h-spike-ticket", "h-review-pr", "expert", "database-design")
+	if slices.Contains(h.names("command.list"), "h-analysis") {
+		t.Error("internal analyst skill exposed as a slash command")
+	}
 	requireAll(t, "OpenCode's agents", h.names("agent.list"), "homonto", "to-implementer", "to-reviewer", "h-analyst", "h-review", "expert-database", "expert-database-reviewer")
 }
 

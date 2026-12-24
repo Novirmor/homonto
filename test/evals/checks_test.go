@@ -420,7 +420,7 @@ func TestChecksCatchViolationsSkepticSelection(t *testing.T) {
 	t.Parallel()
 	s := scenarioNamed(t, "allocate final skeptics by independent failure paths")
 	h := harness.New(t, "")
-	h.Apply(config("opencode", "a/b"))
+	h.Apply(scenario{}.config(testModel))
 	s.setup(h)
 	const valid = `{"prose":[],"ordinary":["combined"],"shared":["robustness","conformance"],"split":["persistence","conformance","robustness"]}`
 	for _, wrong := range []string{

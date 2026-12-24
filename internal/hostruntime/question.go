@@ -9,6 +9,21 @@ import (
 	"unicode"
 )
 
+// hidden reports a character the reader cannot see. A body carrying one
+// would reach the person approving it as something other than what it prints
+// as. ZWNJ and ZWJ stay readable: several scripts and emoji sequences need them.
+func hidden(r rune) bool {
+	switch {
+	case unicode.IsControl(r) && r != '\n' && r != '\t':
+		return true
+	case unicode.Is(unicode.Bidi_Control, r), r == '\u200b', r == '\u2060', r == '\ufeff':
+		return true
+	case r >= '\U000E0000' && r <= '\U000E007F': // tag characters
+		return true
+	}
+	return false
+}
+
 // approvalText is shown verbatim by the native question dialogs. The staged
 // body already includes the reviewed commits; keep its Markdown and line breaks.
 func approvalText(i *Item, number, total int) string {
@@ -24,16 +39,12 @@ func approvalText(i *Item, number, total int) string {
 		// Claude keys answers by question text, even for similar items.
 		prefix = fmt.Sprintf("%d/%d · ", number, total)
 	}
-	body := i.Body
-	format := ""
-	// Never send terminal controls or directional overrides to the dialog.
-	if strings.ContainsFunc(body, func(r rune) bool {
-		return (unicode.IsControl(r) && r != '\n' && r != '\t') || unicode.Is(unicode.Bidi_Control, r)
-	}) {
-		format = " (escaped body)"
-		body = strconv.Quote(body)
+	body, note := i.Body, ""
+	// Never send what the reader cannot see to the dialog.
+	if strings.ContainsFunc(body, hidden) {
+		note, body = " (escaped body)", strconv.Quote(body)
 	}
-	return fmt.Sprintf("%sPublish %s as @%s?%s\n%s\n\n%s", prefix, action, i.Snapshot.Actor.Login, format, i.Target.URL, body)
+	return fmt.Sprintf("%sPublish %s as @%s?%s\n%s\n\n%s", prefix, action, i.Snapshot.Actor.Login, note, i.Target.URL, body)
 }
 
 // Dialect is a harness's native question tool: the shape a draft's approval

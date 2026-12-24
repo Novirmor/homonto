@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -394,37 +395,80 @@ func TestDeniedPermissionAndSessionLifecycle(t *testing.T) {
 	}
 }
 
+// issueComment is one comment on the fixture issue with body.
+func issueComment(body string) string {
+	return marshal(InputItem{Kind: KindIssueComment, URL: "fake://host.example/team/app/issue/1", Body: body}, false)
+}
+
+// What the dialog shows is what is sent: each item's own destination, staged
+// text and reviewed commits, with nothing invisible and no text shared by two
+// items, because an answer is keyed by the question it answers.
 func TestApprovalShowsTheStagedText(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	c := &fakeCall{session: "s1"}
 	body := "### Zażółć\n\n- `a < b` & \"quoted\"\n- C:\\src\n"
 	review := InputItem{Kind: KindPRReview, URL: "fake://host.example/team/app/change/2",
 		Body: body, BaseOID: fakeOID, HeadOID: fakeOID, ReviewEvent: EventRequestChanges}
-	d := f.stage(c, issueItem, marshal(review, false))
-	want := []string{
-		"1/2 · Publish issue comment as @me?\nfake://host.example/team/app/issue/1\n\nFindings.",
-		"2/2 · Publish PR review (REQUEST_CHANGES) as @me?\n" + review.URL + "\n\n" +
-			body + "\n\nReviewed base: " + fakeOID + "\nReviewed head: " + fakeOID,
+	const issue = "fake://host.example/team/app/issue/1"
+	followUp := issueComment("Follow-up.")
+	d := f.stage(c, issueItem, followUp, marshal(review, false))
+	for n, want := range [][]string{{issue, "Findings."}, {issue, "Follow-up."}, {review.URL, body, fakeOID}} {
+		text := d.Question.Questions[n].Question
+		for _, part := range want {
+			if !strings.Contains(text, part) {
+				t.Errorf("approval %d omits %q: %q", n, part, text)
+			}
+		}
+		if strings.ContainsFunc(text, hidden) {
+			t.Errorf("approval %d carries an invisible character: %q", n, text)
+		}
+		for m := range n {
+			if d.Question.Questions[m].Question == text {
+				t.Errorf("approvals %d and %d share one text", m, n)
+			}
+		}
 	}
-	for n, text := range want {
-		if got := d.Question.Questions[n].Question; got != text {
-			t.Errorf("preview %d: %q, want %q", n, got, text)
+	for n, other := range []string{"Follow-up.", "Findings."} {
+		if text := d.Question.Questions[n].Question; strings.Contains(text, other) {
+			t.Errorf("approval %d shows another item's text: %q", n, text)
 		}
 	}
 }
 
-func TestApprovalEscapesTerminalControlsWithoutChangingThePayload(t *testing.T) {
+func TestApprovalEscapesInvisibleCharactersWithoutChangingThePayload(t *testing.T) {
+	t.Parallel()
+	for name, raw := range map[string]string{
+		"terminal controls and a bidi override": "before\x1b[2J\rafter\u202e",
+		"zero-width space and word joiner":      "approve\u200b now\u2060",
+		"byte-order mark":                       "\ufeffapproved",
+		"tag characters":                        "ok\U000E0061\U000E0062",
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newFixture(t)
+			c := &fakeCall{session: "s1"}
+			d := f.stage(c, issueComment(raw))
+			text := d.Question.Questions[0].Question
+			if !strings.HasSuffix(text, strconv.Quote(raw)) || strings.Contains(text, raw) {
+				t.Fatalf("unsafe preview: %q", text)
+			}
+			f.approve(d)
+			if got := f.publish(c, d); got[0] != "published" || f.args(f.p.posted[0]).(map[string]any)["body"] != raw {
+				t.Fatalf("payload changed: %v", f.p.posted)
+			}
+		})
+	}
+}
+
+// ZWNJ and ZWJ carry meaning in several scripts and emoji sequences.
+func TestApprovalKeepsJoinersReadable(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	c := &fakeCall{session: "s1"}
-	raw := strings.Replace(issueItem, "Findings.", `before\u001b[2J\rafter\u202e`, 1)
-	d := f.stage(c, raw)
-	text := d.Question.Questions[0].Question
-	if !strings.HasSuffix(text, `"before\x1b[2J\rafter\u202e"`) {
-		t.Fatalf("unsafe preview: %q", text)
-	}
-	f.approve(d)
-	if got := f.publish(c, d); got[0] != "published" || f.args(f.p.posted[0]).(map[string]any)["body"] != "before\x1b[2J\rafter\u202e" {
-		t.Fatalf("payload changed: %v", f.p.posted)
+	const raw = "می\u200cرویم 👩\u200d💻"
+	d := f.stage(c, issueComment(raw))
+	if text := d.Question.Questions[0].Question; !strings.Contains(text, raw) {
+		t.Fatalf("readable text was escaped: %q", text)
 	}
 }
 

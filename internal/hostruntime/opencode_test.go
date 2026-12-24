@@ -239,7 +239,8 @@ func TestRelayPublishesOnlyAfterTheCorrelatedQuestionAnswer(t *testing.T) {
 	if q["multiple"] != false || q["header"] != "Fake 1" {
 		t.Fatalf("question: %v", q)
 	}
-	if q["question"] != "Publish PR comment as @me?\nfake://host.example/team/app/change/7\n\n"+itemOf(view)["body"].(string) {
+	if text, _ := q["question"].(string); !strings.Contains(text, "fake://host.example/team/app/change/7") ||
+		!strings.Contains(text, itemOf(view)["body"].(string)) || strings.ContainsFunc(text, hidden) {
 		t.Fatalf("native preview: %q", q["question"])
 	}
 	publishLabel := q["options"].([]any)[2].(map[string]any)["label"].(string)

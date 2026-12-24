@@ -235,3 +235,28 @@ session can find `homonto` on `PATH`.
 **Project `agent` or `statusLine` conflict.** Check `.claude/settings.json`.
 Choose which value should control the session, or disable the corresponding
 [plugin or status line](claude-code.md#homontos-plugins).
+
+## Antigravity
+
+**`agy models` lists a model, but `invoke_subagent` rejects it.** The session
+and its workers can have different model choices. For example, in a Gemini
+session on `agy` 1.6.3, the CLI listed `Claude Sonnet 5.5 (Medium)` but
+rejected it for a worker. Pick a name from the dispatch error's choices,
+then run `homonto plan` and `homonto apply`. Homonto does not pick a
+replacement for you.
+
+**The worker's Markdown file has no `model:` line.** For a named model,
+check `[subagents.engine.<role>.antigravity]` in `homonto.toml` and run
+`/hooks` inside `agy`. The `PreToolUse` hook supplies the display name at
+dispatch. Only [native tiers](antigravity.md#let-antigravity-pick-a-model)
+appear as `model:` in the generated file.
+
+**The config rejects `effort`.** Use `model = "Gemini Neon"` with
+`effort = "high"`, or `model = "Gemini Neon (High)"` without `effort`.
+Check for an inherited effort before using a full display name or a tier.
+For Antigravity, omit `variant`, `#high` and provider prefixes.
+
+**The plugin validator warns about missing skill names.** Run
+`agy plugin validate .agents/plugins/homonto --json` from the project root.
+The CLI can infer a command skill's name from its directory. Check other
+findings separately, then run `homonto doctor` to check the MCP command.

@@ -117,6 +117,25 @@ database (`XDG_DATA_HOME`) and service registration (`XDG_STATE_HOME`). Do
 not share a desktop data directory to reuse a login. A second service can
 resume an active session and dispatch another writer, even on a different port.
 
+#### Antigravity dispatch lab
+
+With `agy login` complete, run `task test:antigravity:lab` on the host.
+Optionally set `AGY_LAB_MODEL` to an ID from `agy models`. The `agylab`
+build tag keeps this live, quota-consuming probe out of `task test:compat`.
+
+The lab projects `to` in a temporary Git repository and asks `to-explorer`
+and `to-reviewer` to read different files in parallel. Each hook passes its
+original input to homonto. The trace shows hashed IDs and known role and tool
+names, omitting prompts, arguments and result text. Match each dispatch by
+call ID, then look for its result ID in a child's `read_file` hook under the
+same root. Both children and both fixture colors must appear for a pass.
+
+On `agy` 1.6.3 the child hooks omitted `agentType` and `agentId`. A UUID
+in result text is a diagnostic hint only. It cannot grant write access.
+The functions that read a trace live in `antigravity_lab_evidence_test.go`
+under the `compat` tag alone: `TestAntigravityLabEvidence` feeds them
+synthetic events, so the compat lane and PR static checks run it offline.
+
 ### evals
 
 `task test:evals` (`scripts/evals.sh`) runs `test/evals` (build tag `evals`)

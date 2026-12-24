@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -42,6 +43,16 @@ func projectAntigravityAgents(t *testing.T) workspace {
 
 func antigravityDecide(t *testing.T, w workspace, agent string, worker bool, tool string, args map[string]any) string {
 	t.Helper()
+	return antigravityReply(t, w, agent, worker, tool, args).Decision
+}
+
+type agyReply struct {
+	Decision  string
+	Overwrite map[string]any
+}
+
+func antigravityReply(t *testing.T, w workspace, agent string, worker bool, tool string, args map[string]any) agyReply {
+	t.Helper()
 	fields := map[string]any{
 		"conversationId": "conv-1",
 		"hookEventName":  "PreToolUse",
@@ -69,11 +80,76 @@ func antigravityDecide(t *testing.T, w workspace, agent string, worker bool, too
 	if err := antigravity.RunHook(bytes.NewReader(in), &out, w.config, deps); err != nil {
 		t.Fatal(err)
 	}
-	var got struct {
-		Decision string `json:"decision"`
+	var got agyReply
+	if err := json.Unmarshal(out.Bytes(), &got); err != nil {
+		t.Fatal(err)
 	}
-	_ = json.Unmarshal(out.Bytes(), &got)
-	return got.Decision
+	return got
+}
+
+func TestS11_AntigravityDispatchModelsOnlyForAuthorizedTargets(t *testing.T) {
+	t.Parallel()
+	w := applyIn(t, t.TempDir(), `harnesses = ["antigravity"]
+[engines.to]
+source = "builtin:to"
+scope = "project"
+[subagents.engine.implementer.antigravity]
+model = "Gemini Neon"
+effort = "high"
+[subagents.engine.reviewer.antigravity]
+model = "Claude Sonnet 5.5"
+effort = "medium"
+[subagents.engine.explorer.antigravity]
+model = "Gemini Hydrogen"
+effort = "low"
+`, map[string]string{})
+	invoke := func(args map[string]any) agyReply {
+		return antigravityReply(t, w, "homonto", false, "invoke_subagent", args)
+	}
+	for target, model := range map[string]string{
+		"to-explorer":    "Gemini Hydrogen (Low)",
+		"to-implementer": "Gemini Neon (High)",
+		"to-reviewer":    "Claude Sonnet 5.5 (Medium)",
+		"to-skeptic":     "Claude Sonnet 5.5 (Medium)",
+	} {
+		got := invoke(map[string]any{"TypeName": target, "Model": "other"})
+		if got.Decision != "allow" || !reflect.DeepEqual(got.Overwrite, map[string]any{"Model": model}) {
+			t.Errorf("%s: %+v", target, got)
+		}
+	}
+	batch := []any{
+		map[string]any{"TypeName": "to-explorer", "Prompt": "discover", "Workspace": "repo"},
+		map[string]any{"TypeName": "to-reviewer", "Prompt": "review", "Role": "reviewer"},
+	}
+	got := invoke(map[string]any{"Subagents": batch})
+	want := []any{
+		map[string]any{"TypeName": "to-explorer", "Prompt": "discover", "Workspace": "repo", "Model": "Gemini Hydrogen (Low)"},
+		map[string]any{"TypeName": "to-reviewer", "Prompt": "review", "Role": "reviewer", "Model": "Claude Sonnet 5.5 (Medium)"},
+	}
+	if got.Decision != "allow" || !reflect.DeepEqual(got.Overwrite["Subagents"], want) {
+		t.Errorf("batch: %+v", got)
+	}
+	batch[1] = map[string]any{"TypeName": "unlisted-agent"}
+	if got := invoke(map[string]any{"Subagents": batch}); got.Decision != "deny" || got.Overwrite != nil {
+		t.Errorf("unauthorized batch: %+v", got)
+	}
+}
+
+// A role without a named model is not managed at dispatch: the coordinator's
+// own Model argument stands. Pin such a role with a named model.
+func TestAntigravityDispatchLeavesTierWorkersToTheCoordinatorArgument(t *testing.T) {
+	t.Parallel()
+	w := applyIn(t, t.TempDir(), `harnesses = ["antigravity"]
+[engines.to]
+source = "builtin:to"
+scope = "project"
+[subagents.engine.explorer.antigravity]
+model = "flash"
+`, map[string]string{})
+	got := antigravityReply(t, w, "homonto", false, "invoke_subagent", map[string]any{"TypeName": "to-explorer", "Model": "chosen by the coordinator"})
+	if got.Decision != "allow" || got.Overwrite != nil {
+		t.Fatalf("tier worker: %+v", got)
+	}
 }
 
 func TestS7_AntigravityWorkersCannotCallRuntimeTools(t *testing.T) {
@@ -132,6 +208,23 @@ func TestS11_AntigravityCoordinatorDispatchesOnlyDeclaredWorkers(t *testing.T) {
 			specs = append(specs, map[string]any{"TypeName": name, "Prompt": "review", "Role": "reviewer"})
 		}
 		return antigravityDecide(t, w, "homonto", false, "invoke_subagent", map[string]any{"Subagents": specs})
+	}
+	single := func(args map[string]any) string {
+		return antigravityDecide(t, w, "homonto", false, "invoke_subagent", args)
+	}
+	if d := single(map[string]any{"TypeName": "to-reviewer", "Prompt": "review"}); d != "allow" {
+		t.Errorf("installed single worker: %q", d)
+	}
+	for _, args := range []map[string]any{
+		{"TypeName": "unlisted-agent"},
+		{"TypeName": "", "Role": "to-reviewer"},
+		{"TypeName": "to-reviewer", "Subagents": nil},
+		{"TypeName": "unlisted-agent", "Subagents": []any{map[string]any{"TypeName": "to-reviewer"}}},
+		{"TypeName": "to-reviewer", "Subagents": []any{map[string]any{"TypeName": "unlisted-agent"}}},
+	} {
+		if d := single(args); d != "deny" {
+			t.Errorf("invalid dispatch %v: %q", args, d)
+		}
 	}
 	if d := invoke("to-implementer", "expert-database"); d != "allow" {
 		t.Errorf("installed workers: %q", d)

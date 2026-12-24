@@ -9,6 +9,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/Novirmor/homonto/internal/agentfm"
 	"github.com/Novirmor/homonto/internal/catalog"
 	"github.com/Novirmor/homonto/internal/remote"
 )
@@ -661,15 +662,8 @@ func variantToken(label, variant string) error {
 }
 
 // validateModelSpec checks one model/variant/effort triple against what `tool`
-// can actually express, naming label as the offender. `model` is required when
-// requireModel is set (the per-subagent must-declare check passes true; the
-// per-override walk passes false so it can flag malformed values without
-// demanding a model field that an effort-only override wouldn't have).
-// modelRequired reports whether a rendered agent must name its model on the
-// harness: OpenCode has no session model to inherit, Claude Code does.
-func modelRequired(tool string) bool { return tool == HarnessOpenCode }
-
-func validateModelSpec(tool, label string, r ModelRoute, requireModel bool) error {
+// can actually express. Only require a model after merging partial overrides.
+func validateModelSpec(tool, label string, r ModelRoute, resolved bool) error {
 	if strings.ContainsFunc(r.Model, func(r rune) bool { return unicode.IsControl(r) || r == '\u2028' || r == '\u2029' }) {
 		return fmt.Errorf("parse config: %s model must not contain controls or line breaks", label)
 	}
@@ -679,7 +673,7 @@ func validateModelSpec(tool, label string, r ModelRoute, requireModel bool) erro
 	model := strings.TrimSpace(r.Model)
 	variant := strings.TrimSpace(r.Variant)
 	effort := strings.TrimSpace(r.Effort)
-	if requireModel && model == "" {
+	if resolved && model == "" && (tool == HarnessOpenCode || tool == HarnessAntigravity && effort != "") {
 		return fmt.Errorf("parse config: %s model is required", label)
 	}
 	switch tool {
@@ -721,13 +715,8 @@ func validateModelSpec(tool, label string, r ModelRoute, requireModel bool) erro
 		if variant != "" {
 			return fmt.Errorf("parse config: %s sets variant %q; Antigravity does not use variants", label, variant)
 		}
-		if effort != "" {
-			return fmt.Errorf("parse config: %s sets effort %q; Antigravity does not use effort levels", label, effort)
-		}
-		switch model {
-		case "", "inherit", "flash", "pro":
-		default:
-			return fmt.Errorf("parse config: %s model %q must be an Antigravity model (inherit, flash, pro)", label, model)
+		if _, err := agentfm.AntigravityDispatchModel(model, effort); err != nil {
+			return fmt.Errorf("parse config: %s: %w", label, err)
 		}
 		for _, add := range r.BashAllowAdd {
 			if err := bashAllowAddToken(label, add); err != nil {
@@ -847,7 +836,7 @@ func validateModels(c *Config) error {
 			label := "subagents." + name + "." + tool
 			cat, _ := SubagentCatalogName(sa.Source)
 			route := c.SubagentOverridesFor(tool, map[string]bool{cat: true})[cat]
-			if err := validateModelSpec(tool, label, route, modelRequired(tool)); err != nil {
+			if err := validateModelSpec(tool, label, route, true); err != nil {
 				return err
 			}
 		}
@@ -913,7 +902,7 @@ func validateModels(c *Config) error {
 				continue // explicit declaration; checked above
 			}
 			label := "subagents." + cat + "." + tool
-			if err := validateModelSpec(tool, label, routeByCat[cat], modelRequired(tool)); err != nil {
+			if err := validateModelSpec(tool, label, routeByCat[cat], true); err != nil {
 				return err
 			}
 		}

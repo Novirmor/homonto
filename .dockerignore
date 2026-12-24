@@ -2,6 +2,15 @@
 # checked-in binary, and tooling caches. Source is needed to `go build`, plus
 # LICENSE and README.md which the release-packaging suite bundles into archives.
 .git
+.env
+.env.*
+.claude
+.opencode
+opencode.json
+.codegraph
+bin
+dist
+mise.local.toml
 homonto
 graphify-out
 .graphify_labels.json

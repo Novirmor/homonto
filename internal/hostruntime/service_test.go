@@ -365,6 +365,38 @@ func TestUncertainSendIsReconciledNeverResent(t *testing.T) {
 	})
 }
 
+func TestStagePrunesExpiredDraftsAndPreservesSessionOrder(t *testing.T) {
+	f := newFixture(t)
+	a, b := &fakeCall{session: "a"}, &fakeCall{session: "b"}
+	expired := f.stage(a, issueItem)
+	f.stage(a, issueItem)
+	f.clock++
+	first := f.stage(a, issueItem)
+	other := f.stage(b, issueItem)
+	f.clock += ttl.Milliseconds() - 1
+	last := f.stage(a, issueItem)
+
+	var context struct {
+		Drafts []view `json:"drafts"`
+	}
+	if err := json.Unmarshal([]byte(f.s.DraftContext("a")), &context); err != nil {
+		t.Fatal(err)
+	}
+	ds := context.Drafts
+	if len(ds) != 2 || ds[0].DraftID != first.DraftID || ds[1].DraftID != last.DraftID {
+		t.Fatalf("want surviving drafts in staging order, got %+v", ds)
+	}
+	if ds[0].Items[0].Status != "invalidated" || ds[1].Items[0].Status != "pending" {
+		t.Fatalf("unexpected draft states: %+v", ds)
+	}
+	if _, err := f.s.Status(a, map[string]any{"draftID": expired.DraftID}); err == nil || !strings.Contains(err.Error(), "unknown draft") {
+		t.Fatalf("expired draft lookup: %v", err)
+	}
+	if _, err := f.s.Status(b, map[string]any{"draftID": other.DraftID}); err != nil {
+		t.Fatalf("other session lost its draft: %v", err)
+	}
+}
+
 func TestDeniedPermissionAndSessionLifecycle(t *testing.T) {
 	f := newFixture(t)
 	c := &fakeCall{session: "s1"}

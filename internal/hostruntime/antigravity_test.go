@@ -38,8 +38,7 @@ func TestDialectAntigravityQuestionCorrelation(t *testing.T) {
 	}
 	draft.batches = DialectAntigravity.batchesOf(len(draft.items))
 	svc.sessions["conv-1"] = &session{current: "d1"}
-	svc.drafts["d1"] = draft
-	svc.order = []string{"d1"}
+	svc.drafts = append(svc.drafts, draft)
 
 	aq := antigravityQuestionsOf(draft)
 	if len(aq.Questions) != 1 || len(aq.Questions[0].Options) != 3 {

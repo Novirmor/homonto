@@ -62,7 +62,7 @@ func (o *openCodeFixture) replied(label string) {
 func (o *openCodeFixture) form(mutate func(map[string]any)) {
 	o.s.QuestionBefore("ses", "call-v2", o.question)
 	fields := []any{}
-	for _, f := range openCodeFormFields(o.s.drafts[o.draftID]) {
+	for _, f := range openCodeFormFields(o.s.draftByID(o.draftID)) {
 		fields = append(fields, o.args(marshal(f, false)))
 	}
 	form := map[string]any{

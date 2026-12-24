@@ -25,10 +25,10 @@ func provenanceGit(t *testing.T, dir string, args ...string) string {
 
 func provenanceWrite(t *testing.T, path, data string) {
 	t.Helper()
-	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(path, []byte(data), 0644); err != nil {
+	if err := os.WriteFile(path, []byte(data), 0o644); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -64,7 +64,7 @@ func provenanceWorkspace(t *testing.T) (workspace.Layout, tostate.State) {
 	if err := tostate.Save(filepath.Join(l.WorkflowRoot, "tasks", st.Change, tostate.FileName), st); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.MkdirAll(filepath.Join(l.WorkflowRoot, "changes"), 0755); err != nil {
+	if err := os.MkdirAll(filepath.Join(l.WorkflowRoot, "changes"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	return l, st

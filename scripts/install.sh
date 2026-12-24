@@ -21,8 +21,8 @@ REPO="Novirmor/homonto"
 BASE_URL="https://github.com/${REPO}/releases/download"
 API_LATEST="https://api.github.com/repos/${REPO}/releases/latest"
 
-VERSION=""            # empty -> resolved from the GitHub API
-WORKFLOW_BIN="both"   # both | onto | to | none
+VERSION=""          # empty -> resolved from the GitHub API
+WORKFLOW_BIN="both" # both | onto | to | none
 INSTALL_DIR="${HOME}/.local/bin"
 INIT_RAN=0
 SETUP_RAN=0
@@ -50,19 +50,24 @@ is a TTY; installing either is optional.
 EOF
 }
 
-die() { printf 'install: %s\n' "$*" >&2; exit 1; }
+die() {
+  printf 'install: %s\n' "$*" >&2; exit 1
+}
 
 # --- prompt layer: gum when interactive, plain reads otherwise -------------
 
 ui_mode() { # echoes dialog|gum|plain; HOMONTO_UI forces it (tests use it)
   case "${HOMONTO_UI:-auto}" in
     dialog) echo dialog ;;
-    gum)   echo gum ;;
+    gum) echo gum ;;
     plain) echo plain ;;
     auto)
-      if [ -t 0 ] && command -v gum >/dev/null 2>&1; then echo gum
-      elif [ -t 0 ] && command -v dialog >/dev/null 2>&1; then echo dialog
-      else echo plain
+      if [ -t 0 ] && command -v gum >/dev/null 2>&1; then
+        echo gum
+      elif [ -t 0 ] && command -v dialog >/dev/null 2>&1; then
+        echo dialog
+      else
+        echo plain
       fi
       ;;
     *) die "HOMONTO_UI must be auto, dialog, gum, or plain" ;;
@@ -175,8 +180,12 @@ ui_select() {
       retry=yes
       i=1
       for o in "$@"; do
-        if [ "$input" = "$i" ]; then printf '%s\n' "$o"; return 0; fi
-        if [ "$input" = "$o" ]; then printf '%s\n' "$input"; return 0; fi
+        if [ "$input" = "$i" ]; then
+          printf '%s\n' "$o"; return 0
+        fi
+        if [ "$input" = "$o" ]; then
+          printf '%s\n' "$input"; return 0
+        fi
         i=$((i + 1))
       done
       printf 'install: choose one of: %s\n' "$*" >&2
@@ -214,14 +223,14 @@ detect_platform() {
   local os arch
   os="$(uname -s)"
   case "$os" in
-    Linux)  GOOS="linux" ;;
+    Linux) GOOS="linux" ;;
     Darwin) GOOS="darwin" ;;
     *) die "unsupported operating system: ${os} (Linux and macOS only; Windows installs are manual ZIP extraction)" ;;
   esac
   arch="$(uname -m)"
   case "$arch" in
-    x86_64 | amd64)          GOARCH="amd64" ;;
-    aarch64 | arm64)         GOARCH="arm64" ;;
+    x86_64 | amd64) GOARCH="amd64" ;;
+    aarch64 | arm64) GOARCH="arm64" ;;
     *) die "unsupported architecture: ${arch} (amd64 and arm64 only)" ;;
   esac
   printf 'platform: %s/%s\n' "$GOOS" "$GOARCH" >&2
@@ -292,8 +301,11 @@ binaries_to_install() {
   printf '%s\n' homonto
   case "$WORKFLOW_BIN" in
     onto) printf '%s\n' onto ;;
-    to)   printf '%s\n' to ;;
-    both) printf '%s\n' onto; printf '%s\n' to ;;
+    to) printf '%s\n' to ;;
+    both)
+      printf '%s\n' onto
+      printf '%s\n' to
+      ;;
   esac
 }
 
@@ -376,7 +388,9 @@ default_workflow_model() {
     "${XDG_CONFIG_HOME:-$HOME/.config}/opencode/opencode.jsonc"; do
     [ -r "$config" ] || continue
     model="$(sed -n 's/^[[:space:]]*"model"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$config" | head -n 1)"
-    [ -n "$model" ] && { printf '%s\n' "$model"; return 0; }
+    [ -n "$model" ] && {
+      printf '%s\n' "$model"; return 0
+    }
   done
   printf '%s\n' 'opencode-go/qwen3.7-plus'
 }
@@ -406,8 +420,8 @@ ask_setup_frameworks() {
   case "$WORKFLOW_BIN" in
     both) SETUP_FRAMEWORKS="$(ui_select "Lifecycle workflows to configure" both onto to none)" ;;
     onto) SETUP_FRAMEWORKS="$(ui_select "Lifecycle workflows to configure" onto both to none)" ;;
-    to)   SETUP_FRAMEWORKS="$(ui_select "Lifecycle workflows to configure" to both onto none)" ;;
-    *)    SETUP_FRAMEWORKS="$(ui_select "Lifecycle workflows to configure" none both onto to)" ;;
+    to) SETUP_FRAMEWORKS="$(ui_select "Lifecycle workflows to configure" to both onto none)" ;;
+    *) SETUP_FRAMEWORKS="$(ui_select "Lifecycle workflows to configure" none both onto to)" ;;
   esac
 }
 
@@ -479,22 +493,32 @@ collect_repositories() {
     path="$(ui_input "Additional repository path" "")"
     [ -n "$path" ] || return 0
     safe_toml_value "$path"
-    [ -d "$path" ] || { printf 'install: repository path does not exist: %s\n' "$path" >&2; continue; }
+    [ -d "$path" ] || {
+      printf 'install: repository path does not exist: %s\n' "$path" >&2; continue
+    }
     command -v git >/dev/null 2>&1 || die "git is required to add a repository"
     root="$(git -C "$path" rev-parse --show-toplevel 2>/dev/null)" \
-      || { printf 'install: repository path is not a Git worktree: %s\n' "$path" >&2; continue; }
+      || {
+        printf 'install: repository path is not a Git worktree: %s\n' "$path" >&2; continue
+      }
     canonical="$(CDPATH='' cd -P -- "$path" && pwd -P)" || continue
     root="$(CDPATH='' cd -P -- "$root" && pwd -P)" || continue
     [ "$canonical" = "$root" ] \
-      || { printf 'install: repository path must be a Git worktree root: %s\n' "$path" >&2; continue; }
+      || {
+        printf 'install: repository path must be a Git worktree root: %s\n' "$path" >&2; continue
+      }
     [ "$canonical" != "$(pwd -P)" ] \
-      || { printf 'install: config repository is already included: %s\n' "$path" >&2; continue; }
+      || {
+        printf 'install: config repository is already included: %s\n' "$path" >&2; continue
+      }
     duplicate=no
     for existing in ${REPO_CANONICAL_PATHS[@]+"${REPO_CANONICAL_PATHS[@]}"}; do
       [ "$existing" != "$canonical" ] || duplicate=yes
     done
     [ "$duplicate" = no ] \
-      || { printf 'install: repository path already selected: %s\n' "$path" >&2; continue; }
+      || {
+        printf 'install: repository path already selected: %s\n' "$path" >&2; continue
+      }
     name="$(ui_input "Repository name" "$(basename "$path")")"
     if ! [[ "$name" =~ ^[A-Za-z0-9_-]+$ ]]; then
       printf 'install: repository name must use letters, numbers, hyphens, or underscores\n' >&2
@@ -602,7 +626,7 @@ configure_new_project() {
       printf '\n[settings.opencode]\nmodel = "%s"\n' "$WORKFLOW_MODEL"
       write_package_config "${packages[@]}"
     fi
-  } >> homonto.toml
+  } >>homonto.toml
   SETUP_RAN=1
   ui_hint "Configured homonto.toml. Review it before applying changes."
 }
@@ -646,7 +670,9 @@ WORKDIR="" # global so the EXIT trap can clean it up after main unwinds
 
 main() {
   case "${1:-}" in
-    -h | --help) usage; exit 0 ;;
+    -h | --help)
+      usage; exit 0
+      ;;
     *) [ $# -eq 0 ] || die "unknown argument: $1" ;;
   esac
   ensure_ui

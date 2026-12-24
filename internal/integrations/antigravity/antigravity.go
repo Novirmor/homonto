@@ -386,8 +386,10 @@ func (a *Adapter) Describe(c *config.Config) []adapter.ManagedResource {
 	}
 	var out []adapter.ManagedResource
 	add := func(kind, name, key, dst string) {
-		out = append(out, adapter.ManagedResource{Tool: a.Name(), Key: key, Kind: kind, Name: name, Destination: dst,
-			Origin: &state.Origin{Kind: "direct"}})
+		out = append(out, adapter.ManagedResource{
+			Tool: a.Name(), Key: key, Kind: kind, Name: name, Destination: dst,
+			Origin: &state.Origin{Kind: "direct"},
+		})
 	}
 	for k := range a.desiredSettings(c) {
 		add("setting", strings.TrimPrefix(k, "setting."), k, a.settingsFile())

@@ -81,7 +81,7 @@ func TestReceiverAndExecutionRolesIntegrateAndRemoveIndependently(t *testing.T) 
 			wtState(t, l, "to", "feature", "generation-one", true, "a", "b")
 			active := filepath.Join(worktreeStatesDir(l, "to"), "feature")
 			archive := filepath.Join(worktreeStatesDir(l, "to"), "archive", "2026-09-08-feature")
-			if err := os.MkdirAll(filepath.Dir(archive), 0755); err != nil {
+			if err := os.MkdirAll(filepath.Dir(archive), 0o755); err != nil {
 				t.Fatal(err)
 			}
 			if err := os.Rename(active, archive); err != nil {
@@ -140,7 +140,7 @@ func TestReceiverFailsClosed(t *testing.T) {
 				wtWrite(t, filepath.Join(dest, "keep"), "unknown")
 				want = "refusing overwrite"
 			case "symlink":
-				if err := os.MkdirAll(filepath.Dir(dest), 0755); err != nil {
+				if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
 					t.Fatal(err)
 				}
 				if err := os.Symlink(t.TempDir(), dest); err != nil {
@@ -306,7 +306,7 @@ func TestReceiverRefusesLegacyStateFilename(t *testing.T) {
 func wtArchiveFeature(t *testing.T, l Layout, workflow, entry string) string {
 	t.Helper()
 	archive := filepath.Join(worktreeStatesDir(l, workflow), "archive", entry)
-	if err := os.MkdirAll(filepath.Dir(archive), 0755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(archive), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.Rename(filepath.Join(worktreeStatesDir(l, workflow), "feature"), archive); err != nil {

@@ -129,7 +129,8 @@ func snapshotListCmd() *cobra.Command {
 func snapshotListAll(e *projection.Projector) ([]struct {
 	ID     string
 	Status snapshot.Status
-}, error) {
+}, error,
+) {
 	ids, err := snapshot.List(e.StateDir)
 	if err != nil {
 		return nil, err

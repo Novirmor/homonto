@@ -68,7 +68,7 @@ func TestPromoteRetainsPreImplementationAnchorsAndScale(t *testing.T) {
 			l := explicitWorkspace(t)
 			configPath := filepath.Join(l.ConfigRoot, "homonto.toml")
 			writeFile(t, configPath, readFile(t, configPath)+"\n[engines.to]\nsource='builtin:to'\nscope='project'\n")
-			if err := os.MkdirAll(filepath.Join(l.ConfigRoot, ".homonto", "catalog", "skills", "to"), 0755); err != nil {
+			if err := os.MkdirAll(filepath.Join(l.ConfigRoot, ".homonto", "catalog", "skills", "to"), 0o755); err != nil {
 				t.Fatal(err)
 			}
 			want := map[string]ontostate.RepoBase{}
@@ -156,7 +156,7 @@ func TestLegacyScopedPromotionPreservesAuthorityAndInverse(t *testing.T) {
 				writeFile(t, filepath.Join(root, "homonto.toml"), config)
 				writeFile(t, filepath.Join(root, ".gitignore"), ".homonto/\n")
 				for _, framework := range []string{"onto", "to"} {
-					if err := os.MkdirAll(filepath.Join(root, ".homonto", "catalog", "skills", framework), 0755); err != nil {
+					if err := os.MkdirAll(filepath.Join(root, ".homonto", "catalog", "skills", framework), 0o755); err != nil {
 						t.Fatal(err)
 					}
 				}
@@ -278,7 +278,7 @@ func TestLegacyScopedPromotionPreservesAuthorityAndInverse(t *testing.T) {
 					t.Fatal("legacy provenance no longer accepts completed combined-layout integration")
 				}
 				archive := filepath.Join(root, "docs", "changes", "archive", "2026-09-07-cross")
-				if err := os.MkdirAll(filepath.Dir(archive), 0755); err != nil {
+				if err := os.MkdirAll(filepath.Dir(archive), 0o755); err != nil {
 					t.Fatal(err)
 				}
 				if err := os.Rename(ontoDir, archive); err != nil {
@@ -327,7 +327,7 @@ func TestDemoteExplicitSourcesRoundTripAndGates(t *testing.T) {
 		commitAll(t, dir, "base "+alias)
 	}
 	writeFile(t, filepath.Join(root, "homonto.toml"), "schema_version=2\n[engines.onto]\nsource='builtin:onto'\nscope='project'\n[workflow]\nroot='records/deep/tree'\ngit='existing'\n[repos]\na='source-a'\nb='source-b'\n")
-	if err := os.MkdirAll(filepath.Join(root, ".homonto", "catalog", "skills", "onto"), 0755); err != nil {
+	if err := os.MkdirAll(filepath.Join(root, ".homonto", "catalog", "skills", "onto"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	writeFile(t, filepath.Join(root, "records", "deep", "tree", "README.md"), "records\n")

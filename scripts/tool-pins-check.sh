@@ -8,8 +8,12 @@ cd "$(dirname "$0")/.."
 
 go_pin="$(sed -n 's/^toolchain go//p' go.mod)"
 lint_pin="$(sed -n 's/^GOLANGCI_LINT_VERSION=//p' scripts/gate.sh)"
-[ -n "$go_pin" ] || { echo "go.mod has no toolchain pin"; exit 1; }
-[ -n "$lint_pin" ] || { echo "scripts/gate.sh has no GOLANGCI_LINT_VERSION"; exit 1; }
+[ -n "$go_pin" ] || {
+  echo "go.mod has no toolchain pin"; exit 1
+}
+[ -n "$lint_pin" ] || {
+  echo "scripts/gate.sh has no GOLANGCI_LINT_VERSION"; exit 1
+}
 
 fails=0
 expect() { # file, what, found, want

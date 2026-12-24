@@ -150,7 +150,7 @@ func TestAuditScenarioContractSources(t *testing.T) {
 				unknown := []string{"SC-unknown", "SC-readme"}
 				switch specs {
 				case "empty":
-					if err := os.MkdirAll(filepath.Join(changeDir, "specs"), 0755); err != nil {
+					if err := os.MkdirAll(filepath.Join(changeDir, "specs"), 0o755); err != nil {
 						t.Fatal(err)
 					}
 				case "README-only":
@@ -469,7 +469,7 @@ func TestAuditExplicitCombinedInterruptedArchive(t *testing.T) {
 					root, sourcePath = filepath.Join(top, "control"), ".."
 				}
 				writeFile(t, filepath.Join(root, "homonto.toml"), fmt.Sprintf("schema_version=2\n[engines.onto]\nsource='builtin:onto'\nscope='project'\n[workflow]\nroot='records/deep/tree'\ngit='existing'\n[repos]\napp=%q\n", sourcePath))
-				if err := os.MkdirAll(filepath.Join(root, ".homonto", "catalog", "skills", "onto"), 0755); err != nil {
+				if err := os.MkdirAll(filepath.Join(root, ".homonto", "catalog", "skills", "onto"), 0o755); err != nil {
 					t.Fatal(err)
 				}
 				run := func(args ...string) string {
@@ -519,7 +519,7 @@ func TestAuditExplicitCombinedInterruptedArchive(t *testing.T) {
 					if err != nil {
 						t.Fatal(err)
 					}
-					if err := os.MkdirAll(filepath.Dir(archive), 0755); err != nil {
+					if err := os.MkdirAll(filepath.Dir(archive), 0o755); err != nil {
 						t.Fatal(err)
 					}
 					if err := os.Rename(changeDir, archive); err != nil {

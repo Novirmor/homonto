@@ -52,7 +52,8 @@ func weight(a action) int {
 // the model in lockstep. After each action the engine must have accepted or
 // refused as the model did, and observe must agree with the model's view.
 func modelCheck(t *testing.T, seeds, length int, setup func(*testing.T) *workspace,
-	start func(*rand.Rand) (actions func() []action, observe func(w *workspace, changed bool) string, view func() string)) {
+	start func(*rand.Rand) (actions func() []action, observe func(w *workspace, changed bool) string, view func() string),
+) {
 	t.Helper()
 	for seed := 1; seed <= seeds; seed++ {
 		t.Run(fmt.Sprintf("seed %d", seed), func(t *testing.T) {

@@ -37,14 +37,18 @@ func NewWorkflowService(configPath string) (*WorkflowService, error) {
 // WorkflowToolDefinitions are the coordinator's read tools.
 func WorkflowToolDefinitions() []map[string]any {
 	return []map[string]any{
-		{"name": "homonto_status", "description": "Read the selected workflow snapshot. Coordinator only; no arguments.",
-			"inputSchema": map[string]any{"type": "object", "properties": map[string]any{}, "required": []string{}, "additionalProperties": false}},
-		{"name": "homonto_handoff", "description": "Read exact-generation recovery artifacts. Coordinator only.",
+		{
+			"name": "homonto_status", "description": "Read the selected workflow snapshot. Coordinator only; no arguments.",
+			"inputSchema": map[string]any{"type": "object", "properties": map[string]any{}, "required": []string{}, "additionalProperties": false},
+		},
+		{
+			"name": "homonto_handoff", "description": "Read exact-generation recovery artifacts. Coordinator only.",
 			"inputSchema": map[string]any{"type": "object", "properties": map[string]any{
 				"workflow": map[string]any{"type": "string", "enum": []string{"onto", "to"}},
 				"change":   map[string]any{"type": "string"},
 				"identity": map[string]any{"type": "string"},
-			}, "required": []string{"workflow", "change", "identity"}, "additionalProperties": false}},
+			}, "required": []string{"workflow", "change", "identity"}, "additionalProperties": false},
+		},
 	}
 }
 
@@ -138,8 +142,10 @@ func (w *WorkflowService) Handoff(c Call, args any) (string, error) {
 	if err := w.read(c, "homonto_handoff"); err != nil {
 		return "", err
 	}
-	raw, err := c.Run([]string{"homonto", "workflow", "handoff", "--workflow", workflow, "--change", change,
-		"--identity", identity, "--json", "--config", w.configPath}, nil, 5*time.Second)
+	raw, err := c.Run([]string{
+		"homonto", "workflow", "handoff", "--workflow", workflow, "--change", change,
+		"--identity", identity, "--json", "--config", w.configPath,
+	}, nil, 5*time.Second)
 	if err != nil {
 		return "", err
 	}

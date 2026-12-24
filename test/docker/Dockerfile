@@ -20,4 +20,7 @@ RUN go build -o /usr/local/bin/homonto . \
     && go build -o /usr/local/bin/onto ./cmd/onto \
     && go build -o /usr/local/bin/to ./cmd/to
 
+RUN useradd --create-home runner && chown runner /src
+ENV HOME=/home/runner
+USER runner
 ENTRYPOINT ["sh", "/src/test/docker/run-all.sh"]

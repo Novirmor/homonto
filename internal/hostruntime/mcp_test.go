@@ -134,8 +134,10 @@ func TestServerSpeaksMCPAndRelaysHooksOverItsSocket(t *testing.T) {
 	if m := p.next(); m["result"].(map[string]any)["isError"] != true {
 		t.Fatalf("bad handoff arguments: %v", m)
 	}
-	reply, err := RelaySocket(testConfig, "ses", HookEvent{Event: "PreToolUse", ToolName: "AskUserQuestion", ToolUseID: "t",
-		ToolInput: json.RawMessage(`{"questions":[],"answers":{"q":"a"}}`)})
+	reply, err := RelaySocket(testConfig, "ses", HookEvent{
+		Event: "PreToolUse", ToolName: "AskUserQuestion", ToolUseID: "t",
+		ToolInput: json.RawMessage(`{"questions":[],"answers":{"q":"a"}}`),
+	})
 	if err != nil || !strings.Contains(reply.Deny, "question_preanswered") {
 		t.Fatalf("relay: %+v %v", reply, err)
 	}

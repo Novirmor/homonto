@@ -11,7 +11,8 @@ step() { printf '\n=== pr-static: %s\n' "$1"; }
 step "gofmt -l"
 unformatted="$(gofmt -l .)"
 if [ -n "$unformatted" ]; then
-  echo "these files are not gofmt-formatted:"; echo "$unformatted"; exit 1
+  echo "these files are not gofmt-formatted:"
+  echo "$unformatted"; exit 1
 fi
 
 step "go mod tidy -diff"

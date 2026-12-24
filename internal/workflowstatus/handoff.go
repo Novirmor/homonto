@@ -42,9 +42,11 @@ type Artifact struct {
 	Truncated bool   `json:"truncated"`
 }
 
-const handoffReadLimit = 64 * 1024
-const handoffTextLimit = 12 * 1024
-const omittedTask = "[truncated: unfinished task block omitted; read the artifact path]\n"
+const (
+	handoffReadLimit = 64 * 1024
+	handoffTextLimit = 12 * 1024
+	omittedTask      = "[truncated: unfinished task block omitted; read the artifact path]\n"
+)
 
 var handoffName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
 

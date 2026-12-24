@@ -37,8 +37,10 @@ func TestSaveLoadRoundTrip(t *testing.T) {
 func TestSourceProvenanceRoundTripAndValidation(t *testing.T) {
 	for _, scope := range []string{SourceExplicit, SourceLegacy} {
 		t.Run(scope, func(t *testing.T) {
-			st := State{SchemaVersion: ScopeSchemaVersion, ID: "stable-id", Change: "scope", Phase: PhaseDo,
-				Repos: []string{"api"}, RepoMode: scope, RepoBases: map[string]RepoBase{"api": {GitCommonDir: "/sources/api/.git", BaseRef: strings.Repeat("a", 40), BaseBranch: "main"}}}
+			st := State{
+				SchemaVersion: ScopeSchemaVersion, ID: "stable-id", Change: "scope", Phase: PhaseDo,
+				Repos: []string{"api"}, RepoMode: scope, RepoBases: map[string]RepoBase{"api": {GitCommonDir: "/sources/api/.git", BaseRef: strings.Repeat("a", 40), BaseBranch: "main"}},
+			}
 			if scope == SourceLegacy {
 				st.RepoBases[""] = RepoBase{GitCommonDir: "/config/.git"}
 			}
@@ -60,12 +62,17 @@ func TestSourceProvenanceRoundTripAndValidation(t *testing.T) {
 
 func TestExplicitAnchorsRequiredAndLegacyAnchorsOptional(t *testing.T) {
 	for _, base := range []RepoBase{
-		{}, {BaseRef: strings.Repeat("a", 40)}, {BaseBranch: "main"},
-		{BaseRef: "HEAD", BaseBranch: "main"}, {BaseRef: "abc123", BaseBranch: "main"},
+		{},
+		{BaseRef: strings.Repeat("a", 40)},
+		{BaseBranch: "main"},
+		{BaseRef: "HEAD", BaseBranch: "main"},
+		{BaseRef: "abc123", BaseBranch: "main"},
 		{BaseRef: strings.Repeat("a", 40), BaseBranch: " "},
 	} {
-		st := State{SchemaVersion: ScopeSchemaVersion, Change: "anchors", Phase: PhasePlan,
-			RepoMode: SourceExplicit, Repos: []string{"api"}, RepoBases: map[string]RepoBase{"api": base}}
+		st := State{
+			SchemaVersion: ScopeSchemaVersion, Change: "anchors", Phase: PhasePlan,
+			RepoMode: SourceExplicit, Repos: []string{"api"}, RepoBases: map[string]RepoBase{"api": base},
+		}
 		base.GitCommonDir = "/api/.git"
 		st.RepoBases["api"] = base
 		if err := st.Validate(); err == nil || !strings.Contains(err.Error(), "base_ref") {
@@ -76,18 +83,22 @@ func TestExplicitAnchorsRequiredAndLegacyAnchorsOptional(t *testing.T) {
 		}
 	}
 	for _, length := range []int{40, 64} {
-		st := State{SchemaVersion: ScopeSchemaVersion, Change: "anchors", Phase: PhasePlan,
+		st := State{
+			SchemaVersion: ScopeSchemaVersion, Change: "anchors", Phase: PhasePlan,
 			RepoMode: SourceExplicit, Repos: []string{"api"}, RepoBases: map[string]RepoBase{
 				"api": {GitCommonDir: "/api/.git", BaseRef: strings.Repeat("a", length), BaseBranch: "main"},
-			}}
+			},
+		}
 		if err := st.Validate(); err != nil {
 			t.Fatal(err)
 		}
 	}
-	st := State{SchemaVersion: ScopeSchemaVersion, Change: "legacy", Phase: PhasePlan,
+	st := State{
+		SchemaVersion: ScopeSchemaVersion, Change: "legacy", Phase: PhasePlan,
 		RepoMode: SourceLegacy, Repos: []string{"api"}, RepoBases: map[string]RepoBase{
 			"": {GitCommonDir: "/control/.git"}, "api": {GitCommonDir: "/api/.git"},
-		}}
+		},
+	}
 	if err := st.Validate(); err != nil {
 		t.Fatalf("legacy anchors became mandatory: %v", err)
 	}

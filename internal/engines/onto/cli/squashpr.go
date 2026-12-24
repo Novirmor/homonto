@@ -12,8 +12,10 @@ import (
 	"github.com/Novirmor/homonto/internal/integrationrecord"
 )
 
-var githubPRURL = regexp.MustCompile(`^https://github\.com/([A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_.][A-Za-z0-9_.-]*)/pull/([1-9][0-9]*)$`)
-var githubOrigin = regexp.MustCompile(`^(?:https://github\.com/|ssh://git@github\.com/|git@github\.com:)([A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_.][A-Za-z0-9_.-]*?)(?:\.git)?$`)
+var (
+	githubPRURL  = regexp.MustCompile(`^https://github\.com/([A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_.][A-Za-z0-9_.-]*)/pull/([1-9][0-9]*)$`)
+	githubOrigin = regexp.MustCompile(`^(?:https://github\.com/|ssh://git@github\.com/|git@github\.com:)([A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_.][A-Za-z0-9_.-]*?)(?:\.git)?$`)
+)
 
 func runGitHubAPI(ctx context.Context, host, endpoint, dir string) ([]byte, error) {
 	cmd := exec.CommandContext(ctx, "gh", "api", "--hostname", host, "--method", "GET", "-H", "Accept: application/vnd.github+json", "-H", "X-GitHub-Api-Version: 2022-11-28", endpoint)

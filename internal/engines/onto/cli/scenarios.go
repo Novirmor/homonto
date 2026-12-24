@@ -18,8 +18,10 @@ type scenarioDeclaration struct {
 
 type scenarioIndex map[string][]scenarioDeclaration
 
-var scenarioIDLine = regexp.MustCompile(`^Scenario-ID:[\t ]*([^\s<>]+)[\t ]*$`)
-var requirementIDLine = regexp.MustCompile(`^Requirement-ID:[\t ]*([^\s<>]+)[\t ]*$`)
+var (
+	scenarioIDLine    = regexp.MustCompile(`^Scenario-ID:[\t ]*([^\s<>]+)[\t ]*$`)
+	requirementIDLine = regexp.MustCompile(`^Requirement-ID:[\t ]*([^\s<>]+)[\t ]*$`)
+)
 
 // Index declarations, not prose references or fenced examples. Deltas own their
 // scenario contract; changes without deltas declare IDs in tasks/verification.

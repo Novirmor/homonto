@@ -17,7 +17,7 @@ import (
 func TestWorktreeReceiverCLIAndDefaultRemovalRole(t *testing.T) {
 	root := t.TempDir()
 	repo := filepath.Join(root, "source")
-	if err := os.Mkdir(repo, 0755); err != nil {
+	if err := os.Mkdir(repo, 0o755); err != nil {
 		t.Fatal(err)
 	}
 	git := func(args ...string) string {
@@ -35,19 +35,19 @@ func TestWorktreeReceiverCLIAndDefaultRemovalRole(t *testing.T) {
 	base := git("rev-parse", "HEAD")
 	git("switch", "-c", "original-work")
 	config := filepath.Join(root, "homonto.toml")
-	if err := os.WriteFile(config, []byte("schema_version=2\n[workflow]\nroot='records'\n[worktrees]\ndir='execution'\n[repos]\napp='source'\n"), 0644); err != nil {
+	if err := os.WriteFile(config, []byte("schema_version=2\n[workflow]\nroot='records'\n[worktrees]\ndir='execution'\n[repos]\napp='source'\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if err := workflowroot.WriteLayoutMarker(workflowroot.LayoutMarker{SchemaVersion: 2, ConfigPath: config, WorkflowRoot: filepath.Join(root, "records"), GitMode: "existing"}); err != nil {
 		t.Fatal(err)
 	}
 	stateDir := filepath.Join(root, "records", "tasks", "feature")
-	if err := os.MkdirAll(stateDir, 0755); err != nil {
+	if err := os.MkdirAll(stateDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
 	state := fmt.Sprintf("change: feature\nid: generation-one\nphase: do\nrepo_mode: explicit\nrepos: [app]\nrepo_bases:\n  app:\n    base_ref: %q\n    base_branch: release\n    git_common_dir: %q\n", base, filepath.Join(repo, ".git"))
 	statePath := filepath.Join(stateDir, "to-state.yaml")
-	if err := os.WriteFile(statePath, []byte(state), 0644); err != nil {
+	if err := os.WriteFile(statePath, []byte(state), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	run := func(args ...string) (string, error) {
@@ -73,11 +73,11 @@ func TestWorktreeReceiverCLIAndDefaultRemovalRole(t *testing.T) {
 	if out, err := run("worktree", "receiver", "feature", "--workflow", "to", "--repo", "app"); err != nil || strings.TrimSpace(out) != w.Path {
 		t.Fatalf("path response: %q %v", out, err)
 	}
-	if err := os.WriteFile(statePath, []byte(strings.Replace(state, "phase: do", "phase: done", 1)), 0644); err != nil {
+	if err := os.WriteFile(statePath, []byte(strings.Replace(state, "phase: do", "phase: done", 1)), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	archive := filepath.Join(root, "records", "tasks", "archive", "2026-09-08-feature")
-	if err := os.MkdirAll(filepath.Dir(archive), 0755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(archive), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.Rename(stateDir, archive); err != nil {
@@ -104,11 +104,11 @@ func TestWorktreeReceiverCLIAndDefaultRemovalRole(t *testing.T) {
 		t.Fatalf("removed response: %s %v", out, err)
 	}
 	secondArchive := filepath.Join(filepath.Dir(archive), "2026-09-09-feature")
-	if err := os.MkdirAll(secondArchive, 0755); err != nil {
+	if err := os.MkdirAll(secondArchive, 0o755); err != nil {
 		t.Fatal(err)
 	}
 	secondState := strings.ReplaceAll(strings.Replace(state, "phase: do", "phase: done", 1), "generation-one", "generation-two")
-	if err := os.WriteFile(filepath.Join(secondArchive, "to-state.yaml"), []byte(secondState), 0644); err != nil {
+	if err := os.WriteFile(filepath.Join(secondArchive, "to-state.yaml"), []byte(secondState), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := run("worktree", "receiver", "feature", "--workflow", "to", "--repo", "app"); err == nil || !strings.Contains(err.Error(), "--state-id") {

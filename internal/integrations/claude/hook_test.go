@@ -69,8 +69,10 @@ func TestClaudeHookInjectsContextAndGuardsTools(t *testing.T) {
 
 	out.Reset()
 	before := len(relayed)
-	_ = RunHook(hookInput(map[string]any{"hook_event_name": "PreToolUse", "agent_id": "a1", "agent_type": "onto-skeptic",
-		"tool_name": "mcp__homonto__homonto_status"}), &out, testConfig, deps)
+	_ = RunHook(hookInput(map[string]any{
+		"hook_event_name": "PreToolUse", "agent_id": "a1", "agent_type": "onto-skeptic",
+		"tool_name": "mcp__homonto__homonto_status",
+	}), &out, testConfig, deps)
 	if err := json.Unmarshal(out.Bytes(), &got); err != nil || got.HookSpecificOutput.PermissionDecision != "deny" ||
 		!strings.Contains(got.HookSpecificOutput.Reason, "[wrong_agent]") || len(relayed) != before {
 		t.Fatalf("worker reached a coordinator tool: %s", out.String())
@@ -100,14 +102,18 @@ func TestClaudeHookEnforcesTheRunningAgentsPolicy(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "onto-implementer.md"), []byte("---\nname: onto-implementer\nhomonto_policy: \""+policy+"\"\n---\nbody\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	deps := HookDeps{AgentDirs: []string{dir}, Snapshot: func(string) (string, error) { return "", errors.New("unused") },
+	deps := HookDeps{
+		AgentDirs: []string{dir}, Snapshot: func(string) (string, error) { return "", errors.New("unused") },
 		Relay: func(string, string, hostruntime.HookEvent) (hostruntime.HookReply, error) {
 			return hostruntime.HookReply{}, nil
-		}}
+		},
+	}
 	decide := func(agent, command string) string {
 		var out bytes.Buffer
-		in, _ := json.Marshal(map[string]any{"session_id": "s", "hook_event_name": "PreToolUse", "agent_id": "a", "agent_type": agent,
-			"tool_name": "Bash", "tool_input": map[string]any{"command": command}})
+		in, _ := json.Marshal(map[string]any{
+			"session_id": "s", "hook_event_name": "PreToolUse", "agent_id": "a", "agent_type": agent,
+			"tool_name": "Bash", "tool_input": map[string]any{"command": command},
+		})
 		if err := RunHook(bytes.NewReader(in), &out, testConfig, deps); err != nil {
 			t.Fatal(err)
 		}
@@ -136,10 +142,12 @@ func TestClaudeHookEnforcesTheRunningAgentsPolicy(t *testing.T) {
 }
 
 func TestClaudeHookKeepsRuntimeToolsWithTheCoordinator(t *testing.T) {
-	deps := HookDeps{Coordinator: "homonto", Snapshot: func(string) (string, error) { return "", errors.New("unused") },
+	deps := HookDeps{
+		Coordinator: "homonto", Snapshot: func(string) (string, error) { return "", errors.New("unused") },
 		Relay: func(string, string, hostruntime.HookEvent) (hostruntime.HookReply, error) {
 			return hostruntime.HookReply{}, nil
-		}}
+		},
+	}
 	for agent, denied := range map[string]bool{"homonto": false, "": false, "general-purpose": true} {
 		var out bytes.Buffer
 		in, _ := json.Marshal(map[string]any{"session_id": "s", "hook_event_name": "PreToolUse", "agent_type": agent, "tool_name": "mcp__homonto__homonto_status"})

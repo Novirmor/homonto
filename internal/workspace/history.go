@@ -23,8 +23,10 @@ import (
 	"github.com/Novirmor/homonto/internal/writepoint"
 )
 
-const ownershipFile = ".homonto-workflow.json"
-const historyIgnore = "# Transient workflow locks and staging, not durable records.\n*.lock\n*.tmp\n.onto-*\n.to-*\n.homonto-*\n!/.homonto-workflow.json\n.staging/\n.staging-*/\n.stage-*/\n"
+const (
+	ownershipFile = ".homonto-workflow.json"
+	historyIgnore = "# Transient workflow locks and staging, not durable records.\n*.lock\n*.tmp\n.onto-*\n.to-*\n.homonto-*\n!/.homonto-workflow.json\n.staging/\n.staging-*/\n.stage-*/\n"
+)
 
 var ownedTrees = []string{"changes", "tasks", "specs", "adr", "guides", ".workflow"}
 

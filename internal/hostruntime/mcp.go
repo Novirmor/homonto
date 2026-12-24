@@ -224,9 +224,11 @@ func (s *Server) Serve(listener net.Listener) error {
 		case m.Method != "" && len(m.ID) == 0:
 			// Other notifications (initialized) need no answer.
 		case m.Method == "initialize":
-			s.respond(m.ID, map[string]any{"protocolVersion": ProtocolVersion,
-				"capabilities": map[string]any{"tools": map[string]any{}},
-				"serverInfo":   map[string]any{"name": "homonto", "version": s.version}})
+			s.respond(m.ID, map[string]any{
+				"protocolVersion": ProtocolVersion,
+				"capabilities":    map[string]any{"tools": map[string]any{}},
+				"serverInfo":      map[string]any{"name": "homonto", "version": s.version},
+			})
 		case m.Method == "ping":
 			s.respond(m.ID, map[string]any{})
 		case m.Method == "tools/list":
@@ -577,8 +579,10 @@ func (s *Server) bindCall(ev HookEvent, input any) HookReply {
 		return HookReply{Deny: "too many pending MCP calls"}
 	}
 	token := uuid()
-	s.pendingCalls[token] = pendingCall{session: ev.SessionID, tool: ev.ToolName, id: ev.ToolUseID,
-		digest: sha256.Sum256([]byte(marshal(args, false))), expires: now + (5 * time.Minute).Milliseconds()}
+	s.pendingCalls[token] = pendingCall{
+		session: ev.SessionID, tool: ev.ToolName, id: ev.ToolUseID,
+		digest: sha256.Sum256([]byte(marshal(args, false))), expires: now + (5 * time.Minute).Milliseconds(),
+	}
 	return HookReply{CallToken: token}
 }
 
@@ -845,7 +849,8 @@ func ToolDefinitionsFor(p Provider, dialect Dialect) []map[string]any {
 			"baseOID":     map[string]any{"type": "string"},
 			"headOID":     map[string]any{"type": "string"},
 			"reviewEvent": map[string]any{"type": "string", "enum": []string{"", EventComment, EventRequestChanges}},
-		}}}}
+		},
+	}}}
 	schema := func(props map[string]any, required ...string) map[string]any {
 		return map[string]any{"type": "object", "properties": props, "required": required, "additionalProperties": false}
 	}

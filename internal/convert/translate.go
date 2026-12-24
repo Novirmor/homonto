@@ -65,8 +65,10 @@ func buildToPlan(m manifest, srcPhase, snapDir string) string {
 // title, and optional numeric trace marker.
 var ontoTask = regexp.MustCompile(`^[-*] \[( |x)\] (\d+)\.(\d+) (.+?)(?:\s+\[trace #(\d+)\])?$`)
 
-var planFieldLine = regexp.MustCompile(`^[ \t]*[-*][ \t]+(Owner|Repo|Cwd|Files|Do|Verify):[ \t]*(.*)$`)
-var planTaskHeading = regexp.MustCompile(`^## Task (\d+\.\d+)(?:[ \t].*)?$`)
+var (
+	planFieldLine   = regexp.MustCompile(`^[ \t]*[-*][ \t]+(Owner|Repo|Cwd|Files|Do|Verify):[ \t]*(.*)$`)
+	planTaskHeading = regexp.MustCompile(`^## Task (\d+\.\d+)(?:[ \t].*)?$`)
+)
 
 var planFinalVerify = regexp.MustCompile(`^Final Verify:[ \t]*(.*)$`)
 

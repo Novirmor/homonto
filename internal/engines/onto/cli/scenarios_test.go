@@ -215,8 +215,10 @@ func TestScenarioFullNoDeltaPreservesExistingEvidence(t *testing.T) {
 		t.Fatal(err)
 	}
 	sidecar := evidence.New("existing")
-	sidecar.Records = []evidence.Record{{Task: 2, Scenario: "handoff-content", Executable: "git", CommandHash: cmdHash,
-		Commit: commit, OperationID: "previous-record", ArtifactHash: hash, At: "2026-09-27T10:00:00Z"}}
+	sidecar.Records = []evidence.Record{{
+		Task: 2, Scenario: "handoff-content", Executable: "git", CommandHash: cmdHash,
+		Commit: commit, OperationID: "previous-record", ArtifactHash: hash, At: "2026-09-27T10:00:00Z",
+	}}
 	if err := evidence.Save(changeDir, sidecar); err != nil {
 		t.Fatal(err)
 	}

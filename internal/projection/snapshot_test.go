@@ -20,9 +20,11 @@ func (a snapshotRepoAdapter) Name() string { return a.name }
 func (snapshotRepoAdapter) Plan(*config.Config, *state.State) (adapter.ChangeSet, error) {
 	return adapter.ChangeSet{}, nil
 }
+
 func (snapshotRepoAdapter) Apply(*config.Config, adapter.ChangeSet, *secret.Resolver, *state.State) error {
 	return nil
 }
+
 func (snapshotRepoAdapter) ObserveHashes(*state.State) (map[string]string, error) {
 	return map[string]string{}, nil
 }

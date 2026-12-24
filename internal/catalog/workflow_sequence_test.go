@@ -38,10 +38,10 @@ func TestWorkflowPromptCLISequences(t *testing.T) {
 	}
 	write := func(t *testing.T, name, text string) {
 		t.Helper()
-		if err := os.MkdirAll(filepath.Dir(name), 0755); err != nil {
+		if err := os.MkdirAll(filepath.Dir(name), 0o755); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(name, []byte(text), 0644); err != nil {
+		if err := os.WriteFile(name, []byte(text), 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -56,7 +56,7 @@ func TestWorkflowPromptCLISequences(t *testing.T) {
 				write(t, filepath.Join(root, ".gitignore"), ".homonto/\n")
 				write(t, filepath.Join(root, "source.txt"), "baseline\n")
 				// Fixture only: materialized-directory presence is the CLI install gate.
-				if err := os.MkdirAll(filepath.Join(root, ".homonto/catalog/skills", workflow), 0755); err != nil {
+				if err := os.MkdirAll(filepath.Join(root, ".homonto/catalog/skills", workflow), 0o755); err != nil {
 					t.Fatal(err)
 				}
 				run(t, root, "git", "init", "-b", "main")
@@ -177,7 +177,7 @@ func TestWorkflowPromptCLISequences(t *testing.T) {
 		t.Run("integration/"+mode, func(t *testing.T) {
 			root := t.TempDir()
 			write(t, filepath.Join(root, "homonto.toml"), "schema_version=2\n[engines.onto]\nsource='builtin:onto'\nscope='project'\n[workflow]\nroot='records'\ngit='existing'\n[repos]\napp='app'\nuntouched='untouched'\n[worktrees]\ndir='execution'\n")
-			if err := os.MkdirAll(filepath.Join(root, ".homonto/catalog/skills/onto"), 0755); err != nil {
+			if err := os.MkdirAll(filepath.Join(root, ".homonto/catalog/skills/onto"), 0o755); err != nil {
 				t.Fatal(err)
 			}
 			for _, name := range []string{"app", "untouched", "records"} {
@@ -310,7 +310,7 @@ func TestWorkflowPromptCLISequences(t *testing.T) {
 			write(t, filepath.Join(root, "homonto.toml"), "[engines.onto]\nsource='builtin:onto'\nscope='project'\n[engines.to]\nsource='builtin:to'\nscope='project'\n")
 			write(t, filepath.Join(root, ".gitignore"), ".homonto/\n")
 			for _, workflow := range []string{"onto", "to"} {
-				if err := os.MkdirAll(filepath.Join(root, ".homonto/catalog/skills", workflow), 0755); err != nil {
+				if err := os.MkdirAll(filepath.Join(root, ".homonto/catalog/skills", workflow), 0o755); err != nil {
 					t.Fatal(err)
 				}
 			}

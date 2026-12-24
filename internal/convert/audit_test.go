@@ -23,7 +23,7 @@ func auditSource(t *testing.T, root, direction, name string) string {
 	if err := ontostate.Save(filepath.Join(dir, "onto-state.yaml"), ontostate.State{Change: name, ID: "original-id", Workflow: "full", Phase: "build"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.MkdirAll(filepath.Join(root, "docs", "tasks"), 0755); err != nil {
+	if err := os.MkdirAll(filepath.Join(root, "docs", "tasks"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	return dir
@@ -134,7 +134,7 @@ func TestRestoreEveryHistoryMoveBoundary(t *testing.T) {
 					}
 					snap = filepath.Join(root, "docs", "changes", "new", controlDir, snapshotsDir, m.SourceOperationID, "to")
 				} else if boundary != "work" {
-					if err := os.MkdirAll(restored, 0755); err != nil {
+					if err := os.MkdirAll(restored, 0o755); err != nil {
 						t.Fatal(err)
 					}
 					if boundary == "partial-snapshot" || boundary == "lifted-partial-snapshot" {
@@ -148,7 +148,7 @@ func TestRestoreEveryHistoryMoveBoundary(t *testing.T) {
 					}
 				}
 				if boundary == "events" || boundary == "lineage" {
-					if err := os.MkdirAll(newCtl, 0755); err != nil {
+					if err := os.MkdirAll(newCtl, 0o755); err != nil {
 						t.Fatal(err)
 					}
 					name := eventsDir

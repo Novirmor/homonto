@@ -114,7 +114,7 @@ func marshal(m map[string]any) ([]byte, error) {
 
 // splitPath splits a dotted TOML key path, honoring double-quoted segments so a
 // key containing a literal dot (e.g. mcp_servers."github.copilot".command) is
-// one segment. Quote a segment with QuoteSegment when building a path.
+// one segment.
 func splitPath(path string) []string {
 	if path == "" {
 		return nil
@@ -137,10 +137,6 @@ func splitPath(path string) []string {
 	segs = append(segs, cur.String())
 	return segs
 }
-
-// QuoteSegment wraps a path segment in double quotes so a name containing dots
-// (or other special characters) is treated as a single key.
-func QuoteSegment(name string) string { return `"` + name + `"` }
 
 func getPath(m map[string]any, segs []string) (any, bool) {
 	cur := any(m)

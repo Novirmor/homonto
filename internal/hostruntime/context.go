@@ -212,14 +212,18 @@ func RenderContext(s WorkflowSnapshot, configPath string) string {
 		if i == 3 {
 			break
 		}
-		r := rendered{c.Workflow, c.Name, c.Identity, c.Path, c.Status, c.Phase, c.DerivedPhase, c.TasksCompleted,
-			c.TasksTotal, c.VerifyResult, c.Integration, c.Pending, nil}
+		r := rendered{
+			c.Workflow, c.Name, c.Identity, c.Path, c.Status, c.Phase, c.DerivedPhase, c.TasksCompleted,
+			c.TasksTotal, c.VerifyResult, c.Integration, c.Pending, nil,
+		}
 		if r.Pending == nil {
 			r.Pending = []string{}
 		}
 		if (c.Workflow == "onto" || c.Workflow == "to") && RecoverableIdentity(c.Name, c.Identity) {
-			r.RecoveryArgv = []string{"homonto", "workflow", "handoff", "--workflow", c.Workflow, "--change", c.Name,
-				"--identity", c.Identity, "--json", "--config", configPath}
+			r.RecoveryArgv = []string{
+				"homonto", "workflow", "handoff", "--workflow", c.Workflow, "--change", c.Name,
+				"--identity", c.Identity, "--json", "--config", configPath,
+			}
 		}
 		lines = append(lines, Bounded(jsonText(r), 3500))
 	}

@@ -1042,9 +1042,11 @@ func createWorktree(l Layout, workflow, change, repo, base, branch, role, identi
 	if _, err := rand.Read(token[:]); err != nil {
 		return w, err
 	}
-	w = Worktree{Role: role, Workflow: workflow, Change: change, Repo: repo, StateID: s.identity,
+	w = Worktree{
+		Role: role, Workflow: workflow, Change: change, Repo: repo, StateID: s.identity,
 		WorkflowRoot: filepath.Dir(worktreeStatesDir(l, workflow)), Parent: parent, Path: dest,
-		CommonDir: common, Ownership: hex.EncodeToString(token[:]), Branch: branch, BaseRef: base, BaseTarget: target, BaseCommit: commit, Status: "creating"}
+		CommonDir: common, Ownership: hex.EncodeToString(token[:]), Branch: branch, BaseRef: base, BaseTarget: target, BaseCommit: commit, Status: "creating",
+	}
 	r.Entries = append(r.Entries, w)
 	// Journal intent before Git changes anything. Failures retain this record and
 	// never force-remove a directory/branch whose contents might now be user work.

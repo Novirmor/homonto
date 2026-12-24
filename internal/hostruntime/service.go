@@ -77,8 +77,10 @@ func NewService(p Provider, dialect Dialect, configPath string, now func() int64
 	if p == nil || now == nil || !pathOK(configPath) {
 		return nil, errors.New("runner and bound absolute configPath are required")
 	}
-	return &Service{provider: p, dialect: dialect, configPath: configPath, now: now, sessions: map[string]*session{},
-		drafts: map[string]*draft{}, requests: map[string]bool{}}, nil
+	return &Service{
+		provider: p, dialect: dialect, configPath: configPath, now: now, sessions: map[string]*session{},
+		drafts: map[string]*draft{}, requests: map[string]bool{},
+	}, nil
 }
 
 // pathOK checks an absolute, normalized path without glob or control characters.

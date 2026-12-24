@@ -33,8 +33,12 @@ func TestFinalSkepticCommand(t *testing.T) {
 		value, want string
 		invalid     bool
 	}{
-		{"", "one\n", false}, {"off", "off\n", false}, {"one", "one\n", false},
-		{"two", "two\n", false}, {"auto", "auto\n", false}, {"invalid", "", true},
+		{"", "one\n", false},
+		{"off", "off\n", false},
+		{"one", "one\n", false},
+		{"two", "two\n", false},
+		{"auto", "auto\n", false},
+		{"invalid", "", true},
 	} {
 		t.Run(tc.value, func(t *testing.T) {
 			path := filepath.Join(t.TempDir(), "homonto.toml")
@@ -42,7 +46,7 @@ func TestFinalSkepticCommand(t *testing.T) {
 			if tc.value != "" {
 				body += "final_skeptic='" + tc.value + "'\n"
 			}
-			if err := os.WriteFile(path, []byte(body), 0600); err != nil {
+			if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
 				t.Fatal(err)
 			}
 			cmd := NewRootCmd()
@@ -65,7 +69,7 @@ func TestFinalSkepticCommand(t *testing.T) {
 
 func TestFinalSkepticCommandEngineDefaults(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "homonto.toml")
-	if err := os.WriteFile(path, []byte("[workflow]\n"), 0600); err != nil {
+	if err := os.WriteFile(path, []byte("[workflow]\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	for engine, want := range map[string]string{"onto": "two\n", "no": "off\n", "to": "one\n"} {
@@ -82,7 +86,7 @@ func TestFinalSkepticCommandEngineDefaults(t *testing.T) {
 func TestFinalSkepticCommandEngineOverrides(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "homonto.toml")
 	body := "[workflow]\nfinal_skeptic='auto'\n[workflow.final_skeptic_by_engine]\nno='off'\nto='one'\nonto='two'\n"
-	if err := os.WriteFile(path, []byte(body), 0600); err != nil {
+	if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	for engine, want := range map[string]string{"no": "off\n", "to": "one\n", "onto": "two\n", "": "one\n"} {

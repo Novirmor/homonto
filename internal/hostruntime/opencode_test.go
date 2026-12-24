@@ -190,9 +190,13 @@ func TestRelayPanelAndIdleNotices(t *testing.T) {
 // draft stages one fake item through the relay and returns its view.
 func (p *relayPeer) draft(session string, asks *[]string) map[string]any {
 	p.t.Helper()
-	id := p.call("tool", map[string]any{"sessionID": session, "callID": "call-draft", "name": "homonto_fake_draft",
-		"args": map[string]any{"items": []any{map[string]any{"kind": "pr_comment", "url": "fake://host.example/team/app/change/7",
-			"body": "Looks good.", "baseOID": fakeOID, "headOID": fakeOID, "reviewEvent": ""}}}})
+	id := p.call("tool", map[string]any{
+		"sessionID": session, "callID": "call-draft", "name": "homonto_fake_draft",
+		"args": map[string]any{"items": []any{map[string]any{
+			"kind": "pr_comment", "url": "fake://host.example/team/app/change/7",
+			"body": "Looks good.", "baseOID": fakeOID, "headOID": fakeOID, "reviewEvent": "",
+		}}},
+	})
 	m, stages := p.await(id, func(ask map[string]any) map[string]any {
 		*asks = append(*asks, ask["permission"].(string))
 		return nil
@@ -212,8 +216,10 @@ func (p *relayPeer) draft(session string, asks *[]string) map[string]any {
 
 func (p *relayPeer) publish(session, draftID string, answer func(map[string]any) map[string]any) map[string]any {
 	p.t.Helper()
-	m, _ := p.await(p.call("tool", map[string]any{"sessionID": session, "callID": "call-publish", "name": "homonto_fake_publish",
-		"args": map[string]any{"draftID": draftID}}), answer)
+	m, _ := p.await(p.call("tool", map[string]any{
+		"sessionID": session, "callID": "call-publish", "name": "homonto_fake_publish",
+		"args": map[string]any{"draftID": draftID},
+	}), answer)
 	if m["error"] != nil {
 		p.t.Fatalf("publish: %v", m["error"])
 	}
@@ -253,10 +259,14 @@ func TestRelayPublishesOnlyAfterTheCorrelatedQuestionAnswer(t *testing.T) {
 	// A question with other arguments, or another call, never correlates.
 	p.notify("before", map[string]any{"tool": "question", "sessionID": "ses", "callID": "call-other", "args": map[string]any{"questions": []any{}}})
 	p.notify("before", map[string]any{"tool": "question", "sessionID": "ses", "callID": "call-q", "args": question})
-	p.notify("event", map[string]any{"type": "question.asked", "data": map[string]any{"id": "que_1", "sessionID": "ses",
-		"questions": question["questions"], "tool": map[string]any{"messageID": "msg", "callID": "call-q"}}})
-	p.notify("event", map[string]any{"type": "question.replied", "data": map[string]any{"sessionID": "ses", "requestID": "que_1",
-		"answers": []any{[]any{publishLabel}}}})
+	p.notify("event", map[string]any{"type": "question.asked", "data": map[string]any{
+		"id": "que_1", "sessionID": "ses",
+		"questions": question["questions"], "tool": map[string]any{"messageID": "msg", "callID": "call-q"},
+	}})
+	p.notify("event", map[string]any{"type": "question.replied", "data": map[string]any{
+		"sessionID": "ses", "requestID": "que_1",
+		"answers": []any{[]any{publishLabel}},
+	}})
 	asks = nil
 	got := itemOf(p.publish("ses", draftID, func(ask map[string]any) map[string]any {
 		asks = append(asks, ask["permission"].(string))
@@ -284,13 +294,17 @@ func TestRelayClassifiesADeniedPublicationPermission(t *testing.T) {
 			o := o.(map[string]any)
 			options = append(options, map[string]any{"value": o["label"], "label": o["label"], "description": o["description"]})
 		}
-		fields = append(fields, map[string]any{"key": "q" + string(rune('0'+n)), "title": q["header"], "description": q["question"],
-			"type": "string", "custom": true, "options": options})
+		fields = append(fields, map[string]any{
+			"key": "q" + string(rune('0'+n)), "title": q["header"], "description": q["question"],
+			"type": "string", "custom": true, "options": options,
+		})
 	}
 	label := question["questions"].([]any)[0].(map[string]any)["options"].([]any)[2].(map[string]any)["label"]
 	p.notify("before", map[string]any{"tool": "question", "sessionID": "ses", "callID": "call-q", "args": question})
-	p.notify("event", map[string]any{"type": "form.created", "data": map[string]any{"form": map[string]any{"id": "frm_1", "sessionID": "ses",
-		"fields": fields, "metadata": map[string]any{"kind": "question", "tool": map[string]any{"messageID": "msg", "id": "call-q"}}}}})
+	p.notify("event", map[string]any{"type": "form.created", "data": map[string]any{"form": map[string]any{
+		"id": "frm_1", "sessionID": "ses",
+		"fields": fields, "metadata": map[string]any{"kind": "question", "tool": map[string]any{"messageID": "msg", "id": "call-q"}},
+	}}})
 	p.notify("event", map[string]any{"type": "form.replied", "data": map[string]any{"id": "frm_1", "sessionID": "ses", "answer": map[string]any{"q0": label}}})
 	got := itemOf(p.publish("ses", view["draftID"].(string), func(map[string]any) map[string]any {
 		return map[string]any{"code": -32000, "message": "[permission_denied] host permission declined", "data": map[string]any{"code": "permission_denied"}}

@@ -2,6 +2,7 @@ package cli
 
 import (
 	"fmt"
+
 	"github.com/Novirmor/homonto/internal/config"
 	"github.com/spf13/cobra"
 )

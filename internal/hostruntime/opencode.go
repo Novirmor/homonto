@@ -110,8 +110,10 @@ func NewOpenCodeRelay(in io.Reader, out io.Writer, o RelayOptions) (*OpenCodeRel
 	if err != nil {
 		return nil, err
 	}
-	r := &OpenCodeRelay{in: bufio.NewReaderSize(in, 64*1024), out: out, version: o.Version, configPath: o.ConfigPath,
-		snapshot: o.Snapshot, wf: wf, calls: map[string]*relayCall{}, pending: map[string]chan relayResponse{}}
+	r := &OpenCodeRelay{
+		in: bufio.NewReaderSize(in, 64*1024), out: out, version: o.Version, configPath: o.ConfigPath,
+		snapshot: o.Snapshot, wf: wf, calls: map[string]*relayCall{}, pending: map[string]chan relayResponse{},
+	}
 	r.run = func(ctx context.Context, argv []string, stdin *string, timeout time.Duration) (string, error) {
 		return runCommand(ctx, exe, filepath.Dir(o.ConfigPath), argv, stdin, timeout)
 	}
@@ -556,8 +558,10 @@ func (c *relayCall) Run(argv []string, stdin *string, timeout time.Duration) (st
 func (c *relayCall) Ask(permission string, patterns []string, metadata map[string]any) error {
 	c.r.mu.Unlock()
 	defer c.r.mu.Lock()
-	_, err := c.r.ask(c.ctx, "ask", map[string]any{"sessionID": c.sessionID, "callID": c.callID,
-		"permission": permission, "patterns": patterns, "metadata": metadata})
+	_, err := c.r.ask(c.ctx, "ask", map[string]any{
+		"sessionID": c.sessionID, "callID": c.callID,
+		"permission": permission, "patterns": patterns, "metadata": metadata,
+	})
 	return err
 }
 

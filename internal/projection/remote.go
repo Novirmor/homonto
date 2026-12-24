@@ -71,6 +71,7 @@ func (e *Projector) remoteSubagentDir() string { return filepath.Join(e.RemoteRo
 
 // remotePaths returns the lockfile and revocation-list paths under the state dir.
 func (e *Projector) remoteLockPath() string { return filepath.Join(e.StateDir, "remote.lock.json") }
+
 func (e *Projector) remoteRevokedPath() string {
 	return filepath.Join(e.StateDir, "revoked.json")
 }

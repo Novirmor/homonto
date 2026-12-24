@@ -58,7 +58,8 @@ func runtimeOpenCodeCmd() *cobra.Command {
 			}
 			relay, err := hostruntime.NewOpenCodeRelay(cmd.InOrStdin(), cmd.OutOrStdout(), hostruntime.RelayOptions{
 				ConfigPath: configPath, Hosts: hosts, Version: buildinfo.Resolve(Version, buildinfo.DevVersion),
-				Snapshot: func() (string, error) { return snapshotJSON(configPath) }})
+				Snapshot: func() (string, error) { return snapshotJSON(configPath) },
+			})
 			if err != nil {
 				return err
 			}

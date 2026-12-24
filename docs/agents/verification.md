@@ -17,7 +17,12 @@ Routine work does not need the full gate. `task` lists every task.
 | Concurrency-sensitive | add `-race`, or `task race` |
 | Compile-wide effect | `task vet` and `task lint` |
 | Tool pin bump | `task pins-check` |
-| Formatting | `gofmt -l .` (empty output means clean), `task fmt` to fix |
+| Formatting | `task lint` includes gofumpt; `task fmt` to fix |
+| Security and reachability | `task audit` (network required; see ADR 0134) |
+| Additional PR checks | `task quality`: deadcode, actionlint, zizmor, ShellCheck, shfmt and Gitleaks (full history requires a full clone) |
+| Scheduled checks | `task vuln`, `task semgrep -- --error`, `task trivy -- --exit-code 1`, `task fuzz` |
+| Optional investigations | `task nilaway` and `task review` (gosec and gocognit); both currently report findings |
+| Local component inventory | `task sbom` builds the three binaries and writes `bin/sbom.cdx.json` |
 | Before pushing | `task check`: gofmt, vet, lint, doc references, tool pins, lane inventory, all tests |
 | Everything, pre-tag | `task gate` (`./scripts/gate.sh`) |
 
@@ -36,7 +41,8 @@ In order: `gofmt -l`, `go mod tidy -diff`, `go vet`, `golangci-lint`,
 `go build`, the lane inventory check, `go test`, `go test -race`, version-stamp smoke for all three
 binaries, a CLI plan smoke, the agent-docs reference check, the tool-pin
 check, the workflow-skills shell-out check, the OpenCode permission-telemetry contract (needs Node 24),
-the installer's mocked-network tests, `govulncheck`, and the triple-binary
+the installer's mocked-network tests, `govulncheck` on source and the three
+stamped host binaries, and the triple-binary
 the release-packaging smoke in Docker.
 
 Because CI on `main` runs this exact script, a green local gate is real
@@ -56,8 +62,8 @@ exclusion carries a comment saying why.
 **The Go toolchain is pinned in four places.** `go.mod`'s `toolchain` line is
 what builds, tests, the gate, and `task tools` use. `mise.toml`, and the
 `setup-go` `go-version` in `.github/workflows/ci.yml` and `release.yml`, must
-match it. An older provisioned Go lets `govulncheck@latest` downgrade and fail
-the gate before it starts, so bump them together; `task pins-check` (also in
+match it. `scripts/vuln.sh` also builds govulncheck with that toolchain.
+Bump them together; `task pins-check` (also in
 `task check` and the gate) fails on any copy that drifted.
 
 **No base, no answer.** `task test-changed` and `task affected` diff against

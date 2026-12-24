@@ -28,8 +28,10 @@ func trimPrefix(s, p string) string {
 	return s
 }
 
-const tool = "codex"
-const prefix = "mcp."
+const (
+	tool   = "codex"
+	prefix = "mcp."
+)
 
 func emptyState(t *testing.T) *state.State {
 	t.Helper()

@@ -28,13 +28,13 @@ func TestSquashPRReceipt(t *testing.T) {
 	bin := t.TempDir()
 	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
 	t.Setenv("PR_RESPONSE", filepath.Join(bin, "response"))
-	if err := os.WriteFile(filepath.Join(bin, "gh"), []byte("#!/bin/sh\ncat \"$PR_RESPONSE\"\n"), 0755); err != nil {
+	if err := os.WriteFile(filepath.Join(bin, "gh"), []byte("#!/bin/sh\ncat \"$PR_RESPONSE\"\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	response := func(h, merge, branch, state, repo string, merged bool) {
 		t.Helper()
 		data := fmt.Sprintf(`{"html_url":%q,"number":1,"state":%q,"merged":%t,"merge_commit_sha":%q,"head":{"sha":%q},"base":{"ref":%q,"repo":{"full_name":%q}}}`, url, state, merged, merge, h, branch, repo)
-		if err := os.WriteFile(os.Getenv("PR_RESPONSE"), []byte(data), 0600); err != nil {
+		if err := os.WriteFile(os.Getenv("PR_RESPONSE"), []byte(data), 0o600); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -44,7 +44,7 @@ func TestSquashPRReceipt(t *testing.T) {
 	if err != nil || got != receipt+"#"+squash {
 		t.Fatalf("valid receipt: %s %v", got, err)
 	}
-	if err := os.WriteFile(os.Getenv("PR_RESPONSE"), []byte("not JSON"), 0600); err != nil {
+	if err := os.WriteFile(os.Getenv("PR_RESPONSE"), []byte("not JSON"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := validateSquashPR(l.ConfigRoot, dir, receipt, entry); err == nil {
@@ -125,7 +125,7 @@ func TestSquashPRCompletesArchive(t *testing.T) {
 	bin := t.TempDir()
 	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
 	response := fmt.Sprintf(`{"html_url":"https://github.com/acme/repo/pull/1","number":1,"state":"closed","merged":true,"merge_commit_sha":%q,"head":{"sha":%q},"base":{"ref":"main","repo":{"full_name":"acme/repo"}}}`, squash, head)
-	if err := os.WriteFile(filepath.Join(bin, "gh"), []byte("#!/bin/sh\nprintf '%s' '"+response+"'\n"), 0755); err != nil {
+	if err := os.WriteFile(filepath.Join(bin, "gh"), []byte("#!/bin/sh\nprintf '%s' '"+response+"'\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	args := []string{"complete-integration", "review", "--receipt", "squash-pr:https://github.com/acme/repo/pull/1", "--dir", l.ConfigRoot}

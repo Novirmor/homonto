@@ -36,8 +36,10 @@ func openCodeFormFields(d *draft) []map[string]any {
 		for _, o := range q.Options {
 			options = append(options, map[string]any{"value": o.Label, "label": o.Label, "description": o.Description})
 		}
-		out = append(out, map[string]any{"key": fmt.Sprintf("q%d", n), "title": q.Header, "description": q.Question,
-			"type": "string", "custom": true, "options": options})
+		out = append(out, map[string]any{
+			"key": fmt.Sprintf("q%d", n), "title": q.Header, "description": q.Question,
+			"type": "string", "custom": true, "options": options,
+		})
 	}
 	return out
 }

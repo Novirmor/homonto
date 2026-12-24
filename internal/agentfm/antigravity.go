@@ -93,7 +93,7 @@ func AntigravityDispatchModel(model, effort string) (string, error) {
 	return model + " (" + level + ")", nil
 }
 
-func renderAntigravity(name string, h Homonto, spec ModelSpec, ctx *RenderContext, dirs claudeDirs) ([]string, error) {
+func renderAntigravity(name string, h Homonto, spec ModelSpec, ctx *RenderContext, dirs directoryRules) ([]string, error) {
 	if spec.Variant != "" {
 		return nil, fmt.Errorf("agentfm: agent %q: an Antigravity agent does not take a variant", name)
 	}

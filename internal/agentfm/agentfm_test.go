@@ -225,6 +225,31 @@ func TestRenderOpenCode_BashDenyOverridesAllow(t *testing.T) {
 	}
 }
 
+func TestRenderOpenCode_RecordDeniesStayScopedAndDoNotMutateContext(t *testing.T) {
+	context := ctx()
+	allowed := []string{"/work/z", "/work", "/work/records"}
+	denied := []string{"/work/records", "/work/records/.", "/other"}
+	context.ExternalDirectoriesByAgent = map[string][]string{"onto": allowed}
+	context.ExternalDirectoryDeniesByAgent = map[string][]string{"onto": denied[:2]}
+	context.EditDirectoryDeniesByAgent = map[string][]string{"onto": {"records"}}
+
+	out, err := Render("onto", []byte(orchestrator), "opencode", context)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rules := ocpolicy.Parse(t, out)
+	external, edits := rules["external_directory"], rules["edit"]
+	if len(external) != 4 || external.Match("/work/file") != "allow" || external.Match("/work/records/file") != "deny" {
+		t.Fatalf("record deny must override the trusted parent and duplicate grant:\n%s", out)
+	}
+	if len(edits) != 2 || edits.Match("/work/records/file") != "deny" || edits.Match("records/file") != "deny" {
+		t.Fatalf("expected absolute and relative edit denies:\n%s", out)
+	}
+	if allowed[0] != "/work/z" || denied[2] != "/other" {
+		t.Fatalf("render mutated shared permission slices: %v %v", allowed, denied)
+	}
+}
+
 func TestRenderOpenCode_ExternalDirectoriesAreAgentSpecific(t *testing.T) {
 	context := ctx()
 	context.ExternalDirectoriesByAgent = map[string][]string{

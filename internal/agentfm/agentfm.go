@@ -171,66 +171,109 @@ func Render(name string, content []byte, tool string, ctx *RenderContext) ([]byt
 		}
 		return content, nil
 	}
-	// A non-nil context marks a production render after framework expansion.
-	var (
-		spec                       ModelSpec
-		externalDirectories        []string
-		externalDirectoryDenies    []string
-		editDirectoryDenies        []string
-		managesExternalDirectories bool
-	)
-	if ctx != nil {
-		if ctx.ExpertWorkers[name] {
-			if err := ValidateExpertWorker(content); err != nil {
-				return nil, err
-			}
+
+	spec, dirs, err := resolveOverrides(name, content, tool, ctx, &h)
+	if err != nil {
+		return nil, err
+	}
+	kept := sharedFrontmatter(fm, name, tool, ctx)
+	var extra []string
+	switch tool {
+	case "opencode":
+		extra, err = renderOpenCode(name, h, spec, ctx, dirs)
+	case "claude":
+		extra, err = renderClaude(name, h, spec, ctx, dirs)
+	case "antigravity":
+		extra, err = renderAntigravity(name, h, spec, ctx, dirs)
+	default:
+		return nil, fmt.Errorf("agentfm: unknown tool %q", tool)
+	}
+	if err != nil {
+		return nil, err
+	}
+	return assembleAgent(name, ctx, kept, extra, body)
+}
+
+// A missing scope inherits the host defaults. An explicitly empty scope
+// denies every external directory.
+type directoryRules struct {
+	allow, deny []string
+	editDeny    []string
+	scoped      bool
+}
+
+func (ctx *RenderContext) directoryRules(name string) (directoryRules, error) {
+	var dirs directoryRules
+	dirs.allow, dirs.scoped = ctx.ExternalDirectoriesByAgent[name]
+	dirs.deny = ctx.ExternalDirectoryDeniesByAgent[name]
+	dirs.editDeny = append(append([]string(nil), dirs.deny...), ctx.EditDirectoryDeniesByAgent[name]...)
+	for _, dir := range dirs.editDeny {
+		if dir == "" || strings.ContainsAny(dir, "*?") || strings.ContainsFunc(dir, unicode.IsControl) {
+			return directoryRules{}, fmt.Errorf("agentfm: agent %q edit directory %q must not be empty or contain controls or wildcard characters", name, dir)
 		}
-		var ok bool
-		spec, ok = ctx.Overrides[name]
-		// Claude Code agents without a model inherit the session's model;
-		// OpenCode has no such fallback.
-		if (!ok || spec.Model == "") && tool == "opencode" {
-			return nil, fmt.Errorf("agentfm: agent %q has no model for tool %s; [subagents.%s.%s] model is required", name, tool, name, tool)
-		}
-		externalDirectories, managesExternalDirectories = ctx.ExternalDirectoriesByAgent[name]
-		externalDirectoryDenies = ctx.ExternalDirectoryDeniesByAgent[name]
-		editDirectoryDenies = append(append([]string(nil), externalDirectoryDenies...), ctx.EditDirectoryDeniesByAgent[name]...)
-		for _, dir := range editDirectoryDenies {
-			if dir == "" || strings.ContainsAny(dir, "*?") || strings.ContainsFunc(dir, unicode.IsControl) {
-				return nil, fmt.Errorf("agentfm: agent %q edit directory %q must not be empty or contain controls or wildcard characters", name, dir)
+	}
+	for _, paths := range [][]string{dirs.allow, dirs.deny} {
+		for _, dir := range paths {
+			if !filepath.IsAbs(dir) || strings.ContainsAny(dir, "*?") || strings.ContainsFunc(dir, unicode.IsControl) {
+				return directoryRules{}, fmt.Errorf("agentfm: agent %q permission directory %q must be an absolute path without controls or wildcard characters", name, dir)
 			}
-		}
-		for _, dirs := range [][]string{externalDirectories, externalDirectoryDenies} {
-			for _, dir := range dirs {
-				if !filepath.IsAbs(dir) || strings.ContainsAny(dir, "*?") || strings.ContainsFunc(dir, unicode.IsControl) {
-					return nil, fmt.Errorf("agentfm: agent %q permission directory %q must be an absolute path without controls or wildcard characters", name, dir)
-				}
-			}
-		}
-		for _, value := range []string{spec.Model, spec.Variant} {
-			if strings.ContainsFunc(value, func(r rune) bool { return unicode.IsControl(r) || r == '\u2028' || r == '\u2029' }) {
-				return nil, fmt.Errorf("agentfm: agent %q model/variant must not contain controls or line breaks", name)
-			}
-		}
-		if spec.Steps != nil {
-			if *spec.Steps <= 0 {
-				return nil, fmt.Errorf("agentfm: agent %q steps must be positive", name)
-			}
-			h.Steps = *spec.Steps
-		}
-		if name == "homonto" && ctx.CoordinatorAgents != nil {
-			h.Spawn = ctx.CoordinatorAgents
-		} else if h.Spawn != nil {
-			spawn := append([]string(nil), (*h.Spawn)...)
-			for i, source := range spawn {
-				if alias := ctx.Names[source]; alias != "" {
-					spawn[i] = alias
-				}
-			}
-			h.Spawn = &spawn
 		}
 	}
 
+	return dirs, nil
+}
+
+func resolveOverrides(name string, content []byte, tool string, ctx *RenderContext, h *Homonto) (ModelSpec, directoryRules, error) {
+	if ctx == nil {
+		// Catalog-only renders need no installed model.
+		return ModelSpec{}, directoryRules{}, nil
+	}
+	if ctx.ExpertWorkers[name] {
+		if err := ValidateExpertWorker(content); err != nil {
+			return ModelSpec{}, directoryRules{}, err
+		}
+	}
+
+	spec := ctx.Overrides[name]
+	// Claude Code agents without a model inherit the session's model.
+	if tool == "opencode" && spec.Model == "" {
+		return ModelSpec{}, directoryRules{}, fmt.Errorf("agentfm: agent %q has no model for tool %s; [subagents.%s.%s] model is required", name, tool, name, tool)
+	}
+	dirs, err := ctx.directoryRules(name)
+	if err != nil {
+		return ModelSpec{}, directoryRules{}, err
+	}
+	for _, value := range []string{spec.Model, spec.Variant} {
+		if strings.ContainsFunc(value, func(r rune) bool { return unicode.IsControl(r) || r == '\u2028' || r == '\u2029' }) {
+			return ModelSpec{}, directoryRules{}, fmt.Errorf("agentfm: agent %q model/variant must not contain controls or line breaks", name)
+		}
+	}
+	if spec.Steps != nil {
+		if *spec.Steps <= 0 {
+			return ModelSpec{}, directoryRules{}, fmt.Errorf("agentfm: agent %q steps must be positive", name)
+		}
+		h.Steps = *spec.Steps
+	}
+
+	ctx.resolveSpawn(name, h)
+	return spec, dirs, nil
+}
+
+func (ctx *RenderContext) resolveSpawn(name string, h *Homonto) {
+	if name == "homonto" && ctx.CoordinatorAgents != nil {
+		h.Spawn = ctx.CoordinatorAgents
+	} else if h.Spawn != nil {
+		spawn := append([]string(nil), (*h.Spawn)...)
+		for i, source := range spawn {
+			if alias := ctx.Names[source]; alias != "" {
+				spawn[i] = alias
+			}
+		}
+		h.Spawn = &spawn
+	}
+}
+
+func sharedFrontmatter(fm []byte, name, tool string, ctx *RenderContext) []string {
 	// Preserve every frontmatter line except the homonto block and the mode line
 	// (re-emitted per tool below).
 	var kept []string
@@ -251,62 +294,49 @@ func Render(name string, content []byte, tool string, ctx *RenderContext) ([]byt
 		kept = append(kept, fmt.Sprintf("name: %q", name))
 	}
 
+	return kept
+}
+
+func renderOpenCode(name string, h Homonto, spec ModelSpec, ctx *RenderContext, dirs directoryRules) ([]string, error) {
 	var extra []string
-	switch tool {
-	case "opencode":
-		mode := "subagent"
-		if h.Primary {
-			mode = "primary"
+	mode := "subagent"
+	if h.Primary {
+		mode = "primary"
+	}
+	extra = append(extra, "mode: "+mode)
+	if spec.Model != "" {
+		model := spec.Model
+		if spec.Variant != "" {
+			model += "#" + spec.Variant
 		}
-		extra = append(extra, "mode: "+mode)
-		if spec.Model != "" {
-			model := spec.Model
-			if spec.Variant != "" {
-				model += "#" + spec.Variant
-			}
-			extra = append(extra, fmt.Sprintf("model: %q", model))
+		extra = append(extra, fmt.Sprintf("model: %q", model))
+	}
+	if h.Steps > 0 {
+		extra = append(extra, fmt.Sprintf("steps: %d", h.Steps))
+	}
+	if err := prepareBash(name, &h, &spec, ctx); err != nil {
+		return nil, err
+	}
+	roles, err := BuiltinRoles()
+	if err != nil {
+		return nil, err
+	}
+	extra = append(extra, "permissions:")
+	extra = append(extra, opencodePermissions(h, spec.BashAllowAdd, dirs)...)
+	if role, builtin := roles[name]; builtin || (ctx != nil && ctx.ExpertWorkers[name]) {
+		effect := "deny"
+		if role.Coordinator && !h.ReadOnly && (h.Bash == nil || *h.Bash) {
+			effect = "allow"
 		}
-		if h.Steps > 0 {
-			extra = append(extra, fmt.Sprintf("steps: %d", h.Steps))
+		for _, tool := range []string{"homonto_status", "homonto_handoff", "homonto_read", "homonto_github_draft", "homonto_github_status", "homonto_github_publish", "homonto_github_read"} {
+			extra = append(extra, openCodeRule(tool, "*", effect))
 		}
-		if err := prepareBash(name, &h, &spec, ctx); err != nil {
-			return nil, err
-		}
-		roles, err := BuiltinRoles()
-		if err != nil {
-			return nil, err
-		}
-		extra = append(extra, "permissions:")
-		extra = append(extra, opencodePermissions(h, spec.BashAllowAdd, externalDirectories, externalDirectoryDenies, editDirectoryDenies, managesExternalDirectories)...)
-		if role, builtin := roles[name]; builtin || (ctx != nil && ctx.ExpertWorkers[name]) {
-			effect := "deny"
-			if role.Coordinator && !h.ReadOnly && (h.Bash == nil || *h.Bash) {
-				effect = "allow"
-			}
-			for _, tool := range []string{"homonto_status", "homonto_handoff", "homonto_read", "homonto_github_draft", "homonto_github_status", "homonto_github_publish", "homonto_github_read"} {
-				extra = append(extra, openCodeRule(tool, "*", effect))
-			}
-		}
-	case "claude":
-		lines, err := renderClaude(name, h, spec, ctx, claudeDirs{
-			allow: externalDirectories, scoped: managesExternalDirectories, deny: externalDirectoryDenies,
-		})
-		if err != nil {
-			return nil, err
-		}
-		extra = lines
-	case "antigravity":
-		lines, err := renderAntigravity(name, h, spec, ctx, claudeDirs{
-			allow: externalDirectories, scoped: managesExternalDirectories, deny: externalDirectoryDenies,
-		})
-		if err != nil {
-			return nil, err
-		}
-		extra = lines
-	default:
-		return nil, fmt.Errorf("agentfm: unknown tool %q", tool)
 	}
 
+	return extra, nil
+}
+
+func assembleAgent(name string, ctx *RenderContext, kept, extra []string, body []byte) ([]byte, error) {
 	var b bytes.Buffer
 	b.WriteString("---\n")
 	for _, ln := range kept {
@@ -449,24 +479,17 @@ func openCodeRule(action, resource, effect string) string {
 }
 
 // OpenCode 2 takes an ordered list. The last matching rule wins.
-func opencodePermissions(h Homonto, additions, externalDirectories, externalDirectoryDenies, editDirectoryDenies []string, managesExternalDirectories bool) []string {
+func opencodePermissions(h Homonto, additions []string, dirs directoryRules) []string {
 	var lines []string
 	add := func(action, resource, effect string) {
 		lines = append(lines, openCodeRule(action, resource, effect))
 	}
 	if h.ReadOnly {
 		add("edit", "*", "deny")
-	} else if len(editDirectoryDenies) > 0 {
+	} else if len(dirs.editDeny) > 0 {
 		// Add only record denies; preserve inherited edit asks and restrictions.
-		dirs := append([]string(nil), editDirectoryDenies...)
-		sort.Strings(dirs)
-		seen := map[string]bool{}
-		for _, dir := range dirs {
-			pattern := filepath.ToSlash(filepath.Join(filepath.Clean(dir), "**"))
-			if !seen[pattern] {
-				add("edit", pattern, "deny")
-				seen[pattern] = true
-			}
+		for _, pattern := range directoryPatterns(dirs.editDeny) {
+			add("edit", pattern, "deny")
 		}
 	}
 	if h.Bash != nil && !*h.Bash {
@@ -484,33 +507,9 @@ func opencodePermissions(h Homonto, additions, externalDirectories, externalDire
 		add("webfetch", "*", action)
 		add("websearch", "*", action)
 	}
-	if managesExternalDirectories {
-		// Agent rules override inherited global permissions. Deny everything
-		// outside the declared paths before re-allowing those trusted roots.
-		add("external_directory", "*", "deny")
-		dirs := append([]string(nil), externalDirectories...)
-		sort.Strings(dirs)
-		seen := map[string]bool{}
-		denied := map[string]bool{}
-		for _, dir := range externalDirectoryDenies {
-			denied[filepath.ToSlash(filepath.Join(filepath.Clean(dir), "**"))] = true
-		}
-		for _, dir := range dirs {
-			pattern := filepath.ToSlash(filepath.Join(filepath.Clean(dir), "**"))
-			if seen[pattern] || denied[pattern] {
-				continue
-			}
-			seen[pattern] = true
-			add("external_directory", pattern, "allow")
-		}
-		patterns := make([]string, 0, len(denied))
-		for pattern := range denied {
-			patterns = append(patterns, pattern)
-		}
-		sort.Strings(patterns)
-		for _, pattern := range patterns {
-			add("external_directory", pattern, "deny")
-		}
+
+	if dirs.scoped {
+		lines = append(lines, externalDirectoryRules(dirs)...)
 	}
 	// dialogs is enforced both ways: an agent whose protocol is "return a
 	// Questions: section, never prompt" must actually be unable to prompt —
@@ -527,6 +526,47 @@ func opencodePermissions(h Homonto, additions, externalDirectories, externalDire
 			add("subagent", a, "allow")
 		}
 	}
+	return lines
+}
+
+// Sort before normalizing so equivalent paths retain the original rule order.
+func directoryPatterns(paths []string) []string {
+	sorted := append([]string(nil), paths...)
+	sort.Strings(sorted)
+	seen := map[string]bool{}
+	var patterns []string
+	for _, dir := range sorted {
+		pattern := filepath.ToSlash(filepath.Join(filepath.Clean(dir), "**"))
+		if !seen[pattern] {
+			patterns = append(patterns, pattern)
+			seen[pattern] = true
+		}
+	}
+	return patterns
+}
+
+func externalDirectoryRules(dirs directoryRules) []string {
+	// Agent rules override inherited global permissions. Deny everything
+	// outside the declared paths before re-allowing those trusted roots.
+	lines := []string{openCodeRule("external_directory", "*", "deny")}
+	denied := map[string]bool{}
+	for _, dir := range dirs.deny {
+		denied[filepath.ToSlash(filepath.Join(filepath.Clean(dir), "**"))] = true
+	}
+	for _, pattern := range directoryPatterns(dirs.allow) {
+		if !denied[pattern] {
+			lines = append(lines, openCodeRule("external_directory", pattern, "allow"))
+		}
+	}
+	patterns := make([]string, 0, len(denied))
+	for pattern := range denied {
+		patterns = append(patterns, pattern)
+	}
+	sort.Strings(patterns)
+	for _, pattern := range patterns {
+		lines = append(lines, openCodeRule("external_directory", pattern, "deny"))
+	}
+
 	return lines
 }
 

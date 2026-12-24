@@ -135,6 +135,23 @@ effort = "low"
 	}
 }
 
+// A role without a named model is not managed at dispatch: the coordinator's
+// own Model argument stands. Pin such a role with a named model.
+func TestAntigravityDispatchLeavesTierWorkersToTheCoordinatorArgument(t *testing.T) {
+	t.Parallel()
+	w := applyIn(t, t.TempDir(), `harnesses = ["antigravity"]
+[engines.to]
+source = "builtin:to"
+scope = "project"
+[subagents.engine.explorer.antigravity]
+model = "flash"
+`, map[string]string{})
+	got := antigravityReply(t, w, "homonto", false, "invoke_subagent", map[string]any{"TypeName": "to-explorer", "Model": "chosen by the coordinator"})
+	if got.Decision != "allow" || got.Overwrite != nil {
+		t.Fatalf("tier worker: %+v", got)
+	}
+}
+
 func TestS7_AntigravityWorkersCannotCallRuntimeTools(t *testing.T) {
 	t.Parallel()
 	w := projectAntigravityAgents(t)

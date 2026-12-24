@@ -129,8 +129,9 @@ same root. Both children and both fixture colors must appear for a pass.
 
 On `agy` 1.6.3 the child hooks omitted `agentType` and `agentId`. A UUID
 in result text is a diagnostic hint only. It cannot grant write access.
-To test the trace checks offline, run
-`go test -tags 'compat agylab' ./test/compat -run '^TestAntigravityLabEvidence$'`.
+The functions that read a trace live in `antigravity_lab_evidence_test.go`
+under the `compat` tag alone: `TestAntigravityLabEvidence` feeds them
+synthetic events, so the compat lane and PR static checks run it offline.
 
 ### evals
 

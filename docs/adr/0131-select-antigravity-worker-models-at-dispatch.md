@@ -22,3 +22,5 @@ in frontmatter. Leave the coordinator's session model to `agy`.
 Named worker models depend on the hook and CLI version. `agy models` lists
 session models, some of which a worker cannot use. The CLI reports those
 errors at dispatch; homonto does not silently select a substitute.
+Only a named model is enforced at dispatch: a worker on a native tier keeps
+whatever `Model` the coordinator passes with the call.

@@ -5,8 +5,9 @@ Use `agy` with the project plugin to run homonto workflows. Start with
 or [share role defaults across two engines](examples.md#26-antigravity-with-two-engines).
 
 Install [homonto and the workflow binaries](installation.md) and Google
-Antigravity CLI 1.5.22 or later. The named worker examples below use `agy`
-1.6.3. You can include `antigravity` alongside `opencode` and `claude` in
+Antigravity CLI 1.5.22 or later. Named worker models (below) were verified on
+`agy` 1.6.3 and depend on how that version dispatches; use it or later for
+them. You can include `antigravity` alongside `opencode` and `claude` in
 `harnesses`.
 
 ## Quick start
@@ -107,7 +108,10 @@ model = "flash"
 Choose `inherit`, `flash_lite`, `flash` or `pro` without `effort`.
 Only these tiers belong in [static agent frontmatter](https://antigravity.google/docs/build-plugins).
 For named models, homonto sends the full display name through the
-`PreToolUse` hook when the coordinator calls `invoke_subagent`.
+`PreToolUse` hook when the coordinator calls `invoke_subagent`. A worker on a
+native tier takes its model from its agent file, and homonto sets the model at
+dispatch only for a role with a named one. Give a role a named model when its
+choice must not change.
 
 `agy models` lists session models. Workers may have fewer choices.
 See [troubleshooting](troubleshooting.md#antigravity) if a worker rejects

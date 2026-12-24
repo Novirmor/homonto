@@ -40,4 +40,4 @@ step "test lane inventory"
 go run ./test/lanes check
 
 step "offline checks for compatibility assertions and evaluation scoring"
-go test -tags 'compat evals' ./test/compat ./test/evals -run '^(TestStatusResultCannotStandInForInjectedContext|TestChecksCatchViolations)$'
+go test -tags 'compat evals' ./test/compat ./test/evals -run '^(TestStatusResultCannotStandInForInjectedContext|TestChecksCatchViolations|TestAntigravityLabEvidence)$'

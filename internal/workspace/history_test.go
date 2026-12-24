@@ -319,6 +319,22 @@ func TestHistoryDetectsSameFileEditDuringNormalization(t *testing.T) {
 	}
 }
 
+func TestCompleteIntegrationSelectsNewestNumericArchiveGeneration(t *testing.T) {
+	l := historyInitTest(t)
+	for _, generation := range []string{"2026-03-01-fix-11", "2026-03-02-fix-2", "2026-03-02-fix-10"} {
+		historyWrite(t, filepath.Join(l.WorkflowRoot, "changes/archive", generation, "onto-state.yaml"), "change: fix\n")
+	}
+	s, err := commandMutationScope(l, &cobra.Command{}, "onto", "complete-integration", []string{"fix"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	const latest = "changes/archive/2026-03-02-fix-10"
+	want := MutationScope{Paths: []string{latest + "/onto-state.yaml", latest + "/.onto/integration.json"}}
+	if !reflect.DeepEqual(s, want) {
+		t.Fatalf("integration scope = %+v, want %+v", s, want)
+	}
+}
+
 func TestCommandMutationScopeSelectsOnlyCurrentOperation(t *testing.T) {
 	l := historyInitTest(t)
 	historyWrite(t, filepath.Join(l.WorkflowRoot, "changes/one/specs/selected.MD"), "delta")

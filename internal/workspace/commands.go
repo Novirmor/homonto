@@ -153,23 +153,12 @@ func AttachHistory(root *cobra.Command, workflow string) {
 		}
 		run := cmd.RunE
 		cmd.RunE = func(cmd *cobra.Command, args []string) error {
-			if writeFlag != "" {
-				write, err := cmd.Flags().GetBool(writeFlag)
-				if err != nil {
-					return err
-				}
-				// Onto's interactive JSON view takes precedence over --write;
-				// to's JSON flag only changes output, not persistence.
-				if label == "onto handoff" {
-					asJSON, err := cmd.Flags().GetBool("json")
-					if err != nil {
-						return err
-					}
-					write = write && !asJSON
-				}
-				if !write {
-					return run(cmd, args)
-				}
+			write, err := writesHistory(cmd, label, writeFlag)
+			if err != nil {
+				return err
+			}
+			if !write {
+				return run(cmd, args)
 			}
 			dir, err := cmd.Flags().GetString("dir")
 			if err != nil {
@@ -204,6 +193,19 @@ func AttachHistory(root *cobra.Command, workflow string) {
 	attach(root, "")
 }
 
+func writesHistory(cmd *cobra.Command, label, flag string) (bool, error) {
+	if flag == "" {
+		return true, nil
+	}
+	write, err := cmd.Flags().GetBool(flag)
+	if err != nil || label != "onto handoff" {
+		return write, err
+	}
+	// Only onto's interactive JSON view takes precedence over --write.
+	asJSON, err := cmd.Flags().GetBool("json")
+	return write && !asJSON, err
+}
+
 // Resolve under the outer history lock, before the handler takes its own locks.
 // Ordinary state changes never own neighboring Markdown files. A rename or
 // conversion owns just its source and destination, not either namespace.
@@ -229,6 +231,7 @@ func commandMutationScope(l Layout, cmd *cobra.Command, workflow, operation stri
 	active := tree + "/" + name
 	s.Paths = []string{active + "/" + workflow + "-state.yaml"}
 	flag := func(name string) string { v, _ := cmd.Flags().GetString(name); return strings.TrimSpace(v) }
+	archive := false
 	switch operation {
 	case "new":
 		s = MutationScope{Trees: []string{active}}
@@ -250,134 +253,189 @@ func commandMutationScope(l Layout, cmd *cobra.Command, workflow, operation stri
 	case "evidence record":
 		s.Paths = []string{active + "/.onto/evidence.json"}
 	case "merge-deltas":
-		s.Paths = append(s.Paths, active+"/.onto/merge-receipt.json")
-		entries, err := os.ReadDir(filepath.Join(l.WorkflowRoot, active, "specs"))
-		if err != nil && !os.IsNotExist(err) {
+		if err := addDeltaPaths(&s, l, active); err != nil {
 			return s, err
-		}
-		for _, e := range entries {
-			if !e.IsDir() && strings.EqualFold(filepath.Ext(e.Name()), ".md") && !strings.EqualFold(e.Name(), "README.md") {
-				s.Paths = append(s.Paths, "specs/"+strings.TrimSuffix(e.Name(), filepath.Ext(e.Name()))+".md")
-			}
 		}
 	case "bypass":
 		s.Paths = append(s.Paths, active+"/."+workflow+"/bypass.json")
+		to := flag("to")
+		archive = to == "archive" || (workflow == "to" && to == "done")
+	case "close", "done":
+		archive = true
+	case "abandon":
+		archive = workflow == "to"
 	}
-	archive := operation == "close" || operation == "done" || (workflow == "to" && operation == "abandon") || (operation == "bypass" && (flag("to") == "archive" || (workflow == "to" && flag("to") == "done")))
-	if archive || operation == "complete-integration" {
-		// Only fields that select a destination are decoded here; workflow
-		// validation belongs to the handler (importing it would create a cycle).
-		type identity struct {
-			Change   string `yaml:"change"`
-			Phase    string `yaml:"phase"`
-			Finished string `yaml:"finished"`
+	if archive {
+		date, err := archiveDate(l, workflow, operation, active)
+		if err != nil {
+			return s, err
 		}
-		date := archiveNow().Format("2006-01-02")
-		if workflow == "to" {
-			var st identity
-			data, err := os.ReadFile(filepath.Join(l.WorkflowRoot, active, "to-state.yaml"))
-			reuse := func(phase string) bool {
-				return (phase == "done" && (operation == "done" || operation == "bypass")) || (phase == "abandoned" && operation == "abandon")
-			}
-			if err == nil && yaml.Unmarshal(data, &st) == nil && reuse(st.Phase) && st.Finished != "" {
-				if _, err := time.Parse("2006-01-02", st.Finished); err != nil {
-					return s, err
-				}
-				date = st.Finished
-			}
+		dest, err := archiveDestination(l, tree+"/archive/"+date+"-"+name, workflow == "onto" && operation == "bypass")
+		if err != nil {
+			return s, err
 		}
-		if archive {
-			base := tree + "/archive/" + date + "-" + name
-			dest := base
-			for n := 2; ; n++ {
-				_, err := os.Lstat(filepath.Join(l.WorkflowRoot, dest))
-				if os.IsNotExist(err) {
-					break
-				}
-				if err != nil {
-					return s, err
-				}
-				if workflow == "onto" && operation == "bypass" {
-					break
-				}
-				dest = fmt.Sprintf("%s-%d", base, n)
-			}
-			s = MutationScope{Trees: []string{active, dest}}
-			if info, err := os.Lstat(filepath.Join(l.WorkflowRoot, active)); err == nil {
-				if !info.IsDir() {
-					return s, fmt.Errorf("workspace archive: source must be a real directory")
-				}
-				hash, err := historyFileHash(l, active+"/"+workflow+"-state.yaml")
-				if err != nil {
-					return s, err
-				}
-				parent := filepath.Dir(filepath.Join(l.WorkflowRoot, dest))
-				if err := fsutil.RequireRealParents(l.WorkflowRoot, parent); err != nil {
-					return s, err
-				}
-				parentInfo, err := os.Lstat(parent)
-				if os.IsNotExist(err) {
-					parent = filepath.Dir(parent)
-					parentInfo, err = os.Lstat(parent)
-				}
-				if err != nil {
-					return s, err
-				}
-				p := &preparedArchive{ArchivePlan: ArchivePlan{Source: active, Destination: dest, Date: date, StateHash: hash}, layout: l, sourceInfo: info, parent: parent, parentInfo: parentInfo}
-				if err := p.check(filepath.Join(l.WorkflowRoot, active), filepath.Join(l.WorkflowRoot, dest)); err != nil {
-					return s, err
-				}
-				s.Archive = &p.ArchivePlan
-				ctx := cmd.Context()
-				if ctx == nil {
-					ctx = context.Background()
-				}
-				cmd.SetContext(context.WithValue(ctx, archiveContextKey{}, p))
-			} else if !os.IsNotExist(err) {
-				return s, err
-			}
+		s = MutationScope{Trees: []string{active, dest}}
+		s.Archive, err = prepareArchive(l, cmd, workflow, active, dest, date)
+		if err != nil {
+			return s, err
 		}
-		_, activeErr := os.Lstat(filepath.Join(l.WorkflowRoot, active))
-		if workflow == "onto" && ((operation == "close" && os.IsNotExist(activeErr)) || operation == "complete-integration") {
-			entries, err := os.ReadDir(filepath.Join(l.WorkflowRoot, tree, "archive"))
-			if err != nil && !os.IsNotExist(err) {
-				return s, err
-			}
-			var matches []string
-			for _, e := range entries {
-				if !e.IsDir() {
-					continue
-				}
-				var st identity
-				data, err := os.ReadFile(filepath.Join(l.WorkflowRoot, tree, "archive", e.Name(), "onto-state.yaml"))
-				if (len(e.Name()) > 11 && e.Name()[11:] == name) || (err == nil && yaml.Unmarshal(data, &st) == nil && st.Change == name) {
-					matches = append(matches, e.Name())
-				}
-			}
-			sort.Slice(matches, func(i, j int) bool {
-				generation := func(v string) (string, int) {
-					if len(v) <= 11 {
-						return v, 0
-					}
-					suffix := strings.TrimPrefix(v[11:], name)
-					n, _ := strconv.Atoi(strings.TrimPrefix(suffix, "-"))
-					return v[:10], n
-				}
-				di, ni := generation(matches[i])
-				dj, nj := generation(matches[j])
-				if di != dj {
-					return di > dj
-				}
-				return ni > nj
-			})
-			if operation == "complete-integration" {
-				s = MutationScope{}
-			}
-			if len(matches) > 0 {
-				p := tree + "/archive/" + matches[0]
-				s.Paths = append(s.Paths, p+"/onto-state.yaml", p+"/.onto/integration.json")
-			}
+	}
+	if workflow == "onto" {
+		if err := addArchivePaths(&s, l, tree, name, operation); err != nil {
+			return s, err
 		}
 	}
 	return s, s.validate()
+}
+
+func addDeltaPaths(s *MutationScope, l Layout, active string) error {
+	s.Paths = append(s.Paths, active+"/.onto/merge-receipt.json")
+	entries, err := os.ReadDir(filepath.Join(l.WorkflowRoot, active, "specs"))
+	if err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	for _, e := range entries {
+		ext := filepath.Ext(e.Name())
+		if !e.IsDir() && strings.EqualFold(ext, ".md") && !strings.EqualFold(e.Name(), "README.md") {
+			s.Paths = append(s.Paths, "specs/"+strings.TrimSuffix(e.Name(), ext)+".md")
+		}
+	}
+	return nil
+}
+
+// Only fields that select a destination are decoded here; workflow
+// validation belongs to the handler (importing it would create a cycle).
+type archiveIdentity struct {
+	Change   string `yaml:"change"`
+	Phase    string `yaml:"phase"`
+	Finished string `yaml:"finished"`
+}
+
+func archiveDate(l Layout, workflow, operation, active string) (string, error) {
+	date := archiveNow().Format("2006-01-02")
+	if workflow == "to" {
+		var st archiveIdentity
+		data, err := os.ReadFile(filepath.Join(l.WorkflowRoot, active, "to-state.yaml"))
+		reuse := func(phase string) bool {
+			return (phase == "done" && (operation == "done" || operation == "bypass")) || (phase == "abandoned" && operation == "abandon")
+		}
+		if err == nil && yaml.Unmarshal(data, &st) == nil && reuse(st.Phase) && st.Finished != "" {
+			if _, err := time.Parse("2006-01-02", st.Finished); err != nil {
+				return "", err
+			}
+			date = st.Finished
+		}
+	}
+	return date, nil
+}
+
+func archiveDestination(l Layout, base string, bypass bool) (string, error) {
+	dest := base
+	for n := 2; ; n++ {
+		_, err := os.Lstat(filepath.Join(l.WorkflowRoot, dest))
+		if os.IsNotExist(err) {
+			break
+		}
+		if err != nil {
+			return "", err
+		}
+		if bypass {
+			break
+		}
+		dest = fmt.Sprintf("%s-%d", base, n)
+	}
+	return dest, nil
+}
+
+func prepareArchive(l Layout, cmd *cobra.Command, workflow, active, dest, date string) (*ArchivePlan, error) {
+	info, err := os.Lstat(filepath.Join(l.WorkflowRoot, active))
+	if os.IsNotExist(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if !info.IsDir() {
+		return nil, fmt.Errorf("workspace archive: source must be a real directory")
+	}
+	hash, err := historyFileHash(l, active+"/"+workflow+"-state.yaml")
+	if err != nil {
+		return nil, err
+	}
+	parent := filepath.Dir(filepath.Join(l.WorkflowRoot, dest))
+	if err := fsutil.RequireRealParents(l.WorkflowRoot, parent); err != nil {
+		return nil, err
+	}
+	parentInfo, err := os.Lstat(parent)
+	if os.IsNotExist(err) {
+		parent = filepath.Dir(parent)
+		parentInfo, err = os.Lstat(parent)
+	}
+	if err != nil {
+		return nil, err
+	}
+	p := &preparedArchive{ArchivePlan: ArchivePlan{Source: active, Destination: dest, Date: date, StateHash: hash}, layout: l, sourceInfo: info, parent: parent, parentInfo: parentInfo}
+	if err := p.check(filepath.Join(l.WorkflowRoot, active), filepath.Join(l.WorkflowRoot, dest)); err != nil {
+		return nil, err
+	}
+	ctx := cmd.Context()
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	cmd.SetContext(context.WithValue(ctx, archiveContextKey{}, p))
+	return &p.ArchivePlan, nil
+}
+
+func addArchivePaths(s *MutationScope, l Layout, tree, name, operation string) error {
+	switch operation {
+	case "close":
+		// Only a retry after the move owns the archived generation.
+		if _, err := os.Lstat(filepath.Join(l.WorkflowRoot, tree, name)); !os.IsNotExist(err) {
+			return nil
+		}
+	case "complete-integration":
+		// Integration always updates an archive, never the active change.
+	default:
+		return nil
+	}
+	entries, err := os.ReadDir(filepath.Join(l.WorkflowRoot, tree, "archive"))
+	if err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	var matches []string
+	for _, e := range entries {
+		if !e.IsDir() {
+			continue
+		}
+		var st archiveIdentity
+		data, err := os.ReadFile(filepath.Join(l.WorkflowRoot, tree, "archive", e.Name(), "onto-state.yaml"))
+		if (len(e.Name()) > 11 && e.Name()[11:] == name) || (err == nil && yaml.Unmarshal(data, &st) == nil && st.Change == name) {
+			matches = append(matches, e.Name())
+		}
+	}
+	sort.Slice(matches, func(i, j int) bool {
+		di, ni := archiveGeneration(matches[i], name)
+		dj, nj := archiveGeneration(matches[j], name)
+		if di != dj {
+			return di > dj
+		}
+		return ni > nj
+	})
+	if operation == "complete-integration" {
+		*s = MutationScope{}
+	}
+	if len(matches) > 0 {
+		p := tree + "/archive/" + matches[0]
+		s.Paths = append(s.Paths, p+"/onto-state.yaml", p+"/.onto/integration.json")
+	}
+	return nil
+}
+
+func archiveGeneration(v, name string) (string, int) {
+	if len(v) <= 11 {
+		return v, 0
+	}
+	suffix := strings.TrimPrefix(v[11:], name)
+	n, _ := strconv.Atoi(strings.TrimPrefix(suffix, "-"))
+	return v[:10], n
 }

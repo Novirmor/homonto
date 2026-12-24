@@ -20,6 +20,8 @@ interfaces this task joins or changes. Honor explicit review requirements.
 
 1. **Contract:** Does the diff meet each acceptance criterion within the stated
    Files/Change scope and preserve relevant safety and security invariants?
+   An edit outside that scope is a finding: silent scope creep belongs in the
+   plan as its own task, not in this diff.
 2. **Consumer:** What does the immediate caller or consumer actually see?
    Check the affected handoff for a wrong value, error or side effect.
 3. **Evidence:** Would the relevant test or check catch a plausible wrong

@@ -25,6 +25,10 @@ lens. Keep fixed counts and engine defaults.
 
 `off` leaves task review and final verification without an independent
 whole-change review. `auto` may spend another context on a focused probe.
-Counting risk labels or changed files instead would reward overlap. The
-coordinator records the failure paths and rationale; the CLI resolves the
-configured policy, not the number of actual dispatches.
+Counting risk labels or changed files instead would reward overlap. Task
+reviewers no longer report clarity or maintainability issues such as dead code,
+duplication or misleading names; ask for them through an explicit review
+requirement. A fixed count stays fixed: under `two` a change with more than two
+independent risks gets no named third lens, so `auto` is the setting that adds
+one. The coordinator records the failure paths and rationale; the CLI resolves
+the configured policy, not the number of actual dispatches.

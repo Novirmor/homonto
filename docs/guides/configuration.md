@@ -537,6 +537,10 @@ two repositories does not earn three passes just by matching two labels.
 It can earn three if, for example, old clients failing to read the new data
 and data loss after an interrupted write need different probes.
 
+A fixed count stays fixed. Under `two`, a change with more than two independent
+risks gets conformance and robustness passes and no named third lens; choose
+`auto` for the policy to add one.
+
 ```toml
 [workflow]
 final_skeptic = "auto"

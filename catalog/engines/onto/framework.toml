@@ -1,6 +1,6 @@
 name = "onto"
 kind = "engine"
-version = "0.30.0"
+version = "0.31.0"
 description = "Onto self-contained development workflow"
 
 [dependencies]

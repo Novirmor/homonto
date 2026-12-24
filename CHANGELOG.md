@@ -5,6 +5,65 @@ release page for a tag shows only that release's notes
 ([`docs/release-notes.md`](docs/release-notes.md)) plus the generated commit
 list. Release candidates are folded into their stable release.
 
+## v0.41.0 — Verified review, a read-only h analyst and Antigravity worker models
+
+All three binaries are stamped v0.41.0. The embedded catalog is 0.41.0
+(onto 0.31.0, to 0.28.0, h 0.19.0, no 0.6.0 and four experts at 0.1.0).
+
+- **Breaking (`h`):** the `h-spike` worker is replaced by the read-only
+  `h-analyst`. Rename `[subagents.h-spike.<tool>]` to
+  `[subagents.h-analyst.<tool>]` and keep its settings; `builtin:h` rejects
+  the old table name. The `/h-spike-ticket` command is unchanged, and a custom
+  agent named `h-spike` from another package remains valid.
+- `h-analyst` answers scoped questions about requirements, impact,
+  dependencies, feedback and conflict intent for every `h` command, using the
+  internal `h-analysis` skill. `homonto` keeps decisions, intake and
+  publication. `h-review` stays independent and receives verified context,
+  not the analyst's conclusions.
+- `/h-review-pr` and `/h-review-batch` share one review protocol. The reviewer
+  traces behavior before and after the change; the coordinator independently
+  challenges each candidate against the pinned code before drafting.
+  Unconfirmed questions and test gaps stay out of the findings. Confirmed
+  findings are ranked P0 to P3 with a separate merge-blocker mark. A formal
+  GitHub approval is unavailable with a P0, P1 or merge-blocking finding.
+- **Behavior change (engines):** task review uses one read-only reviewer per
+  task, including the last. It checks the task contract, the task's immediate
+  consumers and whether verification would catch a plausible wrong result; the
+  final skeptics review the integrated change before delivery. Task reviewers
+  no longer report maintainability issues unless an explicit review
+  requirement asks for them.
+- With `final_skeptic = "auto"`, the coordinator selects zero to three final
+  passes. Three requires at least two independent material risks with
+  distinct probes, and the third pass investigates one named risk. Fixed
+  counts and engine defaults are unchanged (`no` off, `to` one, `onto` two),
+  and a fixed count stays fixed: choose `auto` for a third lens. **In `no`,
+  which defaults to `off`, nothing reviews the integrated change.** For a
+  change with several tasks, ask for an independent review or set
+  `final_skeptic = "auto"`.
+- **Antigravity:** a single-target `invoke_subagent` call is authorized like a
+  batch. On `agy` 1.6.3, which sends one `TypeName` per call, homonto used to
+  deny each single-target dispatch while the CLI still exited successfully.
+  A request carrying both forms is rejected. Choose a named model and effort
+  for Antigravity workers with `[subagents.engine.<role>.antigravity]`;
+  homonto sets the model at dispatch, after authorization. Native tiers stay
+  in agent frontmatter, and a role without a named model keeps whatever
+  `Model` the coordinator passes. Named worker models were verified on
+  `agy` 1.6.3; use that version or later for them. `task test:antigravity:lab`
+  traces two live worker dispatches.
+- The GitHub approval dialog shows the action, posting account, destination
+  and the exact text to post, numbered per item. Invisible characters in a
+  body (terminal controls, bidi overrides, zero-width and tag characters) are
+  escaped in the dialog only; the published text is unchanged.
+  `homonto_github_publish` returns each item's outcome with its confirmed
+  link or failure reason. `homonto_github_status` still returns the full
+  preview and the native question arguments.
+- `task test:evals` runs online on OpenCode only and defaults to
+  `opencode/deepseek-v4.1-flash-free`. Set `EVAL_OPENCODE_MODEL` for another
+  provider, with `EVAL_API_KEY` only beside an explicit model.
+  `task test:evals:smoke` runs one attempt, and `EVAL_REPORT` exports the
+  Markdown report, also when the run fails. `task test:compat` runs with
+  Docker networking disabled.
+
 ## v0.40.0 — Shared engine roles and evidence-bound delivery
 
 All three binaries are stamped v0.40.0. The embedded catalog is 0.40.0

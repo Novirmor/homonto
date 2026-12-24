@@ -16,7 +16,7 @@ import (
 
 func wtGit(t *testing.T, dir string, args ...string) string {
 	t.Helper()
-	out, err := worktreeGit(dir, args...)
+	out, err := worktreeGit(t.Context(), dir, args...)
 	if err != nil {
 		t.Fatal(err)
 	}

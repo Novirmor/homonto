@@ -310,7 +310,7 @@ func (s *Store) Create(ctx context.Context, name, engine, change, isolation stri
 		if change == "" {
 			return nil, fmt.Errorf("%s requires its existing active --change", engine)
 		}
-		native, err = workspace.SourceDirsForActiveState(s.Layout, engine, change)
+		native, err = workspace.SourceDirsForActiveState(ctx, s.Layout, engine, change)
 		if err != nil {
 			return nil, err
 		}
@@ -396,7 +396,7 @@ func (s *Store) allocate(ctx context.Context, t *Task, inputs []string) error {
 			if c.Path == c.Source {
 				// The recorded base, not the branch's current tip: the branch may
 				// have moved on since the change began.
-				w, err := workspace.AnchoredWorktree(s.Layout, t.Engine, t.Change, alias, taskBranch(t.Name, alias))
+				w, err := workspace.AnchoredWorktree(ctx, s.Layout, t.Engine, t.Change, alias, taskBranch(t.Name, alias))
 				if err != nil {
 					return err
 				}
@@ -505,7 +505,7 @@ func (s *Store) validateCheckout(ctx context.Context, t *Task, alias string, c C
 	} else if c.Changed && t.Engine != "no" {
 		// A pending binding still records its source until allocation.
 		if c.Ready || c.Path != c.Source {
-			dirs, err := workspace.SourceDirsForLayout(s.Layout, t.Engine, t.Change, t.Changed)
+			dirs, err := workspace.SourceDirsForLayout(ctx, s.Layout, t.Engine, t.Change, t.Changed)
 			if err != nil {
 				return "", err
 			}

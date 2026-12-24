@@ -1,6 +1,7 @@
 package workflowstatus
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"os"
@@ -95,7 +96,7 @@ func ReadHandoff(configPath, workflow, change, identity string) (Handoff, error)
 	} else if out.Change.Status != "active" {
 		out.finding("sources unavailable for non-active generation")
 	} else {
-		sources, err := workspace.SourceDirsForActiveState(l, workflow, change)
+		sources, err := workspace.SourceDirsForActiveState(context.Background(), l, workflow, change)
 		if err != nil {
 			out.finding("sources unavailable: " + err.Error())
 		} else {

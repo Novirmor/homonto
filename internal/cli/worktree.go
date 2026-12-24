@@ -91,7 +91,7 @@ func worktreeCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			w, err := workspace.RemoveWorktreeRole(l, removeWorkflow, args[0], removeRepo, removeRole, yes)
+			w, err := workspace.RemoveWorktreeRole(cmd.Context(), l, removeWorkflow, args[0], removeRepo, removeRole, yes)
 			if err != nil {
 				return err
 			}

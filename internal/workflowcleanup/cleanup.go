@@ -68,7 +68,10 @@ type Receipt struct {
 	Status        string `json:"status"`
 }
 
-func List(l workspace.Layout, workflow string) (Inventory, error) {
+func List(ctx context.Context, l workspace.Layout, workflow string) (Inventory, error) {
+	if err := ctx.Err(); err != nil {
+		return Inventory{}, err
+	}
 	if workflow != "" && workflow != "onto" && workflow != "to" {
 		return Inventory{}, fmt.Errorf("cleanup: workflow must be onto or to")
 	}
@@ -78,16 +81,22 @@ func List(l workspace.Layout, workflow string) (Inventory, error) {
 		if workflow != "" && c.Workflow != workflow {
 			continue
 		}
-		out.Items = append(out.Items, inspect(l, s, c, false))
+		out.Items = append(out.Items, inspect(ctx, l, s, c, false))
+		if err := ctx.Err(); err != nil {
+			return Inventory{}, err
+		}
 	}
 	return out, nil
 }
 
-func Preview(l workspace.Layout, workflow, change, identity string) (Plan, error) {
-	return preview(l, workflow, change, identity, false)
+func Preview(ctx context.Context, l workspace.Layout, workflow, change, identity string) (Plan, error) {
+	return preview(ctx, l, workflow, change, identity, false)
 }
 
-func preview(l workspace.Layout, workflow, change, identity string, ownsHistory bool) (Plan, error) {
+func preview(ctx context.Context, l workspace.Layout, workflow, change, identity string, ownsHistory bool) (Plan, error) {
+	if err := ctx.Err(); err != nil {
+		return Plan{}, err
+	}
 	if err := validateSelection(workflow, change); err != nil {
 		return Plan{}, err
 	}
@@ -101,10 +110,11 @@ func preview(l workspace.Layout, workflow, change, identity string, ownsHistory 
 	if len(matches) != 1 {
 		return Plan{}, fmt.Errorf("cleanup: expected one %s/%s generation, found %d; use cleanup list --json and select --identity", workflow, change, len(matches))
 	}
-	return inspect(l, s, matches[0], ownsHistory), nil
+	p := inspect(ctx, l, s, matches[0], ownsHistory)
+	return p, ctx.Err()
 }
 
-func inspect(l workspace.Layout, s workflowstatus.Snapshot, c workflowstatus.Change, ownsHistory bool) Plan {
+func inspect(ctx context.Context, l workspace.Layout, s workflowstatus.Snapshot, c workflowstatus.Change, ownsHistory bool) Plan {
 	p := Plan{SchemaVersion: SchemaVersion, Workflow: c.Workflow, Change: c.Name, Identity: c.Identity, Lifecycle: c.Status, Record: c.Path, Status: "cleanup-pending", Worktrees: []workspace.WorktreeRemoval{}, Blockers: []string{}}
 	block := func(err error) Plan {
 		p.Status = "blocked"
@@ -147,11 +157,11 @@ func inspect(l workspace.Layout, s workflowstatus.Snapshot, c workflowstatus.Cha
 		if err != nil {
 			return block(err)
 		}
-		if err := recordsClean(l, dir); err != nil {
+		if err := recordsClean(ctx, l, dir); err != nil {
 			p.Blockers = append(p.Blockers, err.Error())
 		}
 	}
-	p.Worktrees, err = workspace.InspectWorkflowRemovals(l, c.Workflow, c.Name, dir)
+	p.Worktrees, err = workspace.InspectWorkflowRemovals(ctx, l, c.Workflow, c.Name, dir)
 	if err != nil {
 		return block(err)
 	}
@@ -166,6 +176,11 @@ func inspect(l workspace.Layout, s workflowstatus.Snapshot, c workflowstatus.Cha
 			p.Tmp = ""
 		}
 	}
+	p.setCleanupStatus(receipt)
+	return p
+}
+
+func (p *Plan) setCleanupStatus(receipt *Receipt) {
 	for _, w := range p.Worktrees {
 		if w.Blocker != "" {
 			p.Blockers = append(p.Blockers, w.Path+": "+w.Blocker)
@@ -176,7 +191,6 @@ func inspect(l workspace.Layout, s workflowstatus.Snapshot, c workflowstatus.Cha
 	} else if p.Archive == "" && len(p.Worktrees) == 0 && p.Tmp == "" && (receipt == nil || receipt.Status == "cleanup-complete") {
 		p.Status = "cleanup-complete"
 	}
-	return p
 }
 
 // Apply is explicitly generation-bound and never accepts a plan file from a
@@ -185,7 +199,10 @@ func Apply(ctx context.Context, l workspace.Layout, workflow, change, identity s
 	if !yes || identity == "" {
 		return Plan{}, fmt.Errorf("cleanup apply: --yes and an exact --identity from cleanup list/preview are required")
 	}
-	p, err := Preview(l, workflow, change, identity)
+	// A confirmed cleanup records a retryable pending receipt even if already
+	// cancelled. Both safety checks must finish before writing that receipt.
+	receiptCtx := context.WithoutCancel(ctx)
+	p, err := Preview(receiptCtx, l, workflow, change, identity)
 	if err != nil {
 		return p, err
 	}
@@ -213,7 +230,7 @@ func Apply(ctx context.Context, l workspace.Layout, workflow, change, identity s
 			return err
 		}
 		defer func() { _ = lock.Release() }()
-		fresh, err := preview(l, workflow, change, identity, true)
+		fresh, err := preview(receiptCtx, l, workflow, change, identity, true)
 		if err != nil {
 			return err
 		}
@@ -223,30 +240,34 @@ func Apply(ctx context.Context, l workspace.Layout, workflow, change, identity s
 		if err := writeReceipt(l, p, "cleanup-pending"); err != nil {
 			return err
 		}
-		for _, w := range fresh.Worktrees {
-			if err := ctx.Err(); err != nil {
-				return err
-			}
-			if _, err := workspace.RemoveWorktreeRole(l, workflow, change, w.Repo, w.Role, true, w.StateID); err != nil {
-				return fmt.Errorf("cleanup pending; rerun cleanup apply for this identity: %w", err)
-			}
-		}
-		if err := ctx.Err(); err != nil {
-			return err
-		}
-		if err := finishCleanup(l, p); err != nil {
-			return fmt.Errorf("cleanup pending; inspect and retry this identity: %w", err)
-		}
-		return nil
+		return removePending(ctx, l, fresh)
 	}, scope)
-	updated, previewErr := Preview(l, workflow, change, identity)
+	updated, previewErr := Preview(ctx, l, workflow, change, identity)
 	if previewErr == nil {
 		p = updated
 	}
 	return p, err
 }
 
-func finishCleanup(l workspace.Layout, p Plan) error {
+func removePending(ctx context.Context, l workspace.Layout, p Plan) error {
+	for _, w := range p.Worktrees {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if _, err := workspace.RemoveWorktreeRole(ctx, l, p.Workflow, p.Change, w.Repo, w.Role, true, w.StateID); err != nil {
+			return fmt.Errorf("cleanup pending; rerun cleanup apply for this identity: %w", err)
+		}
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if err := finishCleanup(ctx, l, p); err != nil {
+		return fmt.Errorf("cleanup pending; inspect and retry this identity: %w", err)
+	}
+	return nil
+}
+
+func finishCleanup(ctx context.Context, l workspace.Layout, p Plan) error {
 	tree := recordTree(p.Workflow)
 	unlock, err := workcli.LockWorkspace(p.Workflow, l.ConfigRoot, filepath.Join(l.WorkflowRoot, tree, "."+p.Workflow+".lock"))
 	if err != nil {
@@ -258,7 +279,7 @@ func finishCleanup(l workspace.Layout, p Plan) error {
 		return err
 	}
 	defer unlockNames()
-	fresh, err := preview(l, p.Workflow, p.Change, p.Identity, true)
+	fresh, err := preview(ctx, l, p.Workflow, p.Change, p.Identity, true)
 	if err != nil {
 		return err
 	}
@@ -395,7 +416,7 @@ func recordDir(l workspace.Layout, workflow, change, rel string) (string, error)
 	return dir, err
 }
 
-func recordsClean(l workspace.Layout, dir string) error {
+func recordsClean(ctx context.Context, l workspace.Layout, dir string) error {
 	root, _, err := workspace.GitIdentity(l.WorkflowRoot)
 	if err != nil {
 		return fmt.Errorf("cleanup: cannot establish records cleanliness: %w", err)
@@ -404,14 +425,14 @@ func recordsClean(l workspace.Layout, dir string) error {
 	if err != nil {
 		return err
 	}
-	out, err := workspace.Git(context.Background(), root, "--literal-pathspecs", "status", "--porcelain=v1", "--untracked-files=all", "--ignored=matching", "--", rel)
+	out, err := workspace.Git(ctx, root, "--literal-pathspecs", "status", "--porcelain=v1", "--untracked-files=all", "--ignored=matching", "--", rel)
 	if err != nil {
 		return err
 	}
 	if out != "" {
 		return fmt.Errorf("cleanup: workflow records have uncommitted or ignored content; preserve/checkpoint it before archiving: %s", out)
 	}
-	flags, err := workspace.Git(context.Background(), root, "--literal-pathspecs", "ls-files", "-v", "-z", "--", rel)
+	flags, err := workspace.Git(ctx, root, "--literal-pathspecs", "ls-files", "-v", "-z", "--", rel)
 	if err != nil {
 		return err
 	}

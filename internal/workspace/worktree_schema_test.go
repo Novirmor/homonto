@@ -49,7 +49,7 @@ func TestWorktreeRefusesUnsupportedOntoStateBeforeCreation(t *testing.T) {
 			if _, err := os.Lstat(registryPath(l)); !os.IsNotExist(err) {
 				t.Fatalf("rejection wrote registry: %v", err)
 			}
-			if _, err := worktreeGit(l.Repos["a"], "show-ref", "--verify", "refs/heads/work/unsupported"); err == nil {
+			if _, err := worktreeGit(t.Context(), l.Repos["a"], "show-ref", "--verify", "refs/heads/work/unsupported"); err == nil {
 				t.Fatal("rejection created source branch")
 			}
 		})

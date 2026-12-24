@@ -43,13 +43,13 @@ func TestReceiverIndependentAllocationPreservesDirtyOriginal(t *testing.T) {
 			if err != nil || dirs["b"] != dir {
 				t.Fatalf("receiver replaced execution authority: %v %v", dirs, err)
 			}
-			if err := cleanWorktree(w.Path); err != nil {
+			if err := cleanWorktree(t.Context(), w.Path); err != nil {
 				t.Fatal(err)
 			}
-			_, err = RemoveWorktreeRole(l, workflow, "feature", "b", "receiver", true)
+			_, err = RemoveWorktreeRole(t.Context(), l, workflow, "feature", "b", "receiver", true)
 			wtError(t, err, "active binding")
 			wtState(t, l, workflow, "feature", "generation-one", true, "a", "b")
-			if _, err := RemoveWorktreeRole(l, workflow, "feature", "b", "receiver", true); err != nil {
+			if _, err := RemoveWorktreeRole(t.Context(), l, workflow, "feature", "b", "receiver", true); err != nil {
 				t.Fatal(err)
 			}
 			if !bytes.Equal(index, wtRead(t, filepath.Join(dir, ".git", "index"))) || string(wtRead(t, filepath.Join(dir, "tracked"))) != "unstaged original\n" || string(wtRead(t, filepath.Join(dir, "untracked"))) != "preserve\n" || head != wtGit(t, dir, "rev-parse", "HEAD") || branch != wtGit(t, dir, "symbolic-ref", "HEAD") {
@@ -92,7 +92,7 @@ func TestReceiverAndExecutionRolesIntegrateAndRemoveIndependently(t *testing.T) 
 				second = "execution"
 			}
 			for i, role := range []string{first, second} {
-				if _, err := RemoveWorktreeRole(l, "to", "feature", "a", role, true); err != nil {
+				if _, err := RemoveWorktreeRole(t.Context(), l, "to", "feature", "a", role, true); err != nil {
 					t.Fatal(err)
 				}
 				if i == 0 {
@@ -227,7 +227,7 @@ func TestReceiverRetryAndRemovalRefuseChangedOwnershipOrDirt(t *testing.T) {
 			}
 			wtState(t, l, "to", "feature", id, true, "a")
 			registry, index := wtRead(t, registryPath(l)), wtRead(t, filepath.Join(w.GitDir, "index"))
-			_, err = RemoveWorktreeRole(l, "to", "feature", "a", "receiver", true)
+			_, err = RemoveWorktreeRole(t.Context(), l, "to", "feature", "a", "receiver", true)
 			wtError(t, err, want)
 			if !bytes.Equal(registry, wtRead(t, registryPath(l))) || !bytes.Equal(index, wtRead(t, filepath.Join(w.GitDir, "index"))) {
 				t.Fatal("blocked lifecycle changed registry or index")
@@ -361,7 +361,7 @@ func TestReceiverTerminalAndArchivedRecovery(t *testing.T) {
 					}
 					_, err = CreateWorktree(l, workflow, "feature", "a", "main", "work/new-terminal-execution")
 					wtError(t, err, "matching active state")
-					if _, err := RemoveWorktreeRole(l, workflow, "feature", "a", "receiver", true); err != nil {
+					if _, err := RemoveWorktreeRole(t.Context(), l, workflow, "feature", "a", "receiver", true); err != nil {
 						t.Fatal(err)
 					}
 					if !bytes.Equal(index, wtRead(t, filepath.Join(dir, ".git", "index"))) || refs != wtGit(t, dir, "show-ref") || head != wtGit(t, dir, "rev-parse", "HEAD") || branch != wtGit(t, dir, "symbolic-ref", "HEAD") || string(wtRead(t, filepath.Join(dir, "tracked"))) != "unstaged original\n" || string(wtRead(t, filepath.Join(dir, "untracked"))) != "preserve\n" {

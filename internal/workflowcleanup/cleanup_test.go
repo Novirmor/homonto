@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -92,7 +93,7 @@ func native(engine string) *cobra.Command {
 
 func preview(t *testing.T, l workspace.Layout, engine, name, identity string) workflowcleanup.Plan {
 	t.Helper()
-	p, err := workflowcleanup.Preview(l, engine, name, identity)
+	p, err := workflowcleanup.Preview(t.Context(), l, engine, name, identity)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -188,7 +189,7 @@ func TestCleanupPreservesTerminalHistoryAndReleasesNames(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if _, err := workflowcleanup.Preview(l, engine, "repeat", ""); err == nil {
+			if _, err := workflowcleanup.Preview(t.Context(), l, engine, "repeat", ""); err == nil {
 				t.Fatal("ambiguous generations were silently selected")
 			}
 			if old := preview(t, l, engine, "repeat", p.Identity); old.Status != "cleanup-complete" {
@@ -322,8 +323,11 @@ func TestCleanupPendingRetryAndReceiptSchema(t *testing.T) {
 	p := preview(t, l, "to", "feature", "")
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if _, err := workflowcleanup.Apply(ctx, l, "to", "feature", p.Identity, true); err == nil {
-		t.Fatal("cancelled cleanup succeeded")
+	if _, err := workflowcleanup.Preview(ctx, l, "to", "feature", p.Identity); !errors.Is(err, context.Canceled) {
+		t.Fatalf("cancelled preview: %v", err)
+	}
+	if _, err := workflowcleanup.Apply(ctx, l, "to", "feature", p.Identity, true); !errors.Is(err, context.Canceled) {
+		t.Fatalf("cancelled cleanup: %v", err)
 	}
 	files, err := filepath.Glob(filepath.Join(l.WorkflowRoot, ".workflow", "cleanup", "*.json"))
 	if err != nil || len(files) != 1 {
@@ -352,15 +356,15 @@ func TestCleanupJSONStableAndUnknownGenerationReadOnly(t *testing.T) {
 	l := fixture(t)
 	command(t, native("to"), "new", "feature", "--repo", "source", "--dir", l.ConfigRoot)
 	command(t, native("to"), "abandon", "feature", "--dir", l.ConfigRoot)
-	first, err := workflowcleanup.List(l, "")
+	first, err := workflowcleanup.List(t.Context(), l, "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, err := workflowcleanup.List(l, "")
+	second, err := workflowcleanup.List(t.Context(), l, "")
 	if err != nil || !reflect.DeepEqual(first, second) {
 		t.Fatalf("inventory drift: %v\n%+v\n%+v", err, first, second)
 	}
-	if _, err := workflowcleanup.Preview(l, "to", "../feature", ""); err == nil {
+	if _, err := workflowcleanup.Preview(t.Context(), l, "to", "../feature", ""); err == nil {
 		t.Fatal("unsafe name accepted")
 	}
 	if _, err := workflowcleanup.Apply(context.Background(), l, "to", "feature", "nonexistent", true); err == nil {

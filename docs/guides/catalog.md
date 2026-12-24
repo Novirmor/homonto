@@ -174,11 +174,11 @@ pause.
 | `homonto` | onto, to, h | **The coordinator** (OpenCode primary agent or Claude Code session agent). Selects the engine, delegates to specialists, owns state changes, commits, integration and publication. Only agent that asks you questions. |
 | `onto-explorer` | onto | Answers "how does X work / where does Y live" by reading across many files and returning cited conclusions, not dumps. One per independent question, in parallel. |
 | `onto-implementer` | onto | Executes one bite-sized task from a precise spec, runs its verification, returns a diff summary. Does not plan, judge scope, or delegate; reports discovered work instead of doing it. |
-| `onto-reviewer` | onto | Reviews a diff for correctness, security, contract, and clarity; findings ranked by severity with the smallest fix. Per task in build and across the diff in verify; one per lens. |
+| `onto-reviewer` | onto | Checks one build task against its contract, immediate consumers and verification. The final task has the same scope as the others. |
 | `onto-skeptic` | onto | Attacks a verification claim from a fresh context, prompted to **refute, never approve**. As many per verify as the `final_skeptic` setting selects (default two: conformance and robustness lenses). Requests exact probes for the coordinator to run. |
 | `to-explorer` | to | Same as `onto-explorer`, for to. |
 | `to-implementer` | to | Executes one assignment in one repository and returns edits plus evidence; the coordinator commits. Parallel across repositories, one per checkout. |
-| `to-reviewer` | to | Reviews the implementer's diff; one per lens. |
+| `to-reviewer` | to | Checks one task's diff, immediate consumers and verification before checkoff. |
 | `to-skeptic` | to | Attacks the "it works" claim before archiving. Each completed pass must describe the unchanged final candidate; a code change means a new pass. |
 | `no-explorer` | no | Investigates codebase questions without edits, like the other engine explorers. |
 | `no-implementer` | no | Implements the assigned change and runs the verification the task warrants. No delegation, workflow state, or publication. |

@@ -53,16 +53,21 @@ each outcome. One small fix and its regression test share a single assignment.
 2. Inspect the returned diff and check results against each criterion. Reuse
    [candidate-bound evidence](../../homonto/references/execution.md#candidate-bound-verification)
    only when coverage and inputs match. Run missing or invalidated checks.
-3. Pause writers in each completed checkout for `no-reviewer`. Give it the
-   criteria, base, candidate and evidence. Resolve findings and recheck repairs
-   before dependent work. For multiple
+3. Pause writers in each completed checkout. Dispatch one read-only
+   `no-reviewer` per outcome by default. Supply the criteria, base, exact
+   candidate diff and evidence. Check acceptance, the immediate consumer and
+   whether the check would catch a plausible wrong result. Limit context to
+   direct dependencies and interfaces affected by this task. Honor explicit
+   review requirements. Resolve findings and recheck the fix and nearby
+   regressions against updated evidence before dependent work. For multiple
    repos, [coordinate independent assignments](../../homonto/references/execution.md#parallel-repository-assignments)
    around blockers, pause dependents, review candidates in parallel, then review
    combined interfaces and integration evidence. Ask before partial delivery.
 4. After verification (including applicable workspace checks), resolve the
    [final skeptic policy](../../homonto/references/final-skeptic.md) for `no`.
-   It defaults to `off`: keep `no-implementer` and `no-reviewer`, and dispatch
-   `no-skeptic` only for required passes. Experts never replace `no-reviewer`.
+   It defaults to `off`. Give each selected `no-skeptic` its
+   [whole-change assignment](../../homonto/references/final-skeptic.md#whole-change-review)
+   over the integrated candidate. Experts never replace `no-reviewer`.
    [Triage findings](../../homonto/references/review-triage.md), repair in-scope
    defects and recheck affected claims. Repeat verification and all required
    skeptic passes on the new candidate, including after a tree-changing

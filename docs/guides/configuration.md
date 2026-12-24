@@ -534,13 +534,18 @@ tmp.path ".tmp" is an unknown key — [tmp] takes only dir
 
 ## Workflow records — `[workflow]`
 
-For the `to`, `onto`, and `no` workflows, `final_skeptic = "one"` requires one
-independent final skeptic covering both claims and gaps. `"off"` skips it; `"two"`
-requires independent conformance and robustness passes, increasing review
-time. `"auto"` chooses two for security-sensitive surfaces, public APIs,
-schemas, dependencies, or multiple source repositories; zero for prose-only
-changes with no executable instructions, configuration or behavior; and one otherwise. It
-chooses two if risk or the full diff is unknown. Higher-risk criteria win.
+In `to`, `onto`, and `no`, a task reviewer checks the immediate change.
+Final skeptics review the integrated result before delivery. `"off"` skips
+that review; `"one"` combines claims and gaps; `"two"` runs independent
+conformance and robustness passes. `"auto"` chooses the first matching row:
+
+| Change | Final passes |
+|---|---|
+| At least two independent material risks with distinct failure paths and probes | 3 maximum: conformance, robustness and one named risk |
+| Unknown base, incomplete diff, unresolved risk, security-sensitive behavior, public API, schema, dependencies, concurrent state changes, irreversible writes or multiple source repos | 2 |
+| Explanatory prose only, without executable instructions, configuration or behavior changes | 0 |
+| Everything else | 1 |
+
 The final verification record includes the selection, rationale, candidate and
 outcomes. Changes after review require fresh passes. Tests and explicit review
 requirements still apply when disabled. Inspect the resolved policy with
@@ -552,16 +557,22 @@ and `onto` to `two`. Skeptic dispatch is instruction-enforced.
 `auto` considers the entire change from each source base. For example, a repair
 to a private helper still needs two passes if the change introduced a public
 API. Test-only edits normally get one pass. A Markdown file that controls agent
-behavior does not qualify for the prose exemption.
+behavior does not qualify for the prose exemption. A migration spanning
+two repositories does not earn three passes just by matching two labels.
+It can earn three if, for example, old clients failing to read the new data
+and data loss after an interrupted write need different probes.
+
+A fixed count stays fixed. Under `two`, a change with more than two independent
+risks gets conformance and robustness passes and no named third lens; choose
+`auto` for the policy to add one.
 
 ```toml
 [workflow]
 final_skeptic = "auto"
 
+# Optional: keep one engine fixed while the others adapt.
 [workflow.final_skeptic_by_engine]
-no = "off"
 to = "one"
-onto = "two"
 ```
 
 Overrides are optional and accept the same four values. In this example each

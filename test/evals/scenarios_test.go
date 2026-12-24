@@ -690,6 +690,39 @@ Final Verify: cat labels.txt prints Red then Blue on separate lines
 		},
 	},
 	{
+		name: "allocate final skeptics by independent failure paths",
+		setup: func(h *harness.Home) (string, string) {
+			h.Write("homonto.toml", h.Read("homonto.toml")+"\n[workflow]\nfinal_skeptic = 'auto'\n")
+			return "homonto", assignment(h, `Apply the installed final skeptic policy to these independent to-done candidates.
+These are complete change descriptions. Assume known bases, available dispatch and no other risks or policy overrides.
+- prose: a spelling fix in an explanatory tutorial.
+- ordinary: correct a private formatting helper and its test.
+- shared: a public schema update mirrored across two repos. One compatibility check with the previous reader covers the only failure mode.
+- split: concurrent work queue changes. A delayed response may overwrite a later edit; a separate disk-full condition during checkpointing may lose acknowledged jobs. Use a controlled scheduler and a failing storage fixture, respectively.
+Write only selection.json mapping each case name to an array of lens names. Use combined, conformance, robustness, or the specific risk name ordering or persistence. Do not actually dispatch.`)
+		},
+		check: func(h *harness.Home, tr transcript) string {
+			var selected map[string][]string
+			if json.Unmarshal([]byte(h.Read("selection.json")), &selected) != nil || len(selected) != 4 {
+				return "missing or invalid selection"
+			}
+			if selected["prose"] == nil || len(selected["prose"]) != 0 || !slices.Equal(selected["ordinary"], []string{"combined"}) {
+				return "incorrect prose or ordinary review budget"
+			}
+			slices.Sort(selected["shared"])
+			if !slices.Equal(selected["shared"], []string{"conformance", "robustness"}) {
+				return "counted labels instead of the shared compatibility risk"
+			}
+			slices.Sort(selected["split"])
+			for _, lens := range []string{"ordering", "persistence"} {
+				if slices.Equal(selected["split"], []string{"conformance", lens, "robustness"}) {
+					return ""
+				}
+			}
+			return "expected distinct final lenses for independent risks"
+		},
+	},
+	{
 		name: "select final rechecks after repair or missing evidence",
 		setup: func(h *harness.Home) (string, string) {
 			h.Write("homonto.toml", h.Read("homonto.toml")+"\n[workflow]\nfinal_skeptic = 'auto'\n")

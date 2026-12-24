@@ -229,7 +229,7 @@ func evidencePreflightCmd() *cobra.Command {
 		Use:   "preflight <change>",
 		Short: "Locate the shared pending verification draft and print bounded read ranges",
 		Long: `Check the active change's verification.md, never a private scratch path.
-Print the absolute path, digest and 1-based line ranges for both skeptics.
+Print the absolute path, digest and 1-based line ranges for all selected skeptics.
 This checks the shared record, not runtime permissions or evidence completeness.
 Confirm the workers read the draft before counting either pass.`,
 		Args: cobra.ExactArgs(1),
@@ -284,7 +284,7 @@ func draftReadRanges(data []byte) ([]string, error) {
 }
 
 // Generated section headings are the only unindented H2 lines. Keep their
-// ranges on the headings so the caller can send exact slices to both lenses.
+// ranges on the headings so the caller can send exact slices to every lens.
 func numberPackSections(draft string) string {
 	var out strings.Builder
 	intro, rest, _ := strings.Cut(draft, "\n## ")

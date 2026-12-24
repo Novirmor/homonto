@@ -135,7 +135,7 @@ Independent repositories may run in parallel under the shared execution policy.
 disjoint-file tasks with `build_mode: subagent` and `isolation: worktree`, under
 all five conditions in `references/subagent-protocol.md`: a worktree per worker,
 no worker task/state writes, coordinator joins in plan order, serial coordinator
-bookkeeping after joins, and final review after the last join. The coordinator's
+bookkeeping after joins, and task reviews after the last join. The coordinator's
 combined change checkout remains the sole state owner. Never downgrade or use
 legacy raw worktrees around a denial or failed schema 2 binding. Neither mode
 automatically copies `.env` or dirty input. Read-only specialists may still fan out.
@@ -198,40 +198,25 @@ section 5 instead of appending silently.
 
 #### Review
 
-**Delegate review and parallelize independent tasks.** The reviewer role above
-is the `onto-reviewer` subagent shipped with onto — hand it each task's diff (and
-always the final diff), rather than reviewing inline. Its findings are input to
-**evaluate, not execute**: apply `references/receiving-review.md` — verify each
-finding against the code before acting, and push back with evidence on a wrong
-one instead of implementing it. When `plan.md` marks tasks
-in independent repositories, dispatch their reviews (and any needed
-`onto-explorer` investigation) **concurrently** — one subagent invocation per
-task — through the harness's worker dispatch (OpenCode's `task`, Claude Code's `Agent`);
-send several independent read-only tasks in one turn so the harness runs them
-as parallel subagents. The reviews then
-proceed in parallel while you implement in unrelated repositories. Pause writers
-in every reviewed checkout. Tasks in the same repository stay serial.
+In both modes, default to one read-only `onto-reviewer` per task, including
+the last task. Use the [reviewer assignment](references/subagent-protocol.md#reviewer-agents)
+to check that task's diff against its acceptance criteria and evidence. Limit
+context to direct dependencies and interfaces the task affects on the joined
+candidate. Full integrated review belongs to the final skeptic before delivery.
+Honor explicit independent review requirements under the shared
+[worker availability rules](../homonto/references/execution.md#worker-availability).
 
-Legacy isolated-batch reviews wait for the last join and inspect the integrated
-candidate; the serial review timing above does not override that fifth condition.
+Dispatch reviews concurrently across independent repositories. Pause writers
+in every reviewed checkout. Same-repository tasks stay serial; finish review
+before dependent work. For a legacy isolated batch, wait for the last join
+before reviewing each task. The coordinator still checks combined interfaces
+and configured integration results under the shared execution policy.
 
-A diff worth more than one opinion gets **several reviewers at once, one per
-lens** (correctness, security, contract/scope, clarity) rather than one
-generalist pass when distinct coverage justifies the latency and token cost.
-These lenses read **the diff**; verify's skeptic lenses attack **the running
-system's claims** and are named differently for that reason
-(`onto-verify/references/adversarial.md`). A reviewer pass never discharges a
-skeptic pass.
-
-This is the concrete wiring of the dispatcher's "Delegation, parallelization,
-and dialogs" section. Under **`build_mode: direct`** the orchestrator (this
-session) owns every edit and commit and the subagents only read and report;
-under **`build_mode: subagent`** implementers return edits and evidence; the
-orchestrator commits. It owns every `onto` binary call in both modes. Per-repo
-reviews precede combined interface review and configured integration checks.
-Technical review findings and in-scope discovered work are resolved without a
-user round-trip. Ask only when a proposed change crosses the agreed product
-scope.
+Verify findings against the code using `references/receiving-review.md`.
+Resolve confirmed in-scope issues without a user round-trip; ask before
+expanding scope. In `build_mode: direct` the coordinator owns every edit;
+in `build_mode: subagent` implementers return source edits and evidence.
+The coordinator owns commits and every `onto` binary call in both modes.
 
 ### 4. Failure gate (systematic debugging)
 

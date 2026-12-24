@@ -27,8 +27,11 @@ and variant, and `no-skeptic` inherits the reviewer's. It does
 **not** install the `homonto` coordinator; `/no` runs in your current agent.
 Install `onto`, `to`, or `h` alongside to get the coordinator as well.
 
-By default, `no-implementer` implements and `no-reviewer` reviews. Final
-skeptic passes are off unless configured or explicitly required. A shared
+By default, `no-implementer` implements and `no-reviewer` reviews one task at
+a time: its diff, immediate consumers and evidence. Final skeptic passes are
+off unless configured or explicitly required, and with them off nothing reviews
+the integrated change. For a change with several tasks, ask for an independent
+review or set `final_skeptic = "auto"`. A shared
 `[workflow].final_skeptic` still applies. To enable one pass specifically
 for `no`, add:
 

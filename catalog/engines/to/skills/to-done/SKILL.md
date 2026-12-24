@@ -14,7 +14,8 @@ including workspace roots and dirty-work decisions, even on direct entry.
 
 For an archived done change with `verified: true`, first follow
 [delivery recovery](../to/references/recovery.md). Validate its recorded candidate
-and evidence, then resume at step 6 or 7 as needed; the active-do checks and
+and evidence, including required final passes, then resume at step 6 or 7
+as needed; the active-do checks and
 steps 1–5 below apply only before archive. Never rerun archival or edit the archive
 to record new delivery evidence. Exclude abandoned and bypassed archives.
 
@@ -52,8 +53,8 @@ Ask before partial delivery. Native to completion requirements still apply.
    - `off`: zero, intentionally disabled.
    - `one`: one covering both claims and gaps.
    - `two`: two independent passes, one for conformance and one for robustness.
-   - `auto`: two for high or unresolved risk. Use the shared [automatic count](../homonto/references/final-skeptic.md#automatic-count)
-     for the full change. Higher-risk criteria take precedence. Record the rationale.
+   - `auto`: use the shared [automatic count](../homonto/references/final-skeptic.md#automatic-count)
+     for the full change (zero to three passes). Higher-risk criteria take precedence. Record the rationale.
 
    User or applicable policy requirements for independent review override a
    lower count, including `off`. `off` never skips tests, final verification,
@@ -64,7 +65,8 @@ Ask before partial delivery. Native to completion requirements still apply.
    denial, blocked evidence, or an unsuccessful worker are not absence. Never
    label direct review a completed skeptic pass.
    Apply shared [review triage and bounded rechecks](../homonto/references/review-triage.md).
-   Give each dispatched skeptic a complete evidence pack: the complete `plan.md` (including `## Notes`),
+   Give each skeptic its [whole-change assignment](../homonto/references/final-skeptic.md#whole-change-review)
+   and a complete evidence pack: the complete `plan.md` (including `## Notes`),
    each source alias and absolute cwd, frozen base and final candidate OIDs,
    exact diff and supporting files, literal Final Verify command, exit status
    and full output, the current user request and assignment boundary (even when

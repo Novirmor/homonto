@@ -150,13 +150,17 @@ cleanup. Dirty input still requires the user's transport decision; never copy
 
 ## Reviewer agents
 
-For every task, dispatch `onto-reviewer` with the contract, diff range,
-relevant design section and verification results. Include the overall diff
-on the final task. For `(risk: high)`, call out the risk explicitly.
+For every task, dispatch `onto-reviewer` with the task ID, Repo, absolute Cwd,
+base and candidate, exact task diff, contract and acceptance criteria,
+relevant design section and verification results. Include only the direct
+dependencies and joined interfaces this task affects. For `(risk: high)`,
+name the risk to check in that same pass.
+
 Follow the [task loop](../../homonto/references/execution.md#task-loop) for
-repairs and rechecks. Re-dispatch source repairs to `onto-implementer`;
-records fixes stay coordinator-owned. Record accepted deviations and their
-reasons in the plan or commit body.
+repairs and rechecks. Recheck the fix and nearby regressions on the updated
+candidate. In subagent mode re-dispatch source repairs to `onto-implementer`;
+direct edits and records fixes stay coordinator-owned. Record accepted
+deviations and their reasons in the plan or commit body.
 Apply `receiving-code-review` discipline to the findings: verify each against the
 code before acting, and push back with evidence on a wrong one rather than
 implementing it blindly.

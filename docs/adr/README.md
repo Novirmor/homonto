@@ -155,3 +155,4 @@ numbering: [`../agents/adr.md`](../agents/adr.md).
 | [0130](0130-delegate-context-analysis-in-h.md) | Delegate context analysis in h | Accepted |
 | [0131](0131-run-online-evals-on-opencode-with-a-selectable-provider.md) | Run online evals on OpenCode with a selectable provider | Accepted |
 | [0132](0132-select-antigravity-worker-models-at-dispatch.md) | Select Antigravity worker models at dispatch | Accepted |
+| [0133](0133-reserve-integrated-review-for-final-skeptics.md) | Reserve integrated review for final skeptics | Accepted |

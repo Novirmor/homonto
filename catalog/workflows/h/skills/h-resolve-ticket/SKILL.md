@@ -139,8 +139,9 @@ candidate pinning, exact PR reuse, recovery, and repository-qualified issue inte
       claim, not proof that it verified GitHub. Do not open a
       second PR on top of the one close opened.
     - **no:** no archival or lifecycle receipt is required. Reuse the `no-reviewer`
-      results, verification and matching integration checks from step 4 when
-      candidate and inputs still match. Complete missing reviews or checks first.
+      results, verification, selected final skeptic passes and integration
+      checks from step 4 when candidate and inputs still match. Complete
+      missing reviews or checks first.
       Keep base/candidate/tree OIDs, target and canonical issue/PR identity in
       session evidence and the handoff. The parent commits.
       Integrate only within the authorized target, reverify any changed receiving

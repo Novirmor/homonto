@@ -150,8 +150,8 @@ For each unchecked task:
 1. `to-implementer` makes the change in **one repository** and runs the
    task's `Verify:`; it returns edits and evidence, never commits.
 2. The coordinator re-runs the check against the repository.
-3. One or more `to-reviewer` passes (distinct lenses, in parallel) judge the
-   diff.
+3. One `to-reviewer` checks the task contract, immediate consumers and
+   whether the test would catch an incorrect result.
 4. Findings are fixed or declined in writing (`## Notes`).
 5. The coordinator commits the code and the checkoff together.
 
@@ -189,7 +189,7 @@ delivery unknown; check the requested endpoint (to status --delivery)
 |---|---|---|
 | `to-explorer` | Read-only codebase questions with cited conclusions | one per question |
 | `to-implementer` | One repository assignment; returns edits and evidence | parallel across repos, serial per checkout |
-| `to-reviewer` | Diff review for correctness, security, contract, clarity | one per lens |
+| `to-reviewer` | Focused task review | one per task by default |
 | `to-skeptic` | Fresh-context attempt to refute "it works" | configured policy; one completed by default |
 
 Bookkeeping — `plan.md` edits, checkoffs, commits — stays with the

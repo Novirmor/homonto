@@ -49,6 +49,7 @@ scenarios or cite the contract exclusion.>
 - Conformance skeptic: <status, verdict summary + findings triaged>
 - Robustness skeptic: <status, verdict summary + findings triaged>
 <!-- For one combined pass use a single entry covering both lenses. -->
+<!-- For three, add the named risk, distinguishing probe, status and result. -->
 - Evidence pack: <readable artifact/output paths, base/candidate OIDs, supported
   environments, non-goals and confirmed pack consumption>
 

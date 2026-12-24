@@ -161,9 +161,12 @@ records a verified no-op in its own handoff, never through onto's receipt API.
 
 Before pushing, inspect the receiving tree, status, diff, and candidate ancestry.
 Reverify the actual integration tree after a merge, especially a changed target
-or conflict resolution; to also repeats final review for a changed tree under
-the shared [dispatch capability policy](execution.md#dispatch-capability), retaining
-the independent-review requirement when configured. Pin the resulting verified delivery OID. Use an explicit non-force
+or conflict resolution. For normal engine delivery, including resume, match
+the [final skeptic record](final-skeptic.md#count-completed-passes) to the
+verified candidate. Complete missing required passes before push or marking
+a PR ready. A changed integration tree requires fresh final verification and
+all selected passes under the [recheck rules](review-triage.md#after-a-repair).
+Pin the resulting verified delivery OID. Use an explicit non-force
 refspec `git push "$REMOTE" "$DELIVERY_OID:refs/heads/$BRANCH"`, not a moving local
 branch tip. Confirm the remote head OID after delivery. If the remote advanced,
 reconcile without resetting, force-pushing, or publishing unverified additions.

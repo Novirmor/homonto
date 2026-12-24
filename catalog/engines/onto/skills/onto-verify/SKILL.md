@@ -106,14 +106,14 @@ fact as the regression result. It is a valid result, not a skipped check.
 After self-evidence and regression, apply the shared
 [final skeptic policy](../homonto/references/final-skeptic.md), dispatching `onto-skeptic` as required. Follow
 `references/adversarial.md` for evidence packs, lenses, triage and rechecks.
-For two lenses, prepare one shared pack before dispatch. Use `onto evidence
+For multiple lenses, prepare one shared pack before dispatch. Use `onto evidence
 pack <name> --dir "<configRoot>"` to assemble the draft from the frozen
 sources and scenario index. Pipe captured checks with `--checks` and include
 the source patch with `--diff` when appropriate. Scratch is coordinator-only.
 Stage safe content in the change's `verification.md` with `Result: pending`.
 Preserve any standalone scenario declarations in the draft when finalizing the report.
 Before dispatch run `onto evidence preflight <name> --dir "<configRoot>"`.
-Give both lenses the returned shared path and read ranges. If a shared draft
+Give every lens the returned shared path and read ranges. If a shared draft
 is unsuitable, use the inline fallback in `references/adversarial.md`.
 Record policy, counts, rationale and outcomes in Adversarial. Skeptics refute,
 never approve, and do not replace build reviewers or other verification.
@@ -138,7 +138,7 @@ local-development contract. Real data loss and credential exposure still block.
 
 **Before recording pass**, reconcile every counterexample, including probes
 you ran yourself. A supported input that breaks a required guarantee fails
-the scenario and the round, even if regression and both skeptics passed.
+the scenario and the round, even if regression passed and no skeptic found it.
 Only an applicable contract exclusion can put that input out of scope. Test
 sizes, implementation limits and runtime defaults cannot narrow the promise.
 If the endpoint is verification only, record `Result: fail` and native `fail`

@@ -85,16 +85,19 @@ retain the explicit shown-draft approval path below rather than truncating them.
    design, not an error.
 6. **Dispatch in waves.** One `h-review` worker per PR, a few at a time
    (three to five concurrent keeps results tractable); each gets its own
-   complete pack's absolute manifest/component paths and pinned refs. Only
-   ready packs enter a wave; earlier coordinator tool output is not a handoff.
+   complete pack's absolute manifest/component paths and pinned refs.
+   Use the [review protocol](../h-review-pr/references/review-protocol.md)
+   to select lenses for each PR and supply the protocol and rubric to its worker.
+   Only ready packs enter a wave; earlier coordinator tool output is not a handoff.
    Workers have no shell: the coordinator supplies `git show`/other probe output
    and re-dispatches missing evidence. Workers are read-only, so waves are safe; the boundary
    exists for attention and rate limits, not safety.
-7. **Validate and draft per PR** — confirm cited file:line against each
-   fetched diff, fold findings already covered by that PR's unresolved
-   threads, require the worker's Context used report, and shape each draft per
+7. **Independently verify** each candidate per the protocol before drafting.
+   For each PR, require the worker's Context used report, check coverage and
+   cited lines against its own diff, and deduplicate confirmed findings.
+   Shape each draft per
    [`h-review-pr/references/draft-format.md`](../h-review-pr/references/draft-format.md).
-8. **Present the batch**: one table (PR, title, findings by severity, draft
+8. **Present the batch**: one table (PR, title, findings by priority, draft
    ready / failed with reason) followed by the drafts. Distinguish unresolved
    identity, missing handoff files, and exhausted diff retries from a completed
    review. Include attempts and fallback provenance; retain retryable failures

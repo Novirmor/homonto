@@ -86,7 +86,9 @@ can answer questions, and trusted shell execution is not a sandbox.
 If these tools are absent, use the skill's existing shown-draft approval and
 body-file commands. A tool denial, stale draft, or uncertain outcome is not
 tool absence. Formal `APPROVE` reviews remain on the existing commit-bound
-review path, only when explicitly selected and with no critical or major findings.
+review path, only when explicitly selected. For h reviews, never approve a
+PR with P0, P1 or any merge-blocking finding. For other workflows, critical
+or major findings preclude approval.
 
 ## Pin and reconcile
 

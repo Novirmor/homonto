@@ -20,8 +20,8 @@ Add every new test file to `test/lanes.txt`.
 | projection | `test/projection` | `task test:projection` | every PR |
 | engine | `test/engine` | `task test:engine` | every PR |
 | safety | `test/safety` | `task test:safety` | every PR |
-| compat | `test/compat` (build tag `compat`) | `task test:compat` | by hand |
-| evals | `test/evals` (build tag `evals`) | `task test:evals` | by hand |
+| compat | `test/compat` (build tag `compat`) | `task test:compat` | by hand; offline checks in PR static |
+| evals | `test/evals` (build tag `evals`) | `task test:evals` | by hand; scoring checks in PR static |
 
 The `test/` packages may import `internal/` packages; they are in the same
 module.
@@ -124,7 +124,7 @@ in the compat image: each scenario gives one of homonto's agents a task on a
 real model and checks what it did — its tool calls and what changed on disk,
 never its wording — over several runs, and reports a rate per scenario, not
 pass or fail. Only OpenCode uses a live model. Local runs default to
-`opencode/deepseek-v4.1-flash-free` ([ADR 0130](../adr/0130-allow-local-opencode-provider-selection.md)).
+`opencode/deepseek-v4.1-flash-free` ([ADR 0131](../adr/0131-run-online-evals-on-opencode-with-a-selectable-provider.md)).
 Start with one attempt:
 
 ```sh
@@ -257,5 +257,7 @@ Each step is its own PR and leaves the suite green.
    `TestWorkersReturnPermissionBlocks` and the implementers' "Do not commit"
    phrase checks. Each further phrase check goes when a scenario covers it.
 
-Compat and evals stay out of CI: a person runs them, after catalog changes
-and before a release.
+Only their offline checks run in CI: `scripts/pr-static.sh` compiles both
+tagged packages and runs the status relay, the scoring checks and the model
+guard. The lanes themselves stay out: a person runs them, after catalog
+changes and before a release.

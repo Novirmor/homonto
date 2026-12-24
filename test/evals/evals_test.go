@@ -1,7 +1,7 @@
 //go:build evals
 
 // Package evals measures agent behavior on OpenCode. Run by hand with
-// optional EVAL_OPENCODE_MODEL and EVAL_API_KEY overrides (ADR 0129). Each
+// optional EVAL_OPENCODE_MODEL and EVAL_API_KEY overrides (ADR 0131). Each
 // scenario reports a rate over EVAL_RUNS attempts, not pass or fail.
 package evals
 

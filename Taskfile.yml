@@ -140,7 +140,29 @@ tasks:
 
   vuln:
     desc: govulncheck under the pinned toolchain
-    cmd: GOTOOLCHAIN=$(sed -n 's/^toolchain //p' go.mod) go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+    cmd: bash scripts/vuln.sh
+
+  deadcode:
+    desc: Report unreachable Go functions, including tagged test callers
+    cmd: GOTOOLCHAIN=$(sed -n 's/^toolchain //p' go.mod) go run golang.org/x/tools/cmd/deadcode@v0.54.0 -test -tags=compat,evals,agylab ./...
+
+  workflows:
+    desc: Validate GitHub Actions syntax and security
+    cmds:
+      - actionlint
+      - zizmor --offline .github/workflows
+
+  semgrep:
+    desc: Semgrep Community Edition with registry rules (report only)
+    cmd: uvx --from semgrep==1.190.0 semgrep scan --oss-only --metrics=off --disable-version-check --config p/golang --config p/owasp-top-ten .
+
+  trivy:
+    desc: Report high and critical vulnerabilities, misconfigurations and secrets
+    cmd: trivy fs --scanners vuln,misconfig,secret --severity HIGH,CRITICAL .
+
+  audit:
+    desc: Run security checks and advisory scans (requires network)
+    deps: [vuln, deadcode, workflows, semgrep, trivy]
 
   e2e:
     desc: Release-packaging smoke in Docker (needs Docker)

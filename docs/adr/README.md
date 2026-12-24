@@ -156,3 +156,4 @@ numbering: [`../agents/adr.md`](../agents/adr.md).
 | [0131](0131-run-online-evals-on-opencode-with-a-selectable-provider.md) | Run online evals on OpenCode with a selectable provider | Accepted |
 | [0132](0132-select-antigravity-worker-models-at-dispatch.md) | Select Antigravity worker models at dispatch | Accepted |
 | [0133](0133-reserve-integrated-review-for-final-skeptics.md) | Reserve integrated review for final skeptics | Accepted |
+| [0134](0134-separate-advisory-scans-from-the-release-gate.md) | Separate advisory scans from the release gate | Accepted |

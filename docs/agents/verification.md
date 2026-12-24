@@ -17,7 +17,8 @@ Routine work does not need the full gate. `task` lists every task.
 | Concurrency-sensitive | add `-race`, or `task race` |
 | Compile-wide effect | `task vet` and `task lint` |
 | Tool pin bump | `task pins-check` |
-| Formatting | `gofmt -l .` (empty output means clean), `task fmt` to fix |
+| Formatting | `task lint` includes gofumpt; `task fmt` to fix |
+| Security and reachability | `task audit` (network required; see ADR 0134) |
 | Before pushing | `task check`: gofmt, vet, lint, doc references, tool pins, lane inventory, all tests |
 | Everything, pre-tag | `task gate` (`./scripts/gate.sh`) |
 
@@ -56,8 +57,8 @@ exclusion carries a comment saying why.
 **The Go toolchain is pinned in four places.** `go.mod`'s `toolchain` line is
 what builds, tests, the gate, and `task tools` use. `mise.toml`, and the
 `setup-go` `go-version` in `.github/workflows/ci.yml` and `release.yml`, must
-match it. An older provisioned Go lets `govulncheck@latest` downgrade and fail
-the gate before it starts, so bump them together; `task pins-check` (also in
+match it. `scripts/vuln.sh` also builds govulncheck with that toolchain.
+Bump them together; `task pins-check` (also in
 `task check` and the gate) fails on any copy that drifted.
 
 **No base, no answer.** `task test-changed` and `task affected` diff against

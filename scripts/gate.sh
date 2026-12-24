@@ -83,10 +83,7 @@ step "installer mocked-network tests"
 ./scripts/install-test.sh
 
 step "govulncheck ./..."
-# Pin the toolchain for the tool build too: with GOTOOLCHAIN=auto, x/vuln's own
-# go.mod can select a toolchain older than this module's pin, and a govulncheck
-# built that way cannot parse the pinned toolchain's stdlib sources.
-GOTOOLCHAIN="$toolchain" go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+bash scripts/vuln.sh
 
 step "triple-binary Docker E2E suites (including release-packaging smoke)"
 ./scripts/docker-test.sh

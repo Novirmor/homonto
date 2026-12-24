@@ -1,6 +1,6 @@
 ---
 name: h-review
-description: Use to review a GitHub pull request from a supplied context packet — metadata, diff, linked issues, checks, and existing review threads — and report findings ranked by severity. Read-only, so several may run concurrently — across PRs, or on one PR with a distinct lens each.
+description: Use to review a GitHub pull request from a supplied context packet — metadata, diff, linked issues, checks, and existing review threads — and return candidate findings in priority order for the coordinator to verify. Read-only, so several may run concurrently — one per PR in a batch, or a second on one PR's independent high-risk question.
 mode: subagent
 # Neutral capability intent rendered by internal/agentfm (ADR 0035): the
 # reviewer denies edits and shell commands, spawns nothing, and receives the

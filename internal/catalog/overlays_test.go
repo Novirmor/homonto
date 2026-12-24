@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"io/fs"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -11,6 +12,33 @@ func baseFS() fstest.MapFS {
 		"version.txt":                               {Data: []byte("0.1.0")},
 		"frameworks/base/framework.toml":            {Data: []byte("name = \"base\"\nversion = \"0.1.0\"\n[skills]\nbaseskill = \"frameworks/base/skills/baseskill\"\n")},
 		"frameworks/base/skills/baseskill/SKILL.md": {Data: []byte("base")},
+	}
+}
+
+func TestLoadOverlays_LooseCommandsKeepFirstOwner(t *testing.T) {
+	base := baseFS()
+	base["frameworks/base/framework.toml"].Data = append(base["frameworks/base/framework.toml"].Data,
+		[]byte("[commands]\nrun = \"frameworks/base/run.md\"\n")...)
+	base["frameworks/base/run.md"] = &fstest.MapFile{Data: []byte("framework")}
+	base["commands/run.md"] = &fstest.MapFile{Data: []byte("loose")}
+	base["commands/help.md"] = &fstest.MapFile{Data: []byte("base")}
+	overlay := fstest.MapFS{
+		"commands/help.md":  {Data: []byte("replacement")},
+		"commands/extra.md": {Data: []byte("overlay")},
+	}
+	c, err := LoadOverlays(base, overlay)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range map[string]string{"run": "framework", "help": "base", "extra": "overlay"} {
+		path, ok := c.CommandPath(name)
+		if !ok {
+			t.Fatalf("missing command %q", name)
+		}
+		got, err := fs.ReadFile(c.commandFS[name], path)
+		if err != nil || string(got) != want {
+			t.Errorf("%s: got %q, %v; want %q", name, got, err, want)
+		}
 	}
 }
 

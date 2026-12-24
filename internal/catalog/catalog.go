@@ -198,124 +198,136 @@ func newBaseCatalog(base fs.FS) (*Catalog, error) {
 // the shared index. fs operations use src, so resource paths are validated in
 // the source they belong to.
 func (c *Catalog) mergeSource(src fs.FS) error {
-	// readOptionalDir returns the entries of a directory that may legitimately
-	// be absent (subagents/, skills/, commands/ are all optional). A real I/O
-	// error (permission denied, corrupt FS) is surfaced rather than collapsed
-	// into "missing" — a corrupted overlay must not silently mask itself.
-	readOptionalDir := func(name string) ([]fs.DirEntry, error) {
-		entries, err := fs.ReadDir(src, name)
-		if err == nil {
-			return entries, nil
-		}
-		if errors.Is(err, fs.ErrNotExist) {
-			return nil, nil
-		}
-		return nil, fmt.Errorf("catalog: read %s: %w", name, err)
-	}
-
-	// Loose (framework-agnostic) subagents: every "<n>.md" file directly under
-	// subagents/ is indexed by base name, independent of any framework
-	// declaring it. Unlike skills/commands, subagents are designed to include
-	// standalone builtins (e.g. onto-reviewer, onto-explorer) referenced
-	// directly by an explicit [subagents.X] config entry with no framework
-	// home. The subagents/ directory is optional — fixtures/tests that don't
-	// exercise subagents need not provide one.
+	// Preserve discovery order: packages may reference loose subagents, and
+	// their declarations take precedence over loose commands.
 	for _, root := range []string{"subagents", "core/subagents"} {
-		subagentEntries, err := readOptionalDir(root)
-		if err != nil {
+		if err := c.mergeSubagents(src, root); err != nil {
 			return err
 		}
-		for _, e := range subagentEntries {
-			if e.IsDir() {
-				continue
-			}
-			name := strings.TrimSuffix(e.Name(), ".md")
-			if name == e.Name() {
-				continue // not a ".md" file
-			}
-			resourcePath := path.Join(root, e.Name())
-			if err := mergeCatalogResource("subagent", name, resourcePath, src, c.subagents, c.subagentFS, "sources"); err != nil {
-				return err
-			}
-		}
-
 	}
-
-	// Builtin manifests are grouped by role. Keep reading the legacy
-	// frameworks directory for catalog overlays, not as public config syntax.
-	seenPackages := map[string]bool{}
+	// Legacy overlays use frameworks/ without a required package kind.
 	for _, group := range []struct{ dir, kind string }{
 		{"frameworks", ""}, {"engines", "engine"}, {"workflows", "workflow"}, {"experts", "expert"},
 	} {
-		dirs, err := readOptionalDir(group.dir)
-		if err != nil {
+		if err := c.mergePackageGroup(src, group.dir, group.kind); err != nil {
 			return err
 		}
-		for _, d := range dirs {
-			if !d.IsDir() {
-				continue
-			}
-			dir := d.Name()
-			tp := path.Join(group.dir, dir, "framework.toml")
-			b, err := fs.ReadFile(src, tp)
-			if err != nil {
-				return fmt.Errorf("catalog: read %s: %w", tp, err)
-			}
-			var ft frameworkTOML
-			if err := toml.Unmarshal(b, &ft); err != nil {
-				return fmt.Errorf("catalog: parse %s: %w", tp, err)
-			}
-			// Forward-safety: refuse a manifest from a newer schema before indexing
-			// any of its resources, so an older binary never silently half-reads a
-			// newer framework manifest. Absent/0 is a legacy manifest (current).
-			if ft.ManifestSchema > CurrentManifestSchemaVersion {
-				return fmt.Errorf("catalog: framework %q manifest_schema %d is newer than this binary supports (up to %d) — upgrade homonto: %w", dir, ft.ManifestSchema, CurrentManifestSchemaVersion, schema.ErrTooNew)
-			}
-			if ft.Name != dir {
-				return fmt.Errorf("catalog: framework %q declares name %q; name must equal directory", dir, ft.Name)
-			}
-			if group.kind != "" && ft.Kind != group.kind {
-				return fmt.Errorf("catalog: package %q in %s declares kind %q, want %q", dir, group.dir, ft.Kind, group.kind)
-			}
-			if _, exists := c.frameworks[dir]; seenPackages[dir] || exists {
-				return fmt.Errorf("catalog: package %q appears in multiple package directories or sources", dir)
-			}
-			seenPackages[dir] = true
-			if err := c.indexFramework(dir, src, ft); err != nil {
-				return err
-			}
-		}
 	}
-	// Loose (framework-agnostic) skills and commands: a skills/<dir> holding a
-	// SKILL.md, or a commands/<n>.md file, not already claimed by a framework is
-	// indexed by name so it installs as builtin:<name> with no framework home
-	// (mirrors loose subagents). Framework declarations take precedence, and
-	// conflicting duplicates across roots or overlays fail closed.
 	for _, root := range []string{"skills", "core/skills"} {
-		skillEntries, err := readOptionalDir(root)
-		if err != nil {
+		if err := mergeResourceDirs(src, root, "skill", "SKILL.md", c.skills, c.skillFS); err != nil {
 			return err
 		}
-		for _, e := range skillEntries {
-			if !e.IsDir() {
-				continue
-			}
-			name := e.Name()
-			sp := path.Join(root, name)
-			if _, err := fs.Stat(src, path.Join(sp, "SKILL.md")); err != nil {
-				continue // a skill directory must hold a SKILL.md
-			}
-			if err := mergeCatalogResource("skill", name, sp, src, c.skills, c.skillFS, "sources"); err != nil {
-				return err
-			}
+	}
+	if err := c.mergePlugins(src); err != nil {
+		return err
+	}
+	return c.mergeCommands(src)
+}
+
+// Missing roots are optional. Other read errors must not hide a broken overlay.
+func readOptionalDir(src fs.FS, name string) ([]fs.DirEntry, error) {
+	entries, err := fs.ReadDir(src, name)
+	if err == nil {
+		return entries, nil
+	}
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	return nil, fmt.Errorf("catalog: read %s: %w", name, err)
+}
+
+func markdownName(e fs.DirEntry) (string, bool) {
+	if e.IsDir() {
+		return "", false
+	}
+	return strings.CutSuffix(e.Name(), ".md")
+}
+
+func (c *Catalog) mergeSubagents(src fs.FS, root string) error {
+	entries, err := readOptionalDir(src, root)
+	if err != nil {
+		return err
+	}
+	for _, e := range entries {
+		name, ok := markdownName(e)
+		if !ok {
+			continue
+		}
+		if err := mergeCatalogResource("subagent", name, path.Join(root, e.Name()), src, c.subagents, c.subagentFS, "sources"); err != nil {
+			return err
 		}
 	}
+	return nil
+}
 
-	// Bundled plugins: every plugins/<name>/ or integrations/<harness>/plugins/<name>/
-	// entry holding an index.ts is indexed like a skill directory — owned catalog
-	// content, materialized and version-gated, but never auto-enabled.
+func (c *Catalog) mergePackageGroup(src fs.FS, root, kind string) error {
+	entries, err := readOptionalDir(src, root)
+	if err != nil {
+		return err
+	}
+	for _, e := range entries {
+		if !e.IsDir() {
+			continue
+		}
+		if err := c.mergePackage(src, root, kind, e.Name()); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (c *Catalog) mergePackage(src fs.FS, root, kind, dir string) error {
+	tp := path.Join(root, dir, "framework.toml")
+	b, err := fs.ReadFile(src, tp)
+	if err != nil {
+		return fmt.Errorf("catalog: read %s: %w", tp, err)
+	}
+	var ft frameworkTOML
+	if err := toml.Unmarshal(b, &ft); err != nil {
+		return fmt.Errorf("catalog: parse %s: %w", tp, err)
+	}
+	// Forward-safety: refuse a manifest from a newer schema before indexing
+	// any of its resources, so an older binary never silently half-reads a
+	// newer framework manifest. Absent/0 is a legacy manifest (current).
+	if ft.ManifestSchema > CurrentManifestSchemaVersion {
+		return fmt.Errorf("catalog: framework %q manifest_schema %d is newer than this binary supports (up to %d) — upgrade homonto: %w", dir, ft.ManifestSchema, CurrentManifestSchemaVersion, schema.ErrTooNew)
+	}
+	if ft.Name != dir {
+		return fmt.Errorf("catalog: framework %q declares name %q; name must equal directory", dir, ft.Name)
+	}
+	if kind != "" && ft.Kind != kind {
+		return fmt.Errorf("catalog: package %q in %s declares kind %q, want %q", dir, root, ft.Kind, kind)
+	}
+	if _, exists := c.frameworks[dir]; exists {
+		return fmt.Errorf("catalog: package %q appears in multiple package directories or sources", dir)
+	}
+	return c.indexFramework(dir, src, ft)
+}
+
+// Skills and plugins are directory resources identified by an entry file.
+func mergeResourceDirs(src fs.FS, root, kind, marker string, paths map[string]string, fses map[string]fs.FS) error {
+	entries, err := readOptionalDir(src, root)
+	if err != nil {
+		return err
+	}
+	for _, e := range entries {
+		if !e.IsDir() {
+			continue
+		}
+		dir := path.Join(root, e.Name())
+		if _, err := fs.Stat(src, path.Join(dir, marker)); err != nil {
+			continue
+		}
+		if err := mergeCatalogResource(kind, e.Name(), dir, src, paths, fses, "sources"); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (c *Catalog) mergePlugins(src fs.FS) error {
 	pluginRoots := []string{"plugins"}
-	integrationDirs, err := readOptionalDir("integrations")
+	integrationDirs, err := readOptionalDir(src, "integrations")
 	if err != nil {
 		return err
 	}
@@ -325,39 +337,25 @@ func (c *Catalog) mergeSource(src fs.FS) error {
 		}
 	}
 	for _, root := range pluginRoots {
-		pluginEntries, err := readOptionalDir(root)
-		if err != nil {
+		if err := mergeResourceDirs(src, root, "plugin", "index.ts", c.plugins, c.pluginFS); err != nil {
 			return err
 		}
-		for _, e := range pluginEntries {
-			if !e.IsDir() {
-				continue
-			}
-			name := e.Name()
-			sp := path.Join(root, name)
-			if _, err := fs.Stat(src, path.Join(sp, "index.ts")); err != nil {
-				continue // a plugin directory must hold an index.ts
-			}
-			if err := mergeCatalogResource("plugin", name, sp, src, c.plugins, c.pluginFS, "sources"); err != nil {
-				return err
-			}
-		}
 	}
+	return nil
+}
 
-	commandEntries, err := readOptionalDir("commands")
+func (c *Catalog) mergeCommands(src fs.FS) error {
+	entries, err := readOptionalDir(src, "commands")
 	if err != nil {
 		return err
 	}
-	for _, e := range commandEntries {
-		if e.IsDir() {
+	for _, e := range entries {
+		name, ok := markdownName(e)
+		if !ok {
 			continue
 		}
-		name := strings.TrimSuffix(e.Name(), ".md")
-		if name == e.Name() {
-			continue // not a ".md" file
-		}
-		if _, ok := c.commands[name]; ok {
-			continue // a framework already declares this command
+		if _, claimed := c.commands[name]; claimed {
+			continue // A package or earlier source owns this command.
 		}
 		c.commands[name] = path.Join("commands", e.Name())
 		c.commandFS[name] = src

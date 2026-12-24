@@ -26,7 +26,7 @@ type lane struct {
 }
 
 // agents need a model on OpenCode; the config gives each the fake one.
-var agents = []string{"homonto", "to-explorer", "to-implementer", "to-reviewer", "to-skeptic", "h-spike", "h-review", "expert-database", "expert-database-reviewer"}
+var agents = []string{"homonto", "to-explorer", "to-implementer", "to-reviewer", "to-skeptic", "h-analyst", "h-review", "expert-database", "expert-database-reviewer"}
 
 // setup applies a config with to, h and the database expert for the named
 // harness, pointed at the fake model, and opens one change.

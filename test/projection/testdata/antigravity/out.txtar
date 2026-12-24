@@ -25,6 +25,7 @@ antigravity:
   + setting.theme = "dark"
   + skill.h-address-feedback = $ROOT/repo/.agents/skills/h-address-feedback -> ../../.homonto/catalog/skills/h-address-feedback
   + skill.h-address-feedback-batch = $ROOT/repo/.agents/skills/h-address-feedback-batch -> ../../.homonto/catalog/skills/h-address-feedback-batch
+  + skill.h-analysis = $ROOT/repo/.agents/skills/h-analysis -> ../../.homonto/catalog/skills/h-analysis
   + skill.h-grill = $ROOT/repo/.agents/skills/h-grill -> ../../.homonto/catalog/skills/h-grill
   + skill.h-resolve-conflicts = $ROOT/repo/.agents/skills/h-resolve-conflicts -> ../../.homonto/catalog/skills/h-resolve-conflicts
   + skill.h-resolve-ticket = $ROOT/repo/.agents/skills/h-resolve-ticket -> ../../.homonto/catalog/skills/h-resolve-ticket
@@ -41,8 +42,8 @@ antigravity:
   + skill.to-done = $ROOT/repo/.agents/skills/to-done -> ../../.homonto/catalog/skills/to-done
   + skill.to-no-slop = $ROOT/repo/.agents/skills/to-no-slop -> ../../.homonto/catalog/skills/to-no-slop
   + skill.to-plan = $ROOT/repo/.agents/skills/to-plan -> ../../.homonto/catalog/skills/to-plan
+  + subagent.h-analyst = $ROOT/repo/.agents/plugins/homonto/agents/h-analyst.md -> ../../../../.homonto/catalog/subagents/h-analyst.md
   + subagent.h-review = $ROOT/repo/.agents/plugins/homonto/agents/h-review.md -> ../../../../.homonto/catalog/subagents/h-review.md
-  + subagent.h-spike = $ROOT/repo/.agents/plugins/homonto/agents/h-spike.md -> ../../../../.homonto/catalog/subagents/h-spike.md
   + subagent.homonto = $ROOT/repo/.agents/plugins/homonto/agents/homonto.md -> ../../../../.homonto/catalog/subagents/homonto.md
   + subagent.to-explorer = $ROOT/repo/.agents/plugins/homonto/agents/to-explorer.md -> ../../../../.homonto/catalog/subagents/to-explorer.md
   + subagent.to-implementer = $ROOT/repo/.agents/plugins/homonto/agents/to-implementer.md -> ../../../../.homonto/catalog/subagents/to-implementer.md
@@ -51,8 +52,8 @@ antigravity:
 -- home/.gemini/config/config.json --
 {"theme": "dark"}
 -- home/.gemini/config/skills/handoff -> $ROOT/repo/.homonto/catalog/skills/handoff --
+-- repo/.agents/plugins/homonto/agents/h-analyst.md -> ../../../../.homonto/catalog/subagents/h-analyst.antigravity.md --
 -- repo/.agents/plugins/homonto/agents/h-review.md -> ../../../../.homonto/catalog/subagents/h-review.antigravity.md --
--- repo/.agents/plugins/homonto/agents/h-spike.md -> ../../../../.homonto/catalog/subagents/h-spike.antigravity.md --
 -- repo/.agents/plugins/homonto/agents/homonto.md -> ../../../../.homonto/catalog/subagents/homonto.antigravity.md --
 -- repo/.agents/plugins/homonto/agents/to-explorer.md -> ../../../../.homonto/catalog/subagents/to-explorer.antigravity.md --
 -- repo/.agents/plugins/homonto/agents/to-implementer.md -> ../../../../.homonto/catalog/subagents/to-implementer.antigravity.md --
@@ -162,6 +163,7 @@ You are the homonto coordinator. Follow the homonto workflow rules:
 -- repo/.agents/plugins/homonto/skills/to/SKILL.md -> ../../../../../.homonto/catalog/commands/to.md --
 -- repo/.agents/skills/h-address-feedback -> ../../.homonto/catalog/skills/h-address-feedback --
 -- repo/.agents/skills/h-address-feedback-batch -> ../../.homonto/catalog/skills/h-address-feedback-batch --
+-- repo/.agents/skills/h-analysis -> ../../.homonto/catalog/skills/h-analysis --
 -- repo/.agents/skills/h-grill -> ../../.homonto/catalog/skills/h-grill --
 -- repo/.agents/skills/h-resolve-conflicts -> ../../.homonto/catalog/skills/h-resolve-conflicts --
 -- repo/.agents/skills/h-resolve-ticket -> ../../.homonto/catalog/skills/h-resolve-ticket --
@@ -217,6 +219,13 @@ You are the homonto coordinator. Follow the homonto workflow rules:
 -- repo/.homonto/catalog/plugins/permission-observer/v2.ts (catalog) --
 -- repo/.homonto/catalog/skills/h-address-feedback-batch/SKILL.md (catalog) --
 -- repo/.homonto/catalog/skills/h-address-feedback/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/h-analysis/SKILL.md (catalog) --
+-- repo/.homonto/catalog/skills/h-analysis/references/conflicts.md (catalog) --
+-- repo/.homonto/catalog/skills/h-analysis/references/dependencies.md (catalog) --
+-- repo/.homonto/catalog/skills/h-analysis/references/feedback.md (catalog) --
+-- repo/.homonto/catalog/skills/h-analysis/references/impact.md (catalog) --
+-- repo/.homonto/catalog/skills/h-analysis/references/investigation.md (catalog) --
+-- repo/.homonto/catalog/skills/h-analysis/references/requirements.md (catalog) --
 -- repo/.homonto/catalog/skills/h-grill/SKILL.md (catalog) --
 -- repo/.homonto/catalog/skills/h-grill/references/interview.md (catalog) --
 -- repo/.homonto/catalog/skills/h-resolve-conflicts/SKILL.md (catalog) --
@@ -226,6 +235,7 @@ You are the homonto coordinator. Follow the homonto workflow rules:
 -- repo/.homonto/catalog/skills/h-review-pr/SKILL.md (catalog) --
 -- repo/.homonto/catalog/skills/h-review-pr/references/context-pack.md (catalog) --
 -- repo/.homonto/catalog/skills/h-review-pr/references/draft-format.md (catalog) --
+-- repo/.homonto/catalog/skills/h-review-pr/references/review-protocol.md (catalog) --
 -- repo/.homonto/catalog/skills/h-spec/SKILL.md (catalog) --
 -- repo/.homonto/catalog/skills/h-spec/references/planning.md (catalog) --
 -- repo/.homonto/catalog/skills/h-spike-ticket/SKILL.md (catalog) --
@@ -253,9 +263,9 @@ You are the homonto coordinator. Follow the homonto workflow rules:
 -- repo/.homonto/catalog/skills/to/SKILL.md (catalog) --
 -- repo/.homonto/catalog/skills/to/references/recovery.md (catalog) --
 -- repo/.homonto/catalog/skills/to/references/tooling.md (catalog) --
--- repo/.homonto/catalog/subagents/h-review.antigravity.md (frontmatter) --
-name: "h-review"
-description: Use to review a GitHub pull request from a supplied context packet — metadata, diff, linked issues, checks, and existing review threads — and report findings ranked by severity. Read-only, so several may run concurrently — across PRs, or on one PR with a distinct lens each.
+-- repo/.homonto/catalog/subagents/h-analyst.antigravity.md (frontmatter) --
+name: "h-analyst"
+description: Analyze requirements, ticket scope, root causes, impact, dependencies, PR feedback or conflict intent from supplied evidence. Return cited advice to the coordinator. Read-only.
 mainAgent: false
 subagent: true
 tools: [read_file, send_message, search_web]
@@ -264,6 +274,7 @@ homonto_policy (decoded):
     "$ROOT/home/.gemini/config/skills/handoff"
     "$ROOT/repo/.agents/skills/h-address-feedback"
     "$ROOT/repo/.agents/skills/h-address-feedback-batch"
+    "$ROOT/repo/.agents/skills/h-analysis"
     "$ROOT/repo/.agents/skills/h-grill"
     "$ROOT/repo/.agents/skills/h-resolve-conflicts"
     "$ROOT/repo/.agents/skills/h-resolve-ticket"
@@ -281,6 +292,74 @@ homonto_policy (decoded):
     "$ROOT/repo/.agents/skills/to-plan"
     "$ROOT/repo/.homonto/catalog/skills/h-address-feedback"
     "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch"
+    "$ROOT/repo/.homonto/catalog/skills/h-analysis"
+    "$ROOT/repo/.homonto/catalog/skills/h-grill"
+    "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts"
+    "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket"
+    "$ROOT/repo/.homonto/catalog/skills/h-review-batch"
+    "$ROOT/repo/.homonto/catalog/skills/h-review-pr"
+    "$ROOT/repo/.homonto/catalog/skills/h-spec"
+    "$ROOT/repo/.homonto/catalog/skills/h-spike-ticket"
+    "$ROOT/repo/.homonto/catalog/skills/h-tickets"
+    "$ROOT/repo/.homonto/catalog/skills/h-wayfinder"
+    "$ROOT/repo/.homonto/catalog/skills/handoff"
+    "$ROOT/repo/.homonto/catalog/skills/homonto"
+    "$ROOT/repo/.homonto/catalog/skills/to"
+    "$ROOT/repo/.homonto/catalog/skills/to-do"
+    "$ROOT/repo/.homonto/catalog/skills/to-done"
+    "$ROOT/repo/.homonto/catalog/skills/to-no-slop"
+    "$ROOT/repo/.homonto/catalog/skills/to-plan"
+    "$ROOT/repo/docs"
+  noBash: true
+  noDialogs: true
+  noSpawn: true
+  readOnly: true
+  scoped: true
+-- repo/.homonto/catalog/subagents/h-analyst.md (frontmatter) --
+name: h-analyst
+description: Analyze requirements, ticket scope, root causes, impact, dependencies, PR feedback or conflict intent from supplied evidence. Return cited advice to the coordinator. Read-only.
+mode: subagent
+# Neutral capability intent rendered by internal/agentfm (ADR 0035): the
+# analyst denies edits and shell commands. The coordinator supplies authoritative
+# context; supporting web research grants no workspace write handle.
+# The installer picks its model ([subagents.h-analyst.<tool>]).
+homonto:
+  steps: 120
+  read_only: true
+  bash: false
+  network: true
+  dialogs: false
+  spawn: []
+-- repo/.homonto/catalog/subagents/h-review.antigravity.md (frontmatter) --
+name: "h-review"
+description: Use to review a GitHub pull request from a supplied context packet — metadata, diff, linked issues, checks, and existing review threads — and return candidate findings in priority order for the coordinator to verify. Read-only, so several may run concurrently — one per PR in a batch, or a second on one PR's independent high-risk question.
+mainAgent: false
+subagent: true
+tools: [read_file, send_message, search_web]
+homonto_policy (decoded):
+  external:
+    "$ROOT/home/.gemini/config/skills/handoff"
+    "$ROOT/repo/.agents/skills/h-address-feedback"
+    "$ROOT/repo/.agents/skills/h-address-feedback-batch"
+    "$ROOT/repo/.agents/skills/h-analysis"
+    "$ROOT/repo/.agents/skills/h-grill"
+    "$ROOT/repo/.agents/skills/h-resolve-conflicts"
+    "$ROOT/repo/.agents/skills/h-resolve-ticket"
+    "$ROOT/repo/.agents/skills/h-review-batch"
+    "$ROOT/repo/.agents/skills/h-review-pr"
+    "$ROOT/repo/.agents/skills/h-spec"
+    "$ROOT/repo/.agents/skills/h-spike-ticket"
+    "$ROOT/repo/.agents/skills/h-tickets"
+    "$ROOT/repo/.agents/skills/h-wayfinder"
+    "$ROOT/repo/.agents/skills/homonto"
+    "$ROOT/repo/.agents/skills/to"
+    "$ROOT/repo/.agents/skills/to-do"
+    "$ROOT/repo/.agents/skills/to-done"
+    "$ROOT/repo/.agents/skills/to-no-slop"
+    "$ROOT/repo/.agents/skills/to-plan"
+    "$ROOT/repo/.homonto/catalog/skills/h-address-feedback"
+    "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch"
+    "$ROOT/repo/.homonto/catalog/skills/h-analysis"
     "$ROOT/repo/.homonto/catalog/skills/h-grill"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket"
@@ -305,78 +384,13 @@ homonto_policy (decoded):
   scoped: true
 -- repo/.homonto/catalog/subagents/h-review.md (frontmatter) --
 name: h-review
-description: Use to review a GitHub pull request from a supplied context packet — metadata, diff, linked issues, checks, and existing review threads — and report findings ranked by severity. Read-only, so several may run concurrently — across PRs, or on one PR with a distinct lens each.
+description: Use to review a GitHub pull request from a supplied context packet — metadata, diff, linked issues, checks, and existing review threads — and return candidate findings in priority order for the coordinator to verify. Read-only, so several may run concurrently — one per PR in a batch, or a second on one PR's independent high-risk question.
 mode: subagent
 # Neutral capability intent rendered by internal/agentfm (ADR 0035): the
 # reviewer denies edits and shell commands, spawns nothing, and receives the
 # full context packet from its coordinator — it never touches GitHub itself,
 # so concurrent reviews cannot mutate the workspace or post anything. The
 # installer picks its model ([subagents.h-review.<tool>]).
-homonto:
-  steps: 120
-  read_only: true
-  bash: false
-  network: true
-  dialogs: false
-  spawn: []
--- repo/.homonto/catalog/subagents/h-spike.antigravity.md (frontmatter) --
-name: "h-spike"
-description: Research a project ticket or open question read-only. Investigate the codebase against a supplied packet and return findings, candidate code paths, unknowns, risks, and a workflow recommendation.
-mainAgent: false
-subagent: true
-tools: [read_file, send_message, search_web]
-homonto_policy (decoded):
-  external:
-    "$ROOT/home/.gemini/config/skills/handoff"
-    "$ROOT/repo/.agents/skills/h-address-feedback"
-    "$ROOT/repo/.agents/skills/h-address-feedback-batch"
-    "$ROOT/repo/.agents/skills/h-grill"
-    "$ROOT/repo/.agents/skills/h-resolve-conflicts"
-    "$ROOT/repo/.agents/skills/h-resolve-ticket"
-    "$ROOT/repo/.agents/skills/h-review-batch"
-    "$ROOT/repo/.agents/skills/h-review-pr"
-    "$ROOT/repo/.agents/skills/h-spec"
-    "$ROOT/repo/.agents/skills/h-spike-ticket"
-    "$ROOT/repo/.agents/skills/h-tickets"
-    "$ROOT/repo/.agents/skills/h-wayfinder"
-    "$ROOT/repo/.agents/skills/homonto"
-    "$ROOT/repo/.agents/skills/to"
-    "$ROOT/repo/.agents/skills/to-do"
-    "$ROOT/repo/.agents/skills/to-done"
-    "$ROOT/repo/.agents/skills/to-no-slop"
-    "$ROOT/repo/.agents/skills/to-plan"
-    "$ROOT/repo/.homonto/catalog/skills/h-address-feedback"
-    "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch"
-    "$ROOT/repo/.homonto/catalog/skills/h-grill"
-    "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts"
-    "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket"
-    "$ROOT/repo/.homonto/catalog/skills/h-review-batch"
-    "$ROOT/repo/.homonto/catalog/skills/h-review-pr"
-    "$ROOT/repo/.homonto/catalog/skills/h-spec"
-    "$ROOT/repo/.homonto/catalog/skills/h-spike-ticket"
-    "$ROOT/repo/.homonto/catalog/skills/h-tickets"
-    "$ROOT/repo/.homonto/catalog/skills/h-wayfinder"
-    "$ROOT/repo/.homonto/catalog/skills/handoff"
-    "$ROOT/repo/.homonto/catalog/skills/homonto"
-    "$ROOT/repo/.homonto/catalog/skills/to"
-    "$ROOT/repo/.homonto/catalog/skills/to-do"
-    "$ROOT/repo/.homonto/catalog/skills/to-done"
-    "$ROOT/repo/.homonto/catalog/skills/to-no-slop"
-    "$ROOT/repo/.homonto/catalog/skills/to-plan"
-    "$ROOT/repo/docs"
-  noBash: true
-  noDialogs: true
-  noSpawn: true
-  readOnly: true
-  scoped: true
--- repo/.homonto/catalog/subagents/h-spike.md (frontmatter) --
-name: h-spike
-description: Research a project ticket or open question read-only. Investigate the codebase against a supplied packet and return findings, candidate code paths, unknowns, risks, and a workflow recommendation.
-mode: subagent
-# Neutral capability intent rendered by internal/agentfm (ADR 0035): the
-# spiker denies edits and shell commands. The coordinator supplies authoritative
-# ticket context; supporting web research grants no workspace write handle.
-# The installer picks its model ([subagents.h-spike.<tool>]).
 homonto:
   steps: 120
   read_only: true
@@ -682,6 +696,7 @@ homonto_policy (decoded):
     "$ROOT/home/.gemini/config/skills/handoff"
     "$ROOT/repo/.agents/skills/h-address-feedback"
     "$ROOT/repo/.agents/skills/h-address-feedback-batch"
+    "$ROOT/repo/.agents/skills/h-analysis"
     "$ROOT/repo/.agents/skills/h-grill"
     "$ROOT/repo/.agents/skills/h-resolve-conflicts"
     "$ROOT/repo/.agents/skills/h-resolve-ticket"
@@ -699,6 +714,7 @@ homonto_policy (decoded):
     "$ROOT/repo/.agents/skills/to-plan"
     "$ROOT/repo/.homonto/catalog/skills/h-address-feedback"
     "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch"
+    "$ROOT/repo/.homonto/catalog/skills/h-analysis"
     "$ROOT/repo/.homonto/catalog/skills/h-grill"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket"
@@ -718,8 +734,8 @@ homonto_policy (decoded):
     "$ROOT/repo/docs"
   scoped: true
   spawn:
+    "h-analyst"
     "h-review"
-    "h-spike"
     "to-explorer"
     "to-implementer"
     "to-reviewer"
@@ -738,7 +754,7 @@ homonto:
   dialogs: true
   read_only: false
   network: true
-  spawn: [onto-implementer, onto-explorer, onto-reviewer, onto-skeptic, to-implementer, to-explorer, to-reviewer, to-skeptic, no-implementer, no-reviewer, no-skeptic, h-spike, h-review]
+  spawn: [onto-implementer, onto-explorer, onto-reviewer, onto-skeptic, to-implementer, to-explorer, to-reviewer, to-skeptic, no-implementer, no-reviewer, no-skeptic, h-analyst, h-review]
   # Trusted general shell, not a script sandbox. Exceptions match requests only.
   bash_default: allow
   bash_ask: [
@@ -777,6 +793,7 @@ homonto_policy (decoded):
     "$ROOT/home/.gemini/config/skills/handoff"
     "$ROOT/repo/.agents/skills/h-address-feedback"
     "$ROOT/repo/.agents/skills/h-address-feedback-batch"
+    "$ROOT/repo/.agents/skills/h-analysis"
     "$ROOT/repo/.agents/skills/h-grill"
     "$ROOT/repo/.agents/skills/h-resolve-conflicts"
     "$ROOT/repo/.agents/skills/h-resolve-ticket"
@@ -794,6 +811,7 @@ homonto_policy (decoded):
     "$ROOT/repo/.agents/skills/to-plan"
     "$ROOT/repo/.homonto/catalog/skills/h-address-feedback"
     "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch"
+    "$ROOT/repo/.homonto/catalog/skills/h-analysis"
     "$ROOT/repo/.homonto/catalog/skills/h-grill"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket"
@@ -1307,6 +1325,7 @@ homonto_policy (decoded):
     "$ROOT/home/.gemini/config/skills/handoff"
     "$ROOT/repo/.agents/skills/h-address-feedback"
     "$ROOT/repo/.agents/skills/h-address-feedback-batch"
+    "$ROOT/repo/.agents/skills/h-analysis"
     "$ROOT/repo/.agents/skills/h-grill"
     "$ROOT/repo/.agents/skills/h-resolve-conflicts"
     "$ROOT/repo/.agents/skills/h-resolve-ticket"
@@ -1324,6 +1343,7 @@ homonto_policy (decoded):
     "$ROOT/repo/.agents/skills/to-plan"
     "$ROOT/repo/.homonto/catalog/skills/h-address-feedback"
     "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch"
+    "$ROOT/repo/.homonto/catalog/skills/h-analysis"
     "$ROOT/repo/.homonto/catalog/skills/h-grill"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket"
@@ -1410,6 +1430,7 @@ homonto_policy (decoded):
     "$ROOT/home/.gemini/config/skills/handoff"
     "$ROOT/repo/.agents/skills/h-address-feedback"
     "$ROOT/repo/.agents/skills/h-address-feedback-batch"
+    "$ROOT/repo/.agents/skills/h-analysis"
     "$ROOT/repo/.agents/skills/h-grill"
     "$ROOT/repo/.agents/skills/h-resolve-conflicts"
     "$ROOT/repo/.agents/skills/h-resolve-ticket"
@@ -1427,6 +1448,7 @@ homonto_policy (decoded):
     "$ROOT/repo/.agents/skills/to-plan"
     "$ROOT/repo/.homonto/catalog/skills/h-address-feedback"
     "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch"
+    "$ROOT/repo/.homonto/catalog/skills/h-analysis"
     "$ROOT/repo/.homonto/catalog/skills/h-grill"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket"
@@ -1475,6 +1497,7 @@ homonto_policy (decoded):
     "$ROOT/home/.gemini/config/skills/handoff"
     "$ROOT/repo/.agents/skills/h-address-feedback"
     "$ROOT/repo/.agents/skills/h-address-feedback-batch"
+    "$ROOT/repo/.agents/skills/h-analysis"
     "$ROOT/repo/.agents/skills/h-grill"
     "$ROOT/repo/.agents/skills/h-resolve-conflicts"
     "$ROOT/repo/.agents/skills/h-resolve-ticket"
@@ -1492,6 +1515,7 @@ homonto_policy (decoded):
     "$ROOT/repo/.agents/skills/to-plan"
     "$ROOT/repo/.homonto/catalog/skills/h-address-feedback"
     "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch"
+    "$ROOT/repo/.homonto/catalog/skills/h-analysis"
     "$ROOT/repo/.homonto/catalog/skills/h-grill"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket"
@@ -1559,6 +1583,7 @@ antigravity projplugin.rules {"kind":"direct"}
 antigravity setting.theme {"kind":"direct"}
 antigravity skill.h-address-feedback {"kind":"direct"}
 antigravity skill.h-address-feedback-batch {"kind":"direct"}
+antigravity skill.h-analysis {"kind":"direct"}
 antigravity skill.h-grill {"kind":"direct"}
 antigravity skill.h-resolve-conflicts {"kind":"direct"}
 antigravity skill.h-resolve-ticket {"kind":"direct"}
@@ -1575,8 +1600,8 @@ antigravity skill.to-do {"kind":"direct"}
 antigravity skill.to-done {"kind":"direct"}
 antigravity skill.to-no-slop {"kind":"direct"}
 antigravity skill.to-plan {"kind":"direct"}
+antigravity subagent.h-analyst {"kind":"direct"}
 antigravity subagent.h-review {"kind":"direct"}
-antigravity subagent.h-spike {"kind":"direct"}
 antigravity subagent.homonto {"kind":"direct"}
 antigravity subagent.to-explorer {"kind":"direct"}
 antigravity subagent.to-implementer {"kind":"direct"}

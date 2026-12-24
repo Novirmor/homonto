@@ -45,7 +45,9 @@ request to pause.
    ```
 
 4. Trace every in-scope criterion to a ticket and every ticket back to a
-   requirement. Remove duplicates and incidental sequencing. Validate all
+   requirement. Remove duplicates and incidental sequencing. If a dependency
+   is unclear, give `h-analyst` the affected slices and criteria and ask what
+   would prevent independent delivery or verification. Validate all
    blocker references, including external ones. Reject self-links, cycles
    and missing prerequisites before writing. Order prerequisites first;
    use stable order among independent items. Report parallel opportunities.

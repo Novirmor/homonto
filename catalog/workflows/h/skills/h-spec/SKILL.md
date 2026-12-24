@@ -18,6 +18,9 @@ or a request to pause.
    check unresolved children and uncertainties. For a revision, read the
    existing spec and preserve stable criterion IDs, history and unrelated
    sections. Check current behavior against code and tests where available.
+   If a disputed behavior or constraint affects an acceptance criterion,
+   ask `h-analyst` to reconcile the relevant sources for that criterion.
+   Check its citations and keep unsettled product choices open.
 2. Write from the affected person's perspective. Include only decisions
    supported by the evidence. Separate requirements from proposed solutions.
    Cover important failure, permission, migration and compatibility cases

@@ -118,13 +118,14 @@ func TestExtractedWorkflowPoliciesMaterialize(t *testing.T) {
 			files := []string{"homonto/references/execution.md", "homonto/references/workflow-selection.md", "homonto/references/autonomy.md", "homonto/references/debugging.md", "homonto/references/review-triage.md"}
 			switch workflow {
 			case "h":
-				// Planning and feedback must resolve their shared instructions
+				// Planning, review and feedback must resolve their shared instructions
 				// even when neither an engine nor standalone grilling is installed.
 				files = append(files,
 					"h-grill/SKILL.md", "h-grill/references/interview.md", "h-wayfinder/SKILL.md",
 					"h-spec/SKILL.md", "h-spec/references/planning.md", "h-tickets/SKILL.md",
 					"h-spike-ticket/SKILL.md", "h-spike-ticket/references/tickets.md",
 					"h-resolve-ticket/references/autonomy.md", "h-review-pr/SKILL.md",
+					"h-review-batch/SKILL.md", "h-review-pr/references/review-protocol.md",
 					"h-address-feedback/SKILL.md", "h-address-feedback-batch/SKILL.md")
 			case "onto":
 				files = append(files, "onto/references/delivery.md", "onto/SKILL.md", "onto-open/SKILL.md", "onto-design/SKILL.md", "onto-verify/SKILL.md", "onto-verify/references/adversarial.md", "onto-close/SKILL.md")

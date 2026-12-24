@@ -31,11 +31,11 @@ head. A failed review is not evidence that a PR has no actionable feedback.
 ## Relationship and execution
 
 Before implementing, ask whether the selected changes are independent or
-connected unless the user already made that clear. For connected changes, ask
-for missing dependency or ordering information when it cannot be established
-from the PRs; distinguish a shared goal from an actual branch dependency.
-Inspect base/head relationships and relevant cross-PR context rather than
-assuming the user's answer proves a particular dependency.
+connected unless the user already made that clear. For connected changes,
+inspect base/head relationships and cross-PR context; a shared goal does not
+prove a branch dependency. If a dependency could change fix order and remains
+unclear, ask `h-analyst` to trace it using the affected feedback and pinned
+diffs. Verify the evidence and ask the user about any remaining ordering gaps.
 
 For independent changes, handle each PR separately. For connected changes,
 establish a dependency order, consider shared intent and interactions when

@@ -79,7 +79,7 @@ if the dialog is unavailable or dismissed, preserve state and report the pending
    result and `git diff --name-only --diff-filter=U -z`; distinguish expected
    conflicts from failed prerequisites. Read the merge base, both parents' intent,
    nearby code and relevant history for each conflict, including renames/deletions,
-   binary files, submodules and generated files. Use `h-spike` for bounded
+   binary files, submodules and generated files. Use `h-analyst` for bounded
    read-only discovery when intent or impact is unclear; supply pinned context
    and exact questions, and run its requested Git probes as coordinator.
    Never blanket-select ours/theirs or run repository-wide formatting/regeneration.

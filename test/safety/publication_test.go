@@ -76,8 +76,10 @@ func (h *host) Destination(x hostruntime.Transport, t hostruntime.Target, _ host
 	if _, err := x.Run([]string{"fakecli", "view", t.URL}, nil); err != nil {
 		return hostruntime.Snapshot{}, err
 	}
-	return hostruntime.Snapshot{ID: hostruntime.NumberID(t.Number), Number: t.Number, State: h.state, Title: "t",
-		UpdatedAt: "2026-12-01T00:00:00Z", BaseOID: oid, HeadOID: h.head}, nil
+	return hostruntime.Snapshot{
+		ID: hostruntime.NumberID(t.Number), Number: t.Number, State: h.state, Title: "t",
+		UpdatedAt: "2026-12-01T00:00:00Z", BaseOID: oid, HeadOID: h.head,
+	}, nil
 }
 
 func (*host) CanonicalURL(t hostruntime.Target, _ string) string { return t.URL }
@@ -232,14 +234,20 @@ func (k *desk) answer(session, callID string, d draftView, label string, mutate 
 		if err := k.svc.QuestionAsked(session, callID, asked); err != nil {
 			k.t.Fatalf("question asked: %v", err)
 		}
-		k.svc.QuestionAnswered(session, callID, map[string]any{"questions": asked["questions"],
-			"answers": map[string]any{q.Question: label}})
+		k.svc.QuestionAnswered(session, callID, map[string]any{
+			"questions": asked["questions"],
+			"answers":   map[string]any{q.Question: label},
+		})
 	case hostruntime.DialectOpenCode:
 		k.svc.QuestionBefore(session, callID, asked)
-		k.svc.OpenCodeEvent("question.asked", map[string]any{"id": "que_" + callID, "sessionID": session,
-			"questions": asked["questions"], "tool": map[string]any{"messageID": "msg", "callID": callID}})
-		k.svc.OpenCodeEvent("question.replied", map[string]any{"sessionID": session, "requestID": "que_" + callID,
-			"answers": []any{[]any{label}}})
+		k.svc.OpenCodeEvent("question.asked", map[string]any{
+			"id": "que_" + callID, "sessionID": session,
+			"questions": asked["questions"], "tool": map[string]any{"messageID": "msg", "callID": callID},
+		})
+		k.svc.OpenCodeEvent("question.replied", map[string]any{
+			"sessionID": session, "requestID": "que_" + callID,
+			"answers": []any{[]any{label}},
+		})
 	}
 }
 

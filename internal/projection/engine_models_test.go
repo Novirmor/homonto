@@ -42,7 +42,7 @@ model = "provider/workflow-review"
 [subagents.to-explorer.opencode]
 model = "provider/override"
 `
-	if err := os.WriteFile(filepath.Join(repo, "homonto.toml"), []byte(doc), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(repo, "homonto.toml"), []byte(doc), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	e := buildEngine(t, home, repo)
@@ -63,7 +63,7 @@ model = "provider/override"
 		}
 	}
 	updated := strings.Replace(doc, "variant = \"low\"", "variant = \"medium\"", 1)
-	if err := os.WriteFile(filepath.Join(repo, "homonto.toml"), []byte(updated), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(repo, "homonto.toml"), []byte(updated), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	e2 := buildEngine(t, home, repo)
@@ -100,7 +100,7 @@ model = "provider/to-writer"
 [subagents.onto-skeptic.opencode]
 model = "provider/onto-skeptic"
 `
-	if err := os.WriteFile(filepath.Join(repo, "homonto.toml"), []byte(doc), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(repo, "homonto.toml"), []byte(doc), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	e := buildEngine(t, home, repo)

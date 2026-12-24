@@ -124,10 +124,10 @@ func TestPluginOwnershipAndRuntimeDiagnostics(t *testing.T) {
 	}
 	write := func(path, data string) {
 		t.Helper()
-		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(path, []byte(data), 0644); err != nil {
+		if err := os.WriteFile(path, []byte(data), 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}

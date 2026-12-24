@@ -129,8 +129,10 @@ func runOpenCode(h *harness.Home, model, key, agent, prompt string) (transcript,
 		}
 		switch e.Type {
 		case "tool_use":
-			tr.Calls = append(tr.Calls, call{Tool: e.Part.Tool, Input: e.Part.State.Input,
-				Failed: e.Part.State.Status == "error", Output: e.Part.State.Output + e.Part.State.Error})
+			tr.Calls = append(tr.Calls, call{
+				Tool: e.Part.Tool, Input: e.Part.State.Input,
+				Failed: e.Part.State.Status == "error", Output: e.Part.State.Output + e.Part.State.Error,
+			})
 		case "text":
 			tr.Final = e.Part.Text
 		case "error":

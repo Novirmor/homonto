@@ -131,7 +131,7 @@ func TestReviewRecoveryValidatesPendingSource(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.MkdirAll(filepath.Dir(archive), 0755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(archive), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.Rename(changeDir, archive); err != nil {
@@ -348,7 +348,7 @@ func TestReviewNewRefusesRetainedRegistryGeneration(t *testing.T) {
 		t.Fatal(err)
 	}
 	archive := filepath.Join(l.WorkflowRoot, "changes", "archive", "2026-09-07-retained")
-	if err := os.MkdirAll(filepath.Dir(archive), 0755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(archive), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.Rename(active, archive); err != nil {

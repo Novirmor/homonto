@@ -32,7 +32,7 @@ func explicitWorkspaceMode(t *testing.T, mode string) workspace.Layout {
 		commitAll(t, dir, "base "+alias)
 	}
 	writeFile(t, filepath.Join(root, "homonto.toml"), fmt.Sprintf("schema_version = 2\n[engines.onto]\nsource='builtin:onto'\nscope='project'\n[workflow]\nroot='records/deep/tree'\ngit=%q\n[worktrees]\ndir='execution'\n[repos]\na='source-a'\nb='source-b'\n", mode))
-	if err := os.MkdirAll(filepath.Join(root, ".homonto", "catalog", "skills", "onto"), 0755); err != nil {
+	if err := os.MkdirAll(filepath.Join(root, ".homonto", "catalog", "skills", "onto"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	l, err := workspace.LoadRoot(root)
@@ -40,7 +40,7 @@ func explicitWorkspaceMode(t *testing.T, mode string) workspace.Layout {
 		t.Fatal(err)
 	}
 	if mode == "existing" {
-		if err := os.MkdirAll(l.WorkflowRoot, 0755); err != nil {
+		if err := os.MkdirAll(l.WorkflowRoot, 0o755); err != nil {
 			t.Fatal(err)
 		}
 		records := filepath.Join(root, "records")
@@ -284,7 +284,7 @@ func TestExplicitSingleRepoSelection(t *testing.T) {
 		t.Fatal(err)
 	}
 	archive := filepath.Join(l.WorkflowRoot, "changes", "archive", "2026-09-07-single")
-	if err := os.MkdirAll(filepath.Dir(archive), 0755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(archive), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.Rename(changeDir, archive); err != nil {

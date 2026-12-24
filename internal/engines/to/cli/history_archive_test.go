@@ -18,9 +18,12 @@ func TestManagedTerminalUsesPreparedDateAcrossMidnight(t *testing.T) {
 		operation, phase string
 		reuse            bool
 	}{
-		{"done", "do", false}, {"abandon", "plan", false},
-		{"bypass", "abandoned", false}, {"bypass", "done", true},
-		{"done", "done", true}, {"abandon", "abandoned", true},
+		{"done", "do", false},
+		{"abandon", "plan", false},
+		{"bypass", "abandoned", false},
+		{"bypass", "done", true},
+		{"done", "done", true},
+		{"abandon", "abandoned", true},
 	} {
 		t.Run(tc.operation+"/"+tc.phase, func(t *testing.T) {
 			l := explicitScopeWorkspace(t, "managed")

@@ -408,8 +408,10 @@ func TestApprovalShowsTheStagedText(t *testing.T) {
 	f := newFixture(t)
 	c := &fakeCall{session: "s1"}
 	body := "### Zażółć\n\n- `a < b` & \"quoted\"\n- C:\\src\n"
-	review := InputItem{Kind: KindPRReview, URL: "fake://host.example/team/app/change/2",
-		Body: body, BaseOID: fakeOID, HeadOID: fakeOID, ReviewEvent: EventRequestChanges}
+	review := InputItem{
+		Kind: KindPRReview, URL: "fake://host.example/team/app/change/2",
+		Body: body, BaseOID: fakeOID, HeadOID: fakeOID, ReviewEvent: EventRequestChanges,
+	}
 	const issue = "fake://host.example/team/app/issue/1"
 	followUp := issueComment("Follow-up.")
 	d := f.stage(c, issueItem, followUp, marshal(review, false))

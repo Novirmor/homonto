@@ -121,10 +121,13 @@ func TestQuestionCorrelationRejectsAmbiguousEvidence(t *testing.T) {
 	const yes = `{"toolCallId":"tc-99","answers":{"Publish?":"Publish (d1)"}}` + "\n"
 	const no = `{"toolCallId":"tc-99","response":{"answers":{"Publish?":"Decline"}}}` + "\n"
 	for _, tc := range []struct{ data, want string }{
-		{other + no, "Decline"}, {other, ""}, {yes + no, ""}, {yes + "{", ""},
+		{other + no, "Decline"},
+		{other, ""},
+		{yes + no, ""},
+		{yes + "{", ""},
 		{`{"toolCallId":"tc-99","answers":{"Publish?":"Publish (d1)"},"response":{"answers":{"Publish?":"Decline"}}}`, ""},
 	} {
-		if err := os.WriteFile(tr, []byte(tc.data), 0600); err != nil {
+		if err := os.WriteFile(tr, []byte(tc.data), 0o600); err != nil {
 			t.Fatal(err)
 		}
 		if got := readTranscriptAnswers(tr, "tc-99")["Publish?"]; got != tc.want {
@@ -137,7 +140,7 @@ func TestNativeRootAndToolEnvelopes(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
 	policy := agentfm.EncodeAntigravityPolicy(agentfm.AntigravityPolicy{Coordinator: true})
-	if err := os.WriteFile(filepath.Join(dir, "homonto.md"), []byte("---\nhomonto_policy: "+policy+"\n---\n"), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "homonto.md"), []byte("---\nhomonto_policy: "+policy+"\n---\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	var seen []hostruntime.HookEvent

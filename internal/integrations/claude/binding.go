@@ -101,8 +101,10 @@ func (b Binding) HookCommand() string {
 const PolicyMatcher = "Bash|Read|Glob|Grep|LS|Edit|Write|MultiEdit|NotebookEdit|Agent|Task|AskUserQuestion|mcp__homonto__.*"
 
 // runtimeEvents are the hook events the workflow runtime observes.
-var runtimeEvents = []string{"SessionStart", "UserPromptSubmit", "PostToolUse", "PostToolUseFailure",
-	"PermissionRequest", "PermissionDenied", "SubagentStop", "Stop", "SessionEnd"}
+var runtimeEvents = []string{
+	"SessionStart", "UserPromptSubmit", "PostToolUse", "PostToolUseFailure",
+	"PermissionRequest", "PermissionDenied", "SubagentStop", "Stop", "SessionEnd",
+}
 
 func hookGroup(matcher, command string) []any {
 	group := map[string]any{"hooks": []any{map[string]any{"type": "command", "command": command}}}

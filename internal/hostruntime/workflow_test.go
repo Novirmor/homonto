@@ -40,8 +40,10 @@ func sampleSnapshot(changes ...SnapshotChange) WorkflowSnapshot {
 }
 
 func sampleChange(name string) SnapshotChange {
-	return SnapshotChange{Identity: "id-" + name, Status: "active", Path: "docs/changes/" + name, Workflow: "onto", Name: name,
-		Phase: "build", TasksCompleted: 1, TasksTotal: 2, Pending: []string{"verify"}}
+	return SnapshotChange{
+		Identity: "id-" + name, Status: "active", Path: "docs/changes/" + name, Workflow: "onto", Name: name,
+		Phase: "build", TasksCompleted: 1, TasksTotal: 2, Pending: []string{"verify"},
+	}
 }
 
 // The context text, continuation policy and truncation are pinned to what
@@ -61,8 +63,11 @@ func TestRenderContextMatchesOpenCodeGolden(t *testing.T) {
 		sampleSnapshot(sampleChange("a"), sampleChange("b"), sampleChange("c"), sampleChange("d"), long),
 		sampleSnapshot(foreign, unsafe, SnapshotChange{Identity: "t", Status: "completed", Path: "p", Workflow: "to", Name: "t", Phase: "done", Pending: []string{}}),
 		{ConfigPath: testConfig, Changes: []SnapshotChange{}, Findings: []SnapshotFinding{
-			{Workflow: "onto", Change: "one", Message: "bad <state> & \"quotes\""}, {Workflow: "to", Message: "m2"},
-			{Workflow: "to", Message: "m3"}, {Workflow: "to", Message: strings.Repeat("é", 900)}}},
+			{Workflow: "onto", Change: "one", Message: "bad <state> & \"quotes\""},
+			{Workflow: "to", Message: "m2"},
+			{Workflow: "to", Message: "m3"},
+			{Workflow: "to", Message: strings.Repeat("é", 900)},
+		}},
 	}
 	bounded := [][2]any{{"short", 100}, {strings.Repeat("ü", 200), 100}, {strings.Repeat("a", 500), 80}}
 	golden := filepath.Join("testdata", "render-golden.json")
@@ -210,6 +215,7 @@ func (f *readCall) Run(argv []string, _ *string, _ time.Duration) (string, error
 	f.argv = append(f.argv, argv)
 	return f.output, f.err
 }
+
 func (f *readCall) Ask(permission string, _ []string, metadata map[string]any) error {
 	f.asked = append(f.asked, permission+":"+metadata["tool"].(string))
 	return nil

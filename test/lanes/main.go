@@ -34,8 +34,10 @@ const (
 var lanes = []string{"unit", "projection", "engine", "safety", "compat", "evals"}
 
 // skipDirs are never searched for test files.
-var skipDirs = map[string]bool{".git": true, "testdata": true, ".claude": true, ".codegraph": true,
-	"node_modules": true, "dist": true, "bin": true, ".homonto": true, ".opencode": true}
+var skipDirs = map[string]bool{
+	".git": true, "testdata": true, ".claude": true, ".codegraph": true,
+	"node_modules": true, "dist": true, "bin": true, ".homonto": true, ".opencode": true,
+}
 
 type entry struct {
 	lane, path string

@@ -62,18 +62,22 @@ func permission(t *testing.T, w workspace, agent string) map[string]ocpolicy.Rul
 // Code's own rules in charge).
 func decide(t *testing.T, w workspace, agent string, worker bool, tool string, input map[string]any) string {
 	t.Helper()
-	fields := map[string]any{"session_id": "ses", "hook_event_name": "PreToolUse", "agent_type": agent,
-		"tool_name": tool, "tool_input": input, "cwd": w.repo}
+	fields := map[string]any{
+		"session_id": "ses", "hook_event_name": "PreToolUse", "agent_type": agent,
+		"tool_name": tool, "tool_input": input, "cwd": w.repo,
+	}
 	if worker {
 		fields["agent_id"] = "agent-1"
 	}
 	in, _ := json.Marshal(fields)
 	var out bytes.Buffer
-	deps := claude.HookDeps{AgentDirs: []string{filepath.Join(w.repo, ".claude/agents")}, Coordinator: "homonto",
+	deps := claude.HookDeps{
+		AgentDirs: []string{filepath.Join(w.repo, ".claude/agents")}, Coordinator: "homonto",
 		Snapshot: func(string) (string, error) { return "", errors.New("unused") },
 		Relay: func(string, string, hostruntime.HookEvent) (hostruntime.HookReply, error) {
 			return hostruntime.HookReply{}, nil
-		}}
+		},
+	}
 	if err := claude.RunHook(bytes.NewReader(in), &out, w.config, deps); err != nil {
 		t.Fatal(err)
 	}

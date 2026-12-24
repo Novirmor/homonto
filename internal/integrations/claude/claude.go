@@ -89,6 +89,7 @@ func codecFor(prefix string, st *state.State) structproj.Codec {
 
 // Project keys are homonto's own fixed names; their dots are path separators.
 func projSettingDocPath(key string) string { return strings.TrimPrefix(key, "projsetting.") }
+
 func projMCPDocPath(key string) string {
 	return "mcpServers." + jsonutil.EscapePath(strings.TrimPrefix(key, "projmcp."))
 }
@@ -342,8 +343,10 @@ func (a *Adapter) Describe(c *config.Config) []adapter.ManagedResource {
 	}
 	var out []adapter.ManagedResource
 	add := func(kind, name, key, dst string) {
-		out = append(out, adapter.ManagedResource{Tool: a.Name(), Key: key, Kind: kind, Name: name, Destination: dst,
-			Origin: &state.Origin{Kind: "direct"}})
+		out = append(out, adapter.ManagedResource{
+			Tool: a.Name(), Key: key, Kind: kind, Name: name, Destination: dst,
+			Origin: &state.Origin{Kind: "direct"},
+		})
 	}
 	for k := range a.desiredSettings(c) {
 		add("setting", strings.TrimPrefix(k, "setting."), k, a.settingsFile())

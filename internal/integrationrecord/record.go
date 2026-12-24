@@ -17,8 +17,10 @@ import (
 	"github.com/Novirmor/homonto/internal/fsutil"
 )
 
-const SchemaVersion = 2
-const ExplicitSchemaVersion = 3
+const (
+	SchemaVersion         = 2
+	ExplicitSchemaVersion = 3
+)
 
 const (
 	StatusPending  = "pending"
@@ -229,10 +231,12 @@ func Save(changeDir string, record Record) error {
 	return nil
 }
 
-var mergeReceipt = regexp.MustCompile(`^merge:[0-9a-fA-F]{7,64}$`)
-var unchangedReceipt = regexp.MustCompile(`^unchanged:[0-9a-fA-F]{7,64}$`)
-var canonicalHead = regexp.MustCompile(`^[0-9a-f]{40}$|^[0-9a-f]{64}$`)
-var squashURL = regexp.MustCompile(`^https://github\.com/[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_.][A-Za-z0-9_.-]*/pull/[1-9][0-9]*$`)
+var (
+	mergeReceipt     = regexp.MustCompile(`^merge:[0-9a-fA-F]{7,64}$`)
+	unchangedReceipt = regexp.MustCompile(`^unchanged:[0-9a-fA-F]{7,64}$`)
+	canonicalHead    = regexp.MustCompile(`^[0-9a-f]{40}$|^[0-9a-f]{64}$`)
+	squashURL        = regexp.MustCompile(`^https://github\.com/[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_.][A-Za-z0-9_.-]*/pull/[1-9][0-9]*$`)
+)
 
 func validateReceipt(mode, receipt string) error {
 	if mode == "pr" && strings.HasPrefix(receipt, "squash-pr:") {

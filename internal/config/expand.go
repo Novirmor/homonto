@@ -203,8 +203,10 @@ func (c *Config) expandEntriesForTool(tool, kind string, base []NamedResource, e
 			continue
 		}
 		for _, name := range expertSupport(kind) {
-			nr := NamedResource{Name: name, Resource: Resource{Source: "builtin:" + name, Scope: r.Scope, Targets: r.Targets}, Mode: "link",
-				Origins: []ResourceOrigin{{Kind: "framework", Framework: expert, Provider: expert, Source: "builtin:" + name, Scope: r.Scope}}}
+			nr := NamedResource{
+				Name: name, Resource: Resource{Source: "builtin:" + name, Scope: r.Scope, Targets: r.Targets}, Mode: "link",
+				Origins: []ResourceOrigin{{Kind: "framework", Framework: expert, Provider: expert, Source: "builtin:" + name, Scope: r.Scope}},
+			}
 			if explicitNames[name] {
 				return nil, fmt.Errorf("config: %s %q is declared explicitly and required by expert %q", kind, name, expert)
 			}
@@ -238,6 +240,7 @@ func skillNames(e []catalog.ExpandedSkill) []string {
 	}
 	return out
 }
+
 func commandNames(e []catalog.ExpandedCommand) []string {
 	out := make([]string, len(e))
 	for i, x := range e {
@@ -245,6 +248,7 @@ func commandNames(e []catalog.ExpandedCommand) []string {
 	}
 	return out
 }
+
 func subagentNames(e []catalog.ExpandedSubagent) []string {
 	out := make([]string, len(e))
 	for i, x := range e {

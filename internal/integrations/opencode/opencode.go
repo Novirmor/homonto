@@ -156,6 +156,7 @@ func desiredTUI(c *config.Config) (map[string]string, error) {
 // Document-path mappings for each structured-document namespace. Config-supplied
 // names are escaped so a name with dots/@/|/# addresses the literal key.
 func settingDocPath(key string) string { return jsonutil.EscapePath(trim(key, "setting.")) }
+
 func projSettingDocPath(key string) string {
 	return jsonutil.EscapePath(trim(key, "projsetting."))
 }

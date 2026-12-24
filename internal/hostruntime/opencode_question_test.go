@@ -45,8 +45,10 @@ func (o *openCodeFixture) label(n int) string {
 
 func (o *openCodeFixture) asked(mutate func(map[string]any)) {
 	o.s.QuestionBefore("ses", "call-1", o.question)
-	data := map[string]any{"id": "que_1", "sessionID": "ses", "questions": o.questions(),
-		"tool": map[string]any{"messageID": "msg", "callID": "call-1"}}
+	data := map[string]any{
+		"id": "que_1", "sessionID": "ses", "questions": o.questions(),
+		"tool": map[string]any{"messageID": "msg", "callID": "call-1"},
+	}
 	if mutate != nil {
 		mutate(data)
 	}
@@ -63,8 +65,10 @@ func (o *openCodeFixture) form(mutate func(map[string]any)) {
 	for _, f := range openCodeFormFields(o.s.drafts[o.draftID]) {
 		fields = append(fields, o.args(marshal(f, false)))
 	}
-	form := map[string]any{"id": "frm_1", "sessionID": "ses", "fields": fields,
-		"metadata": map[string]any{"kind": "question", "tool": map[string]any{"messageID": "msg", "id": "call-v2"}}}
+	form := map[string]any{
+		"id": "frm_1", "sessionID": "ses", "fields": fields,
+		"metadata": map[string]any{"kind": "question", "tool": map[string]any{"messageID": "msg", "id": "call-v2"}},
+	}
 	if mutate != nil {
 		mutate(form)
 	}
@@ -120,8 +124,10 @@ func TestOpenCodeQuestionIgnoresTamperedEvents(t *testing.T) {
 	// A question call whose arguments differ never correlates.
 	o := newOpenCodeFixture(t)
 	o.s.QuestionBefore("ses", "call-1", map[string]any{"questions": []any{}})
-	o.s.OpenCodeEvent("question.asked", map[string]any{"id": "que_1", "sessionID": "ses", "questions": o.questions(),
-		"tool": map[string]any{"messageID": "msg", "callID": "call-1"}})
+	o.s.OpenCodeEvent("question.asked", map[string]any{
+		"id": "que_1", "sessionID": "ses", "questions": o.questions(),
+		"tool": map[string]any{"messageID": "msg", "callID": "call-1"},
+	})
 	o.replied(o.label(2))
 	if got := o.status(); got != "pending" {
 		t.Fatalf("uncorrelated call: %s", got)

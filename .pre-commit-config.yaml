@@ -10,9 +10,9 @@ repos:
       - id: check-merge-conflict
   - repo: local
     hooks:
-      - id: gofmt
-        name: gofmt
-        entry: gofmt -l -w
+      - id: gofumpt
+        name: gofumpt
+        entry: golangci-lint fmt
         language: system
         files: \.go$
       - id: golangci-lint

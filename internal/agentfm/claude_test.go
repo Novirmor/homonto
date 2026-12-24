@@ -7,8 +7,10 @@ import (
 
 func TestRenderClaudeReadOnlyReviewer(t *testing.T) {
 	out := mustRender(t, readOnlyReviewer, "claude")
-	for _, want := range []string{"name: onto-reviewer", `model: "opus"`,
-		"disallowedTools: Edit, Write, MultiEdit, NotebookEdit, Bash, Agent, Task, mcp__homonto", "You are a focused code reviewer."} {
+	for _, want := range []string{
+		"name: onto-reviewer", `model: "opus"`,
+		"disallowedTools: Edit, Write, MultiEdit, NotebookEdit, Bash, Agent, Task, mcp__homonto", "You are a focused code reviewer.",
+	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("render lacks %q:\n%s", want, out)
 		}
@@ -136,8 +138,14 @@ func TestWildcardMatch(t *testing.T) {
 		p, s string
 		want bool
 	}{
-		{"*", "", true}, {"git status*", "git status", true}, {"git status*", "git stash", false},
-		{"*;*", "a; b", true}, {"*\n*", "a\nb", true}, {"go ?est", "go test", true}, {"a*b*c", "axxbyyc", true}, {"a*b*c", "axxbyy", false},
+		{"*", "", true},
+		{"git status*", "git status", true},
+		{"git status*", "git stash", false},
+		{"*;*", "a; b", true},
+		{"*\n*", "a\nb", true},
+		{"go ?est", "go test", true},
+		{"a*b*c", "axxbyyc", true},
+		{"a*b*c", "axxbyy", false},
 	} {
 		if got := WildcardMatch(tc.p, tc.s); got != tc.want {
 			t.Errorf("WildcardMatch(%q, %q) = %v", tc.p, tc.s, got)

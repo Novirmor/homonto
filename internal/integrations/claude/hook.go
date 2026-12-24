@@ -114,8 +114,10 @@ func RunHook(in io.Reader, out io.Writer, configPath string, deps HookDeps) erro
 	if input.SessionID == "" || len(input.SessionID) > 256 {
 		return errors.New("hook: missing session id")
 	}
-	ev := hostruntime.HookEvent{Event: input.Event, AgentID: input.AgentID, AgentType: input.AgentType, ToolName: input.ToolName,
-		ToolUseID: input.ToolUseID, ToolInput: input.ToolInput, Response: input.ToolResponse, Reason: input.Reason, Error: input.Error}
+	ev := hostruntime.HookEvent{
+		Event: input.Event, AgentID: input.AgentID, AgentType: input.AgentType, ToolName: input.ToolName,
+		ToolUseID: input.ToolUseID, ToolInput: input.ToolInput, Response: input.ToolResponse, Reason: input.Reason, Error: input.Error,
+	}
 
 	// Coordinator-only tool access (ADR 0047): a worker never reaches the
 	// workflow or hosting tools, whatever its agent file says.
@@ -244,7 +246,8 @@ func writeDecision(out io.Writer, action string) error {
 	}
 	return json.NewEncoder(out).Encode(map[string]any{"hookSpecificOutput": map[string]any{
 		"hookEventName": "PreToolUse", "permissionDecision": action,
-		"permissionDecisionReason": "homonto policy for this agent"}})
+		"permissionDecisionReason": "homonto policy for this agent",
+	}})
 }
 
 func joinContext(blocks []string) string { return strings.Join(blocks, "\n\n") }

@@ -40,7 +40,7 @@ tasks:
 
   fmt:
     desc: Format Go sources in place
-    cmd: gofmt -w .
+    cmd: golangci-lint fmt ./...
 
   vet:
     desc: go vet

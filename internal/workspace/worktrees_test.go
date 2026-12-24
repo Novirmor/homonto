@@ -122,8 +122,10 @@ func TestWorktreeMultiRepoDirtyOriginalsUnchanged(t *testing.T) {
 		wtGit(t, dir, "add", "tracked")
 		wtWrite(t, filepath.Join(dir, "tracked"), "unstaged original\n")
 		wtWrite(t, filepath.Join(dir, "untracked"), "original untracked\n")
-		before[alias] = snapshot{string(wtRead(t, filepath.Join(dir, ".git", "index"))), string(wtRead(t, filepath.Join(dir, "tracked"))),
-			wtGit(t, dir, "rev-parse", "HEAD"), wtGit(t, dir, "symbolic-ref", "HEAD"), wtGit(t, dir, "status", "--porcelain=v1", "-uall")}
+		before[alias] = snapshot{
+			string(wtRead(t, filepath.Join(dir, ".git", "index"))), string(wtRead(t, filepath.Join(dir, "tracked"))),
+			wtGit(t, dir, "rev-parse", "HEAD"), wtGit(t, dir, "symbolic-ref", "HEAD"), wtGit(t, dir, "status", "--porcelain=v1", "-uall"),
+		}
 	}
 	a := wtCreate(t, l, "onto", "a", "main")
 	b := wtCreate(t, l, "onto", "b", "develop")
@@ -134,8 +136,10 @@ func TestWorktreeMultiRepoDirtyOriginalsUnchanged(t *testing.T) {
 		t.Fatal("base refs were not frozen to commits")
 	}
 	for alias, dir := range l.Repos {
-		got := snapshot{string(wtRead(t, filepath.Join(dir, ".git", "index"))), string(wtRead(t, filepath.Join(dir, "tracked"))),
-			wtGit(t, dir, "rev-parse", "HEAD"), wtGit(t, dir, "symbolic-ref", "HEAD"), wtGit(t, dir, "status", "--porcelain=v1", "-uall")}
+		got := snapshot{
+			string(wtRead(t, filepath.Join(dir, ".git", "index"))), string(wtRead(t, filepath.Join(dir, "tracked"))),
+			wtGit(t, dir, "rev-parse", "HEAD"), wtGit(t, dir, "symbolic-ref", "HEAD"), wtGit(t, dir, "status", "--porcelain=v1", "-uall"),
+		}
 		if got != before[alias] {
 			t.Fatalf("original %s changed: before %+v, after %+v", alias, before[alias], got)
 		}

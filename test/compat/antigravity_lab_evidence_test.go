@@ -46,8 +46,10 @@ func worker(name string) string {
 }
 
 func observe(in antigravity.HookInput) observation {
-	o := observation{Root: label(in.RootConversationID), Conversation: label(in.ConversationID), Failed: in.Error != "",
-		AgentID: label(in.AgentID), Role: worker(in.AgentType)}
+	o := observation{
+		Root: label(in.RootConversationID), Conversation: label(in.ConversationID), Failed: in.Error != "",
+		AgentID: label(in.AgentID), Role: worker(in.AgentType),
+	}
 	switch in.Event {
 	case "SessionStart", "PreInvocation", "PreToolUse", "PostToolUse", "Stop":
 		o.Event = in.Event
@@ -131,17 +133,23 @@ func TestAntigravityLabEvidence(t *testing.T) {
 	const a = "11111111-1111-1111-1111-111111111111"
 	const b = "22222222-2222-2222-2222-222222222222"
 	dispatch := func(call, target, result string) observation {
-		in := antigravity.HookInput{Event: "PreToolUse", RootConversationID: "root", ConversationID: "root",
-			ToolCall: &antigravity.ToolCall{ID: call, Name: "invoke_subagent",
-				Args: json.RawMessage(`{"TypeName":"` + target + `","Prompt":"private"}`)}}
+		in := antigravity.HookInput{
+			Event: "PreToolUse", RootConversationID: "root", ConversationID: "root",
+			ToolCall: &antigravity.ToolCall{
+				ID: call, Name: "invoke_subagent",
+				Args: json.RawMessage(`{"TypeName":"` + target + `","Prompt":"private"}`),
+			},
+		}
 		if result != "" {
 			in.Event, in.Result = "PostToolUse", &result
 		}
 		return observe(in)
 	}
 	read := func(id string) observation {
-		return observe(antigravity.HookInput{Event: "PreToolUse", RootConversationID: "root", ConversationID: id,
-			ToolCall: &antigravity.ToolCall{Name: "read_file"}})
+		return observe(antigravity.HookInput{
+			Event: "PreToolUse", RootConversationID: "root", ConversationID: id,
+			ToolCall: &antigravity.ToolCall{Name: "read_file"},
+		})
 	}
 	// Child hooks may precede the parent's result. Never zip by arrival order.
 	events := []observation{

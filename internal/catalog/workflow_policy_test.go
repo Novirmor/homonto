@@ -14,30 +14,57 @@ func TestWorkflowPolicyScenarios(t *testing.T) {
 		name, file   string
 		want, forbid []string
 	}{
-		{"legacy upgrade", "skills/onto/references/recovery.md",
-			[]string{"workflow-upgrade", "onto set workflow <name> full", "Reverify before close"}, nil},
-		{"defect after passing verification", "skills/onto/references/recovery.md",
+		{
+			"legacy upgrade", "skills/onto/references/recovery.md",
+			[]string{"workflow-upgrade", "onto set workflow <name> full", "Reverify before close"},
+			nil,
+		},
+		{
+			"defect after passing verification", "skills/onto/references/recovery.md",
 			[]string{"autonomous repair even after verification passed", "No new consent is needed", "Result: superseded", "verify-result <name> pending", "Keep the recorded phase"},
-			[]string{"both need explicit user intent"}},
+			[]string{"both need explicit user intent"},
+		},
 		{"verify repair", "skills/onto-verify/SKILL.md", []string{"matching `plan.md` detail block", "load `onto-build`"}, nil},
-		{"unavailable to skeptic", "skills/to-done/SKILL.md",
-			[]string{"dispatch or the worker is unavailable", "perform the claim/gap checks directly", "Explicit independent-review requirements still block", "Never label direct review a completed skeptic pass"}, nil},
-		{"denial is not unavailable dispatch", "skills/homonto/references/execution.md",
-			[]string{"Tool permission denied", "no direct execution or alternate tool as a workaround", "an unsuccessful attempt is not absence", "explicitly requires independent review", "record the dependency and next executable task"}, nil},
-		{"permission block returns to the coordinator", "skills/homonto/references/execution.md",
-			[]string{"## Permission blocks", "hands the assignment back to you", "Homonto worker permission blocks",
+		{
+			"unavailable to skeptic", "skills/to-done/SKILL.md",
+			[]string{"dispatch or the worker is unavailable", "perform the claim/gap checks directly", "Explicit independent-review requirements still block", "Never label direct review a completed skeptic pass"},
+			nil,
+		},
+		{
+			"denial is not unavailable dispatch", "skills/homonto/references/execution.md",
+			[]string{"Tool permission denied", "no direct execution or alternate tool as a workaround", "an unsuccessful attempt is not absence", "explicitly requires independent review", "record the dependency and next executable task"},
+			nil,
+		},
+		{
+			"permission block returns to the coordinator", "skills/homonto/references/execution.md",
+			[]string{
+				"## Permission blocks", "hands the assignment back to you", "Homonto worker permission blocks",
 				"run it yourself and re-dispatch", "never re-run that action on your own", "native question dialog",
-				"sends you the output or the missing information", "Inspect any partial edits", "**Permission block:**"},
-			[]string{"| Honor the denial;"}},
-		{"permission block is triaged before it stops the task", "skills/homonto/references/autonomy.md",
-			[]string{"[permission-block triage](execution.md#permission-blocks) first"}, nil},
-		{"unchanged evidence across phases", "skills/homonto/references/execution.md",
-			[]string{"may satisfy multiple checkpoints", "unchanged", "coverage matches the claim", "uncertain provenance requires a rerun", "merge/conflict resolution invalidates"}, nil},
+				"sends you the output or the missing information", "Inspect any partial edits", "**Permission block:**",
+			},
+			[]string{"| Honor the denial;"},
+		},
+		{
+			"permission block is triaged before it stops the task", "skills/homonto/references/autonomy.md",
+			[]string{"[permission-block triage](execution.md#permission-blocks) first"},
+			nil,
+		},
+		{
+			"unchanged evidence across phases", "skills/homonto/references/execution.md",
+			[]string{"may satisfy multiple checkpoints", "unchanged", "coverage matches the claim", "uncertain provenance requires a rerun", "merge/conflict resolution invalidates"},
+			nil,
+		},
 		{"verification coverage", "skills/onto-verify/SKILL.md", []string{"every delta-spec scenario", "security-sensitive surfaces", "final skeptic policy"}, nil},
-		{"intermittent and multi-component failures", "skills/homonto/references/debugging.md",
-			[]string{"If reproduction is unreliable", "gather evidence", "inputs, outputs", "without exposing secrets", "working path", "one variable at a time", "3 failed hypotheses", "outside the assigned scope"}, nil},
-		{"native decision channel", "skills/homonto/references/autonomy.md",
-			[]string{"OpenCode's built-in `question` tool", "Do not substitute a question in ordinary chat", "unavailable, denied, or dismissed", "never infer consent"}, nil},
+		{
+			"intermittent and multi-component failures", "skills/homonto/references/debugging.md",
+			[]string{"If reproduction is unreliable", "gather evidence", "inputs, outputs", "without exposing secrets", "working path", "one variable at a time", "3 failed hypotheses", "outside the assigned scope"},
+			nil,
+		},
+		{
+			"native decision channel", "skills/homonto/references/autonomy.md",
+			[]string{"OpenCode's built-in `question` tool", "Do not substitute a question in ordinary chat", "unavailable, denied, or dismissed", "never infer consent"},
+			nil,
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			text := hPromptText(t, tc.file)

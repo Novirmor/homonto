@@ -16,8 +16,10 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-var archiveNow = time.Now
-var errArchiveChanged = errors.New("prepared archive changed")
+var (
+	archiveNow        = time.Now
+	errArchiveChanged = errors.New("prepared archive changed")
+)
 
 // ArchivePlan is persisted with the write intent. Destinations are prepared
 // once, not independently recomputed by the writer after gates or midnight.
@@ -28,14 +30,16 @@ type ArchivePlan struct {
 	StateHash   string `json:"state_hash"`
 }
 
-type archiveContextKey struct{}
-type preparedArchive struct {
-	ArchivePlan
-	layout     Layout
-	sourceInfo os.FileInfo
-	parent     string
-	parentInfo os.FileInfo
-}
+type (
+	archiveContextKey struct{}
+	preparedArchive   struct {
+		ArchivePlan
+		layout     Layout
+		sourceInfo os.FileInfo
+		parent     string
+		parentInfo os.FileInfo
+	}
+)
 
 // ArchiveTarget returns the prepared destination and date, checking the source
 // directory's saved stat identity and state fingerprint before the first write.

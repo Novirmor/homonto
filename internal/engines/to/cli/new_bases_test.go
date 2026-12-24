@@ -72,10 +72,21 @@ func TestNewExplicitCapturesImmutableAnchors(t *testing.T) {
 
 func TestNewExplicitRejectsInvalidBasesBeforeWrites(t *testing.T) {
 	for _, bases := range [][]string{
-		{"api"}, {"=main"}, {"api="}, {"missing=main"}, {"web=main"},
-		{"api=main", "api=main"}, {"api=absent"}, {"api=v1"}, {"api=tag-only"},
-		{"api=HEAD"}, {"api=main~1"}, {"api=main^{commit}"}, {"api=-bad"},
-		{"api=bad branch"}, {"api=refs/remotes/origin/main"},
+		{"api"},
+		{"=main"},
+		{"api="},
+		{"missing=main"},
+		{"web=main"},
+		{"api=main", "api=main"},
+		{"api=absent"},
+		{"api=v1"},
+		{"api=tag-only"},
+		{"api=HEAD"},
+		{"api=main~1"},
+		{"api=main^{commit}"},
+		{"api=-bad"},
+		{"api=bad branch"},
+		{"api=refs/remotes/origin/main"},
 	} {
 		t.Run(strings.Join(bases, ","), func(t *testing.T) {
 			l := explicitScopeWorkspace(t, "existing")

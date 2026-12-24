@@ -16,12 +16,12 @@ package fileproj
 import (
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/Novirmor/homonto/internal/adapter"
 	"github.com/Novirmor/homonto/internal/link"
 	"github.com/Novirmor/homonto/internal/secret"
 	"github.com/Novirmor/homonto/internal/state"
-	"strings"
 )
 
 // sep joins a link's destination and source in the recorded/hashed value

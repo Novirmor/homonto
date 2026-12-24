@@ -21,7 +21,7 @@ docker run --rm -e EVAL_RUNS -e EVAL_OPENCODE_MODEL -e EVAL_API_KEY "$@" || stat
 if [ -n "${EVAL_REPORT:-}" ]; then
   # A failed run is when the rates matter most; export them either way.
   if [ -f "$report_dir/result.md" ]; then
-    cat "$report_dir/result.md" > "$EVAL_REPORT"
+    cat "$report_dir/result.md" >"$EVAL_REPORT"
   else
     echo "evals: the run wrote no report" >&2
   fi

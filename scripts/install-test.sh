@@ -17,8 +17,14 @@ PASS=0
 FAIL=0
 SUMMARY=()
 
-ok()  { PASS=$((PASS + 1)); SUMMARY+=("ok   $1"); }
-bad() { FAIL=$((FAIL + 1)); SUMMARY+=("FAIL $1"); }
+ok() {
+  PASS=$((PASS + 1))
+  SUMMARY+=("ok   $1")
+}
+bad() {
+  FAIL=$((FAIL + 1))
+  SUMMARY+=("FAIL $1")
+}
 
 # --- mock tooling ----------------------------------------------------------
 
@@ -132,7 +138,7 @@ make_release() { # <version> <os> <arch> <outdir> <binaries...>
     (cd "$out" && tar -czf "${bin}_${version}_${os}_${arch}.tar.gz" "${bin}_${version}_${os}_${arch}")
     rm -rf "$d"
   done
-  (cd "$out" && sha256sum ./*.tar.gz > SHA256SUMS)
+  (cd "$out" && sha256sum ./*.tar.gz >SHA256SUMS)
 }
 
 # Bound installer runs so a retry-loop regression fails instead of hanging the suite.
@@ -140,7 +146,10 @@ run_with_deadline() {
   local pid watchdog status
   "$@" <&0 &
   pid=$!
-  (sleep 10; kill "$pid" 2>/dev/null) &
+  (
+    sleep 10
+    kill "$pid" 2>/dev/null
+  ) &
   watchdog=$!
   wait "$pid"
   status=$?
@@ -165,15 +174,24 @@ run_install() {
 }
 
 expect_exit() { # <name> <expected>
-  if [ "$EXIT" -eq "$2" ]; then ok "$1"; else bad "$1: exit $EXIT, want $2"; printf '%s\n' "$OUT_STDERR" >&2; fi
+  if [ "$EXIT" -eq "$2" ]; then ok "$1"; else
+    bad "$1: exit $EXIT, want $2"
+    printf '%s\n' "$OUT_STDERR" >&2
+  fi
 }
 
 expect_stderr() { # <name> <needle>
-  if printf '%s\n' "$OUT_STDERR" | grep -qF -- "$2"; then ok "$1"; else bad "$1 (missing: $2)"; printf '%s\n' "$OUT_STDERR" >&2; fi
+  if printf '%s\n' "$OUT_STDERR" | grep -qF -- "$2"; then ok "$1"; else
+    bad "$1 (missing: $2)"
+    printf '%s\n' "$OUT_STDERR" >&2
+  fi
 }
 
 expect_not_stderr() { # <name> <needle>
-  if printf '%s\n' "$OUT_STDERR" | grep -qF -- "$2"; then bad "$1 (unexpected: $2)"; printf '%s\n' "$OUT_STDERR" >&2; else ok "$1"; fi
+  if printf '%s\n' "$OUT_STDERR" | grep -qF -- "$2"; then
+    bad "$1 (unexpected: $2)"
+    printf '%s\n' "$OUT_STDERR" >&2
+  else ok "$1"; fi
 }
 
 expect_next_steps() { # <present|absent> <name> <command>
@@ -245,7 +263,7 @@ t6_checksum_failure() {
   local s="$1"
   make_release v9.9.9 linux amd64 "$s/assets" homonto onto
   # Tamper the homonto entry: same filename, wrong digest.
-  (cd "$s/assets" && sha256sum homonto_v9.9.9_linux_amd64.tar.gz | sed '1s/^/00/' > SHA256SUMS)
+  (cd "$s/assets" && sha256sum homonto_v9.9.9_linux_amd64.tar.gz | sed '1s/^/00/' >SHA256SUMS)
   run_install "$s" $'\nonto\n'"$s/bin"
   expect_exit "t6: tampered archive fails closed" 1
   expect_stderr "t6: names the mismatch" "checksum mismatch for homonto_v9.9.9_linux_amd64.tar.gz"
@@ -645,10 +663,22 @@ t31_repository_validation() {
     ln -s "$d" "$d/self-alias"
     ln -s "$d/repo" "$d/repo-alias"
     case "$kind" in
-      subdirectory) path="$d/repo/src"; message="repository path must be a Git worktree root" ;;
-      self) path="$d/self-alias"; message="config repository is already included" ;;
-      duplicate) path="$d/repo"$'\napi\n'"$d/repo-alias"; message="repository path already selected" ;;
-      numeric) path="$d/repo"$'\n123'; message="repository name must not be numeric-only" ;;
+      subdirectory)
+        path="$d/repo/src"
+        message="repository path must be a Git worktree root"
+        ;;
+      self)
+        path="$d/self-alias"
+        message="config repository is already included"
+        ;;
+      duplicate)
+        path="$d/repo"$'\napi\n'"$d/repo-alias"
+        message="repository path already selected"
+        ;;
+      numeric)
+        path="$d/repo"$'\n123'
+        message="repository name must not be numeric-only"
+        ;;
     esac
     run_install "$d" $'\nnone\n'"$d/bin"$'\ny\nnone\nn\ndocs\nn\n'"$path"$'\n\n' MOCK_INIT_WRITES_CONFIG=1
     expect_exit "t31: $kind input recovers" 0
@@ -670,7 +700,8 @@ t31_repository_validation() {
 t32_workflow_root_validation() {
   local s="$1" root d i=0
   for root in ./ .// docs/.. records/../. self-alias .tmp ./.tmp/ .tmp/records tmp-alias/records; do
-    i=$((i + 1)); d="$s/$i"
+    i=$((i + 1))
+    d="$s/$i"
     make_release v9.9.9 linux amd64 "$d/assets" homonto
     mkdir -p "$d/.tmp"
     ln -s "$d" "$d/self-alias"
@@ -715,7 +746,8 @@ t33_relative_repository_with_git_file() {
 t34_workflow_root_whitespace() {
   local s="$1" root d i=0
   for root in ' ./ ' ' .tmp ' $'\tdocs' $'docs\t'; do
-    i=$((i + 1)); d="$s/$i"
+    i=$((i + 1))
+    d="$s/$i"
     make_release v9.9.9 linux amd64 "$d/assets" homonto
     run_install "$d" $'\nnone\n'"$d/bin"$'\ny\nnone\nn\n'"$root"$'\ndocs\ny\n\n' MOCK_INIT_WRITES_CONFIG=1
     expect_exit "t34: whitespace input $i recovers" 0
@@ -883,8 +915,8 @@ t20_guided_project_setup "$TMP/t20"
 t21_existing_config_is_unchanged "$TMP/t21"
 t22_dialog_ui "$TMP/t22"
 t23_forced_dialog_requires_binary "$TMP/t23"
- t24_h_with_onto_stays_independent "$TMP/t24"
- t25_h_with_to_stays_independent "$TMP/t25"
+t24_h_with_onto_stays_independent "$TMP/t24"
+t25_h_with_to_stays_independent "$TMP/t25"
 t26_guided_tmp_directory "$TMP/t26"
 t27_model_answer_is_validated "$TMP/t27"
 t28_checksum_requires_stdin_operand "$TMP/t28"

@@ -13,7 +13,9 @@ VERSION="${1:?usage: build-release.sh <version>}"
 # dist/*.tar.gz / dist/*.zip globs (SHA256SUMS + the release publish step) would
 # silently miss them, yielding an incomplete release. Reject it up front.
 case "$VERSION" in
-  */*) echo "build-release: version must not contain '/': $VERSION" >&2; exit 1 ;;
+  */*)
+    echo "build-release: version must not contain '/': $VERSION" >&2; exit 1
+    ;;
 esac
 
 # Six targets: macOS ships amd64+arm64; Linux and Windows cover both too.
@@ -24,7 +26,11 @@ TARGETS="linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows
 # definition — no copy-pasted loop body.
 #   build_one <name> <buildpath> <versionpkg> <goos> <goarch>
 build_one() {
-  name="$1"; buildpath="$2"; versionpkg="$3"; goos="$4"; goarch="$5"
+  name="$1"
+  buildpath="$2"
+  versionpkg="$3"
+  goos="$4"
+  goarch="$5"
   bin="$name"
   [ "$goos" = "windows" ] && bin="$name.exe"
   out="${name}_${VERSION}_${goos}_${goarch}"
@@ -33,7 +39,7 @@ build_one() {
   cp LICENSE README.md "dist/$out/"
   CGO_ENABLED=0 GOOS="$goos" GOARCH="$goarch" \
     go build -trimpath -ldflags "-s -w -X ${versionpkg}.Version=${VERSION}" \
-      -o "dist/$out/$bin" "$buildpath"
+    -o "dist/$out/$bin" "$buildpath"
   if [ "$goos" = "windows" ]; then
     (cd dist && zip -qr "$out.zip" "$out")
   else
@@ -65,5 +71,5 @@ cd dist
 # downloaders check SHA256SUMS against what the other tool wrote.
 sums="sha256sum"
 command -v sha256sum >/dev/null 2>&1 || sums="shasum -a 256"
-$sums ./*.tar.gz ./*.zip > SHA256SUMS
+$sums ./*.tar.gz ./*.zip >SHA256SUMS
 cat SHA256SUMS

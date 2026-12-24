@@ -16,14 +16,17 @@ trap 'rm -rf "$work"' EXIT
 
 # Tools built here use go.mod's pinned toolchain, the one build and test use.
 toolchain="$(sed -n 's/^toolchain //p' go.mod)"
-[ -n "$toolchain" ] || { echo "go.mod has no toolchain pin"; exit 1; }
+[ -n "$toolchain" ] || {
+  echo "go.mod has no toolchain pin"; exit 1
+}
 
 step() { printf '\n============================================================\n=== gate: %s\n============================================================\n' "$1"; }
 
 step "gofmt -l"
 unformatted="$(gofmt -l .)"
 if [ -n "$unformatted" ]; then
-  echo "these files are not gofmt-formatted:"; echo "$unformatted"; exit 1
+  echo "these files are not gofmt-formatted:"
+  echo "$unformatted"; exit 1
 fi
 
 step "go mod tidy -diff"
@@ -57,14 +60,20 @@ go test -race ./... -count=1 -timeout=20m
 
 step "version stamp smoke (homonto + onto + to)"
 go build -ldflags "-X github.com/Novirmor/homonto/internal/cli.Version=gate-smoke" -o "$work/homonto" .
-"$work/homonto" version 2>&1 | grep -q "gate-smoke" || { echo "homonto version not stamped"; exit 1; }
+"$work/homonto" version 2>&1 | grep -q "gate-smoke" || {
+  echo "homonto version not stamped"; exit 1
+}
 go build -ldflags "-X github.com/Novirmor/homonto/internal/engines/onto/cli.Version=gate-smoke" -o "$work/onto" ./cmd/onto
-"$work/onto" version 2>&1 | grep -q "gate-smoke" || { echo "onto version not stamped"; exit 1; }
+"$work/onto" version 2>&1 | grep -q "gate-smoke" || {
+  echo "onto version not stamped"; exit 1
+}
 go build -ldflags "-X github.com/Novirmor/homonto/internal/engines/to/cli.Version=gate-smoke" -o "$work/to" ./cmd/to
-"$work/to" version 2>&1 | grep -q "gate-smoke" || { echo "to version not stamped"; exit 1; }
+"$work/to" version 2>&1 | grep -q "gate-smoke" || {
+  echo "to version not stamped"; exit 1
+}
 
 step "cli smoke (plan on a current-format config)"
-printf '[settings.opencode]\nshare = "manual"\n' > "$work/homonto.toml"
+printf '[settings.opencode]\nshare = "manual"\n' >"$work/homonto.toml"
 "$work/homonto" --config "$work/homonto.toml" plan >/dev/null
 
 step "agent docs reference only things that exist"

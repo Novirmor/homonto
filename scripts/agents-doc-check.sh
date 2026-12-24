@@ -28,11 +28,14 @@ fails=0
 # 1. Every relative markdown link resolves to a file or directory that exists.
 #    Skips external URLs and pure anchors.
 for doc in "${DOCS[@]}"; do
-  [ -f "$doc" ] || { echo "MISSING doc: $doc"; fails=$((fails + 1)); continue; }
+  [ -f "$doc" ] || {
+    echo "MISSING doc: $doc"
+    fails=$((fails + 1)); continue
+  }
   dir="$(dirname "$doc")"
   while IFS= read -r target; do
     case "$target" in
-      http://*|https://*|mailto:*|'#'*) continue ;;
+      http://* | https://* | mailto:* | '#'*) continue ;;
     esac
     target="${target%%#*}"
     [ -n "$target" ] || continue
@@ -48,9 +51,12 @@ done
 for doc in "${DOCS[@]}"; do
   [ -f "$doc" ] || continue
   while IFS= read -r s; do
-    [ -e "$s" ] || { echo "$doc: references missing script: $s"; fails=$((fails + 1)); }
+    [ -e "$s" ] || {
+      echo "$doc: references missing script: $s"
+      fails=$((fails + 1))
+    }
   done < <(grep -oE '`(\./)?scripts/[A-Za-z0-9_.-]+\.sh`' "$doc" \
-             | tr -d '`' | sed 's#^\./##' | sort -u)
+    | tr -d '`' | sed 's#^\./##' | sort -u)
 done
 
 # 3. Paths ADR 0017 declares untracked must not be tracked. If one creeps back
@@ -70,8 +76,11 @@ fi
 
 # 4. The docs AGENTS.md points at must actually be there.
 for p in docs/agents/codegraph.md docs/agents/verification.md \
-         docs/agents/adr.md docs/adr; do
-  [ -e "$p" ] || { echo "missing required doc: $p"; fails=$((fails + 1)); }
+  docs/agents/adr.md docs/adr; do
+  [ -e "$p" ] || {
+    echo "missing required doc: $p"
+    fails=$((fails + 1))
+  }
 done
 
 # --- the shipped catalog ------------------------------------------------
@@ -97,20 +106,26 @@ catalog_link_exists() {
   local dir="$1" target="$2" part normalized
   [ -e "$dir/$target" ] && return 0
   case "$dir" in
-    catalog/engines/*/*|catalog/workflows/*/*|catalog/experts/*/*) dir="catalog/${dir#catalog/*/*/}" ;;
+    catalog/engines/*/* | catalog/workflows/*/* | catalog/experts/*/*) dir="catalog/${dir#catalog/*/*/}" ;;
     catalog/core/*) dir="catalog/${dir#catalog/core/}" ;;
     catalog/integrations/*/*) dir="catalog/${dir#catalog/*/*/}" ;;
   esac
   local -a parts stack=()
-  IFS=/ read -ra parts <<< "${dir#catalog/}/$target"
+  IFS=/ read -ra parts <<<"${dir#catalog/}/$target"
   for part in "${parts[@]}"; do
     case "$part" in
-      ''|.) ;;
-      ..) [ "${#stack[@]}" -gt 0 ] || return 1; unset 'stack[${#stack[@]}-1]' ;;
+      '' | .) ;;
+      ..)
+        [ "${#stack[@]}" -gt 0 ] || return 1
+        unset 'stack[${#stack[@]}-1]'
+        ;;
       *) stack+=("$part") ;;
     esac
   done
-  normalized="$(IFS=/; echo "${stack[*]}")"
+  normalized="$(
+    IFS=/
+    echo "${stack[*]}"
+  )"
   catalog_resource_exists "$normalized"
 }
 
@@ -120,7 +135,7 @@ for doc in "${CATALOG_DOCS[@]}"; do
   dir="$(dirname "$doc")"
   while IFS= read -r target; do
     case "$target" in
-      http://*|https://*|mailto:*|'#'*|*'<'*|*'>'*) continue ;;
+      http://* | https://* | mailto:* | '#'* | *'<'* | *'>'*) continue ;;
     esac
     target="${target%%#*}"
     [ -n "$target" ] || continue
@@ -145,7 +160,7 @@ for doc in "${CATALOG_DOCS[@]}"; do
     # Adopter-workspace paths: `onto init` / `to init` scaffold these in the
     # repo that adopts the framework. homonto does not dogfood onto, so they
     # are correctly absent here and are not this check's business.
-    case "$ref" in docs/changes/*|docs/specs/*|docs/tasks/*) continue ;; esac
+    case "$ref" in docs/changes/* | docs/specs/* | docs/tasks/*) continue ;; esac
     if [ ! -e "$skilldir/$ref" ] && ! catalog_resource_exists "skills/$ref" && [ ! -e "$ref" ]; then
       echo "$doc: references nothing that ships: $ref"
       fails=$((fails + 1))

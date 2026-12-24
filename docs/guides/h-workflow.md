@@ -23,11 +23,15 @@ scope  = "project"
 
 [subagents.homonto.opencode]
 model = "anthropic/claude-opus-5-5"
-[subagents.h-spike.opencode]
+[subagents.h-analyst.opencode]
 model = "anthropic/claude-sonnet-5-5"
 [subagents.h-review.opencode]
 model = "anthropic/claude-opus-5-5"
 ```
+
+**Upgrading:** rename each `[subagents.h-spike.<tool>]` table to
+`[subagents.h-analyst.<tool>]` and keep its settings. The old name has no
+alias. The command is still `/h-spike-ticket`.
 
 **Claude Code:** agents inherit the session model. Put `harnesses` before
 the first table. To use both harnesses, add `harnesses = ["opencode", "claude"]`
@@ -225,8 +229,8 @@ end at verified local integration; no PR is required for the planning steps.
 
 1. Validate the reference and source scope; check `gh` only for GitHub tickets.
 2. Fetch the issue, comments, and linked context.
-3. Dispatch `h-spike` workers — one per independent question — with the issue
-   packet. They are read-only and return findings with file:line citations.
+3. Give each `h-analyst` the ticket context and one independent question.
+   Analysts return findings with file:line citations.
 4. Check every citation against the code.
 5. Present the brief: findings, candidate code paths, unknowns, risks, a
    proposed approach, and which workflow fits.
@@ -422,6 +426,11 @@ drafts. The tools don't push or create PRs. See
 
 | Agent | Role |
 |---|---|
-| `homonto` | Fetches ticket and PR context, dispatches workers, validates their output, owns every publication. |
-| `h-spike` | Read-only issue or conflict-intent research from a supplied packet; one per question. |
-| `h-review` | Read-only PR review from a supplied context pack; conflict-only work uses a bounded resolution packet. One per PR or lens. |
+| `homonto` | Fetches authoritative ticket and PR data, decides what to do, verifies findings and changes, and handles publication. |
+| `h-analyst` | Read-only adviser. Uses the supplied context to research a ticket, assess a plan's impact and dependencies, triage feedback or clarify the intent behind conflicting changes or an ambiguous PR. |
+| `h-review` | Independent, read-only PR reviewer. Reviews one PR or one aspect of it at a time. Conflict-only reviews focus on the resolution. |
+
+`h-analyst` uses the internal `h-analysis` skill. It has no slash command.
+For example, when a PR's goal is unclear, `homonto` can ask an analyst to
+trace the intended behavior. `h-review` independently checks the change for
+defects.

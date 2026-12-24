@@ -5,6 +5,7 @@ package compat
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -30,9 +31,12 @@ func TestClaudeCodeLoadsTheProjectionAndRuntime(t *testing.T) {
 			}
 		}
 	}
-	requireAll(t, "Claude Code's agents", init.Agents, "homonto", "to-implementer", "to-reviewer", "h-review", "expert-database", "expert-database-reviewer")
+	requireAll(t, "Claude Code's agents", init.Agents, "homonto", "to-implementer", "to-reviewer", "h-analyst", "h-review", "expert-database", "expert-database-reviewer")
 	requireAll(t, "Claude Code's skills", init.Skills, "homonto", "to", "to-plan", "h-review-pr", "expert", "expert-database")
-	requireAll(t, "Claude Code's commands", init.SlashCommands, "to", "to-plan", "h-review-pr", "expert", "database-design")
+	requireAll(t, "Claude Code's commands", init.SlashCommands, "to", "to-plan", "h-spike-ticket", "h-review-pr", "expert", "database-design")
+	if slices.Contains(init.SlashCommands, "h-analysis") {
+		t.Error("internal analyst skill exposed as a slash command")
+	}
 	servers := map[string]string{}
 	for _, s := range init.MCPServers {
 		servers[s.Name] = s.Status
@@ -56,6 +60,29 @@ func TestClaudeCodeLoadsTheProjectionAndRuntime(t *testing.T) {
 	if result := h.model.toolResult(); !strings.Contains(result, change) {
 		t.Errorf("homonto_status did not run in the MCP server: tool result %q\n%s", result, fmt.Sprint(out))
 	}
+}
+
+// A hidden skill must still be loadable by the analyst, not merely present
+// in the projected filesystem or mentioned in the agent prompt.
+func TestClaudeCodeAnalystLoadsInternalSkill(t *testing.T) {
+	t.Parallel()
+	h := setup(t, "claude", func(req map[string]any) answer {
+		if offers(req, "Skill") && !hasToolResult(req) {
+			return answer{tool: "Skill", input: map[string]any{"skill": "h-analysis"}}
+		}
+		return answer{text: "DONE"}
+	})
+	h.Trust()
+	h.Must("claude", "-p", "COMPAT: load the analyst skill", "--agent", "h-analyst")
+	h.model.mu.Lock()
+	defer h.model.mu.Unlock()
+	for _, req := range h.model.requests {
+		body, _ := json.Marshal(req["messages"])
+		if hasToolResult(req) && strings.Contains(string(body), "references/investigation.md") {
+			return
+		}
+	}
+	t.Error("the ticket investigation reference did not reach the analyst after skill invocation")
 }
 
 // The coordinator dispatches a worker in the foreground; the worker's own

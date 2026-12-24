@@ -204,10 +204,10 @@ func TestHWorkflowInstallsOnlyItsOwnResources(t *testing.T) {
 		t.Fatalf("expand h: %v", err)
 	}
 	wantSkills := map[string]bool{
+		"homonto": false, "h-analysis": false,
 		"h-grill": false, "h-wayfinder": false, "h-spec": false, "h-tickets": false,
 		"h-spike-ticket": false, "h-resolve-ticket": false, "h-review-pr": false,
 		"h-address-feedback": false, "h-resolve-conflicts": false, "h-review-batch": false, "h-address-feedback-batch": false,
-		"homonto": false,
 	}
 	if len(skills) != len(wantSkills) {
 		t.Errorf("h expanded %d skills, want %d", len(skills), len(wantSkills))
@@ -233,15 +233,13 @@ func TestHWorkflowInstallsOnlyItsOwnResources(t *testing.T) {
 	for _, s := range subs {
 		got[s.Name] = true
 	}
-	for _, want := range []string{"homonto", "h-spike", "h-review"} {
+	for _, want := range []string{"homonto", "h-analyst", "h-review"} {
 		if !got[want] {
 			t.Errorf("h expansion missing subagent %q (got %v)", want, got)
 		}
 	}
-	for _, unwanted := range []string{"onto", "to"} {
-		if got[unwanted] {
-			t.Errorf("h expansion must not carry the retired %q primary (ADR 0045)", unwanted)
-		}
+	if len(subs) != 3 {
+		t.Errorf("expected only the coordinator, analyst and reviewer, got %v", got)
 	}
 	cmds, err := c.ExpandCommands([]string{"h"})
 	if err != nil {
@@ -252,7 +250,13 @@ func TestHWorkflowInstallsOnlyItsOwnResources(t *testing.T) {
 		gotCmds[cmd.Name] = true
 	}
 	for want := range wantSkills {
-		if want != "homonto" && !gotCmds[want] {
+		if want == "homonto" || want == "h-analysis" {
+			if gotCmds[want] {
+				t.Errorf("internal skill %q must not install a command", want)
+			}
+			continue
+		}
+		if !gotCmds[want] {
 			t.Errorf("h expansion missing command %q", want)
 		}
 	}

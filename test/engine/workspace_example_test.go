@@ -25,7 +25,7 @@ source = "builtin:no"
 scope = "project"
 [subagents.homonto.opencode]
 model = "a/b"
-[subagents.h-spike.opencode]
+[subagents.h-analyst.opencode]
 model = "a/b"
 [subagents.h-review.opencode]
 model = "a/b"

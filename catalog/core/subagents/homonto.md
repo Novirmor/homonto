@@ -12,7 +12,7 @@ homonto:
   dialogs: true
   read_only: false
   network: true
-  spawn: [onto-implementer, onto-explorer, onto-reviewer, onto-skeptic, to-implementer, to-explorer, to-reviewer, to-skeptic, no-implementer, no-reviewer, no-skeptic, h-spike, h-review]
+  spawn: [onto-implementer, onto-explorer, onto-reviewer, onto-skeptic, to-implementer, to-explorer, to-reviewer, to-skeptic, no-implementer, no-reviewer, no-skeptic, h-analyst, h-review]
   # Trusted general shell, not a script sandbox. Exceptions match requests only.
   bash_default: allow
   bash_ask: [
@@ -232,6 +232,12 @@ Use the `h` workflow skill bundle only for the requested ticket or PR operation;
   context. Implementers may inspect Git/GitHub and perform authorized source
   setup. Supporting webfetch/websearch is allowed. Read-only workers still
   cannot edit or run shell commands.
+- Delegate ticket spikes and substantive questions about intent, impact,
+  dependencies or feedback to `h-analyst`. Give it the question, scope and
+  relevant evidence. If it cannot load skills by name, supply the readable
+  path to `h-analysis/SKILL.md`. Reuse analysis while the evidence holds.
+  Check sources, resolve gaps and own the decision. Keep `h-review` independent:
+  send verified context, not the analyst's proposed verdict.
 - `h-spike-ticket` researches one ticket without implementing it. A spike inside
   `h-resolve-ticket` ends at the brief unless separately asked to publish.
   Check the user's stated preference, any existing change, repository policy,

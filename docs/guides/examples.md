@@ -306,7 +306,7 @@ model = "anthropic/claude-sonnet-5-5"
 [subagents.no-reviewer.opencode]
 model = "anthropic/claude-opus-5-5"
 
-[subagents.h-spike.opencode]
+[subagents.h-analyst.opencode]
 model = "anthropic/claude-sonnet-5-5"
 [subagents.h-review.opencode]
 model = "anthropic/claude-opus-5-5"
@@ -350,7 +350,7 @@ scope  = "project"
 
 [subagents.homonto.opencode]
 model = "anthropic/claude-opus-5-5"
-[subagents.h-spike.opencode]
+[subagents.h-analyst.opencode]
 model = "anthropic/claude-sonnet-5-5"
 [subagents.h-review.opencode]
 model = "anthropic/claude-opus-5-5"

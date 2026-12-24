@@ -1,17 +1,16 @@
-package state
+package state_test
 
 import (
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/Novirmor/homonto/test/statetest"
 )
 
 func TestLoadAbsentReturnsEmpty(t *testing.T) {
-	s, err := Load(t.TempDir())
-	if err != nil {
-		t.Fatalf("load: %v", err)
-	}
+	s := statetest.Load(t, t.TempDir())
 	if _, ok := s.Get("claude", "setting.model"); ok {
 		t.Fatal("expected empty state")
 	}
@@ -19,12 +18,12 @@ func TestLoadAbsentReturnsEmpty(t *testing.T) {
 
 func TestSaveAndReloadEntry(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "nested")
-	s, _ := Load(dir)
+	s := statetest.Load(t, dir)
 	s.Set("claude", "setting.model", `"opus"`, "abc123hash")
 	if err := s.Save(dir); err != nil {
 		t.Fatalf("save: %v", err)
 	}
-	got, _ := Load(dir)
+	got := statetest.Load(t, dir)
 	e, ok := got.Get("claude", "setting.model")
 	if !ok {
 		t.Fatal("entry missing after reload")
@@ -35,7 +34,7 @@ func TestSaveAndReloadEntry(t *testing.T) {
 }
 
 func TestKeysSortedAndDelete(t *testing.T) {
-	s, _ := Load(t.TempDir())
+	s := statetest.Load(t, t.TempDir())
 	s.Set("claude", "mcp.b", "x", "h")
 	s.Set("claude", "mcp.a", "x", "h")
 	s.Set("opencode", "mcp.c", "x", "h")
@@ -57,7 +56,7 @@ func TestKeysSortedAndDelete(t *testing.T) {
 
 func TestCatalogVersionRoundTrips(t *testing.T) {
 	dir := t.TempDir()
-	s, _ := Load(dir)
+	s := statetest.Load(t, dir)
 	if s.CatalogVersionRecorded() != "" {
 		t.Fatal("fresh state should record no catalog version")
 	}
@@ -65,7 +64,7 @@ func TestCatalogVersionRoundTrips(t *testing.T) {
 	if err := s.Save(dir); err != nil {
 		t.Fatal(err)
 	}
-	got, _ := Load(dir)
+	got := statetest.Load(t, dir)
 	if got.CatalogVersionRecorded() != "0.1.0" {
 		t.Fatalf("reloaded catalog version = %q", got.CatalogVersionRecorded())
 	}
@@ -73,12 +72,15 @@ func TestCatalogVersionRoundTrips(t *testing.T) {
 
 func TestCatalogVersionOmittedWhenEmpty(t *testing.T) {
 	dir := t.TempDir()
-	s, _ := Load(dir)
+	s := statetest.Load(t, dir)
 	s.Set("claude", "mcp.a", "x", "h") // some content so the file is written
 	if err := s.Save(dir); err != nil {
 		t.Fatal(err)
 	}
-	raw, _ := os.ReadFile(filepath.Join(dir, "state.json"))
+	raw, err := os.ReadFile(filepath.Join(dir, "state.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
 	if strings.Contains(string(raw), "catalogVersion") {
 		t.Fatalf("empty catalog version must be omitted, got %s", raw)
 	}
@@ -86,7 +88,7 @@ func TestCatalogVersionOmittedWhenEmpty(t *testing.T) {
 
 func TestHomontoAndFrameworkVersionsRoundTrip(t *testing.T) {
 	dir := t.TempDir()
-	s, _ := Load(dir)
+	s := statetest.Load(t, dir)
 	if s.HomontoVersionRecorded() != "" {
 		t.Fatal("fresh state should record no homonto version")
 	}
@@ -96,7 +98,7 @@ func TestHomontoAndFrameworkVersionsRoundTrip(t *testing.T) {
 	if err := s.Save(dir); err != nil {
 		t.Fatal(err)
 	}
-	got, _ := Load(dir)
+	got := statetest.Load(t, dir)
 	if got.HomontoVersionRecorded() != "v0.1.5" {
 		t.Fatalf("reloaded homonto version = %q (empty set must not clobber)", got.HomontoVersionRecorded())
 	}
@@ -107,13 +109,16 @@ func TestHomontoAndFrameworkVersionsRoundTrip(t *testing.T) {
 
 func TestSaveIsAtomicJSON(t *testing.T) {
 	dir := t.TempDir()
-	s, _ := Load(dir)
+	s := statetest.Load(t, dir)
 	s.Set("opencode", "mcp.brave", `{"env":{"K":"${pass:x}"}}`, "deadbeef")
 	if err := s.Save(dir); err != nil {
 		t.Fatal(err)
 	}
 	// The unresolved token is stored under desired; a hash under applied.
-	raw, _ := os.ReadFile(filepath.Join(dir, "state.json"))
+	raw, err := os.ReadFile(filepath.Join(dir, "state.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
 	if !strings.Contains(string(raw), "${pass:x}") || !strings.Contains(string(raw), "deadbeef") {
 		t.Fatalf("state.json = %s", raw)
 	}

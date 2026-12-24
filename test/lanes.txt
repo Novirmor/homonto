@@ -307,6 +307,7 @@ compat     test/compat/opencode_test.go
 engine     test/engine/workspace_example_test.go
 engine     test/engine/harness_test.go
 engine     test/engine/interrupt_test.go
+engine     test/engine/isolation_test.go
 engine     test/engine/model_test.go
 engine     test/engine/onto_interrupt_test.go
 unit       test/harness/harness_test.go

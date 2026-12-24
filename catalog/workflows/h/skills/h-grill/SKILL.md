@@ -18,6 +18,9 @@ updates or drafts. Honor an earlier endpoint or a request to pause.
    and contribution rules. Respect separate contexts: the same word can
    mean different things in billing and fulfillment. If the project has
    `GLOSSARY-MAP.md`, select the relevant glossary before proposing a change.
+   If conflicting usage or an unclear technical constraint could change a
+   recommendation, give `h-analyst` that question and the relevant examples
+   or ADRs. Check its evidence and leave the choice to the user.
 2. Keep a running record of decisions, rationale, evidence and open questions.
    When a term settles, draft a concise definition with a distinguishing
    example in the right context. Keep framework details out of the glossary.

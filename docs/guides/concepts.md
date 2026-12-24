@@ -121,7 +121,7 @@ Specialists come in two kinds:
 
 | Kind | Agents | Permissions | Concurrency |
 |---|---|---|---|
-| Read-only | explorers, reviewers, skeptics, managed experts, `h-spike`, `h-review` | no edits, no shell | many in parallel |
+| Read-only | explorers, reviewers, skeptics, managed experts, `h-analyst`, `h-review` | no edits, no shell | many in parallel |
 | Writers | `onto-implementer`, `to-implementer`, `no-implementer` | edits + trusted shell; no push/publish/workflow commands | one per checkout; parallel across repositories |
 
 Subagents never ask you questions. They return `Questions:` or

@@ -8,6 +8,7 @@ frameworks = []
 
 [skills]
 homonto = "core/skills/homonto"
+h-analysis = "workflows/h/skills/h-analysis"
 h-grill = "workflows/h/skills/h-grill"
 h-wayfinder = "workflows/h/skills/h-wayfinder"
 h-spec = "workflows/h/skills/h-spec"
@@ -41,5 +42,5 @@ h-address-feedback-batch = "workflows/h/commands/h-address-feedback-batch.md"
 # [subagents.*] table (that collides with the framework declaration).
 [subagents]
 homonto = "core/subagents/homonto.md"
-h-spike = "workflows/h/subagents/h-spike.md"
+h-analyst = "workflows/h/subagents/h-analyst.md"
 h-review = "workflows/h/subagents/h-review.md"

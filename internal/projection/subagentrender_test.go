@@ -162,7 +162,7 @@ scope = "project"
 [subagents.homonto.opencode]
 model = "anthropic/claude-opus-4-8"
 
-[subagents.h-spike.opencode]
+[subagents.h-analyst.opencode]
 model = "openai/gpt-5-mini"
 
 [subagents.h-review.opencode]

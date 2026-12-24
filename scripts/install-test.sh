@@ -401,7 +401,7 @@ t20_guided_project_setup() {
     && grep -qF '[engines.to]' "$config" \
     && grep -qF '[workflows.h]' "$config" \
     && grep -qF '[subagents.homonto.opencode]' "$config" \
-    && grep -qF '[subagents.h-spike.opencode]' "$config" \
+    && grep -qF '[subagents.h-analyst.opencode]' "$config" \
     && grep -qF 'model = "test-provider/test-model"' "$config" \
     && [ "$(grep -cF '[subagents.homonto.opencode]' "$config")" -eq 1 ]; then
     ok "t20: writes selected repos, workflow root, engines, h workflow, and model"
@@ -465,7 +465,7 @@ t24_h_with_onto_stays_independent() {
     && grep -qF '[workflows.h]' "$config" \
     && ! grep -qF '[engines.to]' "$config" \
     && ! grep -qF '[subagents.to-explorer.opencode]' "$config" \
-    && grep -qF '[subagents.h-spike.opencode]' "$config"; then
+    && grep -qF '[subagents.h-analyst.opencode]' "$config"; then
     ok "t24: onto + h has only their own models"
   else
     bad "t24: onto + h has only their own models"
@@ -837,7 +837,7 @@ t39_standalone_h_without_lifecycle_binaries() {
   expect_next_steps absent "t39: no to advice" '/to'
   if grep -qF '[workflows.h]' "$config" \
     && grep -qF '[subagents.homonto.opencode]' "$config" \
-    && grep -qF '[subagents.h-spike.opencode]' "$config" \
+    && grep -qF '[subagents.h-analyst.opencode]' "$config" \
     && grep -qF '[subagents.h-review.opencode]' "$config" \
     && ! grep -qF '[engines.' "$config" \
     && [ ! -e "$s/bin/onto" ] && [ ! -e "$s/bin/to" ]; then

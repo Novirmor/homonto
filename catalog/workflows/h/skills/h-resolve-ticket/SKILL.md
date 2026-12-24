@@ -42,6 +42,9 @@ candidate pinning, exact PR reuse, recovery, and repository-qualified issue inte
    looks tiny" is not a skip condition; a declined spike attempt is recorded
    in the final report, not acted on. On resume, supply the previous validated
    brief to the spike for reconciliation.
+   Reuse the validated brief throughout delivery. Return to `h-analyst`
+   only for a remaining or new uncertainty that could change scope or
+   approach. Send the specific question, relevant findings and fresh evidence.
 2. **Select delivery and explain the workflow.** Follow
    [project tickets](../h-spike-ticket/references/tickets.md) to check implementation
    scope and blockers before engine selection, then choose local vs PR/MR

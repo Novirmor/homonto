@@ -21,7 +21,7 @@ names and paths do not depend on their source directory.
 | `onto` | `[engines.onto]` | `homonto`, `onto`, `onto-open`, `onto-design`, `onto-build`, `onto-verify`, `onto-close`, `onto-no-slop` | `/onto`, `/onto-open`, `/onto-design`, `/onto-build`, `/onto-verify`, `/onto-close`, `/onto-no-slop`, `/onto-bypass` | `homonto`, `onto-explorer`, `onto-implementer`, `onto-reviewer`, `onto-skeptic` | `onto` |
 | `to` | `[engines.to]` | `homonto`, `to`, `to-plan`, `to-do`, `to-done`, `to-no-slop` | `/to`, `/to-plan`, `/to-do`, `/to-done`, `/to-no-slop`, `/to-bypass` | `homonto`, `to-explorer`, `to-implementer`, `to-reviewer`, `to-skeptic` | `to` |
 | `no` | `[engines.no]` | `no`, `homonto` | `/no` | `no-implementer`, `no-reviewer`, `no-skeptic` | — |
-| `h` | `[workflows.h]` | `homonto`, `h-grill`, `h-wayfinder`, `h-spec`, `h-tickets`, `h-spike-ticket`, `h-resolve-ticket`, `h-review-pr`, `h-address-feedback`, `h-resolve-conflicts`, `h-review-batch`, `h-address-feedback-batch` | `/h-grill`, `/h-wayfinder`, `/h-spec`, `/h-tickets`, `/h-spike-ticket`, `/h-resolve-ticket`, `/h-review-pr`, `/h-address-feedback`, `/h-resolve-conflicts`, `/h-review-batch`, `/h-address-feedback-batch` | `homonto`, `h-spike`, `h-review` | — |
+| `h` | `[workflows.h]` | `homonto`, `h-analysis`, `h-grill`, `h-wayfinder`, `h-spec`, `h-tickets`, `h-spike-ticket`, `h-resolve-ticket`, `h-review-pr`, `h-address-feedback`, `h-resolve-conflicts`, `h-review-batch`, `h-address-feedback-batch` | `/h-grill`, `/h-wayfinder`, `/h-spec`, `/h-tickets`, `/h-spike-ticket`, `/h-resolve-ticket`, `/h-review-pr`, `/h-address-feedback`, `/h-resolve-conflicts`, `/h-review-batch`, `/h-address-feedback-batch` | `homonto`, `h-analyst`, `h-review` | — |
 
 [Expert packages](experts.md#built-ins) add `/expert` and a domain shortcut:
 `/architecture`, `/ui-design`, `/database-design` or `/security-review`.
@@ -80,7 +80,8 @@ Standalone items: skills `handoff` and `grilling`; commands `/handoff` and
 | `h-wayfinder` | Map an uncertain goal or resume one unblocked decision. |
 | `h-spec` | Synthesize behavior, constraints, acceptance criteria and verification from agreed inputs. |
 | `h-tickets` | Split agreed work into verifiable tickets with coverage and dependencies. |
-| `h-spike-ticket` | Research a project ticket without changing code. Dispatch `h-spike` workers, validate citations and return a brief. Only GitHub offers a comment after draft approval. |
+| `h-analysis` | Internal skill for `h-analyst`. Answer a specific question from the supplied context, citing evidence and identifying unknowns. No slash command. |
+| `h-spike-ticket` | Research a project ticket without changing code. Dispatch `h-analyst` workers, validate citations and return a brief. Only GitHub offers a comment after draft approval. |
 | `h-resolve-ticket` | Spike a ticket, select an engine (`no`, `to`, `onto`) and deliver a verified local change or PR/MR according to project policy. |
 | `h-review-pr` | Review one PR with full context (metadata, every review thread, diff, linked issues, checks), delegate analysis to `h-review`, validate findings, show a draft. Posts only after explicit approval of that draft. References: `context-pack.md`, `draft-format.md`. |
 | `h-address-feedback` | Address feedback on an existing PR: collect requested changes and unresolved threads, check out the exact head, make the smallest verified fixes, push to the same branch, post one summary comment, resolve only threads actually addressed. Needs no engine. |
@@ -183,8 +184,8 @@ pause.
 | `no-implementer` | no | Implements the assigned change and runs the verification the task warrants. No delegation, workflow state, or publication. |
 | `no-reviewer` | no | Reviews one implementation diff for correctness and task conformance. |
 | `no-skeptic` | no | Independently challenges final-candidate claims and evidence when required. Off by default. |
-| `h-spike` | h | Researches an issue from a supplied packet; returns findings, candidate code paths, unknowns, risks, and a workflow recommendation. |
-| `h-review` | h | Reviews a PR from a supplied context packet (metadata, diff, linked issues, checks, existing threads); ranked findings. Several run concurrently across PRs or lenses. |
+| `h-analyst` | h | Read-only adviser for ticket research, planning, impact and dependency analysis, feedback triage, and questions about conflict or PR intent. |
+| `h-review` | h | Independently reviews a PR from a supplied context packet (metadata, diff, linked issues, checks, existing threads) and ranks findings. Several run concurrently across PRs or lenses. |
 
 Permissions for each are in [subagents](subagents.md#what-the-shipped-agents-may-do).
 [OpenCode models](configuration.md#agent-models--subagentsnameopencode)

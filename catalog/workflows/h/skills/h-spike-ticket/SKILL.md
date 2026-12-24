@@ -10,7 +10,7 @@ support an optional comment. No implementation happens here; the brief feeds
 `h-resolve-ticket` (or the user).
 
 Invoking `/h-spike-ticket <ticket>` is consent to fetch the ticket read-only
-and dispatch `h-spike` workers. It is not consent to edit code, create
+and dispatch `h-analyst` workers. It is not consent to edit code, create
 branches or workflow state, commit, push, or post anything to GitHub.
 Posting requires one explicit approval of the shown draft, not the invocation
 or a tool permission alone. Only the coordinator may post; workers stay read-only.
@@ -66,7 +66,7 @@ a second publication dialog.
    without asking again; report its closed state in the brief. Ask only when
    the request leaves material intent unclear, such as whether to investigate
    this closed item or its replacement.
-4. **Dispatch `h-spike`.** On resume of the same ticket and source scope,
+4. **Dispatch `h-analyst` for a ticket spike.** On resume of the same ticket and source scope,
    compare the previous validated brief with the refreshed packet and code.
    If the evidence still holds, continue to validation. Otherwise research
    only the remaining gaps.

@@ -20,7 +20,7 @@ func TestHResolveConflictsScopeAndDelivery(t *testing.T) {
 		"Before reporting a no-op, re-read both remote OIDs",
 		`git merge --no-commit --no-ff "$BASE_OID"`, "both parents' intent",
 		"Never blanket-select ours/theirs", "git diff --name-only --diff-filter=U -z",
-		"h-spike", "h-review", "not an unrestricted PR audit",
+		"h-analyst", "h-review", "not an unrestricted PR audit",
 		"two parents are the pinned head and base OIDs", "pre-existing failures separately",
 		`git push "$HEAD_REMOTE" "$DELIVERY_OID:refs/heads/$HEAD_BRANCH"`,
 		"If the base or head moved", "never force-push, rebase, amend",
@@ -49,7 +49,7 @@ func TestHResolveConflictsScopeAndDelivery(t *testing.T) {
 		"skills/homonto/references/publication.md":      "conflict resolution authorizes only its verified push",
 		"skills/homonto/references/workspace-policy.md": "h conflict resolution uses this same engine-free protocol",
 		"subagents/h-review.md":                         "a complete **resolution packet** replaces the general PR-review packet",
-		"subagents/h-spike.md":                          "no issue or engine-selection recommendation is required",
+		"subagents/h-analyst.md":                        "no issue or engine-selection recommendation is required",
 	} {
 		if !strings.Contains(hPromptText(t, file), want) {
 			t.Errorf("%s does not route conflict-only work: missing %q", file, want)

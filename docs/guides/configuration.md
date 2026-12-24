@@ -18,8 +18,10 @@ shell's working directory.
 | [`[skills.<name>]`](#skills--skillsname) | Skills |
 | [`[commands.<name>]`](#commands--commandsname) | Slash commands |
 | [`[subagents.<name>]`](#subagents--subagentsname) | Agent definitions |
+| [`[subagents.engine.<role>.<harness>]`](#engine-role-defaults) | Shared model defaults for engine workers |
 | [`[subagents.<name>.opencode]`](#agent-models--subagentsnameopencode) | Each agent's model, variant, step budget, extra allowed commands |
 | [`[subagents.<name>.claude]`](claude-code.md#turn-it-on) | Optional model, effort, step budget and extra allowed commands |
+| [`[subagents.<name>.antigravity]`](antigravity.md#models) | Worker model and effort at dispatch |
 | [`[engines.<name>]`](#engines--enginesname) | Work-model packages: `onto`, `to`, `no` |
 | [`[workflows.<name>]`](#workflows--workflowsname) | User-facing packages: `h` |
 | [`[experts.<name>]`](experts.md#configuration-fields) | Domain analysis and review, including references to native agents |
@@ -186,15 +188,33 @@ Agent file format, permission rendering, and link vs. copy:
 [subagents](subagents.md). Legacy `[agents.<name>]` still parses and becomes a
 copy-mode subagent.
 
+## Engine role defaults
+
+Configure each harness separately. OpenCode uses `model` and `variant`;
+Claude Code and [Antigravity](antigravity.md#models) use `model` and `effort`.
+For a named Antigravity model, set `model` to its display name.
+
+homonto resolves each field in order, with later settings taking precedence:
+
+1. `[subagents.engine.<role>.<harness>]` sets a default across `no`, `to` and `onto`.
+2. `[subagents.engine.<engine>.<role>.<harness>]` overrides it for one engine.
+3. `[subagents.<engine>-<role>.<harness>]` tunes the installed agent.
+
+Changing only `model` keeps the inherited `variant` or `effort`. If an
+explorer still has no model, it inherits the model and variant or effort
+from its engine's implementer. A skeptic inherits from the reviewer the same
+way. Both keep any variant or effort set for their own role. See the
+[layered Antigravity example](subagents.md#models).
+
+Configure workflow and expert agents separately. Step budgets and permission
+changes belong in the per-agent block.
+
 ## Agent models — `[subagents.<name>.opencode]`
 
 **Every builtin agent targeting OpenCode needs a resolved model** — whether a
-package installs it or you declare it with a `builtin:` source. The four engine
-roles can use shared `[subagents.engine.<role>.opencode]` defaults. If no model is selected
-for an explorer or skeptic, it inherits its engine's implementer or reviewer
-model, respectively, including variant unless overridden. A per-agent model
-takes precedence over a shared role default. Workflow and expert agents remain
-separately configured.
+package installs it or you declare it with a `builtin:` source. An
+[engine role default](#engine-role-defaults) can supply that model.
+
 `local:` and `remote:` agents are projected verbatim and may
 **not** have this block; set `model:` in their own frontmatter instead:
 
@@ -217,7 +237,7 @@ bash_allow_add = ["make lint"]          # optional exact-command allows
 | `steps` | no | Positive integer overriding the agent's iteration budget. |
 | `bash_allow_add` | no | Exact commands appended to the agent's allowlist. See below. |
 
-A missing block fails at load:
+An unresolved model fails at load:
 
 ```text
 parse config: subagents.homonto.opencode model is required
@@ -324,17 +344,22 @@ scope  = "project"
 
 [subagents.homonto.opencode]
 model = "anthropic/claude-opus-5-5"
-[subagents.h-spike.opencode]
+[subagents.h-analyst.opencode]
 model = "anthropic/claude-sonnet-5-5"
 [subagents.h-review.opencode]
 model = "anthropic/claude-opus-5-5"
 ```
 
-`builtin:h` installs the `homonto` skill and coordinator, eleven `h-*` skills
-and commands, and the `h-spike` and `h-review` workers; the OpenCode workflow
-plugin (`[plugins.opencode.homonto]`) supplies the GitHub draft tools alongside
-it. It installs **no** engine. `/h-resolve-ticket` needs one installed engine
-to implement with; the other `h` commands do not.
+`builtin:h` installs the `homonto` skill and coordinator, eleven `h-*` commands
+and their skills, the internal `h-analysis` skill, and two read-only workers:
+`h-analyst` and `h-review`. The OpenCode workflow plugin
+(`[plugins.opencode.homonto]`) supplies the GitHub draft tools. The workflow
+installs **no** engine. Only `/h-resolve-ticket` needs one to implement a change.
+
+**Upgrading:** rename `[subagents.h-spike.<tool>]` to
+`[subagents.h-analyst.<tool>]` for each tool, keeping the settings in place.
+The old table name is not an alias. Keep `[subagents.h-review.<tool>]` as is
+and continue using `/h-spike-ticket` for ticket research.
 
 Builtin roles are fixed. `builtin:h` under `[engines]` fails:
 
@@ -761,19 +786,12 @@ variant = "high"
 # Override only the variant for onto's skeptic.
 [subagents.engine.onto.skeptic.opencode]
 variant = "max"
-[subagents.h-spike.opencode]
+[subagents.h-analyst.opencode]
 model = "anthropic/claude-sonnet-5-5"
 [subagents.h-review.opencode]
 model = "anthropic/claude-opus-5-5"
 ```
 
-`[subagents.engine.<role>.<harness>]` supplies model and variant (or Claude
-effort) defaults across `no`, `to` and `onto`, not workflow or expert subagents.
-`[subagents.engine.<engine>.<role>.<harness>]` overrides individual fields for
-one engine. Existing `[subagents.<engine>-<role>.<harness>]` blocks take highest
-precedence and still support steps and permission tuning. Fields merge
-individually: when overriding a model, also override its variant if the shared
-variant is unsuitable for the new model. Model identifiers are harness-specific,
-so configure each targeted harness separately. For every engine, an explorer
-without a selected model inherits the implementer's model and variant or effort;
-a skeptic similarly inherits from the reviewer. Explicit agent tuning wins.
+Here `onto-skeptic` keeps the shared skeptic model and uses `max` instead
+of `high`. See [engine role defaults](#engine-role-defaults) for precedence
+and inheritance.

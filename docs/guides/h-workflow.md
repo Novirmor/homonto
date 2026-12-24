@@ -23,11 +23,15 @@ scope  = "project"
 
 [subagents.homonto.opencode]
 model = "anthropic/claude-opus-5-5"
-[subagents.h-spike.opencode]
+[subagents.h-analyst.opencode]
 model = "anthropic/claude-sonnet-5-5"
 [subagents.h-review.opencode]
 model = "anthropic/claude-opus-5-5"
 ```
+
+**Upgrading:** rename each `[subagents.h-spike.<tool>]` table to
+`[subagents.h-analyst.<tool>]` and keep its settings. The old name has no
+alias. The command is still `/h-spike-ticket`.
 
 **Claude Code:** agents inherit the session model. Put `harnesses` before
 the first table. To use both harnesses, add `harnesses = ["opencode", "claude"]`
@@ -225,8 +229,8 @@ end at verified local integration; no PR is required for the planning steps.
 
 1. Validate the reference and source scope; check `gh` only for GitHub tickets.
 2. Fetch the issue, comments, and linked context.
-3. Dispatch `h-spike` workers — one per independent question — with the issue
-   packet. They are read-only and return findings with file:line citations.
+3. Give each `h-analyst` the ticket context and one independent question.
+   Analysts return findings with file:line citations.
 4. Check every citation against the code.
 5. Present the brief: findings, candidate code paths, unknowns, risks, a
    proposed approach, and which workflow fits.
@@ -309,10 +313,18 @@ asks once. A resumed task keeps its recorded target.
 3. Check out the PR only if needed to inspect surrounding code or confirm a
    suspicion, and only over a clean tree. Relevant tests may run under the
    trusted shell policy.
-4. Dispatch `h-review` with the whole pack and a lens.
-5. Validate each finding against the code; drop unsupported ones.
-6. Show the draft (findings ranked by severity, verification run, residual
-   risk). Post exactly that draft only after you approve it.
+4. Give `h-review` the whole pack. It compares old and new behavior, follows
+   callers beyond the diff and checks whether tests would catch a regression.
+   A second reviewer can investigate an independent high-risk question.
+5. The coordinator independently tries to disprove each candidate against
+   the pinned code. Only confirmed defects become findings. Unresolved
+   questions and test gaps appear separately.
+6. Show the draft. Post exactly that draft only after you approve it.
+
+Findings range from P0 (stop release) to P3 (low impact). Each says whether
+it blocks merge and why. Suggestions are optional and excluded from counts.
+A formal GitHub approval requires an explicit request and is unavailable for
+P0, P1 or any merge-blocking finding.
 
 ### `/h-address-feedback` — act on feedback
 
@@ -359,7 +371,8 @@ by default, and conflict-free does not mean CI is green.
 ```
 
 Default limit 10; the author filter is applied server-side. One `h-review`
-worker per PR runs in bounded waves. The workflow asks whether changes are
+worker per PR runs in bounded waves, with the same independent verification
+and priority rules as `/h-review-pr`. The workflow asks whether changes are
 independent or connected unless you already said; connected reviews include
 relevant cross-PR context and interactions. A PR that can't be fetched is reported as a
 failure without stopping the batch. All drafts are shown together, then one
@@ -398,9 +411,9 @@ verification, push and reporting safeguards of `/h-address-feedback`.
 With `h` installed, the workflow runtime provides
 `homonto_github_draft`, `homonto_github_status`, and `homonto_github_publish`.
 The coordinator stages issue comments, PR comments, or formal reviews
-(`COMMENT` / `REQUEST_CHANGES`), shows the exact preview, and publishes only
-items you approve through the harness's native question dialog — a permission
-reply alone never approves.
+(`COMMENT` / `REQUEST_CHANGES`) and publishes only the items you approve. The
+approval is the harness's native question dialog, which shows the exact text to
+post; a permission reply alone never approves.
 
 Limits: memory-only, at most ten items per batch, 8 KiB per body, 32 KiB per
 batch, 15-minute lifetime; restaging invalidates earlier approvals; a restart
@@ -413,6 +426,11 @@ drafts. The tools don't push or create PRs. See
 
 | Agent | Role |
 |---|---|
-| `homonto` | Fetches ticket and PR context, dispatches workers, validates their output, owns every publication. |
-| `h-spike` | Read-only issue or conflict-intent research from a supplied packet; one per question. |
-| `h-review` | Read-only PR review from a supplied context pack; conflict-only work uses a bounded resolution packet. One per PR or lens. |
+| `homonto` | Fetches authoritative ticket and PR data, decides what to do, verifies findings and changes, and handles publication. |
+| `h-analyst` | Read-only adviser. Uses the supplied context to research a ticket, assess a plan's impact and dependencies, triage feedback or clarify the intent behind conflicting changes or an ambiguous PR. |
+| `h-review` | Independent, read-only PR reviewer. Reviews one PR or one aspect of it at a time. Conflict-only reviews focus on the resolution. |
+
+`h-analyst` uses the internal `h-analysis` skill. It has no slash command.
+For example, when a PR's goal is unclear, `homonto` can ask an analyst to
+trace the intended behavior. `h-review` independently checks the change for
+defects.

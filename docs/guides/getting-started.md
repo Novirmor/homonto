@@ -3,6 +3,7 @@
 This walkthrough installs a skill, a setting and the `onto` and `to` engines
 on OpenCode 2, then runs a change through each engine. Long paths are
 shortened to `…`. For Claude Code, start with [Turn it on](claude-code.md#turn-it-on).
+For `agy`, use the [Antigravity quick start](antigravity.md#quick-start).
 
 You need `homonto`, `onto`, and `to` installed ([installation](installation.md))
 and a Git repository to work in. OpenCode itself is only needed to *use* what

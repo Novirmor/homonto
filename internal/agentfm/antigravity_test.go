@@ -90,3 +90,31 @@ Coord.
 		t.Fatalf("disallowed spawn allowed: %+v", d)
 	}
 }
+
+func TestAntigravityModelPlacement(t *testing.T) {
+	src := []byte("---\ndescription: Worker\nhomonto:\n  read_only: true\n---\nBody.\n")
+	for _, tc := range []struct {
+		spec             ModelSpec
+		native, dispatch string
+	}{
+		{ModelSpec{Model: "flash_lite"}, "flash_lite", ""},
+		{ModelSpec{Model: "Gemini Neon", Effort: "xhigh"}, "", "Gemini Neon (XHigh)"},
+		{ModelSpec{Model: "Gemini Hydrogen (Low)"}, "", "Gemini Hydrogen (Low)"},
+	} {
+		out, err := Render("to-explorer", src, "antigravity", &RenderContext{
+			Overrides: map[string]ModelSpec{"to-explorer": tc.spec},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		p, ok, err := AntigravityPolicyOf(out)
+		if err != nil || !ok || p.Model != tc.dispatch {
+			t.Errorf("%+v: dispatch model = %q, policy=%v, err=%v", tc.spec, p.Model, ok, err)
+		}
+		text := string(out)
+		if strings.Contains(text, "\neffort:") || strings.Contains(text, "\nmodel:") != (tc.native != "") ||
+			tc.native != "" && !strings.Contains(text, `model: "`+tc.native+`"`) {
+			t.Errorf("%+v: unexpected static fields in %s", tc.spec, text)
+		}
+	}
+}

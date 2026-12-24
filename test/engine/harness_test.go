@@ -97,7 +97,7 @@ func newWorkspace(t *testing.T, engines ...string) *workspace {
 		w.write(filepath.Join(".homonto", "catalog", "skills", e, "SKILL.md"), "installed\n")
 	}
 	w.write("homonto.toml", config.String())
-	w.git("init", "-q", "-b", "main")
+	w.initRepo("main")
 	w.git("add", "-A")
 	w.git("commit", "-q", "-m", "baseline")
 	return w
@@ -112,6 +112,17 @@ func (w *workspace) write(rel, content string) {
 	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
 		w.t.Fatal(err)
 	}
+}
+
+// initRepo makes the workspace a repository on branch. A repository the lane
+// creates never runs automatic maintenance: git takes and releases
+// objects/maintenance.lock after a commit or a fetch in a repository with a
+// remote, and interrupt_test.go saves a workspace with cp -a right after such
+// a command.
+func (w *workspace) initRepo(branch string) {
+	w.git("init", "-q", "-b", branch)
+	w.git("config", "gc.auto", "0")
+	w.git("config", "maintenance.auto", "false")
 }
 
 func (w *workspace) git(args ...string) string {

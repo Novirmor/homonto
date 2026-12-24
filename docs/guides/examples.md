@@ -1,9 +1,8 @@
 # Examples
 
 Complete, copy-ready configurations and command sessions, from your own MCP
-servers to a multi-repository workspace. Every `homonto.toml` here loads with
-the current release. Replace model IDs with ones your OpenCode providers
-offer.
+servers to a multi-repository workspace. Choose models available to your
+harness. For `agy`, see [Antigravity with two engines](#26-antigravity-with-two-engines).
 
 | # | Example | Uses |
 |---|---|---|
@@ -32,6 +31,7 @@ offer.
 | 23 | [Scripting workflow state](#23-scripting-workflow-state) | JSON + `jq` |
 | 24 | [Cleaning up finished work](#24-cleaning-up-finished-work) | `onto cleanup`, name reuse |
 | 25 | [Standalone skills with project context](#25-standalone-portable-skills-with-project-context) | `grilling`, `handoff`, `AGENTS.md` |
+| 26 | [Antigravity with two engines](#26-antigravity-with-two-engines) | Shared worker models, per-engine effort |
 
 ---
 
@@ -306,7 +306,7 @@ model = "anthropic/claude-sonnet-5-5"
 [subagents.no-reviewer.opencode]
 model = "anthropic/claude-opus-5-5"
 
-[subagents.h-spike.opencode]
+[subagents.h-analyst.opencode]
 model = "anthropic/claude-sonnet-5-5"
 [subagents.h-review.opencode]
 model = "anthropic/claude-opus-5-5"
@@ -350,7 +350,7 @@ scope  = "project"
 
 [subagents.homonto.opencode]
 model = "anthropic/claude-opus-5-5"
-[subagents.h-spike.opencode]
+[subagents.h-analyst.opencode]
 model = "anthropic/claude-sonnet-5-5"
 [subagents.h-review.opencode]
 model = "anthropic/claude-opus-5-5"
@@ -868,3 +868,56 @@ skills.
 
 `homonto init`, `plan`, and `apply` never generate, modify, or prune
 `AGENTS.md` or `docs/agents/*.md`. See [project context](project-context.md).
+
+## 26. Antigravity with two engines
+
+Use `to` for a small fix and `onto` for a change that needs a design and
+verification record. Share the same workers' model choices, then increase
+review effort for `onto` alone.
+
+```toml
+# homonto.toml
+harnesses = ["antigravity"]
+
+[engines.to]
+source = "builtin:to"
+scope  = "project"
+
+[engines.onto]
+source = "builtin:onto"
+scope  = "project"
+
+# Both engines use these defaults.
+[subagents.engine.explorer.antigravity]
+model  = "Gemini Hydrogen"
+effort = "low"
+
+[subagents.engine.implementer.antigravity]
+model  = "Gemini Neon"
+effort = "high"
+
+[subagents.engine.reviewer.antigravity]
+model  = "Gemini Carbon"
+effort = "medium"
+
+# Keep Carbon, but give the onto reviewer more reasoning effort.
+[subagents.engine.onto.reviewer.antigravity]
+effort = "high"
+```
+
+| Role | `to` | `onto` |
+|---|---|---|
+| Explorer | Hydrogen (Low) | Hydrogen (Low) |
+| Implementer | Neon (High) | Neon (High) |
+| Reviewer | Carbon (Medium) | Carbon (High) |
+| Skeptic | Carbon (Medium) | Carbon (High) |
+
+The skeptic inherits its own engine's reviewer settings. To give it a
+different model, see [Override one role](antigravity.md#override-one-role).
+
+```sh
+homonto plan
+homonto apply
+agy plugin validate .agents/plugins/homonto --json
+agy
+```

@@ -68,7 +68,7 @@ func TestWorkspacePromptAuditContracts(t *testing.T) {
 			}
 		})
 	}
-	for _, name := range []string{"homonto", "h-spike", "h-review", "onto-explorer", "onto-implementer", "onto-reviewer", "onto-skeptic", "to-explorer", "to-implementer", "to-reviewer", "to-skeptic"} {
+	for _, name := range []string{"homonto", "h-analyst", "h-review", "onto-explorer", "onto-implementer", "onto-reviewer", "onto-skeptic", "to-explorer", "to-implementer", "to-reviewer", "to-skeptic"} {
 		text := hPromptText(t, "subagents/"+name+".md")
 		for _, want := range []string{"Repo and absolute Cwd", "websearch is optional"} {
 			if !strings.Contains(text, want) {

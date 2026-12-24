@@ -111,7 +111,7 @@ func TestSchema2WorkspaceExample(t *testing.T) {
 	for name, branch := range bases {
 		r := &workspace{t: t, root: filepath.Join(base, name), home: home}
 		r.write("app.sh", "#!/bin/sh\nprintf '%s\\n' '"+name+" baseline'\n")
-		r.git("init", "-q", "-b", branch)
+		r.initRepo(branch)
 		r.commit("initial " + name)
 		repos[name] = r
 	}
@@ -322,7 +322,7 @@ func TestSchema2ExistingGitExample(t *testing.T) {
 	t.Parallel()
 	w := &workspace{t: t, root: t.TempDir(), home: t.TempDir()}
 	w.write("source.txt", "combined baseline\n")
-	w.git("init", "-q", "-b", "main")
+	w.initRepo("main")
 	w.commit("combined baseline")
 	head := w.git("rev-parse", "HEAD")
 	w.write("homonto.toml", "schema_version = 2\n[workflow]\nroot = \"docs\"\ngit = \"existing\"\n[repos]\napp = \".\"\n"+frameworks)

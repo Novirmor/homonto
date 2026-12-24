@@ -16,8 +16,10 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           # Match go.mod's pinned toolchain (go1.26.12); see the gate job.
           go-version: "1.26.12"
@@ -32,13 +34,16 @@ jobs:
       matrix:
         lane: [unit, projection, engine, safety]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version: "1.26.12"
       # The projection and safety lanes drive the OpenCode plugin under Node.
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
+          package-manager-cache: false
           node-version: "24"
       - name: ${{ matrix.lane }} lane
         run: go run ./test/lanes run ${{ matrix.lane }}
@@ -51,16 +56,16 @@ jobs:
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          # Match go.mod's pinned toolchain (go1.26.12). Provisioning an older Go
-          # let `go run govulncheck@latest` downgrade to go1.25 (x/vuln needs
-          # >=1.25), which then cannot parse the go1.26-gated stdlib files the
-          # pinned toolchain pulls in — failing the gate before it starts.
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          # Match go.mod so govulncheck can parse the pinned standard library.
           go-version: "1.26.12"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
+          package-manager-cache: false
           node-version: "24"
       - name: gate
         run: ./scripts/gate.sh

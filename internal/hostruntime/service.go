@@ -65,8 +65,7 @@ type Service struct {
 	configPath string
 	now        func() int64 // milliseconds; the harness clock
 	sessions   map[string]*session
-	drafts     map[string]*draft
-	order      []string
+	drafts     []*draft // staging order, bounded by maxDrafts
 	requests   map[string]bool
 	disposed   bool
 }
@@ -79,7 +78,7 @@ func NewService(p Provider, dialect Dialect, configPath string, now func() int64
 	}
 	return &Service{
 		provider: p, dialect: dialect, configPath: configPath, now: now, sessions: map[string]*session{},
-		drafts: map[string]*draft{}, requests: map[string]bool{},
+		requests: map[string]bool{},
 	}, nil
 }
 
@@ -109,8 +108,7 @@ func (s *Service) label() string { return s.provider.Label() }
 
 func (s *Service) expire() {
 	now := s.now()
-	for _, id := range s.order {
-		d := s.drafts[id]
+	for _, d := range s.drafts {
 		if now >= d.expiresAt {
 			d.answered = true
 			for _, i := range d.items {
@@ -132,9 +130,13 @@ func (s *Service) invalidate(d *draft) {
 	}
 }
 
-func (s *Service) deleteDraft(id string) {
-	delete(s.drafts, id)
-	s.order = slices.DeleteFunc(s.order, func(v string) bool { return v == id })
+func (s *Service) draftByID(id string) *draft {
+	for _, d := range s.drafts {
+		if d.id == id {
+			return d
+		}
+	}
+	return nil
 }
 
 func liveContextError(reason, detail string) error {
@@ -475,7 +477,7 @@ func (s *Service) get(c Call, args any) (*draft, error) {
 	if !ok {
 		return nil, errors.New("draftID required")
 	}
-	d := s.drafts[id]
+	d := s.draftByID(id)
 	if d == nil || d.sessionID != c.SessionID() {
 		return nil, errors.New("unknown draft for this session")
 	}
@@ -506,24 +508,20 @@ func (s *Service) Stage(c Call, args any) (string, error) {
 	if sess.staging {
 		return "", errors.New("draft staging already in progress")
 	}
-	for _, id := range s.order {
-		d := s.drafts[id]
+	for _, d := range s.drafts {
 		if d.sessionID == c.SessionID() && slices.ContainsFunc(d.items, func(i *Item) bool { return i.Status == "publishing" || i.Status == "uncertain" }) {
 			return "", errors.New("publication pending or uncertain; reconcile it before staging another draft")
 		}
 	}
 	now := s.now()
-	for _, id := range slices.Clone(s.order) {
-		d := s.drafts[id]
-		if now >= d.expiresAt && !slices.ContainsFunc(d.items, func(i *Item) bool { return i.Status == "publishing" }) {
-			s.deleteDraft(id)
-		}
-	}
+	s.drafts = slices.DeleteFunc(s.drafts, func(d *draft) bool {
+		return now >= d.expiresAt && !slices.ContainsFunc(d.items, func(i *Item) bool { return i.Status == "publishing" })
+	})
 	if len(s.drafts) >= maxDrafts {
 		return "", fmt.Errorf("%s draft capacity reached", s.label())
 	}
 	if sess.current != "" {
-		if old := s.drafts[sess.current]; old != nil {
+		if old := s.draftByID(sess.current); old != nil {
 			s.invalidate(old)
 		}
 	}
@@ -531,60 +529,63 @@ func (s *Service) Stage(c Call, args any) (string, error) {
 	sess.staging = true
 	defer func() { sess.staging = false }()
 	d := &draft{id: uuid(), sessionID: c.SessionID(), expiresAt: now + ttl.Milliseconds()}
-	s.drafts[d.id] = d
-	s.order = append(s.order, d.id)
+	s.drafts = append(s.drafts, d)
 	out, err := s.stageItems(c, sess, d, inputs)
 	if err != nil {
 		s.invalidate(d)
-		s.deleteDraft(d.id)
+		s.drafts = slices.DeleteFunc(s.drafts, func(candidate *draft) bool { return candidate == d })
 		return "", err
 	}
 	return out, nil
 }
 
+func (s *Service) stageItem(c Call, in InputItem) (*Item, error) {
+	c.Progress("Requesting " + s.label() + " read permission")
+	if err := s.live(c, nil); err != nil {
+		return nil, err
+	}
+	if err := c.Ask("homonto_"+s.provider.ID()+"_read", []string{in.URL}, map[string]any{"url": in.URL}); err != nil {
+		return nil, err
+	}
+	if err := s.live(c, nil); err != nil {
+		return nil, err
+	}
+	t, err := s.provider.ParseTarget(in.URL)
+	if err != nil {
+		return nil, err
+	}
+	snap, err := s.snapshot(transport{s, c}, t)
+	if err != nil {
+		return nil, err
+	}
+	if in.BaseOID != snap.BaseOID || in.HeadOID != snap.HeadOID {
+		return nil, errors.New("reviewed base/head OIDs differ from remote")
+	}
+	if in.Kind == KindPRReview && (snap.State != "open" || snap.Merged) {
+		return nil, errors.New("formal review requires an open unmerged PR")
+	}
+	if in.Kind != KindIssueComment {
+		in.Body = fmt.Sprintf("%s\n\nReviewed base: %s\nReviewed head: %s", in.Body, in.BaseOID, in.HeadOID)
+	}
+	if byteLen(in.Body) > 8192 {
+		return nil, errors.New("body with reviewed OIDs exceeds 8 KiB")
+	}
+	t.Repo = snap.Repo.Name
+	t.URL = s.provider.CanonicalURL(t, snap.Repo.Name)
+	item := &Item{InputItem: in, ItemID: uuid(), Target: t, Snapshot: snap, Status: "pending"}
+	item.Payload, err = s.provider.Payload(item)
+	if err != nil {
+		return nil, err
+	}
+	return item, nil
+}
+
 func (s *Service) stageItems(c Call, sess *session, d *draft, inputs []InputItem) (string, error) {
-	x := transport{s, c}
 	for _, in := range inputs {
-		c.Progress("Requesting " + s.label() + " read permission")
-		if err := s.live(c, nil); err != nil {
-			return "", err
-		}
-		if err := c.Ask("homonto_"+s.provider.ID()+"_read", []string{in.URL}, map[string]any{"url": in.URL}); err != nil {
-			return "", err
-		}
-		if err := s.live(c, nil); err != nil {
-			return "", err
-		}
-		t, err := s.provider.ParseTarget(in.URL)
+		item, err := s.stageItem(c, in)
 		if err != nil {
 			return "", err
 		}
-		snap, err := s.snapshot(x, t)
-		if err != nil {
-			return "", err
-		}
-		if in.BaseOID != snap.BaseOID || in.HeadOID != snap.HeadOID {
-			return "", errors.New("reviewed base/head OIDs differ from remote")
-		}
-		if in.Kind == KindPRReview && (snap.State != "open" || snap.Merged) {
-			return "", errors.New("formal review requires an open unmerged PR")
-		}
-		body := in.Body
-		if in.Kind != KindIssueComment {
-			body = fmt.Sprintf("%s\n\nReviewed base: %s\nReviewed head: %s", in.Body, in.BaseOID, in.HeadOID)
-		}
-		if byteLen(body) > 8192 {
-			return "", errors.New("body with reviewed OIDs exceeds 8 KiB")
-		}
-		t.Repo = snap.Repo.Name
-		t.URL = s.provider.CanonicalURL(t, snap.Repo.Name)
-		in.Body = body
-		item := &Item{InputItem: in, ItemID: uuid(), Target: t, Snapshot: snap, Status: "pending"}
-		payload, err := s.provider.Payload(item)
-		if err != nil {
-			return "", err
-		}
-		item.Payload = payload
 		d.items = append(d.items, item)
 	}
 	total := 0
@@ -791,7 +792,7 @@ func (s *Service) currentDraft(sessionID string) (*session, *draft) {
 	if sess == nil || sess.current == "" {
 		return sess, nil
 	}
-	return sess, s.drafts[sess.current]
+	return sess, s.draftByID(sess.current)
 }
 
 func allPending(items []*Item) bool {
@@ -812,8 +813,8 @@ func (s *Service) SessionDeleted(sessionID string) {
 	}
 	if sess := s.sessions[sessionID]; sess != nil {
 		sess.deleted = true
-		for _, id := range s.order {
-			if d := s.drafts[id]; d.sessionID == sessionID {
+		for _, d := range s.drafts {
+			if d.sessionID == sessionID {
 				s.invalidate(d)
 			}
 		}
@@ -828,8 +829,8 @@ func (s *Service) Dispose() {
 		return
 	}
 	s.disposed = true
-	for _, id := range s.order {
-		s.invalidate(s.drafts[id])
+	for _, d := range s.drafts {
+		s.invalidate(d)
 	}
 }
 
@@ -848,8 +849,7 @@ func (s *Service) DraftContext(sessionID string) string {
 		Items   []item `json:"items"`
 	}
 	drafts := []entry{}
-	for _, id := range s.order {
-		d := s.drafts[id]
+	for _, d := range s.drafts {
 		if d.sessionID != sessionID {
 			continue
 		}

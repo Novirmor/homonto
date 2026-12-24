@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/Novirmor/homonto/internal/adapter"
+	"github.com/Novirmor/homonto/internal/fsutil"
 	"github.com/Novirmor/homonto/internal/opid"
 	"github.com/Novirmor/homonto/internal/snapshot"
 	"github.com/Novirmor/homonto/internal/state"
@@ -51,7 +52,7 @@ func (e *Projector) ApplySnapshot(ctx context.Context, sets []adapter.ChangeSet)
 
 	// Run the ordinary apply, tracking per-changeset progress. On failure,
 	// roll back everything reversible and mark the journal.
-	applyErr := e.applyTracked(ctx, sets, j, blobs)
+	applyErr := e.applyTracked(ctx, sets, j)
 	if applyErr != nil {
 		rbErr := e.RollbackSnapshot(applyID)
 		if rbErr != nil {
@@ -114,9 +115,11 @@ func recordDiskBefore(e *Projector, sets []adapter.ChangeSet, blobs *snapshot.Bl
 				dst, _ := recordedLinkDst(e, cs.Tool, c.Key)
 				op := snapshot.DiskOp{Kind: snapshot.MutLink, Path: dst}
 				if dst != "" {
-					if tgt, err := os.Readlink(dst); err == nil {
-						op.Fact = tgt
+					tgt, err := os.Readlink(dst)
+					if err != nil && !errors.Is(err, os.ErrNotExist) {
+						return fmt.Errorf("snapshot: checkpoint link: %w", err)
 					}
+					op.Fact = tgt
 				}
 				j.Disk = append(j.Disk, op)
 			case strings.HasPrefix(c.Key, "subagentcopy."):
@@ -124,30 +127,44 @@ func recordDiskBefore(e *Projector, sets []adapter.ChangeSet, blobs *snapshot.Bl
 				if dst == "" {
 					dst = c.New
 				}
-				op := snapshot.DiskOp{Kind: snapshot.MutCopy, Path: dst}
-				if data, err := os.ReadFile(dst); err == nil {
-					id, err := blobs.Put(data)
-					if err != nil {
-						return err
-					}
-					op.Blob = id
+				if err := recordFileBefore(j, blobs, snapshot.MutCopy, dst); err != nil {
+					return err
 				}
-				j.Disk = append(j.Disk, op)
 			case c.Key == "remote.lock" || strings.HasPrefix(c.Key, "remote."):
 				// The remote lock file is the revocation/activation record.
 				lockPath := filepath.Join(e.RemoteRoot, "lock.json")
-				op := snapshot.DiskOp{Kind: snapshot.MutRemoteLock, Path: lockPath}
-				if data, err := os.ReadFile(lockPath); err == nil {
-					id, err := blobs.Put(data)
-					if err != nil {
-						return err
-					}
-					op.Blob = id
+				if err := recordFileBefore(j, blobs, snapshot.MutRemoteLock, lockPath); err != nil {
+					return err
 				}
-				j.Disk = append(j.Disk, op)
 			}
 		}
 	}
+	return nil
+}
+
+// Only absence authorizes deletion on rollback. A failed read does not.
+func recordFileBefore(j *snapshot.Journal, blobs *snapshot.BlobStore, kind snapshot.MutationKind, path string) error {
+	op := snapshot.DiskOp{Kind: kind, Path: path}
+	info, err := os.Lstat(path)
+	if errors.Is(err, os.ErrNotExist) {
+		j.Disk = append(j.Disk, op)
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if !info.Mode().IsRegular() {
+		return fmt.Errorf("snapshot: expected regular file at %s", path)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	op.Blob, err = blobs.Put(data)
+	if err != nil {
+		return err
+	}
+	j.Disk = append(j.Disk, op)
 	return nil
 }
 
@@ -183,7 +200,7 @@ func recordedLinkDst(e *Projector, tool, key string) (string, bool) {
 
 // applyTracked runs the per-adapter apply loop, marking each changeset
 // prepared before and committed after its adapter writes.
-func (e *Projector) applyTracked(ctx context.Context, sets []adapter.ChangeSet, j *snapshot.Journal, blobs *snapshot.BlobStore) error {
+func (e *Projector) applyTracked(ctx context.Context, sets []adapter.ChangeSet, j *snapshot.Journal) error {
 	byName := map[string]adapter.Adapter{}
 	for _, a := range e.Adapters {
 		byName[a.Name()] = a
@@ -212,24 +229,17 @@ func (e *Projector) applyTracked(ctx context.Context, sets []adapter.ChangeSet, 
 		if err := j.Save(e.StateDir); err != nil {
 			return err
 		}
+		st, repo := e.State, ""
 		if t, isRepo := pair[cs.Tool]; isRepo {
-			post := enrich(cs, t.State)
-			if err := a.Apply(e.Cfg, cs, e.Resolver, t.State); err != nil {
-				return fmt.Errorf("%s: %w", cs.Tool, err)
-			}
-			post()
-			if err := t.State.SaveNamed(e.StateDir, t.Name); err != nil {
-				return fmt.Errorf("%s: save state: %w", cs.Tool, err)
-			}
-		} else {
-			post := enrich(cs, e.State)
-			if err := a.Apply(e.Cfg, cs, e.Resolver, e.State); err != nil {
-				return fmt.Errorf("%s: %w", cs.Tool, err)
-			}
-			post()
-			if err := e.State.Save(e.StateDir); err != nil {
-				return fmt.Errorf("%s: save state: %w", cs.Tool, err)
-			}
+			st, repo = t.State, t.Name
+		}
+		post := enrich(cs, st)
+		if err := a.Apply(e.Cfg, cs, e.Resolver, st); err != nil {
+			return fmt.Errorf("%s: %w", cs.Tool, err)
+		}
+		post()
+		if err := saveTrackedPartition(e.StateDir, repo, st, j); err != nil {
+			return fmt.Errorf("%s: save state: %w", cs.Tool, err)
 		}
 		for i := range j.Changesets {
 			if j.Changesets[i].Tool == cs.Tool {
@@ -245,6 +255,35 @@ func (e *Projector) applyTracked(ctx context.Context, sets []adapter.ChangeSet, 
 		return err
 	}
 	return nil
+}
+
+// Persist the intended image before replacing state. The caller saves the
+// committed image together with the changeset marker.
+func saveTrackedPartition(dir, repo string, st *state.State, j *snapshot.Journal) error {
+	path := stateFileName(dir, repo)
+	for i := range j.Partitions {
+		p := &j.Partitions[i]
+		if p.Path != path {
+			continue
+		}
+		next := snapshot.PartitionState(st)
+		p.Pending = &next
+		if err := j.Save(dir); err != nil {
+			return err
+		}
+		var err error
+		if repo == "" {
+			err = st.Save(dir)
+		} else {
+			err = st.SaveNamed(dir, repo)
+		}
+		if err != nil {
+			return err
+		}
+		p.After, p.Pending = next, nil
+		return nil
+	}
+	return fmt.Errorf("snapshot: missing checkpoint for %s", path)
 }
 
 // RollbackSnapshot restores the before-state of an incomplete journal: state
@@ -265,17 +304,20 @@ func (e *Projector) RollbackSnapshot(applyID string) error {
 	if err := restoreAll(e, j, false); err != nil {
 		return err
 	}
+	return finishRollback(e.StateDir, j)
+}
+
+func finishRollback(stateDir string, j *snapshot.Journal) error {
 	j.Status = snapshot.StatusRolledBack
 	j.Finished = snapshot.Now()
 	for i := range j.Changesets {
 		j.Changesets[i].State = snapshot.EntryRolledBack
 	}
-	return j.Save(e.StateDir)
+	return j.Save(stateDir)
 }
 
-// RecoverSnapshot finishes an interrupted transaction: committed changesets
-// must match their after-images and prepared ones their before-images, then
-// everything is restored to before. Called under the process lock.
+// RecoverSnapshot verifies every on-disk partition against its checkpoints
+// before restoring anything. Called under the process lock.
 func (e *Projector) RecoverSnapshot(applyID string) error {
 	j, ok, err := snapshot.Load(e.StateDir, applyID)
 	if err != nil {
@@ -289,21 +331,21 @@ func (e *Projector) RecoverSnapshot(applyID string) error {
 	}
 	// Verify the partition images match their journal states.
 	for _, p := range j.Partitions {
-		st := stateAt(e, p.Path)
-		if st == nil {
-			continue
+		st, err := loadSnapshotPartition(e, p.Path)
+		if err != nil {
+			return err
 		}
 		cur := snapshot.PartitionState(st)
-		if snapshot.HashEntries(cur) != snapshot.HashEntries(p.After) && snapshot.HashEntries(cur) != snapshot.HashEntries(p.Before) {
-			return fmt.Errorf("snapshot: %s matches neither its before nor after image; manual inspection required", p.Path)
+		if snapshot.EqualEntries(cur, p.Before) || (p.After != nil && snapshot.EqualEntries(cur, p.After)) ||
+			(p.Pending != nil && snapshot.EqualEntries(cur, *p.Pending)) {
+			continue
 		}
+		return fmt.Errorf("snapshot: %s matches no recorded checkpoint; manual inspection required", p.Path)
 	}
 	if err := restoreAll(e, j, false); err != nil {
 		return err
 	}
-	j.Status = snapshot.StatusRolledBack
-	j.Finished = snapshot.Now()
-	return j.Save(e.StateDir)
+	return finishRollback(e.StateDir, j)
 }
 
 // UndoSnapshot reverses a committed journal. Every managed after-image must
@@ -381,11 +423,11 @@ func restoreAll(e *Projector, j *snapshot.Journal, structured bool) error {
 				return err
 			}
 		case snapshot.MutCopy:
-			if err := restoreCopy(blobs, op); err != nil {
+			if err := restoreFile(blobs, op, 0o644); err != nil {
 				return err
 			}
 		case snapshot.MutRemoteLock:
-			if err := restoreRemoteLock(blobs, op); err != nil {
+			if err := restoreFile(blobs, op, 0o600); err != nil {
 				return err
 			}
 		}
@@ -423,38 +465,34 @@ func restoreLink(op snapshot.DiskOp) error {
 		return nil
 	}
 	if op.Fact == "" {
-		return os.Remove(op.Path) // was absent; the managed link created by apply goes
+		return removeIfPresent(op.Path)
 	}
 	// Re-link to the recorded before target, which may be a relative or
 	// absolute spelling; os.Symlink writes it as-is (relative to the link's
 	// own dir, exactly as the original apply did).
-	if err := os.Remove(op.Path); err != nil && !errors.Is(err, os.ErrNotExist) {
+	if err := removeIfPresent(op.Path); err != nil {
 		return err
 	}
 	return os.Symlink(op.Fact, op.Path)
 }
 
-func restoreCopy(blobs *snapshot.BlobStore, op snapshot.DiskOp) error {
-	if op.Blob == "" {
-		return os.Remove(op.Path) // was absent before
-	}
-	data, err := blobs.Get(op.Blob)
-	if err != nil {
+// A previous recovery attempt may have already removed this entry.
+func removeIfPresent(path string) error {
+	if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
-	return os.WriteFile(op.Path, data, 0o644)
+	return nil
 }
 
-func restoreRemoteLock(blobs *snapshot.BlobStore, op snapshot.DiskOp) error {
+func restoreFile(blobs *snapshot.BlobStore, op snapshot.DiskOp, mode os.FileMode) error {
 	if op.Blob == "" {
-		_ = os.Remove(op.Path)
-		return nil
+		return removeIfPresent(op.Path)
 	}
 	data, err := blobs.Get(op.Blob)
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(op.Path, data, 0o600)
+	return fsutil.WriteControlPlane(op.Path, data, mode)
 }
 
 // reverseApplyStructured re-projects the before desired values for the

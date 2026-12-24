@@ -75,6 +75,9 @@ type Partition struct {
 	Path   string                            `json:"path"`
 	Before map[string]map[string]state.Entry `json:"before"`
 	After  map[string]map[string]state.Entry `json:"after"`
+	// Pending is the next image while the partition file is being replaced.
+	// Keep After until the write succeeds: several adapters may share a file.
+	Pending *map[string]map[string]state.Entry `json:"pending,omitempty"`
 }
 
 // Journal is one apply's transaction record.
@@ -209,28 +212,6 @@ func EqualEntries(a, b map[string]map[string]state.Entry) bool {
 		}
 	}
 	return true
-}
-
-// HashEntries digests a checkpointed partition deterministically.
-func HashEntries(m map[string]map[string]state.Entry) string {
-	h := sha256.New()
-	tools := make([]string, 0, len(m))
-	for tool := range m {
-		tools = append(tools, tool)
-	}
-	sort.Strings(tools)
-	for _, tool := range tools {
-		keys := make([]string, 0, len(m[tool]))
-		for k := range m[tool] {
-			keys = append(keys, k)
-		}
-		sort.Strings(keys)
-		for _, k := range keys {
-			e := m[tool][k]
-			fmt.Fprintf(h, "%s\x00%s\x00%s\x00%s\x00", tool, k, e.Desired, e.Applied)
-		}
-	}
-	return hex.EncodeToString(h.Sum(nil))
 }
 
 // List returns the apply IDs under the snapshots root, newest first.

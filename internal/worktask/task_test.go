@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -555,6 +556,16 @@ func TestTaskBranchesAreDistinctPerNameAndAlias(t *testing.T) {
 	if taskBranch("a-b", "c") == taskBranch("a", "b-c") {
 		t.Fatalf("distinct tasks share branch %s", taskBranch("a", "b-c"))
 	}
+}
+
+type checkStartedWriter struct {
+	once  sync.Once
+	start func()
+}
+
+func (w *checkStartedWriter) Write(p []byte) (int, error) {
+	w.once.Do(w.start)
+	return len(p), nil
 }
 
 func TestFinishedCheckWaitsForBusyTaskToRecord(t *testing.T) {

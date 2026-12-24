@@ -94,6 +94,11 @@ step "installer mocked-network tests"
 step "govulncheck ./..."
 bash scripts/vuln.sh
 
+step "govulncheck on the three stamped binaries"
+for bin in homonto onto to; do
+  bash scripts/vuln.sh -mode=binary "$work/$bin"
+done
+
 step "triple-binary Docker E2E suites (including release-packaging smoke)"
 ./scripts/docker-test.sh
 

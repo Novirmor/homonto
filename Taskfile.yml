@@ -143,8 +143,43 @@ tasks:
     cmd: bash scripts/vuln.sh
 
   deadcode:
-    desc: Report unreachable Go functions, including tagged test callers
-    cmd: GOTOOLCHAIN=$(sed -n 's/^toolchain //p' go.mod) go run golang.org/x/tools/cmd/deadcode@v0.54.0 -test -tags=compat,evals,agylab ./...
+    desc: Reject unreachable Go functions, including tagged test callers
+    cmd: bash scripts/deadcode.sh
+
+  secrets:
+    desc: Check all locally available Git history for secrets
+    cmd: gitleaks git --redact --log-opts=--all .
+
+  shell:
+    desc: Check tracked shell scripts for warnings and formatting
+    cmds:
+      - git ls-files -z '*.sh' | xargs -0 shellcheck -S warning
+      - git ls-files -z '*.sh' | xargs -0 go run mvdan.cc/sh/v3/cmd/shfmt@v3.15.0 -i 2 -ci -bn -d
+
+  quality:
+    desc: Blocking pull request checks in addition to the static and test lanes
+    deps: [deadcode, workflows, secrets, shell]
+
+  nilaway:
+    desc: Investigate possible nil dereferences (experimental)
+    cmd: go run go.uber.org/nilaway/cmd/nilaway@v0.0.0-20261223161700-00f5cfdb2c05 ./...
+
+  review:
+    desc: Inspect gosec and cognitive complexity findings outside the gate
+    cmd: golangci-lint run --enable-only gosec,gocognit --max-issues-per-linter=0 --max-same-issues=0 ./...
+
+  fuzz:
+    desc: Exercise each Go fuzz target for 30 seconds
+    cmds:
+      - go test ./internal/config -run '^$' -fuzz '^FuzzLoad$' -fuzztime=30s
+      - go test ./internal/jsonutil -run '^$' -fuzz '^FuzzEscapePathRoundTrip$' -fuzztime=30s
+      - go test ./internal/remote -run '^$' -fuzz '^FuzzParseDigest$' -fuzztime=30s
+      - go test ./internal/engines/onto/state -run '^$' -fuzz '^FuzzStateRoundTrip$' -fuzztime=30s
+
+  sbom:
+    desc: Generate a CycloneDX inventory of the three locally built binaries
+    deps: [build]
+    cmd: syft dir:{{.BIN}} -o cyclonedx-json={{.BIN}}/sbom.cdx.json --exclude '**/sbom.cdx.json'
 
   workflows:
     desc: Validate GitHub Actions syntax and security
@@ -154,15 +189,15 @@ tasks:
 
   semgrep:
     desc: Semgrep Community Edition with registry rules (report only)
-    cmd: uvx --from semgrep==1.190.0 semgrep scan --oss-only --metrics=off --disable-version-check --config p/golang --config p/owasp-top-ten .
+    cmd: uvx --from semgrep==1.190.0 semgrep scan --oss-only --metrics=off --disable-version-check --config p/golang --config p/owasp-top-ten {{.CLI_ARGS}} .
 
   trivy:
     desc: Report high and critical vulnerabilities, misconfigurations and secrets
-    cmd: trivy fs --scanners vuln,misconfig,secret --severity HIGH,CRITICAL .
+    cmd: trivy fs --scanners vuln,misconfig,secret --severity HIGH,CRITICAL {{.CLI_ARGS}} .
 
   audit:
     desc: Run security checks and advisory scans (requires network)
-    deps: [vuln, deadcode, workflows, semgrep, trivy]
+    deps: [vuln, quality, semgrep, trivy]
 
   e2e:
     desc: Release-packaging smoke in Docker (needs Docker)

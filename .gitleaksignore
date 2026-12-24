@@ -1,0 +1,4 @@
+# Historical protocol goldens: deterministic freshness tokens, not credentials.
+c7ca5423d38e28af9cbfe6974734cc70d099691f:internal/protocol/testdata/next-blocked-decision.golden.json:generic-api-key:8
+c7ca5423d38e28af9cbfe6974734cc70d099691f:internal/protocol/testdata/next-ready.golden.json:generic-api-key:8
+c7ca5423d38e28af9cbfe6974734cc70d099691f:internal/protocol/testdata/next-ready.golden.json:generic-api-key:38

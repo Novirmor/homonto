@@ -6,18 +6,21 @@
 ## Context
 
 Semgrep registry rules and Trivy data change independently of the checkout.
-Trivy flags root users in test images, and Go reachability depends on the
-platform, build tags and test entry points.
+Go reachability depends on the platform, build tags and test entry points.
+The first NilAway, gosec and complexity scans produced hundreds of reports
+each, including warnings about guarded calls and deliberate test fixtures.
 
 ## Decision
 
-Keep gofumpt in the pinned linter and govulncheck in the release gate.
-Run `task audit` separately. It checks workflows with actionlint and offline
-zizmor, runs the same govulncheck as the gate and reports deadcode, Semgrep
-Community Edition and Trivy findings for review.
+Keep gofumpt in the pinned linter. The gate checks Go source and the three
+stamped host binaries with govulncheck. On Linux PR runners, `task quality`
+checks reachability including tagged tests, Git history, workflows and shell
+scripts. Only the scheduled and manually triggered scans fail on Semgrep or
+Trivy findings. They also run govulncheck and bounded fuzzing.
 
 ## Consequences
 
-An audit can exit zero with advisory findings. Read the reports and parsing
-warnings before acting on them. Scanner execution failures still fail the task.
-The default PR checks need no registry download for these extra scans.
+Local `task audit` includes `task quality` and source govulncheck, but can exit
+zero with Semgrep or Trivy findings. Read the reports and parsing warnings.
+Keep NilAway, gosec and complexity checks opt-in until their reports have
+been triaged. A new registry rule cannot stop an unrelated release.

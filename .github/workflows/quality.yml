@@ -1,0 +1,47 @@
+name: quality
+
+on:
+  pull_request:
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # Gitleaks also checks commits that later removed a secret.
+      - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
+        with:
+          version: "2026.11.15"
+          cache: false
+          install_args: go task actionlint github:woodruffw/zizmor gitleaks shellcheck
+      - run: task quality
+
+  daily:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
+        with:
+          version: "2026.11.15"
+          cache: false
+          install_args: go task trivy uv
+      - run: task vuln
+      - if: ${{ !cancelled() }}
+        run: task semgrep -- --error
+      - if: ${{ !cancelled() }}
+        run: task trivy -- --exit-code 1
+      - if: ${{ !cancelled() }}
+        run: task fuzz

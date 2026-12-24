@@ -39,7 +39,7 @@ export default {
           timer = setTimeout(cancel, 5000)
           timer.unref?.()
         })
-        proc.stdin.write(command + "\n")
+        proc.stdin.write(`${command}\n`)
         proc.stdin.end()
         async function drain(stream: ReadableStream<Uint8Array>) {
           const reader = stream.getReader()
@@ -75,9 +75,9 @@ export default {
       if (e.type === "session.deleted") {
         const id = value(p.info) ? p.info.id : p.sessionID
         if (typeof id !== "string") return
-        for (const k of calls.keys()) if (k.startsWith(id + "\u0000")) calls.delete(k)
-        for (const k of pending.keys()) if (k.startsWith(id + "\u0000")) pending.delete(k)
-        for (const k of candidates.keys()) if (k.startsWith(id + "\u0000")) candidates.delete(k)
+        for (const k of calls.keys()) if (k.startsWith(`${id}\u0000`)) calls.delete(k)
+        for (const k of pending.keys()) if (k.startsWith(`${id}\u0000`)) pending.delete(k)
+        for (const k of candidates.keys()) if (k.startsWith(`${id}\u0000`)) candidates.delete(k)
         return
       }
       if (e.type === "permission.asked") {

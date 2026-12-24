@@ -14,22 +14,21 @@ import { fileURLToPath } from "node:url"
 import { WorkflowPanelRPC } from "./rpc.ts"
 import { createAuthorization } from "./authorization.ts"
 import { requireCoordinator, requireLiveContext } from "./compat.ts"
-import { createRuntime, type AskRequest, type Notice } from "./runtime.ts"
+import { createRuntime, isNotice, object, type Notice } from "./runtime.ts"
 
 type Binding = { version: 1; configPath: string; configRoot: string; coordinator: string; githubEnabled: boolean }
 
 // Shown when the runtime itself cannot be reached; the runtime words every
 // other outcome, including an unreadable snapshot.
 const UNAVAILABLE = "Workflow observation unavailable; completion is not established. The homonto runtime did not answer; check that homonto is on PATH and run homonto doctor. No stale workflow context was reused."
-const CONTEXT_UNAVAILABLE = "## Homonto workflow context\n" + UNAVAILABLE
+const CONTEXT_UNAVAILABLE = `## Homonto workflow context\n${UNAVAILABLE}`
 
-const object = (value: unknown): value is Record<string, any> => !!value && typeof value === "object" && !Array.isArray(value)
 const text = (value: unknown): value is string => typeof value === "string" && value.length > 0
 const absolute = (value: unknown): value is string => typeof value === "string" && isAbsolute(value) && resolve(value) === value
 
 function within(root: string, directory: string) {
   const path = relative(root, directory)
-  return path !== ".." && !path.startsWith(".." + sep) && !isAbsolute(path)
+  return path !== ".." && !path.startsWith(`..${sep}`) && !isAbsolute(path)
 }
 
 async function selectedBinding(signal?: AbortSignal): Promise<Binding> {
@@ -94,9 +93,10 @@ export default {
     const runtime = createRuntime({
       argv: ["homonto", "runtime", "opencode", "--config", binding.configPath, ...(binding.githubEnabled ? ["--host", "github"] : [])],
       cwd: binding.configRoot,
-      ask: async (request: AskRequest) => {
-        const call = object(request) ? calls.get(request.callID) : undefined
-        if (!call || call.sessionID !== request.sessionID || !text(request.permission) || !Array.isArray(request.patterns) ||
+      ask: async (request) => {
+        const call = object(request) && text(request.callID) ? calls.get(request.callID) : undefined
+        if (!call || !object(request) || call.sessionID !== request.sessionID || !text(request.permission) ||
+            !Array.isArray(request.patterns) || !request.patterns.every(text) ||
             !object(request.metadata)) {
           throw Object.assign(new Error("[permission_context_unavailable] permission request has no live tool invocation"), { code: "permission_context_unavailable" })
         }
@@ -147,7 +147,7 @@ export default {
             await checkBinding(signal)
           }
           await checked()
-          let result: any
+          let result: unknown
           try { result = await runtime.request("panel", { sessionID }) } catch { result = { text: UNAVAILABLE } }
           await checked()
           if (!object(result) || typeof result.text !== "string") throw new Error("invalid panel text")
@@ -169,7 +169,7 @@ export default {
           await checkBinding(signal)
           if (!await inScope(event.sessionID, signal)) return []
           if (!object(result) || !Array.isArray(result.blocks) || !result.blocks.every(text)) throw new Error("invalid context")
-          return result.blocks as string[]
+          return result.blocks
         }, 1500, [lifetime.signal])
       } catch {
         blocks = disposed ? [] : [CONTEXT_UNAVAILABLE]
@@ -344,7 +344,7 @@ export default {
             try {
               await validateSession(sessionID, lifetime.signal)
               const result = await runtime.request("idle", { sessionID })
-              if (!object(result) || !Array.isArray(result.notices)) throw new Error("invalid notices")
+              if (!object(result) || !Array.isArray(result.notices) || !result.notices.every(isNotice)) throw new Error("invalid notices")
               notices = result.notices
             } catch {
               notices = [{ message: "Workflow observation unavailable; completion is not established", variant: "error" }]

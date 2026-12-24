@@ -3,21 +3,31 @@
 // handback, context, panel and notifications; this file only carries JSON-RPC
 // lines between it and the plugin. The runtime asks the plugin back for each
 // OpenCode permission and reports progress stages through it.
-import { spawn, type ChildProcess } from "node:child_process"
+import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process"
 
 export const RELAY_PROTOCOL = 1
 
 export type ToolDefinition = { name: string; description: string; inputSchema: Record<string, unknown> }
 export type Notice = { message: string; variant: "info" | "success" | "warning" | "error" }
-export type AskRequest = { sessionID: string; callID: string; permission: string; patterns: string[]; metadata: Record<string, unknown> }
+export const object = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === "object" && !Array.isArray(value)
+
+function isTool(value: unknown): value is ToolDefinition {
+  return object(value) && typeof value.name === "string" && typeof value.description === "string" && object(value.inputSchema)
+}
+
+export function isNotice(value: unknown): value is Notice {
+  return object(value) && typeof value.message === "string" &&
+    (value.variant === "info" || value.variant === "success" || value.variant === "warning" || value.variant === "error")
+}
 
 type Options = {
   argv: string[]
   cwd: string
-  ask(request: AskRequest): Promise<void>
+  ask(request: unknown): Promise<void>
   progress(callID: string, stage: string): void
 }
-type Pending = { resolve(value: any): void; reject(error: Error): void }
+type Pending = { resolve(value: unknown): void; reject(error: Error): void }
 
 const MAX_LINE = 16 * 1024 * 1024
 
@@ -26,7 +36,7 @@ function failure(code: string, message: string) {
 }
 
 export function createRuntime(options: Options) {
-  let child: ChildProcess | undefined
+  let child: ChildProcessWithoutNullStreams | undefined
   let ready: Promise<ToolDefinition[]> | undefined
   let disposed = false
   let nextID = 0
@@ -34,11 +44,11 @@ export function createRuntime(options: Options) {
 
   function write(message: Record<string, unknown>) {
     if (!child?.stdin?.writable) return false
-    child.stdin.write(JSON.stringify({ jsonrpc: "2.0", ...message }) + "\n")
+    child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", ...message })}\n`)
     return true
   }
 
-  function stopped(proc: ChildProcess) {
+  function stopped(proc: ChildProcessWithoutNullStreams) {
     if (child !== proc) return
     child = undefined
     ready = undefined
@@ -48,26 +58,35 @@ export function createRuntime(options: Options) {
     }
   }
 
-  function handle(message: any) {
-    if (!message || typeof message !== "object") return
+  function handle(proc: ChildProcessWithoutNullStreams, message: unknown) {
+    if (proc !== child || !object(message)) return
     if (message.method === "progress") {
       const p = message.params
-      if (p && typeof p.callID === "string" && typeof p.stage === "string") options.progress(p.callID, p.stage)
+      if (object(p) && typeof p.callID === "string" && typeof p.stage === "string") options.progress(p.callID, p.stage)
       return
     }
     if (message.method === "ask") {
       const id = message.id
-      options.ask(message.params).then(
-        () => write({ id, result: {} }),
-        (error: any) => write({ id, error: { code: -32000, message: String(error?.message ?? error),
-          data: { code: typeof error?.code === "string" ? error.code : "permission_unavailable" } } }),
+      // An answer belongs only to the process that requested permission.
+      void options.ask(message.params).then(
+        () => { if (child === proc) write({ id, result: {} }) },
+        (error: unknown) => {
+          if (child !== proc) return
+          const code = object(error) && typeof error.code === "string" ? error.code : "permission_unavailable"
+          const reason = object(error) ? error.message ?? error : error
+          write({ id, error: { code: -32000, message: String(reason), data: { code } } })
+        },
       )
       return
     }
+    if (typeof message.id !== "number" || message.method !== undefined) return
     const request = pending.get(message.id)
     if (!request) return
     pending.delete(message.id)
-    if (message.error) request.reject(new Error(String(message.error.message ?? "homonto runtime error")))
+    if (message.error) {
+      const reason = object(message.error) ? message.error.message : undefined
+      request.reject(new Error(String(reason ?? "homonto runtime error")))
+    }
     else request.resolve(message.result)
   }
 
@@ -75,25 +94,26 @@ export function createRuntime(options: Options) {
     const proc = spawn(options.argv[0], options.argv.slice(1), { cwd: options.cwd, stdio: ["pipe", "pipe", "pipe"] })
     child = proc
     let buffer = ""
-    proc.stdout!.setEncoding("utf8")
-    proc.stdout!.on("data", (chunk: string) => {
+    proc.stdout.setEncoding("utf8")
+    proc.stdout.on("data", (chunk: string) => {
       buffer += chunk
       if (buffer.length > MAX_LINE) { proc.kill(); return }
-      let newline: number
-      while ((newline = buffer.indexOf("\n")) >= 0) {
+      for (;;) {
+        const newline = buffer.indexOf("\n")
+        if (newline < 0) break
         const line = buffer.slice(0, newline)
         buffer = buffer.slice(newline + 1)
         if (!line.trim()) continue
-        try { handle(JSON.parse(line)) } catch { /* malformed line */ }
+        try { handle(proc, JSON.parse(line)) } catch { /* malformed line */ }
       }
     })
-    proc.stderr!.resume()
-    proc.stdin!.on("error", () => {})
+    proc.stderr.resume()
+    proc.stdin.on("error", () => {})
     proc.on("error", () => stopped(proc))
     proc.on("exit", () => stopped(proc))
   }
 
-  function send(method: string, params: Record<string, unknown>): Promise<any> {
+  function send(method: string, params: Record<string, unknown>): Promise<unknown> {
     if (disposed) return Promise.reject(failure("runtime_disposed", "workflow plugin disposed; restart OpenCode"))
     if (!child) start()
     const id = ++nextID
@@ -109,10 +129,10 @@ export function createRuntime(options: Options) {
   // tools starts the runtime when needed and checks its protocol.
   function tools(): Promise<ToolDefinition[]> {
     ready ??= send("initialize", {}).then((result) => {
-      if (!result || result.protocol !== RELAY_PROTOCOL || !Array.isArray(result.tools)) {
+      if (!object(result) || result.protocol !== RELAY_PROTOCOL || !Array.isArray(result.tools) || !result.tools.every(isTool)) {
         throw failure("runtime_mismatch", "homonto runtime speaks another protocol; run homonto apply with this homonto and restart OpenCode")
       }
-      return result.tools as ToolDefinition[]
+      return result.tools
     })
     const current = ready
     current.catch(() => { if (ready === current) ready = undefined })
@@ -135,7 +155,7 @@ export function createRuntime(options: Options) {
       signal.addEventListener("abort", cancel, { once: true })
       try {
         const result = await send("tool", { sessionID, callID, name, args })
-        if (!result || typeof result.content !== "string") throw new Error("invalid homonto runtime result")
+        if (!object(result) || typeof result.content !== "string") throw new Error("invalid homonto runtime result")
         return result.content
       } finally {
         signal.removeEventListener("abort", cancel)

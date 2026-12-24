@@ -30,7 +30,6 @@ globalThis.Bun = { spawn(argv, options) {
     exited: Promise.resolve(0), kill() {},
   }
 } }
-const signal = new AbortController()
 const dispose = await plugin.setup({
   location: { directory: "/workspace", project: { id: "project" } },
   session: { get: async ({ sessionID }) => ({ id: sessionID, projectID: sessionID === "foreign" ? "other" : "project" }) },

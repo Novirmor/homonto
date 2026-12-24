@@ -40,14 +40,6 @@ func (p ClaudePolicy) empty() bool {
 	return len(p.Bash) == 0 && len(p.EditDeny) == 0 && !p.Scoped && len(p.ExternalDeny) == 0 && p.Spawn == nil
 }
 
-// claudeDirs are an agent's directory rules: the external directories it may
-// reach (when scoped) and the record roots it may not.
-type claudeDirs struct {
-	allow  []string
-	scoped bool
-	deny   []string
-}
-
 // EncodeClaudePolicy renders a policy as the frontmatter value: base64 JSON,
 // so the value is one YAML-safe scalar whatever the patterns contain.
 func EncodeClaudePolicy(p ClaudePolicy) string {
@@ -81,7 +73,7 @@ const ClaudeRuntimeTools = "mcp__homonto"
 // its model, the tools it may never use, its turn budget, and the policy the
 // hook enforces. A primary agent is the session's main agent (project setting
 // `agent`), so it renders like any other agent.
-func renderClaude(name string, h Homonto, spec ModelSpec, ctx *RenderContext, dirs claudeDirs) ([]string, error) {
+func renderClaude(name string, h Homonto, spec ModelSpec, ctx *RenderContext, dirs directoryRules) ([]string, error) {
 	if spec.Variant != "" {
 		return nil, fmt.Errorf("agentfm: agent %q: a Claude Code agent takes an effort, not a variant", name)
 	}

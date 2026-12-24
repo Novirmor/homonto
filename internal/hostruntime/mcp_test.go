@@ -196,6 +196,22 @@ func TestNotifierReportsWhatMovedOnce(t *testing.T) {
 	}
 }
 
+func TestArchiveNoticeDoesNotClaimDelivery(t *testing.T) {
+	var n Notifier
+	snap := WorkflowSnapshot{Changes: []SnapshotChange{
+		{Workflow: "to", Identity: "i1", Name: "fix", Status: "active"},
+		{Workflow: "onto", Identity: "i2", Name: "other", Status: "active"},
+	}}
+	n.Observe(&snap)
+	snap.Changes[0].Status = "completed"
+	snap.Changes[1].Status = "completed"
+	snap.Findings = []SnapshotFinding{{Workflow: "onto", Message: "verification missing"}}
+	got := n.Observe(&snap)
+	if len(got) != 3 || got[0] != (Notice{"to: fix archived; delivery unknown", "info"}) || got[1].Variant != "error" {
+		t.Fatalf("archive and unhealthy completion: %+v", got)
+	}
+}
+
 func TestServerSuggestsTwiceApprovedCommandsOnly(t *testing.T) {
 	s, err := NewServer(strings.NewReader(""), &bytes.Buffer{}, Options{ConfigPath: testConfig, SessionID: "ses", Suggest: true})
 	if err != nil {
@@ -209,6 +225,8 @@ func TestServerSuggestsTwiceApprovedCommandsOnly(t *testing.T) {
 			return s.Hook(HookEvent{Event: "PostToolUse", AgentID: agent, ToolName: "Bash", ToolInput: input}).Suggest
 		case "refused":
 			s.Hook(HookEvent{Event: "PostToolUseFailure", AgentID: agent, ToolName: "Bash", ToolInput: input, Error: "The user doesn't want to proceed"})
+		case "failed":
+			return s.Hook(HookEvent{Event: "PostToolUseFailure", AgentID: agent, ToolName: "Bash", ToolInput: input, Error: "exit status 1"}).Suggest
 		}
 		return ""
 	}
@@ -225,6 +243,10 @@ func TestServerSuggestsTwiceApprovedCommandsOnly(t *testing.T) {
 	run("w1", "go test ./...", "refused")
 	if got := run("w1", "go test ./...", "ran"); got != "" {
 		t.Fatal("a refused command must never be suggested")
+	}
+	run("w1", "make test", "ran")
+	if got := run("w1", "make test", "failed"); got != "make test" {
+		t.Fatalf("an approved command still counts when it exits nonzero, got %q", got)
 	}
 	run("w2", "npm test", "ran")
 	run("w2", "npm test", "pending")

@@ -3,6 +3,7 @@ package hostruntime
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -69,35 +70,11 @@ func (n *Notifier) Observe(s *WorkflowSnapshot) []Notice {
 		if seen && jsonText(before) == jsonText(c) {
 			continue
 		}
-		unhealthy := c.VerifyResult == "fail"
-		for _, f := range s.Findings {
-			if f.Workflow == c.Workflow && (f.Change == "" || f.Change == c.Name) {
-				unhealthy = true
-			}
-		}
-		pending := c.Pending
-		if pending == nil {
-			pending = []string{}
-		}
-		msg := Bounded(fmt.Sprintf("%s: %s is %s at %s; %d/%d tasks; pending: %s", c.Workflow, c.Name, c.Status, c.Phase,
-			c.TasksCompleted, c.TasksTotal, strings.Join(pending, ", ")), 1000)
-		variant := "info"
-		archiveOnly := c.Workflow == "to" && c.Status == "completed"
-		if archiveOnly {
-			msg = Bounded(fmt.Sprintf("to: %s archived; delivery unknown", c.Name), 1000)
-		}
-		switch {
-		case unhealthy:
-			variant = "error"
-		case c.Status == "completed" && !archiveOnly && len(c.Pending) == 0:
-			variant = "success"
-		case c.Status == "abandoned":
-			variant = "warning"
-		}
-		out = append(out, Notice{msg, variant})
+		out = append(out, changeNotice(c, s.Findings))
 	}
 	for _, id := range n.order {
-		if c := n.previous[id]; !hasKey(changes, id) && !c.Terminal() {
+		c := n.previous[id]
+		if _, present := changes[id]; !present && !c.Terminal() {
 			out = append(out, Notice{Bounded(fmt.Sprintf("%s: %s is no longer observable; completion is not established", c.Workflow, c.Name), 1000), "warning"})
 		}
 	}
@@ -109,4 +86,26 @@ func (n *Notifier) Observe(s *WorkflowSnapshot) []Notice {
 	return out
 }
 
-func hasKey(m map[string]SnapshotChange, k string) bool { _, ok := m[k]; return ok }
+func changeNotice(c SnapshotChange, findings []SnapshotFinding) Notice {
+	archiveOnly := c.Workflow == "to" && c.Status == "completed"
+	var msg string
+	if archiveOnly {
+		msg = fmt.Sprintf("to: %s archived; delivery unknown", c.Name)
+	} else {
+		msg = fmt.Sprintf("%s: %s is %s at %s; %d/%d tasks; pending: %s", c.Workflow, c.Name, c.Status, c.Phase,
+			c.TasksCompleted, c.TasksTotal, strings.Join(c.Pending, ", "))
+	}
+	unhealthy := c.VerifyResult == "fail" || slices.ContainsFunc(findings, func(f SnapshotFinding) bool {
+		return f.Workflow == c.Workflow && (f.Change == "" || f.Change == c.Name)
+	})
+	variant := "info"
+	switch {
+	case unhealthy:
+		variant = "error"
+	case c.Status == "completed" && !archiveOnly && len(c.Pending) == 0:
+		variant = "success"
+	case c.Status == "abandoned":
+		variant = "warning"
+	}
+	return Notice{Bounded(msg, 1000), variant}
+}

@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net"
 	"os"
 	"os/exec"
@@ -609,37 +610,48 @@ func (s *Server) Hook(ev HookEvent) HookReply {
 			return HookReply{Deny: "missing or invalid conversation id"}
 		}
 	}
-	var input, response any
-	if len(ev.ToolInput) > 0 {
-		input, _ = decode(string(ev.ToolInput))
-	}
-	if len(ev.Response) > 0 {
-		response, _ = decode(string(ev.Response))
-	}
 	switch ev.Event {
 	case "PreToolUse", "PostToolUse", "PostToolUseFailure":
-		if s.multiSession && strings.HasPrefix(ev.ToolName, "homonto_") {
-			if ev.Event == "PreToolUse" {
-				return s.bindCall(ev, input)
-			}
-			for token, call := range s.pendingCalls {
-				if call.session == sid && call.id == ev.ToolUseID {
-					delete(s.pendingCalls, token)
-				}
-			}
+		return s.toolUseHook(ev, sid)
+	case "PermissionRequest", "PermissionDenied", "SubagentStop":
+		s.permissionHook(ev, sid)
+	case "SessionStart", "UserPromptSubmit", "PreInvocation":
+		if ev.AgentID == "" {
+			return s.contextReply(ev, sid)
 		}
-		return s.toolUseHook(ev, sid, input, response)
+	case "Stop":
+		if ev.AgentID == "" {
+			return s.stopReply(ev.Snapshot)
+		}
+	case "SessionEnd":
+		s.endSession(sid)
+	}
+	return HookReply{}
+}
+
+func hookValue(raw json.RawMessage) any {
+	if len(raw) == 0 {
+		return nil
+	}
+	v, _ := decode(string(raw))
+	return v
+}
+
+func (s *Server) permissionHook(ev HookEvent, sid string) {
+	switch ev.Event {
 	case "PermissionRequest":
+		input := hookValue(ev.ToolInput)
+		digest := requestDigest(ev.ToolName, input)
 		if s.suggest != nil && ev.ToolName == "Bash" {
 			command, _ := text(fieldOf(input, "command"))
-			s.suggest.Asked(ev.AgentID, requestDigest(ev.ToolName, input), command)
+			s.suggest.Asked(ev.AgentID, digest, command)
 		}
 		// Claude Code reports a worker's prompt but not the user's answer.
 		// The request is settled when the tool runs; one still open when the
 		// worker stops was refused (or never answered).
 		if ev.AgentID != "" {
 			s.wf.Handback.Session(ev.AgentID, sid, ev.AgentType)
-			s.wf.Handback.Asked(ev.AgentID, requestDigest(ev.ToolName, input), ev.ToolName, resourcesOf(input))
+			s.wf.Handback.Asked(ev.AgentID, digest, ev.ToolName, resourcesOf(input))
 		}
 	case "SubagentStop":
 		if ev.AgentID != "" {
@@ -649,6 +661,7 @@ func (s *Server) Hook(ev HookEvent) HookReply {
 			}
 		}
 	case "PermissionDenied":
+		input := hookValue(ev.ToolInput)
 		if s.suggest != nil {
 			s.suggest.Refused(ev.AgentID, requestDigest(ev.ToolName, input))
 		}
@@ -657,33 +670,26 @@ func (s *Server) Hook(ev HookEvent) HookReply {
 		if ev.AgentID != "" {
 			s.wf.Handback.Refusal(sid, ev.AgentID, ev.AgentType, ev.ToolName, resourcesOf(input))
 		}
-	case "SessionStart", "UserPromptSubmit", "PreInvocation":
-		if ev.AgentID == "" {
-			return s.contextReply(ev, sid)
-		}
-	case "Stop":
-		if ev.AgentID == "" {
-			var snap *WorkflowSnapshot
-			if len(ev.Snapshot) > 0 {
-				if parsed, err := ParseSnapshot(string(ev.Snapshot), s.configPath); err == nil {
-					snap = &parsed
-				}
-			}
-			return HookReply{Notice: Lines(s.notify.Observe(snap))}
-		}
-	case "SessionEnd":
-		for token, call := range s.pendingCalls {
-			if call.session == sid {
-				delete(s.pendingCalls, token)
-			}
-		}
-		for _, h := range s.hosts {
-			h.SessionDeleted(sid)
-		}
-		s.wf.Handback.Deleted(sid)
-		delete(s.seen, sid)
 	}
-	return HookReply{}
+}
+
+func (s *Server) stopReply(raw json.RawMessage) HookReply {
+	var snap *WorkflowSnapshot
+	if len(raw) > 0 {
+		if parsed, err := ParseSnapshot(string(raw), s.configPath); err == nil {
+			snap = &parsed
+		}
+	}
+	return HookReply{Notice: Lines(s.notify.Observe(snap))}
+}
+
+func (s *Server) endSession(sid string) {
+	maps.DeleteFunc(s.pendingCalls, func(_ string, call pendingCall) bool { return call.session == sid })
+	for _, h := range s.hosts {
+		h.SessionDeleted(sid)
+	}
+	s.wf.Handback.Deleted(sid)
+	delete(s.seen, sid)
 }
 
 // contextReply answers a main-thread context event: pending handback
@@ -705,63 +711,70 @@ func (s *Server) contextReply(ev HookEvent, sid string) HookReply {
 // correlated with each host's pending draft, a worker's settled permission
 // request is recorded, and the coordinator's dispatch returns carry pending
 // handbacks. The caller holds s.mu.
-func (s *Server) toolUseHook(ev HookEvent, sid string, input, response any) HookReply {
-	question := ev.ToolName == "AskUserQuestion" || ev.ToolName == "ask_question"
-	switch ev.Event {
-	case "PreToolUse":
-		if question {
-			for _, h := range s.hosts {
-				if err := h.QuestionAsked(s.correlationSession(sid, ev), ev.ToolUseID, input); err != nil {
-					return HookReply{Deny: err.Error()}
-				}
-			}
+func (s *Server) toolUseHook(ev HookEvent, sid string) HookReply {
+	input := hookValue(ev.ToolInput)
+	if s.multiSession && strings.HasPrefix(ev.ToolName, "homonto_") {
+		if ev.Event == "PreToolUse" {
+			return s.bindCall(ev, input)
 		}
-	case "PostToolUse":
-		var reply HookReply
-		if ev.AgentID != "" {
-			s.wf.Handback.Replied(ev.AgentID, requestDigest(ev.ToolName, input), "once")
-		}
-		if s.suggest != nil {
-			reply.Suggest = s.suggest.Ran(ev.AgentID, requestDigest(ev.ToolName, input))
-		}
-		if question {
-			for _, h := range s.hosts {
-				h.QuestionAnswered(s.correlationSession(sid, ev), ev.ToolUseID, response)
-			}
-		}
-		if ev.AgentID == "" && isDispatch(ev.ToolName) {
-			reply.Context = s.wf.Handback.Take(sid)
-		}
-		return reply
-	case "PostToolUseFailure":
-		var reply HookReply
-		refused := refusedError(ev.Error)
-		if ev.AgentID != "" {
-			answer := "once"
-			if refused {
-				answer = "reject"
-			}
-			s.wf.Handback.Replied(ev.AgentID, requestDigest(ev.ToolName, input), answer)
-		}
-		if s.suggest != nil {
-			// An approved command that then failed was still approved.
-			if digest := requestDigest(ev.ToolName, input); refused {
-				s.suggest.Refused(ev.AgentID, digest)
-			} else {
-				reply.Suggest = s.suggest.Ran(ev.AgentID, digest)
-			}
-		}
-		if question {
-			for _, h := range s.hosts {
-				h.QuestionFailed(s.correlationSession(sid, ev), ev.ToolUseID)
-			}
-		}
-		if ev.AgentID == "" && isDispatch(ev.ToolName) {
-			reply.Context = s.wf.Handback.Take(sid)
-		}
-		return reply
+		maps.DeleteFunc(s.pendingCalls, func(_ string, call pendingCall) bool {
+			return call.session == sid && call.id == ev.ToolUseID
+		})
 	}
-	return HookReply{}
+	question := ev.ToolName == "AskUserQuestion" || ev.ToolName == "ask_question"
+	if ev.Event == "PreToolUse" {
+		if !question {
+			return HookReply{}
+		}
+		session := s.correlationSession(sid, ev)
+		for _, h := range s.hosts {
+			if err := h.QuestionAsked(session, ev.ToolUseID, input); err != nil {
+				return HookReply{Deny: err.Error()}
+			}
+		}
+		return HookReply{}
+	}
+
+	failed := ev.Event == "PostToolUseFailure"
+	reply := HookReply{Suggest: s.settlePermission(ev, input, failed && refusedError(ev.Error))}
+	if question {
+		session := s.correlationSession(sid, ev)
+		response := hookValue(ev.Response)
+		for _, h := range s.hosts {
+			if failed {
+				h.QuestionFailed(session, ev.ToolUseID)
+			} else {
+				h.QuestionAnswered(session, ev.ToolUseID, response)
+			}
+		}
+	}
+	if ev.AgentID == "" && isDispatch(ev.ToolName) {
+		reply.Context = s.wf.Handback.Take(sid)
+	}
+	return reply
+}
+
+// An approved command that then failed was still approved.
+func (s *Server) settlePermission(ev HookEvent, input any, refused bool) string {
+	if ev.AgentID == "" && s.suggest == nil {
+		return ""
+	}
+	digest := requestDigest(ev.ToolName, input)
+	if ev.AgentID != "" {
+		answer := "once"
+		if refused {
+			answer = "reject"
+		}
+		s.wf.Handback.Replied(ev.AgentID, digest, answer)
+	}
+	if s.suggest == nil {
+		return ""
+	}
+	if refused {
+		s.suggest.Refused(ev.AgentID, digest)
+		return ""
+	}
+	return s.suggest.Ran(ev.AgentID, digest)
 }
 
 // correlationSession scopes publication questions to the coordinator: a

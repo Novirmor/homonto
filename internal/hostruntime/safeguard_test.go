@@ -102,35 +102,48 @@ func TestCyberPolicySupersedesGenericFilter(t *testing.T) {
 	}
 }
 
-func TestCyberPolicyClosesRecovery(t *testing.T) {
-	for _, pending := range []bool{false, true} {
-		s := &safeguard{configPath: filepath.Join(t.TempDir(), "project.toml"), worker: "fallback"}
-		action := func(name string) (string, error) {
-			return s.tool(&fakeCall{session: "owner"}, map[string]any{"action": name, "assignment": "to.issue-51.2.do"})
-		}
-		if pending {
-			if _, err := action("automatic"); err != nil {
-				t.Fatal(err)
+// Every safeguard takes one route: the original worker, a second attempt with
+// added context, then a third with the user's clarification.
+func TestEverySafeguardTakesTheSameRoute(t *testing.T) {
+	for _, first := range []string{"automatic", "cyber_policy"} {
+		t.Run(first, func(t *testing.T) {
+			config := filepath.Join(t.TempDir(), "project.toml")
+			s := &safeguard{configPath: config, worker: "fallback"}
+			action := func(name string) (string, error) {
+				return s.tool(&fakeCall{session: "owner"}, map[string]any{"action": name, "assignment": "to.issue-51.2.do"})
+			}
+			dispatch, reason := `"dispatchOnce":"fallback"`, `"reason":"`+reservationReason(first)+`"`
+			if got, err := action(first); err != nil || !strings.Contains(got, dispatch) || !strings.Contains(got, reason) {
+				t.Fatalf("second attempt not reserved: %s %v", got, err)
+			}
+			for _, repeat := range []string{"automatic", "cyber_policy"} {
+				if _, err := action(repeat); err == nil {
+					t.Fatalf("%s reserved another automatic attempt", repeat)
+				}
 			}
 			result, err := action("ask")
 			var q map[string]string
-			if err != nil || json.Unmarshal([]byte(result), &q) != nil {
+			if err != nil || json.Unmarshal([]byte(result), &q) != nil || q["questionPrefix"] == "" {
 				t.Fatalf("ask: %q, %v", result, err)
 			}
 			s.asked("owner", "q1", q["questionPrefix"]+"Which inputs?")
-		}
-		if got, err := action("cyber_policy"); err != nil || strings.Contains(got, "dispatchOnce") {
-			t.Fatalf("policy result: %s %v", got, err)
-		}
-		s.answered("owner", "q1", "A later answer")
-		for _, name := range []string{"automatic", "ask", "clarified", "done"} {
-			if _, err := action(name); err == nil {
-				t.Fatalf("accepted %s after policy stop", name)
+			if _, err := action("clarified"); err == nil {
+				t.Fatal("third attempt dispatched before the user answered")
 			}
-		}
-		if got, err := action("status"); err != nil || !strings.Contains(got, `"phase":"cyber_policy"`) {
-			t.Fatalf("policy status: %s %v", got, err)
-		}
+			s.answered("owner", "q1", "Only local fixtures")
+			if got, err := action("clarified"); err != nil || !strings.Contains(got, dispatch) || !strings.Contains(got, reason) {
+				t.Fatalf("third attempt lost its route: %s %v", got, err)
+			}
+			if _, err := action("ask"); err == nil {
+				t.Fatal("a third attempt opened another clarification loop")
+			}
+			if got, err := action("done"); err != nil || !strings.Contains(got, `"phase":"done"`) || !strings.Contains(got, reason) {
+				t.Fatalf("done: %s %v", got, err)
+			}
+			if s.pending("owner") != "" {
+				t.Fatalf("finished case still pending: %s", s.pending("owner"))
+			}
+		})
 	}
 }
 

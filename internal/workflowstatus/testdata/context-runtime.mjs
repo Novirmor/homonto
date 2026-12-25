@@ -217,9 +217,19 @@ try {
     instance.events.push({ type: "session.step.failed", data: policy })
     instance.events.push({ type: "session.execution.failed", data: { sessionID: "ses_child", error: { type: "cyber_policy" } } })
     await until(async () => { notice = (await inject(instance)).find(s => s.includes("cyber_policy")); return notice }, "specific policy handback")
-    assert.match(notice, /do not retry or reroute/)
+    assert.match(notice, /- cyber_policy: worker "worker" session "ses_child"/)
     assert.doesNotMatch(notice, /private details|content-filter/)
     assert.ok(!(await inject(instance)).some(text => text.includes("cyber_policy")))
+    // A policy block takes the same route as a generic filter.
+    const policyCase = async action => JSON.parse((await execute(instance, "homonto_safeguard",
+      { assignment: "onto.id-one.2.build", action }, binding.coordinator)).content)
+    const reserved = await policyCase("cyber_policy")
+    assert.equal(reserved.dispatchOnce, fallback)
+    assert.equal(reserved.reason, "cyber_policy")
+    await assert.rejects(() => policyCase("cyber_policy"), /cannot apply/)
+    await assert.rejects(() => policyCase("automatic"), /cannot apply/)
+    assert.match((await instance.panel({ sessionID: "ses_one" })).text, /onto.id-one.2.build: automatic \(cyber_policy\)/)
+    assert.equal((await policyCase("done")).phase, "done")
   }
 
   // Idle sessions get the runtime's notifications.

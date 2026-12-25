@@ -232,16 +232,22 @@ variant = "high" # optional; choose a variant the model supports
 ```
 
 Run `homonto apply`. Only the selected harness gets the retry instructions.
-The coordinator sends the original request, the refusal, project context and
-partial results to a fresh worker. The worker checks whether the block was a
-false positive and may finish the same assignment.
+Every model safeguard takes the same route, in three attempts:
 
-If the automatic retry still needs context, the coordinator opens a dialog
-explaining what stopped and which detail matters. Clarify the request or
-narrow its scope for one final attempt. The same configured model and variant
-apply. The worker checks your answer against the code, tests and actual inputs.
-The coordinator runs the checks and resumes the interrupted flow. Dismissing
-the dialog or just saying “try again” does not start another attempt.
+1. The original worker.
+2. An automatic reassessment. The coordinator sends the original request,
+   the refusal, project context and partial results to a fresh worker, which
+   checks whether the block was a false positive and may finish the same
+   assignment.
+3. After your clarification, if the second attempt still needs context. The
+   coordinator opens a dialog explaining what stopped and which detail
+   matters. Clarify the request or narrow its scope. The same configured
+   model and variant apply. The worker checks your answer against the code,
+   tests and actual inputs.
+
+The coordinator runs the checks after each attempt and resumes the
+interrupted flow at the blocked step. Dismissing the dialog or just saying
+“try again” does not start a third attempt.
 
 With the workflow runtime enabled, `homonto_safeguard` records each attempt
 before dispatch. The dialog's `[SF-…]` prefix links the answer to that task.
@@ -250,16 +256,29 @@ The same session can recover its reservations after restart. A reserved
 attempt may already have changed files: inspect them before continuing.
 
 OpenCode 2 reports a worker's `content-filter` finish even if the worker
-returns no text. A structured `cyber_policy` code takes precedence over that
-generic finish. The coordinator records a terminal `cyber_policy` state for
-the assignment and reports the interrupted step. A clarification can define
-a separate permitted goal but cannot reopen this assignment.
+returns no text, and a structured `cyber_policy` code is reported in its
+place when the provider sends one. The code only labels the case. For a
+policy block the second attempt also states who authorized the work, who
+owns the repository and its purpose. On Claude Code and Antigravity the
+coordinator needs an explicit block report from the worker. All three
+runtimes correlate the native dialog. Without a workflow runtime, only the
+conversation tracks retries. `/no` uses the current agent, so run it in
+`homonto` to use this route. User refusals, denied tools, failed checks and
+workflow gates follow their usual handling.
 
-On Claude Code and Antigravity the coordinator needs an
-explicit block report. All three runtimes correlate the native dialog.
-Without a workflow runtime, only the conversation tracks retries. `/no` uses
-the current agent, so run it in `homonto` to use this route. User refusals,
-denied tools, failed checks and workflow gates follow their usual handling.
+#### Provider errors and retries
+
+The workflow runtime sees harness events, not every provider response. It
+does not retry HTTP requests. Let the client handle transient errors with a
+bounded delay and attempt count. After an interrupted stream, check what the
+worker already changed before continuing.
+
+| Provider | Transient examples for the client | Cases requiring a different decision |
+|---|---|---|
+| [OpenAI](https://developers.openai.com/api/docs/guides/error-codes) | Rate-limit `429`, `500`, overload `503`; respect `Retry-After` and `x-should-retry` | Check `error.code`: billing and quota `429`s need account action. [Cybersecurity checks](https://developers.openai.com/api/docs/guides/safety-checks/cybersecurity) can restrict a request or access. |
+| [Anthropic](https://platform.claude.com/docs/en/api/errors) | Rate limits, `500`, timeout `504`, overload `529` | A spend cap is not temporary throttling. A [refusal](https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons) is a model stop, not an HTTP timeout. |
+| [Gemini](https://ai.google.dev/gemini-api/docs/troubleshooting) | Temporary `429`, `408` or `5xx` | Check quota and distinguish [safety stops](https://ai.google.dev/api/generate-content) from service errors. |
+| [Amazon Bedrock](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_InvokeModel.html) | Throttling, model not ready, service unavailable | The AWS SDK already retries `ModelNotReadyException`. Do not multiply attempts by restarting a worker. |
 
 ### Read-only specialists
 

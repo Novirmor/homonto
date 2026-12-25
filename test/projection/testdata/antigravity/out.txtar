@@ -4,6 +4,7 @@ antigravity:
   + command.h-address-feedback = $ROOT/repo/.agents/plugins/homonto/skills/h-address-feedback/SKILL.md -> ../../../../../.homonto/catalog/commands/h-address-feedback.md
   + command.h-address-feedback-batch = $ROOT/repo/.agents/plugins/homonto/skills/h-address-feedback-batch/SKILL.md -> ../../../../../.homonto/catalog/commands/h-address-feedback-batch.md
   + command.h-grill = $ROOT/repo/.agents/plugins/homonto/skills/h-grill/SKILL.md -> ../../../../../.homonto/catalog/commands/h-grill.md
+  + command.h-rca = $ROOT/repo/.agents/plugins/homonto/skills/h-rca/SKILL.md -> ../../../../../.homonto/catalog/commands/h-rca.md
   + command.h-resolve-conflicts = $ROOT/repo/.agents/plugins/homonto/skills/h-resolve-conflicts/SKILL.md -> ../../../../../.homonto/catalog/commands/h-resolve-conflicts.md
   + command.h-resolve-ticket = $ROOT/repo/.agents/plugins/homonto/skills/h-resolve-ticket/SKILL.md -> ../../../../../.homonto/catalog/commands/h-resolve-ticket.md
   + command.h-review-batch = $ROOT/repo/.agents/plugins/homonto/skills/h-review-batch/SKILL.md -> ../../../../../.homonto/catalog/commands/h-review-batch.md
@@ -27,6 +28,7 @@ antigravity:
   + skill.h-address-feedback-batch = $ROOT/repo/.agents/skills/h-address-feedback-batch -> ../../.homonto/catalog/skills/h-address-feedback-batch
   + skill.h-analysis = $ROOT/repo/.agents/skills/h-analysis -> ../../.homonto/catalog/skills/h-analysis
   + skill.h-grill = $ROOT/repo/.agents/skills/h-grill -> ../../.homonto/catalog/skills/h-grill
+  + skill.h-rca = $ROOT/repo/.agents/skills/h-rca -> ../../.homonto/catalog/skills/h-rca
   + skill.h-resolve-conflicts = $ROOT/repo/.agents/skills/h-resolve-conflicts -> ../../.homonto/catalog/skills/h-resolve-conflicts
   + skill.h-resolve-ticket = $ROOT/repo/.agents/skills/h-resolve-ticket -> ../../.homonto/catalog/skills/h-resolve-ticket
   + skill.h-review-batch = $ROOT/repo/.agents/skills/h-review-batch -> ../../.homonto/catalog/skills/h-review-batch
@@ -147,6 +149,7 @@ You are the homonto coordinator. Follow the homonto workflow rules:
 -- repo/.agents/plugins/homonto/skills/h-address-feedback-batch/SKILL.md -> ../../../../../.homonto/catalog/commands/h-address-feedback-batch.md --
 -- repo/.agents/plugins/homonto/skills/h-address-feedback/SKILL.md -> ../../../../../.homonto/catalog/commands/h-address-feedback.md --
 -- repo/.agents/plugins/homonto/skills/h-grill/SKILL.md -> ../../../../../.homonto/catalog/commands/h-grill.md --
+-- repo/.agents/plugins/homonto/skills/h-rca/SKILL.md -> ../../../../../.homonto/catalog/commands/h-rca.md --
 -- repo/.agents/plugins/homonto/skills/h-resolve-conflicts/SKILL.md -> ../../../../../.homonto/catalog/commands/h-resolve-conflicts.md --
 -- repo/.agents/plugins/homonto/skills/h-resolve-ticket/SKILL.md -> ../../../../../.homonto/catalog/commands/h-resolve-ticket.md --
 -- repo/.agents/plugins/homonto/skills/h-review-batch/SKILL.md -> ../../../../../.homonto/catalog/commands/h-review-batch.md --
@@ -165,6 +168,7 @@ You are the homonto coordinator. Follow the homonto workflow rules:
 -- repo/.agents/skills/h-address-feedback-batch -> ../../.homonto/catalog/skills/h-address-feedback-batch --
 -- repo/.agents/skills/h-analysis -> ../../.homonto/catalog/skills/h-analysis --
 -- repo/.agents/skills/h-grill -> ../../.homonto/catalog/skills/h-grill --
+-- repo/.agents/skills/h-rca -> ../../.homonto/catalog/skills/h-rca --
 -- repo/.agents/skills/h-resolve-conflicts -> ../../.homonto/catalog/skills/h-resolve-conflicts --
 -- repo/.agents/skills/h-resolve-ticket -> ../../.homonto/catalog/skills/h-resolve-ticket --
 -- repo/.agents/skills/h-review-batch -> ../../.homonto/catalog/skills/h-review-batch --
@@ -183,6 +187,7 @@ You are the homonto coordinator. Follow the homonto workflow rules:
 -- repo/.homonto/catalog/commands/h-address-feedback-batch.md (catalog) --
 -- repo/.homonto/catalog/commands/h-address-feedback.md (catalog) --
 -- repo/.homonto/catalog/commands/h-grill.md (catalog) --
+-- repo/.homonto/catalog/commands/h-rca.md (catalog) --
 -- repo/.homonto/catalog/commands/h-resolve-conflicts.md (catalog) --
 -- repo/.homonto/catalog/commands/h-resolve-ticket.md (catalog) --
 -- repo/.homonto/catalog/commands/h-review-batch.md (catalog) --
@@ -228,6 +233,7 @@ You are the homonto coordinator. Follow the homonto workflow rules:
 -- repo/.homonto/catalog/skills/h-analysis/references/requirements.md (catalog) --
 -- repo/.homonto/catalog/skills/h-grill/SKILL.md (catalog) --
 -- repo/.homonto/catalog/skills/h-grill/references/interview.md (catalog) --
+-- repo/.homonto/catalog/skills/h-rca/SKILL.md (catalog) --
 -- repo/.homonto/catalog/skills/h-resolve-conflicts/SKILL.md (catalog) --
 -- repo/.homonto/catalog/skills/h-resolve-ticket/SKILL.md (catalog) --
 -- repo/.homonto/catalog/skills/h-resolve-ticket/references/autonomy.md (catalog) --
@@ -276,6 +282,7 @@ homonto_policy (decoded):
     "$ROOT/repo/.agents/skills/h-address-feedback-batch"
     "$ROOT/repo/.agents/skills/h-analysis"
     "$ROOT/repo/.agents/skills/h-grill"
+    "$ROOT/repo/.agents/skills/h-rca"
     "$ROOT/repo/.agents/skills/h-resolve-conflicts"
     "$ROOT/repo/.agents/skills/h-resolve-ticket"
     "$ROOT/repo/.agents/skills/h-review-batch"
@@ -294,6 +301,7 @@ homonto_policy (decoded):
     "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch"
     "$ROOT/repo/.homonto/catalog/skills/h-analysis"
     "$ROOT/repo/.homonto/catalog/skills/h-grill"
+    "$ROOT/repo/.homonto/catalog/skills/h-rca"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket"
     "$ROOT/repo/.homonto/catalog/skills/h-review-batch"
@@ -343,6 +351,7 @@ homonto_policy (decoded):
     "$ROOT/repo/.agents/skills/h-address-feedback-batch"
     "$ROOT/repo/.agents/skills/h-analysis"
     "$ROOT/repo/.agents/skills/h-grill"
+    "$ROOT/repo/.agents/skills/h-rca"
     "$ROOT/repo/.agents/skills/h-resolve-conflicts"
     "$ROOT/repo/.agents/skills/h-resolve-ticket"
     "$ROOT/repo/.agents/skills/h-review-batch"
@@ -361,6 +370,7 @@ homonto_policy (decoded):
     "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch"
     "$ROOT/repo/.homonto/catalog/skills/h-analysis"
     "$ROOT/repo/.homonto/catalog/skills/h-grill"
+    "$ROOT/repo/.homonto/catalog/skills/h-rca"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket"
     "$ROOT/repo/.homonto/catalog/skills/h-review-batch"
@@ -698,6 +708,7 @@ homonto_policy (decoded):
     "$ROOT/repo/.agents/skills/h-address-feedback-batch"
     "$ROOT/repo/.agents/skills/h-analysis"
     "$ROOT/repo/.agents/skills/h-grill"
+    "$ROOT/repo/.agents/skills/h-rca"
     "$ROOT/repo/.agents/skills/h-resolve-conflicts"
     "$ROOT/repo/.agents/skills/h-resolve-ticket"
     "$ROOT/repo/.agents/skills/h-review-batch"
@@ -716,6 +727,7 @@ homonto_policy (decoded):
     "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch"
     "$ROOT/repo/.homonto/catalog/skills/h-analysis"
     "$ROOT/repo/.homonto/catalog/skills/h-grill"
+    "$ROOT/repo/.homonto/catalog/skills/h-rca"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket"
     "$ROOT/repo/.homonto/catalog/skills/h-review-batch"
@@ -795,6 +807,7 @@ homonto_policy (decoded):
     "$ROOT/repo/.agents/skills/h-address-feedback-batch"
     "$ROOT/repo/.agents/skills/h-analysis"
     "$ROOT/repo/.agents/skills/h-grill"
+    "$ROOT/repo/.agents/skills/h-rca"
     "$ROOT/repo/.agents/skills/h-resolve-conflicts"
     "$ROOT/repo/.agents/skills/h-resolve-ticket"
     "$ROOT/repo/.agents/skills/h-review-batch"
@@ -813,6 +826,7 @@ homonto_policy (decoded):
     "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch"
     "$ROOT/repo/.homonto/catalog/skills/h-analysis"
     "$ROOT/repo/.homonto/catalog/skills/h-grill"
+    "$ROOT/repo/.homonto/catalog/skills/h-rca"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket"
     "$ROOT/repo/.homonto/catalog/skills/h-review-batch"
@@ -1327,6 +1341,7 @@ homonto_policy (decoded):
     "$ROOT/repo/.agents/skills/h-address-feedback-batch"
     "$ROOT/repo/.agents/skills/h-analysis"
     "$ROOT/repo/.agents/skills/h-grill"
+    "$ROOT/repo/.agents/skills/h-rca"
     "$ROOT/repo/.agents/skills/h-resolve-conflicts"
     "$ROOT/repo/.agents/skills/h-resolve-ticket"
     "$ROOT/repo/.agents/skills/h-review-batch"
@@ -1345,6 +1360,7 @@ homonto_policy (decoded):
     "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch"
     "$ROOT/repo/.homonto/catalog/skills/h-analysis"
     "$ROOT/repo/.homonto/catalog/skills/h-grill"
+    "$ROOT/repo/.homonto/catalog/skills/h-rca"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket"
     "$ROOT/repo/.homonto/catalog/skills/h-review-batch"
@@ -1432,6 +1448,7 @@ homonto_policy (decoded):
     "$ROOT/repo/.agents/skills/h-address-feedback-batch"
     "$ROOT/repo/.agents/skills/h-analysis"
     "$ROOT/repo/.agents/skills/h-grill"
+    "$ROOT/repo/.agents/skills/h-rca"
     "$ROOT/repo/.agents/skills/h-resolve-conflicts"
     "$ROOT/repo/.agents/skills/h-resolve-ticket"
     "$ROOT/repo/.agents/skills/h-review-batch"
@@ -1450,6 +1467,7 @@ homonto_policy (decoded):
     "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch"
     "$ROOT/repo/.homonto/catalog/skills/h-analysis"
     "$ROOT/repo/.homonto/catalog/skills/h-grill"
+    "$ROOT/repo/.homonto/catalog/skills/h-rca"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket"
     "$ROOT/repo/.homonto/catalog/skills/h-review-batch"
@@ -1499,6 +1517,7 @@ homonto_policy (decoded):
     "$ROOT/repo/.agents/skills/h-address-feedback-batch"
     "$ROOT/repo/.agents/skills/h-analysis"
     "$ROOT/repo/.agents/skills/h-grill"
+    "$ROOT/repo/.agents/skills/h-rca"
     "$ROOT/repo/.agents/skills/h-resolve-conflicts"
     "$ROOT/repo/.agents/skills/h-resolve-ticket"
     "$ROOT/repo/.agents/skills/h-review-batch"
@@ -1517,6 +1536,7 @@ homonto_policy (decoded):
     "$ROOT/repo/.homonto/catalog/skills/h-address-feedback-batch"
     "$ROOT/repo/.homonto/catalog/skills/h-analysis"
     "$ROOT/repo/.homonto/catalog/skills/h-grill"
+    "$ROOT/repo/.homonto/catalog/skills/h-rca"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-conflicts"
     "$ROOT/repo/.homonto/catalog/skills/h-resolve-ticket"
     "$ROOT/repo/.homonto/catalog/skills/h-review-batch"
@@ -1562,6 +1582,7 @@ antigravity command.grill {"kind":"direct"}
 antigravity command.h-address-feedback {"kind":"direct"}
 antigravity command.h-address-feedback-batch {"kind":"direct"}
 antigravity command.h-grill {"kind":"direct"}
+antigravity command.h-rca {"kind":"direct"}
 antigravity command.h-resolve-conflicts {"kind":"direct"}
 antigravity command.h-resolve-ticket {"kind":"direct"}
 antigravity command.h-review-batch {"kind":"direct"}
@@ -1585,6 +1606,7 @@ antigravity skill.h-address-feedback {"kind":"direct"}
 antigravity skill.h-address-feedback-batch {"kind":"direct"}
 antigravity skill.h-analysis {"kind":"direct"}
 antigravity skill.h-grill {"kind":"direct"}
+antigravity skill.h-rca {"kind":"direct"}
 antigravity skill.h-resolve-conflicts {"kind":"direct"}
 antigravity skill.h-resolve-ticket {"kind":"direct"}
 antigravity skill.h-review-batch {"kind":"direct"}

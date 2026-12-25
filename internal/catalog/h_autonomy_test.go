@@ -28,7 +28,7 @@ func TestHSkillBundleNamingAndEntryPoints(t *testing.T) {
 		t.Errorf("h description must distinguish ticket and PR scope: %q", h.Description)
 	}
 	entries := []string{
-		"h-grill", "h-wayfinder", "h-spec", "h-tickets", "h-spike-ticket", "h-resolve-ticket",
+		"h-grill", "h-wayfinder", "h-spec", "h-tickets", "h-rca", "h-spike-ticket", "h-resolve-ticket",
 		"h-review-pr", "h-address-feedback", "h-resolve-conflicts", "h-review-batch", "h-address-feedback-batch",
 	}
 	if len(h.Skills) != len(entries)+2 || len(h.Commands) != len(entries) {
@@ -116,6 +116,7 @@ func TestHAutonomySuccessEndpoints(t *testing.T) {
 		{"h-wayfinder", "a new map or one decision advanced on an existing map"},
 		{"h-spec", "one project spec with verifiable acceptance criteria"},
 		{"h-tickets", "a dependency-checked breakdown with coverage and ready tickets"},
+		{"h-rca", "an evidence-checked root cause analysis in conversation"},
 		{"h-spike-ticket", "a citation-checked implementation brief in conversation"},
 		{"h-resolve-ticket", "verified local integration or a verified PR/MR"},
 		{"h-address-feedback", "verified fixes are pushed to the existing PR head"},
@@ -147,11 +148,71 @@ func TestHAutonomySuccessEndpoints(t *testing.T) {
 	}
 }
 
+func TestHRCAIndependentChallenge(t *testing.T) {
+	t.Parallel()
+	skill := hPromptText(t, "skills/h-rca/SKILL.md")
+	// A second opinion on the first hypothesis is not independent discovery.
+	for _, step := range []string{
+		"three fresh `h-analyst` workers in parallel",
+		"Collect all results or explicit blocks",
+		"Independently verify each material claim",
+		"Build a causal graph",
+		"make a counterfactual prediction",
+		"fourth, fresh `h-analyst` as challenger",
+		"temporary improvements, unaffected groups and silent failures",
+		"Verify its objections yourself",
+		"**Verdict and impact.**",
+	} {
+		_, rest, found := strings.Cut(skill, step)
+		if !found {
+			t.Fatalf("missing or out-of-order RCA step %q", step)
+		}
+		skill = rest
+	}
+}
+
+func TestHRCAIncidentAndFollowUp(t *testing.T) {
+	t.Parallel()
+	skill := hPromptText(t, "skills/h-rca/SKILL.md")
+	for _, tc := range []struct {
+		promise string
+		want    []string
+	}{
+		{"incident impact", []string{
+			"first impact, detection, mitigation and verified recovery per group",
+			"Compute durations only between comparable observations",
+			"compare expected and observed behavior",
+		}},
+		{"recurrence", []string{
+			"Match by mechanism, not error text",
+			"the revision actually deployed",
+		}},
+		{"proof of correction", []string{
+			"service recovery, fix deployment and verified effectiveness separately",
+			"each criterion passed, failed or untested with evidence",
+			"a measurable acceptance test", "only if documented",
+		}},
+	} {
+		t.Run(tc.promise, func(t *testing.T) {
+			for _, want := range tc.want {
+				if !strings.Contains(skill, want) {
+					t.Errorf("RCA missing %q", want)
+				}
+			}
+		})
+	}
+}
+
 func TestHAutonomyRoutingTrustAndSafety(t *testing.T) {
 	for _, tc := range []struct {
 		file string
 		want []string
 	}{
+		{"skills/h-rca/SKILL.md", []string{
+			"read-only investigation", "No edits, state changes, implementation or publication",
+			"label the RCA partial", "a discriminating observation or controlled reproduction",
+			"**Unresolved**", "the smallest missing observation",
+		}},
 		{
 			"skills/h-resolve-ticket/references/autonomy.md",
 			[]string{

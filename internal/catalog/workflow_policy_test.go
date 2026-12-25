@@ -150,7 +150,7 @@ func TestExtractedWorkflowPoliciesMaterialize(t *testing.T) {
 				files = append(files,
 					"h-grill/SKILL.md", "h-grill/references/interview.md", "h-wayfinder/SKILL.md",
 					"h-spec/SKILL.md", "h-spec/references/planning.md", "h-tickets/SKILL.md",
-					"h-spike-ticket/SKILL.md", "h-spike-ticket/references/tickets.md",
+					"h-rca/SKILL.md", "h-spike-ticket/SKILL.md", "h-spike-ticket/references/tickets.md",
 					"h-resolve-ticket/references/autonomy.md", "h-review-pr/SKILL.md",
 					"h-review-batch/SKILL.md", "h-review-pr/references/review-protocol.md",
 					"h-address-feedback/SKILL.md", "h-address-feedback-batch/SKILL.md")

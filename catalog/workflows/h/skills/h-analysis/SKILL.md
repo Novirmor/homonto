@@ -1,6 +1,6 @@
 ---
 name: h-analysis
-description: Internal read-only methods for h-analyst answering a coordinator's scoped question about requirements, a ticket spike, impact, dependencies, feedback or conflicts.
+description: Internal read-only methods for h-analyst answering a coordinator's scoped question about requirements, root causes, a ticket spike, impact, dependencies, feedback or conflicts.
 user-invocable: false
 ---
 

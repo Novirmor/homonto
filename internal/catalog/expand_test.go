@@ -206,7 +206,7 @@ func TestHWorkflowInstallsOnlyItsOwnResources(t *testing.T) {
 	wantSkills := map[string]bool{
 		"homonto": false, "h-analysis": false,
 		"h-grill": false, "h-wayfinder": false, "h-spec": false, "h-tickets": false,
-		"h-spike-ticket": false, "h-resolve-ticket": false, "h-review-pr": false,
+		"h-rca": false, "h-spike-ticket": false, "h-resolve-ticket": false, "h-review-pr": false,
 		"h-address-feedback": false, "h-resolve-conflicts": false, "h-review-batch": false, "h-address-feedback-batch": false,
 	}
 	if len(skills) != len(wantSkills) {

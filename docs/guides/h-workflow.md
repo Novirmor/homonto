@@ -1,6 +1,6 @@
 # The h workflow: project tickets and GitHub PRs
 
-Start with an open question, an agreed design, a ticket or a PR. The ticket can
+Start with an open question, an agreed design, a failure, a ticket or a PR. The ticket can
 live somewhere other than the code. See [project examples](project-context.md#ticket-intake-and-delivery-for-h)
 and [ADR 0109](../adr/0109-separate-ticket-intake-from-delivery.md).
 The five commands for reviewing, addressing feedback and resolving conflicts on
@@ -8,8 +8,8 @@ existing PRs use GitHub. Only resolving a ticket requires an installed engine.
 
 ## Install
 
-Choose **one** starting config for `homonto.toml`. Both install all 11
-commands. You can plan, research a ticket or review a PR with just `h`.
+Choose **one** starting config for `homonto.toml`. Both install all 12
+commands. You can plan, diagnose failures, research a ticket or review a PR with just `h`.
 Add an engine when you want `/h-resolve-ticket` to implement a change.
 
 **OpenCode 2:** replace the example model IDs with ones your provider offers.
@@ -112,7 +112,7 @@ reapplying: the old command names have no aliases.
 | `/h-continue-batch` | `/h-address-feedback-batch` |
 
 Run `homonto plan` to review the removed and added commands and skills.
-Run `homonto apply`, reload your harness and check that all 11 commands
+Run `homonto apply`, reload your harness and check that all 12 commands
 below are available.
 
 ## The commands
@@ -123,6 +123,7 @@ below are available.
 | `/h-wayfinder` | goal or map | Map or one decision | never | planning artifacts |
 | `/h-spec` | discussion, map or brief | Testable project spec | never | planning artifact |
 | `/h-tickets` | spec, plan or discussion | Implementation tickets with blockers | never | approved batch |
+| `/h-rca` | symptom, evidence or ticket | Root cause analysis in conversation | never | never |
 | `/h-spike-ticket` | ticket | Implementation brief | never | optional GitHub comment after draft approval |
 | `/h-resolve-ticket` | ticket | Verified local integration or PR/MR | yes, via an engine | remote delivery only, after verification |
 | `/h-review-pr` | PR | Review draft | never | review/comment, after you approve the shown draft |
@@ -217,6 +218,42 @@ For a GitHub delivery, use the resulting URL with `/h-review-pr`. If you
 want fixes, pass that PR and any private findings to `/h-address-feedback`.
 It checks them against the current head before acting. A local delivery can
 end at verified local integration; no PR is required for the planning steps.
+
+## Root cause analysis
+
+Use `/h-rca` to find out why something failed. Include a working example
+if you have one. A ticket is optional. With no arguments the command uses
+the failure already in the conversation.
+
+```text
+/h-rca Imports above 1 MiB started returning 413 after deployment. The same file works in zone B. Compare the attached traces.
+/h-rca Why does TestInvoice time out in CI but pass on retry? See runs 71 and 72.
+/h-rca acme/notes#42
+/h-rca Compare run 73 and the deployed build with the acceptance tests from the previous RCA.
+```
+
+Three `h-analyst` workers independently compare failing and healthy cases,
+trace the failure and look for competing explanations. The coordinator checks
+their evidence and asks a fourth analyst to try to disprove the explanation.
+If a pass is unavailable, the report identifies the missing coverage.
+
+The report distinguishes confirmed causes from likely or unresolved ones.
+It maps the trigger, contributing conditions and effects. For each important
+link, it asks what would have happened without that factor. A gateway log
+can prove a request never reached the parser while leaving open why the
+gateway's limit changed.
+
+For an incident, the analysts also check how far the failure spread, why
+controls missed it and how long users felt the impact. Restarting a worker
+after three minutes may leave customers waiting for queued messages. The
+report distinguishes the restart from the first evidence of timely delivery.
+
+Each proposed remedy comes with a measurable test. To revisit an RCA, supply
+the earlier report or use the same conversation and provide new evidence.
+The coordinator checks for a repeat of the same mechanism, identifies which
+build shipped and marks each criterion passed, failed or untested. A green
+test on a staging build cannot establish that production is fixed.
+The command stops at the report. Use `/h-spike-ticket` for an implementation brief.
 
 ## Ticket and PR commands
 
@@ -427,7 +464,7 @@ drafts. The tools don't push or create PRs. See
 | Agent | Role |
 |---|---|
 | `homonto` | Fetches authoritative ticket and PR data, decides what to do, verifies findings and changes, and handles publication. |
-| `h-analyst` | Read-only adviser. Uses the supplied context to research a ticket, assess a plan's impact and dependencies, triage feedback or clarify the intent behind conflicting changes or an ambiguous PR. |
+| `h-analyst` | Read-only adviser. Uses the supplied context to investigate failures, challenge causal claims, research a ticket, assess a plan's impact and dependencies, triage feedback or clarify the intent behind conflicting changes or an ambiguous PR. |
 | `h-review` | Independent, read-only PR reviewer. Reviews one PR or one aspect of it at a time. Conflict-only reviews focus on the resolution. |
 
 `h-analyst` uses the internal `h-analysis` skill. It has no slash command.

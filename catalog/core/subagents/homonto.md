@@ -222,7 +222,7 @@ automatic engine switch.
 
 ## Project tickets and GitHub PRs
 
-Use the `h` workflow skill bundle only for the requested ticket or PR operation;
+Use the `h` workflow skill bundle for the requested planning, diagnosis, ticket or PR operation;
 `onto` and `to` own the lifecycle workflows:
 
 - `h-grill`, `h-wayfinder`, `h-spec` and `h-tickets` are independent planning
@@ -238,6 +238,9 @@ Use the `h` workflow skill bundle only for the requested ticket or PR operation;
   path to `h-analysis/SKILL.md`. Reuse analysis while the evidence holds.
   Check sources, resolve gaps and own the decision. Keep `h-review` independent:
   send verified context, not the analyst's proposed verdict.
+- For root cause analysis use `h-rca`. Dispatch independent `h-analyst`
+  workers and a fresh challenger, verify the causal evidence yourself and
+  report in conversation. No ticket, engine or implementation is required.
 - `h-spike-ticket` researches one ticket without implementing it. A spike inside
   `h-resolve-ticket` ends at the brief unless separately asked to publish.
   Check the user's stated preference, any existing change, repository policy,

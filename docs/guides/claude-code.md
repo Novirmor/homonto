@@ -1,14 +1,12 @@
 # Claude Code
 
-homonto can project the same packages onto Claude Code as onto OpenCode, in
-Claude Code's own formats ([ADR 0095](../adr/0095-support-claude-code-as-an-experimental-harness.md)).
-Both harnesses run the same workflow runtime in the `homonto` binary
-([ADR 0097](../adr/0097-run-opencodes-workflow-plugin-on-the-go-runtime.md)):
-drafts, approvals, context and notifications behave alike, and only the way
-each harness reaches the runtime differs. OpenCode stays the default.
-Verified against Claude Code 2.1.
+Use Claude Code's project commands, hooks and MCP server to run a workflow.
+This guide covers Claude Code 2.1.
 
 ## Turn it on
+
+Install [homonto and to](installation.md#homonto-and-to). In a new Git
+project, run `homonto init` and put this in `homonto.toml`:
 
 ```toml
 harnesses = ["claude"]
@@ -16,9 +14,30 @@ harnesses = ["claude"]
 [engines.to]
 source = "builtin:to"
 scope = "project"
+```
 
+From the directory containing `homonto.toml`, run:
+
+```sh
+homonto plan
+homonto apply
+homonto status
+```
+
+Confirm the apply. Expect `No drift.` and a command at
+`.claude/commands/to.md`. Start `claude` in the project and
+[trust the config root](#trust-the-config-root) to load the hooks and
+workflow server. If the tools don't appear, see
+[Claude Code troubleshooting](troubleshooting.md#claude-code).
+
+### Choose models
+
+The example above lets workers inherit your session model. To choose a
+different model for review, add this block and run `homonto apply` again:
+
+```toml
 [subagents.to-reviewer.claude]
-model = "opus"                       # optional: alias or model id
+model = "opus"
 ```
 
 `harnesses` fills every declaration that has no `targets` of its own. Without
@@ -41,6 +60,10 @@ and their text names both harnesses' tools. Commands carry OpenCode's
 as the coordinator, so `/onto`, `/to`, `/no` and `/h-*` reach it either way.
 
 ## What apply writes
+
+Claude Code and OpenCode use the [same workflow runtime](../adr/0097-run-opencodes-workflow-plugin-on-the-go-runtime.md).
+The [Claude Code integration](../adr/0095-support-claude-code-as-an-experimental-harness.md)
+uses Claude's native configuration files:
 
 | Where | What |
 |---|---|

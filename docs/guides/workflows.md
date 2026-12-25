@@ -1,14 +1,13 @@
-# Workflows — choosing and how they behave
+# Choose a workflow
 
-homonto ships three engines and one workflow package. This page compares
-them, shows how a request is routed, and describes the behavior they all
-share. Each has its own page: [onto](onto-workflow.md), [to](to-workflow.md),
-[no](no-workflow.md), [h](h-workflow.md).
+Start with what you need after the session ends. For a reviewed edit,
+use [`no`](no-workflow.md). For a plan you can resume, use
+[`to`](to-workflow.md). For a change that needs formal approval and
+verification records, use [`onto`](onto-workflow.md).
 
-[Experts](experts.md) supply architecture, UI/UX, database and security knowledge
-independently of these execution choices. Their analysis/design can stand alone;
-implementation passes their skills and criteria to the selected engine's writer,
-with domain review supplementing its existing review passes.
+Use [`h`](h-workflow.md) to plan, work with tickets or review GitHub PRs.
+When a ticket needs implementation, choose one of the three engines above.
+You can [ask a domain expert](experts.md) for advice without starting a task.
 
 ## At a glance
 
@@ -18,7 +17,7 @@ with domain review supplementing its existing review passes.
 | Phases | `open → design → build → verify → close` | `plan → do → done` | none | per skill |
 | Binary | `onto` (owns state, enforces gates) | `to` (owns state, plan and completion gates) | — | — |
 | Records | Proposal, tasks, verification, evidence, design, detailed plan and applicable spec deltas | `tasks/<name>/plan.md` and state | session evidence and applicable workspace metadata | none of its own |
-| Verification | scenario evidence and receipts, two final skeptics by default for both paths | real checks, `--verified --evidence`, one final skeptic by default | checks + reviewer; final skeptic off by default | per engine used |
+| Verification | scenario evidence and receipts, two final skeptics by default | real checks, `--verified --evidence`, one final skeptic by default | checks + reviewer; final skeptic off by default | per engine used |
 | Best for | formal handoff or audit | ongoing product development with resumable plans | implementation and review without lifecycle records | project tickets and GitHub PRs |
 | Escalation | scope decision if requirements conflict | scope decision if requirements conflict | scope decision if requirements conflict | — |
 
@@ -31,11 +30,12 @@ Consider a notes app. Choose by what you need to keep and what the change risks:
 | Fix a typo and review the diff in this session. | `no` | No persistent development plan needed. |
 | Build my side project, starting with search across the API and UI. | `to` | A plan, decisions, checks and Git history are enough to continue development across sessions. |
 | Repair a sorting bug and provide formal regression evidence for handoff. | `onto` | The handoff needs recorded design and scenario evidence. |
-| Change who can read shared notes. | Full `onto` | A permission change needs close scrutiny even if the diff is one line. |
+| Change who can read shared notes. | `onto` | A permission change needs close scrutiny even if the diff is one line. |
+| Turn a design for shared notes into tickets. | `h` | Review the proposed work before choosing how to implement it. |
 
-You can keep using `to` through the entire life of the app. A new capability
-can fit `to`. Choose `onto` when you need
-formal design review, specification tracking or evidence gates.
+If a `to` task grows to require a reviewed design, you can
+[promote it to `onto`](compare-engines.md#3-move-the-task-to-onto)
+without losing the original plan.
 
 ## How a request is routed
 
@@ -55,9 +55,9 @@ flowchart TD
 
 Rules behind the diagram:
 
-- The question is asked **once**, using OpenCode's `question` or Claude Code's `AskUserQuestion`,
-  **before** any task is created — never again on resume, after compaction,
-  or at a phase boundary.
+- The coordinator asks **once** before creating a task, using OpenCode's
+  `question`, Claude Code's `AskUserQuestion` or Antigravity's `ask_question`.
+  Resuming the task or changing phases keeps the same engine.
 - The recommendation follows inspected scope and risk, not "shortest path".
 - Options that can't be used are excluded with a reason (engine not
   installed or repository policy). Answering never installs an

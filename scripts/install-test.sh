@@ -401,7 +401,7 @@ t20_guided_project_setup() {
   git -C "$s/repo-a" init -q
   mkdir -p "$s/home/.config/opencode"
   printf '{\n  "model": "test-provider/test-model"\n}\n' >"$s/home/.config/opencode/opencode.json"
-  run_install "$s" $'\nboth\n'"$s/bin"$'\ny\nboth\ny\nworkflow\nn\n\n'"$s/repo-a"$'\napi\n' \
+  run_install "$s" $'\nboth\n'"$s/bin"$'\ny\nboth\nn\ny\n\nworkflow\nn\n\n'"$s/repo-a"$'\napi\n' \
     HOME="$s/home" XDG_CONFIG_HOME="$s/home/.config" MOCK_INIT_WRITES_CONFIG=1
   config="$s/homonto.toml"
   expect_exit "t20: guided project setup" 0
@@ -475,7 +475,7 @@ t23_forced_dialog_requires_binary() {
 t24_h_with_onto_stays_independent() {
   local s="$1" config
   make_release v9.9.9 linux amd64 "$s/assets" homonto onto
-  run_install "$s" $'\nonto\n'"$s/bin"$'\ny\nonto\ny\n\nn\n\n' MOCK_INIT_WRITES_CONFIG=1
+  run_install "$s" $'\nonto\n'"$s/bin"$'\ny\nonto\nn\ny\n\n\nn\n\n' MOCK_INIT_WRITES_CONFIG=1
   config="$s/homonto.toml"
   expect_exit "t24: onto + h guided setup" 0
   expect_next_steps absent "t24: h does not enable to" "/to"
@@ -501,7 +501,7 @@ t24_h_with_onto_stays_independent() {
 t25_h_with_to_stays_independent() {
   local s="$1" config
   make_release v9.9.9 linux amd64 "$s/assets" homonto to
-  run_install "$s" $'\nto\n'"$s/bin"$'\ny\nto\ny\n\nn\n\n' MOCK_INIT_WRITES_CONFIG=1
+  run_install "$s" $'\nto\n'"$s/bin"$'\ny\nto\nn\ny\n\n\nn\n\n' MOCK_INIT_WRITES_CONFIG=1
   config="$s/homonto.toml"
   expect_exit "t25: to + h guided setup" 0
   expect_next_steps absent "t25: h does not enable onto" "/onto"
@@ -527,7 +527,7 @@ t25_h_with_to_stays_independent() {
 t26_guided_tmp_directory() {
   local s="$1" config
   make_release v9.9.9 linux amd64 "$s/assets" homonto onto to
-  run_install "$s" $'\nboth\n'"$s/bin"$'\ny\nboth\ny\n\ny\n\n\n' MOCK_INIT_WRITES_CONFIG=1
+  run_install "$s" $'\nboth\n'"$s/bin"$'\ny\nboth\nn\ny\n\n\ny\n\n\n' MOCK_INIT_WRITES_CONFIG=1
   config="$s/homonto.toml"
   expect_exit "t26: guided setup with tmp" 0
   if grep -qF '[tmp]' "$config" \
@@ -554,7 +554,7 @@ t27_model_answer_is_validated() {
   make_release v9.9.9 linux amd64 "$s/assets" homonto onto to
   mkdir -p "$s/home/.config/opencode"
   printf '{\n  "model": "test-provider/default-model"\n}\n' >"$s/home/.config/opencode/opencode.json"
-  run_install "$s" $'\nboth\n'"$s/bin"$'\ny\nboth\nn\n\ny\ny\nprovider/model#high\nprovider/real-model\n\n' \
+  run_install "$s" $'\nboth\n'"$s/bin"$'\ny\nboth\nn\nn\n\n\ny\ny\nprovider/model#high\nprovider/real-model\n\n' \
     HOME="$s/home" XDG_CONFIG_HOME="$s/home/.config" MOCK_INIT_WRITES_CONFIG=1
   config="$s/homonto.toml"
   expect_exit "t27: guided setup with stray-y model answer" 0
@@ -632,7 +632,7 @@ t30_selection_aware_next_steps() {
     for setup in both onto to none; do
       d="$s/$bins-$setup"
       make_release v9.9.9 linux amd64 "$d/assets" homonto onto to
-      run_install "$d" $'\n'"$bins"$'\n'"$d/bin"$'\ny\n'"$setup"$'\nn\ndocs\nn\n\n\n' \
+      run_install "$d" $'\n'"$bins"$'\n'"$d/bin"$'\ny\n'"$setup"$'\nn\nn\n\n\n\n\n' \
         MOCK_INIT_WRITES_CONFIG=1
       expect_exit "t30: $bins binaries + $setup configuration" 0
       # Inspect only the final advice, not prompts describing available choices.
@@ -680,7 +680,7 @@ t31_repository_validation() {
         message="repository name must not be numeric-only"
         ;;
     esac
-    run_install "$d" $'\nnone\n'"$d/bin"$'\ny\nnone\nn\ndocs\nn\n'"$path"$'\n\n' MOCK_INIT_WRITES_CONFIG=1
+    run_install "$d" $'\nnone\n'"$d/bin"$'\ny\nnone\nn\nn\ndocs\nn\n'"$path"$'\n\n' MOCK_INIT_WRITES_CONFIG=1
     expect_exit "t31: $kind input recovers" 0
     expect_stderr "t31: rejects $kind repository" "$message"
     if [ "$kind" = duplicate ]; then
@@ -709,11 +709,11 @@ t32_workflow_root_validation() {
     # EOF retries use docs; tmp is accepted only for roots that reach its prompt.
     case "$root" in
       *tmp*)
-        run_install "$d" $'\nnone\n'"$d/bin"$'\ny\nnone\nn\n'"$root"$'\ny\ndocs\n\n' MOCK_INIT_WRITES_CONFIG=1
+        run_install "$d" $'\nnone\n'"$d/bin"$'\ny\nnone\nn\nn\n'"$root"$'\ny\ndocs\n\n' MOCK_INIT_WRITES_CONFIG=1
         expect_stderr "t32: rejects records/tmp collision $root" "overlaps the workspace tmp directory"
         ;;
       *)
-        run_install "$d" $'\nnone\n'"$d/bin"$'\ny\nnone\nn\n'"$root"$'\ndocs\nn\n\n' MOCK_INIT_WRITES_CONFIG=1
+        run_install "$d" $'\nnone\n'"$d/bin"$'\ny\nnone\nn\nn\n'"$root"$'\ndocs\nn\n\n' MOCK_INIT_WRITES_CONFIG=1
         expect_stderr "t32: rejects root alias $root" "must be a relative path below this repository"
         ;;
     esac
@@ -730,7 +730,7 @@ t33_relative_repository_with_git_file() {
   local s="$1"
   make_release v9.9.9 linux amd64 "$s/assets" homonto
   git init -q --separate-git-dir "$s/git-metadata" "$s/service a"
-  run_install "$s" $'\nnone\n'"$s/bin"$'\ny\nnone\nn\n./records//nested/\ny\n./service a\napi-2\nservice a/.\n\n' \
+  run_install "$s" $'\nnone\n'"$s/bin"$'\ny\nnone\nn\nn\n./records//nested/\ny\n./service a\napi-2\nservice a/.\n\n' \
     MOCK_INIT_WRITES_CONFIG=1
   expect_exit "t33: relative repo with spaces and .git file accepted" 0
   expect_stderr "t33: rejects lexical duplicate" "repository path already selected"
@@ -749,7 +749,7 @@ t34_workflow_root_whitespace() {
     i=$((i + 1))
     d="$s/$i"
     make_release v9.9.9 linux amd64 "$d/assets" homonto
-    run_install "$d" $'\nnone\n'"$d/bin"$'\ny\nnone\nn\n'"$root"$'\ndocs\ny\n\n' MOCK_INIT_WRITES_CONFIG=1
+    run_install "$d" $'\nnone\n'"$d/bin"$'\ny\nnone\nn\nn\n'"$root"$'\ndocs\ny\n\n' MOCK_INIT_WRITES_CONFIG=1
     expect_exit "t34: whitespace input $i recovers" 0
     expect_stderr "t34: whitespace input $i rejected" "must not have surrounding whitespace"
     if grep -qF 'root = "docs"' "$d/homonto.toml" && grep -qF '[tmp]' "$d/homonto.toml"; then
@@ -765,7 +765,7 @@ t35_unrecoverable_directories() {
   for kind in tmp-self tmp-outside docs-file docs-overlap; do
     d="$s/$kind"
     make_release v9.9.9 linux amd64 "$d/assets" homonto
-    answers=$'\nnone\n'"$d/bin"$'\ny\nnone\nn'
+    answers=$'\nnone\n'"$d/bin"$'\ny\nnone\nn\nn'
     case "$kind" in
       tmp-self | tmp-outside)
         if [ "$kind" = tmp-self ]; then ln -s . "$d/.tmp"; else ln -s .. "$d/.tmp"; fi
@@ -803,7 +803,7 @@ t36_cdpath_repository_resolution() {
   make_release v9.9.9 linux amd64 "$s/assets" homonto
   mkdir -p "$s/repo" "$s/elsewhere/repo"
   git -C "$s/repo" init -q
-  run_install "$s" $'\nnone\n'"$s/bin"$'\ny\nnone\nn\ndocs\nn\nrepo\napi\n\n' \
+  run_install "$s" $'\nnone\n'"$s/bin"$'\ny\nnone\nn\nn\ndocs\nn\nrepo\napi\n\n' \
     CDPATH="$s/elsewhere:." MOCK_INIT_WRITES_CONFIG=1
   expect_exit "t36: inherited CDPATH does not affect setup" 0
   if grep -qF 'api = "repo"' "$s/homonto.toml"; then
@@ -825,7 +825,7 @@ t37_invalid_detected_model_recovers() {
     [ "$answer" != replacement ] || expected=provider/replacement
     input=""
     [ "$answer" != replacement ] || input="$expected"
-    run_install "$d" $'\nonto\n'"$d/bin"$'\ny\nonto\nn\ndocs\nn\n'"$input"$'\n\n' \
+    run_install "$d" $'\nonto\n'"$d/bin"$'\ny\nonto\nn\nn\n\ndocs\nn\n'"$input"$'\n\n' \
       HOME="$d/home" XDG_CONFIG_HOME="$d/home/.config" MOCK_INIT_WRITES_CONFIG=1
     expect_exit "t37: invalid detected model allows $answer" 0
     if grep -qF "model = \"$expected\"" "$d/homonto.toml" && ! grep -qF '#high' "$d/homonto.toml"; then
@@ -844,7 +844,7 @@ t38_eof_validation_retries() {
     case "$kind" in
       version) answers=banana ;;
       selection) answers=$'\nbanana' ;;
-      model) answers=$'\nonto\n'"$d/bin"$'\ny\nonto\nn\ndocs\nn\ny' ;;
+      model) answers=$'\nonto\n'"$d/bin"$'\ny\nonto\nn\nn\n\ndocs\nn\ny' ;;
       valid-defaults) answers=$'\nnone\n'"$d/bin"$'\ny\nnone' ;;
     esac
     run_install "$d" "$answers" MOCK_INIT_WRITES_CONFIG=1
@@ -861,7 +861,7 @@ t38_eof_validation_retries() {
 t39_standalone_h_without_lifecycle_binaries() {
   local s="$1" config
   make_release v9.9.9 linux amd64 "$s/assets" homonto
-  run_install "$s" $'\nnone\n'"$s/bin"$'\ny\nnone\ny\ndocs\nn\nprovider/model\n\n' MOCK_INIT_WRITES_CONFIG=1
+  run_install "$s" $'\nnone\n'"$s/bin"$'\ny\nnone\nn\ny\n\ndocs\nn\nprovider/model\n\n' MOCK_INIT_WRITES_CONFIG=1
   config="$s/homonto.toml"
   expect_exit "t39: standalone h guided setup" 0
   expect_next_steps present "t39: standalone h commands advertised" '/h-*'
@@ -885,6 +885,58 @@ t39_standalone_h_without_lifecycle_binaries() {
     bad "t39: standalone h configuration passes homonto plan"
     cat "$s/plan.stderr" >&2
   fi
+}
+
+t40_no_and_harnesses() {
+  local s="$1" choice d config answers expected
+  mkdir -p "$s"
+  (cd "$ROOT" && go build -o "$s/homonto-real" .) || {
+    bad "t40: build homonto"
+    return
+  }
+  for choice in opencode claude antigravity claude+antigravity opencode+claude+antigravity; do
+    d="$s/$choice"
+    make_release v9.9.9 linux amd64 "$d/assets" homonto
+    # Select only /no, except for the mixed setup which also includes h.
+    answers=$'\nnone\n'"$d/bin"$'\ny\nnone\ny\n'
+    case "$choice" in
+      opencode+claude+antigravity)
+        answers+=y
+        expected='["opencode", "claude", "antigravity"]'
+        ;;
+      claude+antigravity)
+        answers+=n
+        expected='["claude", "antigravity"]'
+        ;;
+      *)
+        answers+=n
+        expected="[\"$choice\"]"
+        ;;
+    esac
+    answers+=$'\n'"$choice"$'\ndocs\nn\n'
+    if [[ "$choice" == opencode* ]]; then answers+=$'provider/model\n'; fi
+    run_install "$d" "$answers" MOCK_INIT_WRITES_CONFIG=1 HOME="$d/home" XDG_CONFIG_HOME="$d/home/.config"
+    expect_exit "t40: $choice guided setup" 0
+    expect_next_steps present "t40: $choice advertises /no" '/no '
+    config="$d/homonto.toml"
+    if grep -Fxq "harnesses = $expected" "$config" && grep -Fxq '[engines.no]' "$config" \
+      && (cd "$d" && HOME="$d/home" XDG_CONFIG_HOME="$d/home/.config" "$s/homonto-real" plan >plan.log 2>&1); then
+      ok "t40: $choice can plan /no without a lifecycle binary"
+    else
+      bad "t40: $choice cannot plan generated config"
+      cat "$config" "$d/plan.log" >&2
+    fi
+    if [[ "$choice" != opencode* ]]; then
+      expect_not_stderr "t40: $choice skips model prompt" "Model for OpenCode"
+      if grep -q opencode "$config"; then bad "t40: $choice leaked OpenCode config"; fi
+    elif [ "$choice" = opencode ]; then
+      if grep -qF '[subagents.homonto.opencode]' "$config" || ! grep -qF '[subagents.no-explorer.opencode]' "$config"; then
+        bad "t40: standalone /no must configure workers without a coordinator"
+      fi
+    elif ! grep -qF '[subagents.homonto.opencode]' "$config"; then
+      bad "t40: /no with h requires a coordinator"
+    fi
+  done
 }
 
 # --- run -------------------------------------------------------------------
@@ -931,6 +983,7 @@ t36_cdpath_repository_resolution "$TMP/t36"
 t37_invalid_detected_model_recovers "$TMP/t37"
 t38_eof_validation_retries "$TMP/t38"
 t39_standalone_h_without_lifecycle_binaries "$TMP/t39"
+t40_no_and_harnesses "$TMP/t40"
 
 printf '\n'
 for line in "${SUMMARY[@]}"; do printf '%s\n' "$line"; done

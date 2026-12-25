@@ -1,13 +1,19 @@
 # Troubleshooting
 
-Symptoms, causes, and fixes, grouped by area. Start with:
+Start in the directory containing `homonto.toml`. Pick the first symptom
+you see:
 
-```sh
-homonto doctor        # environment and projection health
-homonto status        # drift vs. pending
-onto doctor           # onto workspace health
-to doctor             # to workspace health
-```
+| Symptom | First check | Where to look |
+|---|---|---|
+| The shell can't find a binary or shows the wrong version | `homonto version` | [Installation and PATH](#installing) |
+| A model, key or table causes an error | `homonto plan` | [Config errors](#loading-the-config) |
+| A link is broken, a file conflicts or the model hasn't changed | `homonto status` | [Apply and file conflicts](#applying) |
+| A command appears locally but CI fails | Check whether the runner has `.homonto/` | [Fresh checkouts](#fresh-checkouts) |
+| A script captures no output or exits unexpectedly | Check stdout, stderr and the exit code | [Scripting](#scripting) |
+| A change won't advance | `onto gate <change>` or `to status` | [onto](#onto) · [to](#to) |
+| A worktree or old task blocks cleanup | `homonto workspace inspect` | [Workspaces](#workspaces) |
+| A ticket or PR command is missing | Check `[workflows.h]` | [Planning and tickets](#planning-and-tickets) |
+| An assistant can't see the commands or tools | `homonto doctor` | [OpenCode](#opencode) · [Claude Code](#claude-code) · [Antigravity](#antigravity) |
 
 ## Installing
 
@@ -41,7 +47,7 @@ Errors name the file, the key, and usually the fix:
 
 | Error contains | Fix |
 |---|---|
-| `subagents.<name>.opencode model is required` | Add a model block for that agent; every builtin agent a package installs needs one. |
+| `subagents.<name>.opencode model is required` | Set a model for the named agent or its [shared engine role](configuration.md#engine-role-defaults). The `homonto` coordinator needs its own block. |
 | `declares a model override, but its source "local:…" is not builtin:` | Remove the block; put `model:` in the local agent file. |
 | `is a workflow, not an engine` | Move `builtin:h` to `[workflows.h]` (or `onto`/`to`/`no` to `[engines]`). |
 | `unknown configuration fields` + `[frameworks.…]` | Rename to `[engines.*]` / `[workflows.*]`. |
@@ -52,7 +58,7 @@ Errors name the file, the key, and usually the fix:
 | `your own skills are bring-your-own` / `your own commands are bring-your-own` | Put the files in `.opencode/skills/` / `.opencode/command/` (or the `~/.config/opencode/` equivalents) and delete the table. Links an earlier apply made stay in place. |
 | `settings.opencode` key `plugins` or `plugin` is reserved | Use `[plugins.opencode.<name>]` for a string entry, or configure a package with options [directly in OpenCode](opencode.md#other-plugins). |
 | `OpenCode has no effort setting` | Use `variant`. |
-| `targets … codex` | Choose `opencode`, `claude` or both. |
+| `targets … codex` | Choose from `opencode`, `claude` and `antigravity`. |
 | `[tmp] takes only dir` | `[tmp]` has one key, `dir`. |
 
 ## Applying
@@ -78,15 +84,31 @@ is the source of truth for what it declares.
 `homonto apply` from the new path; eligible links are repaired. If a
 conflict remains, inspect the link and `.homonto/state.json`.
 
-**Changed a model, agent didn't change.** Run `homonto apply`. If a very old
-`.homonto/catalog` persists, `rm -rf .homonto/catalog && homonto apply --yes`
-re-materializes it.
+**Changed a model, agent didn't change.** Run `homonto plan` and
+`homonto apply`, then open a fresh session. If the agent still uses the
+old model, check for a [per-agent override](configuration.md#engine-role-defaults)
+and use `homonto explain subagent <name>` to find the file your assistant loads.
 
 **Plan says `No projection changes; catalog re-materialization pending`.**
 Expected after a binary upgrade, a model change, or a `[tmp]`/`[tooling]`
 change: generated catalog content must be rewritten but no projected link
 moves. Run `homonto apply`; it reports
 `No projection changes; catalog re-materialized.`
+
+## Fresh checkouts
+
+**`homonto plan --exit-code` returned `2` after a clean clone.** Git
+restores the project's links, but `.homonto/catalog/` lives on each
+developer's machine. A pending apply here can mean missing local files.
+
+1. Run `homonto plan` and check the destinations.
+2. Run `homonto apply` to build the catalog. For an `onto` project, run
+   `onto init` to recreate empty record directories that Git omitted.
+3. Run `homonto plan --exit-code` again. Expect exit `0`. Review
+   `git status --short` for changed or new files.
+
+For automation, use the [CI example](examples.md#20-ci-drift-check) to
+catch missing files even when `apply` recreates them.
 
 ## Scripting
 

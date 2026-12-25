@@ -1,8 +1,22 @@
 # OpenCode integration
 
-Use **OpenCode 2** with `homonto` on the service's `PATH`. Start in the
-directory containing `homonto.toml`. For scripted runs, check the
-[background service](#opencode-version) before invoking `opencode run`.
+## Quick start
+
+To run `/to`, install [homonto and to](installation.md#homonto-and-to).
+Make sure **OpenCode 2** can find both binaries on its `PATH`.
+
+1. In a new Git project, run `homonto init` and add the
+   [OpenCode `to` configuration](examples.md#5-solo-developer-on-to)
+   to `homonto.toml`. Substitute model IDs your provider offers.
+2. Run `homonto plan`. Look for `command.to` and `subagent.homonto`.
+   Run `homonto apply` and confirm the changes.
+3. Open a new OpenCode session in the project. In the command palette,
+   select **Open workflow status**. You should see the panel even if
+   you haven't started a task.
+
+If the panel is missing, [check the service and plugin](troubleshooting.md#opencode).
+For scripted runs, check the [background service](#opencode-version)
+before invoking `opencode run`.
 
 ## The workflow plugin
 

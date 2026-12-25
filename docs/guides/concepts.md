@@ -1,6 +1,12 @@
 # Concepts
 
-The mental model behind homonto, in the order you meet it.
+Why does a new clone need `homonto apply` when the repository already
+contains the commands? The config describes what belongs in the project.
+Git can store links to those commands, but each checkout has its own local
+catalog and installation history.
+
+[Sources](#sources) · [Scope](#scope) · [Packages](#packages-workflows-engines-and-experts) ·
+[Coordinator and specialists](#the-coordinator-and-its-specialists) · [Glossary](glossary.md)
 
 ## One config, projected
 
@@ -25,9 +31,11 @@ alongside yours.
 - **`doctor`** checks the environment: secret backends, tool directories,
   links, declared repositories, tooling providers.
 
-[OpenCode 2](opencode.md) is the default. Set `harnesses = ["claude"]` or
-`harnesses = ["opencode", "claude"]` at the top of the file to use
-[Claude Code](claude-code.md) alone or alongside OpenCode.
+[OpenCode 2](opencode.md) is the default. Set `harnesses` above the first
+TOML table to choose [Claude Code](claude-code.md) or
+[Antigravity](antigravity.md) instead, or to target several assistants.
+For example, `harnesses = ["opencode", "claude"]` installs the same
+declarations in two different file formats.
 
 ## Managed, not owned
 
@@ -41,9 +49,9 @@ State in `.homonto/state.json` remembers what homonto wrote, so:
 - a managed value changed outside homonto is reported as **drift** and reset
   on the next apply.
 
-Content homonto installs (skills, commands, agents) is **symlinked** from a
-source directory, so edits to the source are live. See
-[projection and state](projection-and-state.md).
+OpenCode commands and skills link to their source directory. Other resources
+can be copies or generated files. For the paths and ownership rules, see
+[projection and state](projection-and-state.md#what-lands-where).
 
 ## Sources
 
@@ -58,10 +66,18 @@ Every skill, command, agent, and package names where its content comes from:
 
 ## Scope
 
-`scope = "project"` installs in the repository (`.opencode/` or `.claude/`).
-`scope = "user"` installs in `~/.config/opencode/` or `~/.claude/`,
-affecting every project. Skills, commands,
-and packages require an explicit scope; agents default to `project`.
+`scope = "project"` installs in the repository. `scope = "user"` affects
+other projects you open with that assistant. Skills, commands and packages
+require an explicit scope. Agents default to `project`.
+
+| Assistant | Project files | User files |
+|---|---|---|
+| OpenCode | `.opencode/` | `~/.config/opencode/` |
+| Claude Code | `.claude/` | `~/.claude/` |
+| Antigravity | `.agents/` | `~/.gemini/config/skills/` for user skills |
+
+Some integrations also write files outside those directories. For example,
+Claude Code reads its project MCP server entry from `.mcp.json`.
 
 ## The catalog
 
@@ -95,8 +111,8 @@ adapters ([ADR 0093](../adr/0093-separate-core-projection-from-development-engin
 - **Engines** (`onto`, `to`, `no`) own development methods, their skills, and
   their specialist workers.
 - **Workflows** (`h`) coordinate project tickets and GitHub PRs.
-- **Integrations** adapt homonto to OpenCode 2 and Claude Code and own
-  native rendering, diagnostics, and runtime plugins.
+- **Integrations** translate packages into native files, diagnostics and
+  runtime plugins for OpenCode 2, Claude Code and Antigravity.
 - **Independent skills** (`grilling`, `handoff`) install without an engine or
   workflow and can read optional user-owned [project context](project-context.md)
   instead of a built-in tracker integration
@@ -170,25 +186,6 @@ installs or runs them.
 
 ## Glossary
 
-| Term | Meaning |
-|---|---|
-| Adapter | The code that projects into one harness: OpenCode or Claude Code. |
-| Adoption | Recording a hand-made, exactly matching resource into state without writing. |
-| Archive | Where a finished change's records move: `changes/archive/` or `tasks/archive/`. |
-| Candidate | The exact commit that was verified and will be delivered. |
-| Cleanup | `onto cleanup` / `to cleanup`: run at close; archives abandoned records and removes clean worktrees and scratch of terminal changes, keeping branches. |
-| Config root | The directory containing `homonto.toml`. |
-| Coordinator | The `homonto` primary agent. |
-| Delta spec | onto's per-change spec edit, merged into `specs/` at close. |
-| Dispatcher | The `onto` or `to` skill that discovers state and routes to a phase skill. |
-| Drift | A managed value changed on disk outside homonto. |
-| Engine | A package providing a work model: `onto`, `to`, `no`. |
-| Evidence token | An `onto set …` record the binary requires before a transition. |
-| Generation | One lifetime of a change name, with its own `identity`. A name reused after archive or cleanup starts a new generation. |
-| Pending | Config edits not yet applied. |
-| Project context | Optional user-owned Markdown docs (`domain.md`, `issue-tracker.md`, `triage-labels.md`) referenced from `AGENTS.md` for portable skills. |
-| Projector | The core component that loads `homonto.toml`, computes diffs, and applies managed links and settings. |
-| Receipt | onto's record of how an archived change was integrated (`merge:`, `pr:`, `unchanged:`). |
-| Skeptic | A read-only agent prompted to refute a verification claim. |
-| Workflow (package) | A user-facing package such as `h`. |
-| Workflow root | `[workflow] root`, the records directory. |
+See the [full glossary](glossary.md), including [drift](glossary.md#drift)
+versus [pending](glossary.md#pending) and [config root](glossary.md#config-root)
+versus [workflow root](glossary.md#workflow-root).

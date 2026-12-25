@@ -11,7 +11,7 @@ homonto.toml ─▶ desired state ─▶ adapter: Read ─▶ Plan (diff) ─▶
 
 1. **Load** — parse and validate the whole config; any error stops here.
 2. **Read** — each adapter reads its harness's current files.
-3. **Plan** — compute `+` create, `~` update, `-` delete.
+3. **Plan** — compute `+` create, `~` update, `-` delete, `>` release.
 4. **Confirm** — `[y/N]` unless `--yes`.
 5. **Resolve** — every `${…}` secret, before any write. One failure aborts.
 6. **Apply** — write each file atomically (temp file + rename).
@@ -21,9 +21,13 @@ One apply lock covers the whole plan, including every declared repository.
 
 ## What lands where
 
-These paths are for **OpenCode 2**. [Claude Code](claude-code.md#what-apply-writes)
-uses `.claude/` and `~/.claude/`, with project hooks in `.claude/settings.json`
-and the workflow server in `.mcp.json`.
+The table below lists **OpenCode 2** paths. For other assistants:
+
+- [Claude Code](claude-code.md#what-apply-writes) uses `.claude/` and
+  `~/.claude/`, with project hooks in `.claude/settings.json` and the
+  workflow server in `.mcp.json`.
+- [Antigravity](antigravity.md#what-gets-projected) uses `.agents/skills/`
+  and the project plugin under `.agents/plugins/homonto/`.
 
 | Resource | Project scope | User scope |
 |---|---|---|

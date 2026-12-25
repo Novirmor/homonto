@@ -21,7 +21,9 @@ cd "$(dirname "$0")/.."
 # first version checked AGENTS.md and docs/agents/ only, and promptly missed a
 # link to the deleted comet-workflow.md sitting in docs/guides/.
 DOCS=(README.md AGENTS.md CHANGELOG.md)
-while IFS= read -r f; do DOCS+=("$f"); done < <(find docs -name '*.md' | sort)
+while IFS= read -r f; do DOCS+=("$f"); done < <(
+  find docs -path docs/site/node_modules -prune -o -name '*.md' -print | sort
+)
 
 fails=0
 

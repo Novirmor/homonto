@@ -134,6 +134,19 @@ tasks:
     desc: Agent docs and catalog reference only things that exist
     cmd: ./scripts/agents-doc-check.sh
 
+  docs-build:
+    desc: Build the versioned documentation and check links and search
+    dir: docs/site
+    cmds:
+      - npm ci --ignore-scripts --no-fund --no-audit
+      - npm run build
+      - npm test
+
+  docs-serve:
+    desc: Preview the documentation at http://127.0.0.1:4317/
+    deps: [docs-build]
+    cmd: python3 -m http.server 4317 --bind 127.0.0.1 --directory docs/site/dist
+
   pins-check:
     desc: mise.toml and workflow tool pins match go.mod and scripts/gate.sh
     cmd: ./scripts/tool-pins-check.sh

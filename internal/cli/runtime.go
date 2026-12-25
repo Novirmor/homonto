@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/Novirmor/homonto/internal/buildinfo"
+	"github.com/Novirmor/homonto/internal/config"
 	"github.com/Novirmor/homonto/internal/hostruntime"
 	"github.com/Novirmor/homonto/internal/integrations/antigravity"
 	"github.com/Novirmor/homonto/internal/integrations/claude"
@@ -45,6 +46,36 @@ func snapshotJSON(path string) (string, error) {
 	return string(b), err
 }
 
+// Runtime tools follow the same per-harness installation as the coordinator.
+// An unreadable config must not enable an optional recovery path.
+func runtimeFallback(path, harness string) string {
+	cfg, err := config.Load(path)
+	if err != nil {
+		return ""
+	}
+	entries, err := cfg.ExpandedSubagentEntriesForTool(harness)
+	if err != nil {
+		return ""
+	}
+	var name string
+	var coordinator bool
+	for _, entry := range entries {
+		if entry.Repo != "" {
+			continue
+		}
+		switch entry.Resource.Source {
+		case "builtin:homonto":
+			coordinator = true
+		case "builtin:safeguard_fallback":
+			name = entry.Name
+		}
+	}
+	if !coordinator {
+		return ""
+	}
+	return name
+}
+
 func runtimeOpenCodeCmd() *cobra.Command {
 	var configPath string
 	var hosts []string
@@ -57,6 +88,7 @@ func runtimeOpenCodeCmd() *cobra.Command {
 				return err
 			}
 			relay, err := hostruntime.NewOpenCodeRelay(cmd.InOrStdin(), cmd.OutOrStdout(), hostruntime.RelayOptions{
+				Fallback:   runtimeFallback(configPath, "opencode"),
 				ConfigPath: configPath, Hosts: hosts, Version: buildinfo.Resolve(Version, buildinfo.DevVersion),
 				Snapshot: func() (string, error) { return snapshotJSON(configPath) },
 			})
@@ -100,6 +132,7 @@ func runtimeMCPCmd() *cobra.Command {
 			var err error
 			switch harness {
 			case "", "claude":
+				opts.Fallback = runtimeFallback(configPath, "claude")
 				session := os.Getenv(claudeSessionEnv)
 				if session == "" {
 					session = fmt.Sprintf("unbound-%d", os.Getpid())
@@ -108,6 +141,7 @@ func runtimeMCPCmd() *cobra.Command {
 				opts.Dialect = hostruntime.DialectClaude
 				l, err = hostruntime.Listen(configPath, session)
 			case "antigravity":
+				opts.Fallback = runtimeFallback(configPath, "antigravity")
 				opts.SessionID = "multi"
 				opts.Dialect = hostruntime.DialectAntigravity
 				opts.MultiSession = true

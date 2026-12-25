@@ -189,6 +189,7 @@ unit       internal/hostruntime/github_test.go
 safety     internal/hostruntime/mcp_test.go
 safety     internal/hostruntime/opencode_question_test.go
 safety     internal/hostruntime/opencode_test.go
+safety     internal/hostruntime/safeguard_test.go
 safety     internal/hostruntime/service_test.go
 safety     internal/hostruntime/workflow_test.go
 unit       internal/integrationrecord/record_test.go
@@ -240,6 +241,7 @@ projection internal/projection/remote_e2e_test.go
 projection internal/projection/remote_stage_test.go
 projection internal/projection/remote_test.go
 projection internal/projection/remoteframework_test.go
+projection internal/projection/safeguard_test.go
 projection internal/projection/scope_e2e_test.go
 projection internal/projection/snapshot_test.go
 projection internal/projection/status_test.go

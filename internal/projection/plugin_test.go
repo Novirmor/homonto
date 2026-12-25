@@ -745,7 +745,21 @@ func TestWorkflowContextRuntimeUsesMaterializedConfigBinding(t *testing.T) {
 					configPath := filepath.Join(repo, filename)
 					pluginTestWrite(t, filepath.Join(repo, "Cargo.toml"), "[package]\nname = 'not-homonto'\n")
 					pluginTestWrite(t, filepath.Join(repo, "homonto.toml"), "invalid = [")
-					pluginTestWrite(t, configPath, fmt.Sprintf("schema_version = %d\n[integrations.opencode]\nworkflow_context = true\n", schema))
+					doc := fmt.Sprintf("schema_version = %d\n[integrations.opencode]\nworkflow_context = true\n", schema)
+					fallback := schema == 1 && filename == "selected config.toml"
+					if fallback {
+						doc += `
+[subagents.homonto]
+source = "builtin:homonto"
+[subagents.homonto.opencode]
+model = "provider/coordinator"
+[subagents.second-opinion]
+source = "builtin:safeguard_fallback"
+[subagents.second-opinion.opencode]
+model = "provider/worker"
+`
+					}
+					pluginTestWrite(t, configPath, doc)
 					e, err := Build(context.Background(), configPath, t.TempDir(), "homonto")
 					if err != nil {
 						t.Fatal(err)
@@ -794,6 +808,9 @@ func TestWorkflowContextRuntimeUsesMaterializedConfigBinding(t *testing.T) {
 					cmd := exec.CommandContext(ctx, "node", script, filepath.Join(e.workflowContext().Destination(), "index.ts"), configPath, fixture)
 					cmd.Dir = launch
 					cmd.Env = append(os.Environ(), "PATH="+path)
+					if fallback {
+						cmd.Env = append(cmd.Env, "TEST_RECOVERY_WORKER=second-opinion")
+					}
 					if out, err := cmd.CombinedOutput(); err != nil {
 						t.Fatalf("native projected V2 context runtime contract: %v\n%s", err, out)
 					}

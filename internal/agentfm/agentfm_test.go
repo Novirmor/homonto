@@ -386,7 +386,7 @@ func TestBuiltinRolesFollowCatalogCapabilities(t *testing.T) {
 		}
 	}
 	sort.Strings(writers)
-	if !slices.Equal(coordinators, []string{"homonto"}) || !slices.Equal(writers, []string{"no-implementer", "onto-implementer", "to-implementer"}) {
+	if !slices.Equal(coordinators, []string{"homonto"}) || !slices.Equal(writers, []string{"no-implementer", "onto-implementer", "safeguard_fallback", "to-implementer"}) {
 		t.Fatalf("coordinators = %v, writers = %v", coordinators, writers)
 	}
 	for _, name := range []string{"h-review", "h-analyst", "no-reviewer", "no-skeptic", "onto-explorer", "onto-reviewer", "onto-skeptic", "to-explorer", "to-reviewer", "to-skeptic"} {

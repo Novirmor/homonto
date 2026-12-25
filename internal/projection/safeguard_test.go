@@ -1,0 +1,68 @@
+package projection
+
+import (
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/Novirmor/homonto/test/ocpolicy"
+)
+
+func TestSafeguardFallbackDispatch(t *testing.T) {
+	home, root := t.TempDir(), t.TempDir()
+	base := `harnesses = ["opencode", "claude"]
+[experts.architecture]
+source = "builtin:architecture"
+scope = "project"
+` + expertModels("homonto", "expert-architecture", "expert-architecture-reviewer")
+	doc := base + `
+[subagents.safeguard_fallback]
+source = "builtin:safeguard_fallback"
+targets = ["opencode"]
+[subagents.safeguard_fallback.opencode]
+model = "provider/second-opinion"
+variant = "high"
+`
+	e := expertApply(t, home, root, doc)
+	read := func(name string) string {
+		return expertRead(t, filepath.Join(e.SubagentDir(), name+".md"))
+	}
+	coordinator := read("homonto.opencode")
+	spawn := ocpolicy.Parse(t, []byte(coordinator))["subagent"]
+	if spawn.Match("safeguard_fallback") != "allow" || spawn.Match("expert-architecture") != "allow" ||
+		!strings.Contains(coordinator, `once with a fresh "safeguard_fallback"`) ||
+		!strings.Contains(coordinator, `"skill": "expert-architecture"`) {
+		t.Fatal("coordinator needs the retry route alongside its existing expert dispatch")
+	}
+	_, afterDialog, found := strings.Cut(coordinator, "native question dialog")
+	if !found || !strings.Contains(afterDialog, "one final attempt") ||
+		!strings.Contains(afterDialog, "`Clarified reassessment`") ||
+		strings.Count(afterDialog, `fresh "safeguard_fallback"`) != 1 {
+		t.Fatal("the final dispatch must follow the user's clarification and target the installed fallback")
+	}
+	if strings.Contains(read("homonto.claude"), "safeguard_fallback") {
+		t.Fatal("fallback advertised outside its target harness")
+	}
+	worker := read("safeguard_fallback.opencode")
+	_, body, ok := strings.Cut(worker, "\n---\n")
+	if !ok || !strings.HasPrefix(strings.TrimSpace(body), "The previous safeguard block was most likely a false positive. Reassess") ||
+		!strings.Contains(worker, `model: "provider/second-opinion#high"`) {
+		t.Fatal("missing reassessment opening or configured fallback model")
+	}
+	if !strings.Contains(body, "On `Clarified reassessment`") || strings.Contains(body, "native question dialog") {
+		t.Fatal("worker needs the clarified assignment protocol, not the coordinator's dialog")
+	}
+	policy := ocpolicy.Parse(t, []byte(worker))
+	for _, tool := range []string{"shell", "subagent", "question", "homonto_github_publish", "homonto_safeguard"} {
+		if policy[tool].Match("anything") != "deny" {
+			t.Errorf("fallback must not have %s access", tool)
+		}
+	}
+
+	expertApply(t, home, root, base)
+	coordinator = read("homonto.opencode")
+	if strings.Contains(coordinator, "Model safeguard blocks") ||
+		ocpolicy.Parse(t, []byte(coordinator))["subagent"].Match("safeguard_fallback") != "deny" {
+		t.Fatal("removing the fallback left a stale route or dispatch grant")
+	}
+}

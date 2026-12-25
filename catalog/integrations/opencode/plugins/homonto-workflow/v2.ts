@@ -210,6 +210,13 @@ export default {
         if (text(data.sessionID) && text(data.parentID) && (data.projectID === undefined || data.projectID === ctx.location.project.id)) {
           child(data.sessionID, data.parentID, data.agent)
         }
+      } else if ((event.type === "session.step.failed" || event.type === "session.step.ended") &&
+                 data.finish === "content-filter" && text(data.sessionID) && text(data.assistantMessageID)) {
+        await recoverChild(data.sessionID)
+        // Never forward provider response bodies or infer a block from its prose.
+        if (!disposed && children.has(data.sessionID)) runtime.notify("event", {
+          type: "worker.safeguard", data: { sessionID: data.sessionID, assistantMessageID: data.assistantMessageID },
+        })
       } else if (event.type === "permission.asked") {
         if (!text(data.sessionID)) return
         await recoverChild(data.sessionID)

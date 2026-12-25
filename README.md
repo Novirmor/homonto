@@ -72,7 +72,9 @@ session in the repository and try the `/to` request above.
 
 `to` and `onto` each use a companion binary to track progress. `no` and
 standalone `h` need just `homonto`. To implement a ticket with
-`/h-resolve-ticket`, install an engine alongside `h`.
+`/h-resolve-ticket`, install an engine alongside `h`. To investigate a
+failure before changing code, see [root cause analysis with `/h-rca`](docs/guides/h-workflow.md#root-cause-analysis)
+(available on `main` after v0.41.1).
 
 [Compare `to` and `onto` by hand](docs/guides/compare-engines.md) or
 [see how the coordinator assigns work](docs/guides/workflows.md#who-does-what).

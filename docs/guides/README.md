@@ -39,6 +39,7 @@ For Windows, see [PowerShell installation](installation.md#windows-powershell).
 | Keep a plan and resume later | [Use `/to`](to-workflow.md) |
 | Review a design and verify each scenario | [Use `/onto`](onto-workflow.md) |
 | Explore a design, write a spec and split it into tickets | [Plan with `h`](h-workflow.md#planning) |
+| Diagnose a failure before changing code | [Investigate with `/h-rca`](h-workflow.md#root-cause-analysis) |
 | Implement a ticket or review a GitHub PR | [Ticket and PR commands](h-workflow.md#ticket-and-pr-commands) |
 | Ask for architecture, UI, database or security advice | [Consult a domain expert](experts.md#install-and-use) |
 | Teach agents project terminology and ticket conventions | [Add project context](project-context.md) |

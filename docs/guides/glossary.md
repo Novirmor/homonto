@@ -198,6 +198,12 @@ on disk. [How pruning works](projection-and-state.md#pruning).
 
 ## Q-S
 
+### RCA
+
+Root cause analysis. Use [`/h-rca`](h-workflow.md#root-cause-analysis) to
+compare a failing case with a working one and test competing explanations.
+The agents report their findings in the conversation without editing files.
+
 ### Receipt
 
 The record of how an archived `onto` change reached its destination.

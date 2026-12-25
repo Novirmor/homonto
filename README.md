@@ -16,7 +16,7 @@ record of the checks. If you switch sessions, use `to status` in a terminal
 to find the task and pick up the plan.
 
 **[Install](#install)** · **[Try one command](docs/guides/getting-started.md)** ·
-**[Choose a workflow](#choose-a-workflow)** · **[Browse the docs](docs/guides/README.md)**
+**[Choose a workflow](#choose-a-workflow)** · **[Browse the docs](docs/guides/README.md)** · **[Glossary](docs/guides/glossary.md)**
 
 ## Install
 
@@ -118,7 +118,7 @@ Start with [`AGENTS.md`](AGENTS.md). Run `task` to list developer tasks and
 `onto` and `to` with conformance and end-to-end tests.
 
 [Architecture decisions](docs/adr/) · [Release checklist](docs/release-checklist.md) ·
-[Changelog](CHANGELOG.md)
+[Changelog](CHANGELOG.md) · [Preview the documentation site](docs/site/README.md)
 
 ## Acknowledgments
 

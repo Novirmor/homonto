@@ -6,7 +6,7 @@ Git can store links to those commands, but each checkout has its own local
 catalog and installation history.
 
 [Sources](#sources) · [Scope](#scope) · [Packages](#packages-workflows-engines-and-experts) ·
-[Coordinator and specialists](#the-coordinator-and-its-specialists) · [Glossary](#glossary)
+[Coordinator and specialists](#the-coordinator-and-its-specialists) · [Glossary](glossary.md)
 
 ## One config, projected
 
@@ -186,27 +186,6 @@ installs or runs them.
 
 ## Glossary
 
-| Term | Meaning |
-|---|---|
-| Adapter | The code that reads and writes one assistant's native config. |
-| Adoption | Recording a hand-made, exactly matching resource into state without writing. |
-| Archive | Where a finished change's records move: `changes/archive/` or `tasks/archive/`. |
-| Candidate | The exact commit that was verified and will be delivered. |
-| Cleanup | `onto cleanup` / `to cleanup`: run at close; archives abandoned records and removes clean worktrees and scratch of terminal changes, keeping branches. |
-| Config root | The directory containing `homonto.toml`. |
-| Coordinator | The `homonto` primary agent. |
-| Delta spec | onto's per-change spec edit, merged into `specs/` at close. |
-| Dispatcher | The `onto` or `to` skill that discovers state and routes to a phase skill. |
-| Drift | A managed value changed on disk outside homonto. |
-| Engine | A package providing a work model: `onto`, `to`, `no`. |
-| Evidence token | An `onto set …` record the binary requires before a transition. |
-| Generation | One lifetime of a change name, with its own `identity`. A name reused after archive or cleanup starts a new generation. |
-| Harness | The coding assistant that loads a project's files: OpenCode, Claude Code or Antigravity. |
-| Pending | Config edits not yet applied. |
-| Project context | Optional user-owned Markdown docs (`domain.md`, `issue-tracker.md`, `triage-labels.md`) referenced from `AGENTS.md` for portable skills. |
-| Projection | The files, links and settings homonto creates from declarations in `homonto.toml`. |
-| Projector | The core component that loads `homonto.toml`, computes diffs, and applies managed links and settings. |
-| Receipt | onto's record of how an archived change was integrated (`merge:`, `pr:`, `unchanged:`). |
-| Skeptic | A read-only agent prompted to refute a verification claim. |
-| Workflow (package) | A user-facing package such as `h`. |
-| Workflow root | `[workflow] root`, the records directory. |
+See the [full glossary](glossary.md), including [drift](glossary.md#drift)
+versus [pending](glossary.md#pending) and [config root](glossary.md#config-root)
+versus [workflow root](glossary.md#workflow-root).

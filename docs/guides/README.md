@@ -7,6 +7,7 @@ In these guides, **harness** means the coding assistant that loads those files.
 **New here?** [Install the CLI](installation.md#just-homonto), then
 [add your first command](getting-started.md). If a teammate already
 committed `homonto.toml`, [start from their checkout](installation.md#join-an-existing-project).
+For unfamiliar terms, open the [glossary](glossary.md).
 
 ## Learn by doing
 
@@ -61,11 +62,12 @@ For Windows, see [PowerShell installation](installation.md#windows-powershell).
 | [onto CLI](onto-reference.md) | Phase gates, evidence and integration |
 | [Configuration](configuration.md) | `homonto.toml` tables, fields and defaults |
 | [Catalog](catalog.md) | Built-in skills, commands, agents and plugins |
+| [Glossary](glossary.md) | Definitions, examples and the differences between similar terms |
 | [Examples](examples.md) | Complete configurations and command sessions by task |
 
 ## Understand how it works
 
-- [Concepts and glossary](concepts.md): packages, scope, sources and ownership.
+- [Concepts](concepts.md): packages, scope, sources and ownership.
 - [Projection and state](projection-and-state.md): which files change, what Git tracks and how homonto detects drift.
 - [Workflow roles](workflows.md#who-does-what): what the coordinator, implementers and reviewers can do.
 - [Design principles](principles.md) and [the design of `to`](../to-framework-design.md).

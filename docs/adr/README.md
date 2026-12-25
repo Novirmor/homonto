@@ -163,3 +163,4 @@ numbering: [`../agents/adr.md`](../agents/adr.md).
 | [0138](0138-distinguish-explicit-policy-stops-from-generic-filters.md) | Distinguish explicit policy stops from generic filters | Partially superseded by 0139 |
 | [0139](0139-reassess-every-safeguard-the-same-way.md) | Reassess every safeguard the same way | Accepted |
 | [0140](0140-batch-active-light-upgrades.md) | Batch active light upgrades | Accepted |
+| [0141](0141-build-versioned-docs-from-guide-sources.md) | Build versioned documentation from the guide sources | Accepted |

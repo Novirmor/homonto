@@ -2,6 +2,8 @@
 .env
 # Release build output from scripts/build-release.sh.
 /dist/
+/docs/site/node_modules/
+/docs/site/dist/
 # Locally-built binaries (e.g. `go build ./cmd/onto`, `go build .`).
 /onto
 /homonto

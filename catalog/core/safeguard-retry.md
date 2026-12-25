@@ -1,6 +1,13 @@
 ## Model safeguard blocks
 
-When a worker or its harness explicitly reports a model safeguard block,
+Check the reason first. An explicit `cyber_policy` stop takes precedence
+over a generic content filter, including during reassessment. Record action
+`cyber_policy` with `homonto_safeguard` when available. Stop that assignment
+without retrying or rerouting it. Report the interrupted step and preserved
+work. If a distinct permitted goal is unclear, ask the user to clarify its
+scope in the native dialog. An answer does not reopen the blocked assignment.
+
+For a generic model safeguard block explicitly reported by a worker or harness,
 automatically retry that assignment once with a fresh {{worker}} worker.
 A user refusal, tool permission denial, workflow gate, failed check or
 unexplained worker failure does not trigger this route.

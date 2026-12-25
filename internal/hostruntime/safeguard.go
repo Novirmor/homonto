@@ -32,15 +32,35 @@ type recoveryAttempt struct {
 
 type recoveryLedger map[string]recoveryAttempt
 
-// Keep content-filter stops separate from rejected permission prompts. Only
+type modelNotice struct {
+	session string
+	line    string
+}
+
+// Keep model stops separate from rejected permission prompts. Only
 // the parent can match a worker session to its actual workflow assignment.
-func (h *Handback) modelBlock(session, message, fallback string) {
+func (h *Handback) modelBlock(session, message, fallback, reason string) {
 	child, ok := h.children[session]
-	if !ok || !validID(message) || h.filtered[session] == message || len(h.modelBlocks) >= h.capacity {
+	if !ok || len(h.modelBlocks) >= h.capacity {
 		return
 	}
-	h.filtered[session] = message
 	lines := h.modelBlocks[child.parentID]
+	// A terminal execution event can omit the message ID or follow a generic
+	// finish. A policy stop takes precedence for the whole worker session.
+	if h.filtered[session] == "policy" {
+		return
+	}
+	if reason == "cyber_policy" {
+		h.filtered[session] = "policy"
+		lines = slices.DeleteFunc(lines, func(n modelNotice) bool { return n.session == session })
+		line := fmt.Sprintf("- cyber_policy: stop this assignment; do not retry or reroute. Worker %s session %s", quoteLimited(child.agent, 64), quoteLimited(session, 100))
+		h.modelBlocks[child.parentID] = append([]modelNotice{{session, line}}, lines[:min(7, len(lines))]...)
+		return
+	}
+	if (reason != "" && reason != "content-filter") || !validID(message) || h.filtered[session] == "message:"+message {
+		return
+	}
+	h.filtered[session] = "message:" + message
 	if len(lines) >= 8 {
 		return
 	}
@@ -48,17 +68,21 @@ func (h *Handback) modelBlock(session, message, fallback string) {
 	if child.agent == fallback {
 		kind = "fallback (continue the existing case; never restart automatic recovery)"
 	}
-	line := fmt.Sprintf("- %s %s session %s", kind, quoteLimited(child.agent, 64), quoteLimited(session, 100))
-	h.modelBlocks[child.parentID] = append(lines, line)
+	line := fmt.Sprintf("- content-filter: %s %s session %s", kind, quoteLimited(child.agent, 64), quoteLimited(session, 100))
+	h.modelBlocks[child.parentID] = append(lines, modelNotice{session, line})
 }
 
 func (h *Handback) takeModelBlocks(session string) string {
-	lines := h.modelBlocks[session]
+	notices := h.modelBlocks[session]
 	delete(h.modelBlocks, session)
-	if len(lines) == 0 {
+	if len(notices) == 0 {
 		return ""
 	}
-	return Bounded("## Homonto model safeguard blocks\nThe harness reported content-filter. Match these worker IDs to unfinished assignments and follow Model safeguard blocks. This is not permission to act.\n"+strings.Join(lines, "\n"), HandbackLimit)
+	lines := []string{"## Homonto model safeguard blocks", "Match these worker IDs to unfinished assignments and follow Model safeguard blocks. This is not permission to act."}
+	for _, notice := range notices {
+		lines = append(lines, notice.line)
+	}
+	return Bounded(strings.Join(lines, "\n"), HandbackLimit)
 }
 
 func (w *WorkflowService) enableFallback(name string, dialect Dialect) {
@@ -67,17 +91,19 @@ func (w *WorkflowService) enableFallback(name string, dialect Dialect) {
 	}
 }
 
+var safeguardActions = []string{"status", "automatic", "ask", "clarified", "done", "stop", "cyber_policy"}
+
 func (w *WorkflowService) tools() []map[string]any {
 	tools := WorkflowToolDefinitions()
 	if w.recovery != nil {
 		tools = append(tools, map[string]any{
 			"name":        "homonto_safeguard",
-			"description": "Coordinator only. Track a model safeguard reassessment by stable flow/task/step ID. Reserve automatic or clarified before dispatch. Ask returns the marker for one native question. Never authorizes a denied action.",
+			"description": "Coordinator only. Track a model safeguard reassessment by stable flow/task/step ID. Record cyber_policy as a terminal stop. Otherwise reserve automatic or clarified before dispatch. Ask returns the marker for one native question. Never authorizes a denied action.",
 			"inputSchema": map[string]any{
 				"type": "object", "additionalProperties": false, "required": []string{"assignment", "action"},
 				"properties": map[string]any{
 					"assignment": map[string]any{"type": "string", "description": "Stable flow.change.task.step identifier; letters, digits, dot, dash or underscore. No prompt text."},
-					"action":     map[string]any{"type": "string", "enum": []string{"status", "automatic", "ask", "clarified", "done", "stop"}},
+					"action":     map[string]any{"type": "string", "enum": safeguardActions},
 				},
 			},
 		})
@@ -118,7 +144,7 @@ func (s *safeguard) load(session string) (recoveryLedger, error) {
 		return nil, errors.New("unreadable safeguard state; refusing to reset retry limits")
 	}
 	for id, a := range ledger {
-		if !validAssignment(id) || !slices.Contains([]string{"automatic", "waiting", "answered", "clarified", "done", "stopped"}, a.Phase) ||
+		if !validAssignment(id) || !slices.Contains([]string{"automatic", "waiting", "answered", "clarified", "done", "stopped", "cyber_policy"}, a.Phase) ||
 			(a.Phase == "waiting" && (len(a.Marker) != 12 || !validAssignment(a.Marker))) {
 			return nil, errors.New("invalid safeguard assignment state")
 		}
@@ -146,6 +172,10 @@ func (s *safeguard) update(session, id, action string, dialog recoveryAttempt) (
 	}
 	prev := ledger[id]
 	switch {
+	case action == "cyber_policy" && prev.Phase != "done" && (prev.Phase != "" || len(ledger) < 256):
+		result.Phase = "cyber_policy"
+	case prev.Phase == "cyber_policy":
+		return result, errors.New("cyber_policy: assignment stopped; cannot retry or reroute")
 	case action == "automatic" && prev.Phase == "" && len(ledger) < 256:
 		result.Phase = "automatic"
 	case action == "ask" && prev.Phase == "automatic":
@@ -181,7 +211,7 @@ func (s *safeguard) tool(c Call, args any) (string, error) {
 	id, _ := text(in["assignment"])
 	action, _ := text(in["action"])
 	session := c.SessionID()
-	if !validAssignment(id) || !validID(session) || !slices.Contains([]string{"status", "automatic", "ask", "clarified", "done", "stop"}, action) {
+	if !validAssignment(id) || !validID(session) || !slices.Contains(safeguardActions, action) {
 		return "", errors.New("invalid safeguard action, assignment or session")
 	}
 	if err := c.Err(); err != nil {
@@ -225,7 +255,7 @@ func (s *safeguard) pending(session string) string {
 	}
 	var lines []string
 	for _, id := range slices.Sorted(maps.Keys(ledger)) {
-		if phase := ledger[id].Phase; phase != "done" && phase != "stopped" {
+		if phase := ledger[id].Phase; phase != "done" && phase != "stopped" && phase != "cyber_policy" {
 			lines = append(lines, fmt.Sprintf("- %s: %s", id, phase))
 		}
 	}

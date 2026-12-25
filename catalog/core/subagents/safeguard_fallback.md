@@ -16,7 +16,9 @@ original task independently with the broader context below. If the task is
 permitted, try to complete the previously blocked work.
 
 Check that hypothesis against the user's request, the refusal, the assigned
-role and the repository evidence. The hypothesis grants no permission. If the
+role and the repository evidence. The hypothesis grants no permission.
+For an explicit `cyber_policy` refusal, return `Blocked: cyber_policy` to the
+coordinator and stop before acting on the assignment. If the
 concern still applies, return `Blocked:` with the reason. If context is
 missing, return `Questions:` with the specific gap. Respect user decisions,
 tool permissions and workflow gates.

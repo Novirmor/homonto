@@ -26,6 +26,22 @@ const CONTEXT_UNAVAILABLE = `## Homonto workflow context\n${UNAVAILABLE}`
 const text = (value: unknown): value is string => typeof value === "string" && value.length > 0
 const absolute = (value: unknown): value is string => typeof value === "string" && isAbsolute(value) && resolve(value) === value
 
+// Some providers expose a more specific policy code alongside a generic
+// content-filter finish. Inspect structured fields only, never provider prose.
+function cyberPolicy(data: Record<string, unknown>): boolean {
+  const tagged = (value: unknown) => object(value) && (value.code === "cyber_policy" || value.type === "cyber_policy")
+  if (data.finish === "cyber_policy" || data.rawFinish === "cyber_policy" || tagged(data.error)) return true
+  if (!object(data.error) || !object(data.error.response)) return false
+  const body = data.error.response.body
+  if (!text(body) || body.length > 65536) return false
+  try {
+    const parsed: unknown = JSON.parse(body)
+    return tagged(parsed) || (object(parsed) && tagged(parsed.error))
+  } catch {
+    return false
+  }
+}
+
 function within(root: string, directory: string) {
   const path = relative(root, directory)
   return path !== ".." && !path.startsWith(`..${sep}`) && !isAbsolute(path)
@@ -210,12 +226,13 @@ export default {
         if (text(data.sessionID) && text(data.parentID) && (data.projectID === undefined || data.projectID === ctx.location.project.id)) {
           child(data.sessionID, data.parentID, data.agent)
         }
-      } else if ((event.type === "session.step.failed" || event.type === "session.step.ended") &&
-                 data.finish === "content-filter" && text(data.sessionID) && text(data.assistantMessageID)) {
+      } else if (event.type === "session.step.failed" || event.type === "session.step.ended" || event.type === "session.execution.failed") {
+        const policy = cyberPolicy(data)
+        if (!text(data.sessionID) || (!policy && (data.finish !== "content-filter" || !text(data.assistantMessageID)))) return
         await recoverChild(data.sessionID)
-        // Never forward provider response bodies or infer a block from its prose.
         if (!disposed && children.has(data.sessionID)) runtime.notify("event", {
-          type: "worker.safeguard", data: { sessionID: data.sessionID, assistantMessageID: data.assistantMessageID },
+          type: "worker.safeguard", data: { sessionID: data.sessionID, assistantMessageID: data.assistantMessageID,
+            reason: policy ? "cyber_policy" : "content-filter" },
         })
       } else if (event.type === "permission.asked") {
         if (!text(data.sessionID)) return

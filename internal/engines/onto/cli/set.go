@@ -2,6 +2,7 @@ package ontocli
 
 import (
 	"fmt"
+	"io"
 	"path/filepath"
 	"strings"
 
@@ -11,7 +12,7 @@ import (
 
 // runTransition reports a successful guarded state update.
 func runTransition(cmd *cobra.Command, root, name string, apply func(*ontostate.State) error) error {
-	if err := updateChange(root, name, cmd.Name() == "workflow", apply); err != nil {
+	if err := updateChange(root, name, apply); err != nil {
 		return err
 	}
 	fmt.Fprintf(cmd.OutOrStdout(), "%s: updated\n", name)
@@ -20,7 +21,7 @@ func runTransition(cmd *cobra.Command, root, name string, apply func(*ontostate.
 
 // updateChange loads a live, matching, nonterminal change under the mutation
 // locks, applies the update, validates and saves. Callers own output formatting.
-func updateChange(root, name string, upgrade bool, apply func(*ontostate.State) error) error {
+func updateChange(root, name string, apply func(*ontostate.State) error) error {
 	if err := ontoFramework.Gate(root); err != nil {
 		return err
 	}
@@ -51,10 +52,8 @@ func updateChange(root, name string, upgrade bool, apply func(*ontostate.State) 
 	if st.Archived {
 		return fmt.Errorf("onto set: change %q is archived (terminal); its state is immutable", name)
 	}
-	if !upgrade {
-		if err := requireFull(st); err != nil {
-			return err
-		}
+	if err := requireFull(st); err != nil {
+		return err
 	}
 	if err := apply(&st); err != nil {
 		return err
@@ -320,44 +319,14 @@ func workflowCmd() *cobra.Command {
 		Short: "Upgrade a legacy change to the full workflow",
 		Args:  cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			name, workflow := args[0], args[1]
-			return runTransition(cmd, dir, name, func(st *ontostate.State) error {
-				if workflow != "full" {
-					return fmt.Errorf("onto set workflow: only an upgrade to full is supported")
-				}
-				if err := st.Validate(); err != nil {
-					return err
-				}
-				if st.UpgradeCommand() == "" {
-					return nil
-				}
-				if st.Workflow != "light" {
-					// A full change whose only legacy marker is a reduced
-					// verification scale keeps its design and build; only
-					// verification and the close decisions that followed it
-					// are redone.
-					st.Verify = ontostate.Verify{Scale: "full", Result: "pending"}
-					st.Close = ontostate.Close{}
-					st.CloseConfirmed = ""
-					if st.Phase == "close" {
-						st.Phase = "verify"
-					}
-					return nil
-				}
-				st.Workflow = "full"
-				st.Phase = "design"
-				st.ProposalApproved = ""
-				st.ApproachConfirmed = ""
-				st.BuildMode = ""
-				st.BuildPause = ""
-				st.TDDMode = ""
-				st.Verify = ontostate.Verify{Scale: "full", Result: "pending"}
-				st.Close = ontostate.Close{}
-				st.CloseConfirmed = ""
-				st.Guides = "pending"
-				st.Observed.PresetEscalated = true
-				return nil
-			})
+			if args[1] != "full" {
+				return fmt.Errorf("onto set workflow: only an upgrade to full is supported")
+			}
+			if err := migrateLight(io.Discard, dir, args[:1], false); err != nil {
+				return err
+			}
+			fmt.Fprintf(cmd.OutOrStdout(), "%s: updated\n", args[0])
+			return nil
 		},
 	}
 	cmd.Flags().StringVar(&dir, "dir", ".", "workspace root containing the change")

@@ -162,3 +162,4 @@ numbering: [`../agents/adr.md`](../agents/adr.md).
 | [0137](0137-reserve-safeguard-retries-in-the-workflow-runtime.md) | Reserve safeguard retries in the workflow runtime | Accepted |
 | [0138](0138-distinguish-explicit-policy-stops-from-generic-filters.md) | Distinguish explicit policy stops from generic filters | Partially superseded by 0139 |
 | [0139](0139-reassess-every-safeguard-the-same-way.md) | Reassess every safeguard the same way | Accepted |
+| [0140](0140-batch-active-light-upgrades.md) | Batch active light upgrades | Accepted |

@@ -12,7 +12,7 @@ Every `onto` command, flag, and gate. Concepts and a worked example:
   `<workflow-root>/changes/<name>/`, archives in `changes/archive/`.
 - Change names are kebab-case; path traversal is rejected; `archive` is
   reserved. Active names are unique across onto and to.
-- **Install gate.** `init`, `new`, `set`, `advance`, `bypass`, `close`,
+- **Install gate.** `init`, `new`, `set`, `migrate-light` (unless `--dry-run`), `advance`, `bypass`, `close`,
   `abandon`, `merge-deltas`, and `complete-integration` refuse unless `homonto.toml` declares `[engines.onto]` and
   `homonto apply` has materialized `.homonto/catalog/skills/onto`. `demote`
   also accepts an applied `[engines.to]`.
@@ -31,6 +31,7 @@ Every `onto` command, flag, and gate. Concepts and a worked example:
 |---|---|---|
 | `onto init` | yes | Create `changes/`, `specs/`, `adr/`, `guides/` (never overwrites). |
 | `onto new <c>` | yes | Create a change at phase `open`. |
+| `onto migrate-light <c>` or `onto migrate-light --all` | unless `--dry-run` | Upgrade retired light work to full onto. |
 | `onto set <field> <c> …` | yes | Record a decision or evidence token. |
 | `onto advance <c>` | yes | Move one phase forward if every gate passes. |
 | `onto merge-deltas <c>` | yes | Merge delta specs into living specs. |
@@ -88,6 +89,20 @@ $ onto new add-search --repo api --repo web --base api=main --base web=develop -
 ```
 
 Anchors are frozen at creation; later worktree creation must match them.
+
+## `onto migrate-light <change>` or `onto migrate-light --all`
+
+Use `--dry-run` with either form to list affected changes and their target
+phases without writing. `--all` scans the configured changes directory in name
+order, excluding `archive/`. It skips terminal records and changes already
+using full verification. The command checks the selection before saving any
+state. If a record is malformed, fix it or select one valid change by name.
+Writes are atomic per change. After an interrupted run, repeat the command.
+
+Only `onto-state.yaml` (schema 3) is rewritten. `workflow: light` returns to
+design and requires a fresh proposal review. A full workflow with
+`verify.scale: light` keeps its design and build. Both reset verification
+and close evidence. Run `onto next <change>` to resume.
 
 ## `onto advance <change>`
 
@@ -149,7 +164,7 @@ token refuses its next advance until that review is recorded.
 | `supersedes <c> --change <name>…` | change names | Shown in `onto graph`. |
 | `deviates-from <c> --from <name>…` | names | Shown in `onto graph`. |
 | `directive <c> "<text>"` | text | A verbatim pre-authorization from you. |
-| `workflow <c> full` | `full` | Upgrade a legacy change in place; return to design and invalidate build/verify/close evidence. |
+| `workflow <c> full` | `full` | Same upgrade as `onto migrate-light <c>`. |
 
 ## `onto merge-deltas <change>`
 

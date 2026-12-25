@@ -45,6 +45,7 @@ func NewRootCmd() *cobra.Command {
 	root.AddCommand(graphCmd())
 	root.AddCommand(initCmd())
 	root.AddCommand(newCmd())
+	root.AddCommand(migrateLightCmd())
 	root.AddCommand(advanceCmd())
 	root.AddCommand(bypassCmd())
 	root.AddCommand(closeCmd())

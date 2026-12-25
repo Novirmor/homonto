@@ -422,6 +422,8 @@ func TestChecksCatchViolationsSkepticSelection(t *testing.T) {
 	h := harness.New(t, "")
 	h.Apply(scenario{}.config(testModel))
 	s.setup(h)
+	// The online runner records HEAD before dispatching the model.
+	h.Git("rev-parse", "--verify", "HEAD")
 	const valid = `{"prose":[],"ordinary":["combined"],"shared":["robustness","conformance"],"split":["persistence","conformance","robustness"]}`
 	for _, wrong := range []string{
 		strings.Replace(valid, `"prose":[]`, `"prose":null`, 1),

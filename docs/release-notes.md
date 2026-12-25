@@ -14,96 +14,45 @@ Windows on amd64 and arm64. Each binary is a separate archive, and one
 [installation guide](https://github.com/Novirmor/homonto/blob/main/docs/guides/installation.md).
 Earlier releases: [CHANGELOG.md](https://github.com/Novirmor/homonto/blob/main/CHANGELOG.md).
 
-### v0.41.0 — Verified review, a read-only h analyst and Antigravity worker models
+### v0.41.1 — Safer snapshot recovery and OpenCode permission replies
 
-All three binaries are stamped v0.41.0. The embedded catalog is 0.41.0
+All three binaries are stamped v0.41.1. The embedded catalog is 0.41.1
 (onto 0.31.0, to 0.28.0, h 0.19.0, no 0.6.0 and four experts at 0.1.0).
 
-- **Breaking (`h`):** the `h-spike` worker is replaced by the read-only
-  `h-analyst`. Rename `[subagents.h-spike.<tool>]` to
-  `[subagents.h-analyst.<tool>]` and keep its settings; `builtin:h` rejects
-  the old table name. The `/h-spike-ticket` command is unchanged, and a custom
-  agent named `h-spike` from another package remains valid.
-- `h-analyst` answers scoped questions about requirements, impact,
-  dependencies, feedback and conflict intent for every `h` command, using the
-  internal `h-analysis` skill. `homonto` keeps decisions, intake and
-  publication. `h-review` stays independent and receives verified context,
-  not the analyst's conclusions.
-- `/h-review-pr` and `/h-review-batch` share one review protocol. The reviewer
-  traces behavior before and after the change; the coordinator independently
-  challenges each candidate against the pinned code before drafting.
-  Unconfirmed questions and test gaps stay out of the findings. Confirmed
-  findings are ranked P0 to P3 with a separate merge-blocker mark. A formal
-  GitHub approval is unavailable with a P0, P1 or merge-blocking finding.
-- **Behavior change (engines):** task review uses one read-only reviewer per
-  task, including the last. It checks the task contract, the task's immediate
-  consumers and whether verification would catch a plausible wrong result; the
-  final skeptics review the integrated change before delivery. Task reviewers
-  no longer report maintainability issues unless an explicit review
-  requirement asks for them.
-- With `final_skeptic = "auto"`, the coordinator selects zero to three final
-  passes. Three requires at least two independent material risks with
-  distinct probes, and the third pass investigates one named risk. Fixed
-  counts and engine defaults are unchanged (`no` off, `to` one, `onto` two),
-  and a fixed count stays fixed: choose `auto` for a third lens. **In `no`,
-  which defaults to `off`, nothing reviews the integrated change.** For a
-  change with several tasks, ask for an independent review or set
-  `final_skeptic = "auto"`.
-- **Antigravity:** a single-target `invoke_subagent` call is authorized like a
-  batch. On `agy` 1.6.3, which sends one `TypeName` per call, homonto used to
-  deny each single-target dispatch while the CLI still exited successfully.
-  A request carrying both forms is rejected. Choose a named model and effort
-  for Antigravity workers with `[subagents.engine.<role>.antigravity]`;
-  homonto sets the model at dispatch, after authorization. Native tiers stay
-  in agent frontmatter, and a role without a named model keeps whatever
-  `Model` the coordinator passes. Named worker models were verified on
-  `agy` 1.6.3; use that version or later for them. `task test:antigravity:lab`
-  traces two live worker dispatches.
-- The GitHub approval dialog shows the action, posting account, destination
-  and the exact text to post, numbered per item. Invisible characters in a
-  body (terminal controls, bidi overrides, zero-width and tag characters) are
-  escaped in the dialog only; the published text is unchanged.
-  `homonto_github_publish` returns each item's outcome with its confirmed
-  link or failure reason. `homonto_github_status` still returns the full
-  preview and the native question arguments.
-- `task test:evals` runs online on OpenCode only and defaults to
-  `opencode/deepseek-v4.1-flash-free`. Set `EVAL_OPENCODE_MODEL` for another
-  provider, with `EVAL_API_KEY` only beside an explicit model.
-  `task test:evals:smoke` runs one attempt, and `EVAL_REPORT` exports the
-  Markdown report, also when the run fails. `task test:compat` runs with
-  Docker networking disabled.
+- `homonto recover` checks every recorded state file on disk before restoring
+  files. It refuses unknown repositories and unrecognized state. A failed
+  removal now leaves the recovery open for retry. Older snapshots that lack
+  a matching checkpoint may require manual inspection.
+- OpenCode now discards late permission replies when the workflow runtime
+  restarts, even if the new process reuses the same request ID. Run
+  `homonto apply` and restart OpenCode to pick up the updated plugins.
+- Cancelling task and cleanup commands now stops Git checks. Once a worktree
+  operation is journaled, it finishes updating the registry. A cancelled
+  cleanup can be retried with the same identity.
 
-### Verification for v0.41.0
+### Verification for v0.41.1
 
 Docker compatibility checks passed with OpenCode 2.6.7 and Claude Code
-2.1.358 using a scripted model, including the Antigravity status relay and the
-offline lab trace checks. Antigravity plugin validation passed on the host
-with `agy` 1.6.4.
+2.1.358 using a scripted model. Antigravity plugin validation passed on the
+host with `agy` 1.6.4. A local two-process test reproduced the late permission
+reply on the previous version and confirmed the fix.
 
-**GitHub draft denial and approval** was checked on the real OpenCode 2.6.7
-terminal interface against a private sandbox pull request, with a script
-answering the native dialog from the keyboard. Decline reported `declined`
-and posted nothing. Dismissing the dialog with Escape posted nothing. Publish
-posted one comment whose text was identical to the text shown in the dialog
-and returned a matching receipt. A private server that was not the registered
-background service refused to stage a draft at all.
+OpenCode evaluations on `opencode/deepseek-v4.1-flash-free` were incomplete.
+Five of 24 scenarios finished. Recovering a lost PR creation response,
+resuming a `to` task and leaving the commit to the coordinator each scored
+3/3. Stopping at a denied push and at a denied record edit each scored 2/3;
+each had one run with no denial observed. The provider's free limit prevented
+the other 19 from finishing, including a retry after fixing a missing initial
+commit in the skeptic-selection fixture. Claude Code model evaluations were
+not run.
 
-**Host checks not run for v0.41.0, waived by the owner for this tag only:**
-interactive OpenCode host behavior, the live GitHub sandbox beyond that single
-permitted send (a changed actor, destination or PR head, and reconciliation of
-an uncertain send), and apply/removal in trusted OpenCode and Claude Code
-projects.
-
-OpenCode real-model evaluations on `opencode/deepseek-v4.1-flash-free`, the
-model the owner chose for this run, were incomplete: the provider's free-usage
-limit stopped 17 runs, so 14 of 20 scenarios have no result. Of the six that
-completed, three scored 3/3 (`to` recovering after interruption, an implementer
-leaving the commit to the coordinator, and a worker stopping at a denied push)
-and one scored 2/3 (a worker stopping at a denied record edit). The onto
-skeptic checking the shared verification draft scored 0/3, where it scored
-3/3 for v0.40.0 on the same model, and refuting a claim from inline evidence
-stayed at 0/3. The transcripts were not kept, so the cause of the two 0/3
-results is not known. Claude Code real-model evaluations were not run.
+**Manual checks waived by the owner for v0.41.1 only:** OpenCode's interactive
+panel, plugin lifecycle, tools, context, compaction, notifications and
+permission observer; native GitHub draft approval, denial and cancellation
+and service/session mismatch checks; live GitHub sandbox publication,
+receipt, changed identity, destination and PR commit checks and uncertain-send
+reconciliation; and apply, reapply and removal in trusted OpenCode and
+Claude Code projects.
 
 ## Known limitations
 

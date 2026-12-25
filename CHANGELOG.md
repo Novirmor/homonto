@@ -5,6 +5,22 @@ release page for a tag shows only that release's notes
 ([`docs/release-notes.md`](docs/release-notes.md)) plus the generated commit
 list. Release candidates are folded into their stable release.
 
+## v0.41.1 — Safer snapshot recovery and OpenCode permission replies
+
+All three binaries are stamped v0.41.1. The embedded catalog is 0.41.1
+(onto 0.31.0, to 0.28.0, h 0.19.0, no 0.6.0 and four experts at 0.1.0).
+
+- `homonto recover` checks every recorded state file on disk before restoring
+  files. It refuses unknown repositories and unrecognized state. A failed
+  removal now leaves the recovery open for retry. Older snapshots that lack
+  a matching checkpoint may require manual inspection.
+- OpenCode now discards late permission replies when the workflow runtime
+  restarts, even if the new process reuses the same request ID. Run
+  `homonto apply` and restart OpenCode to pick up the updated plugins.
+- Cancelling task and cleanup commands now stops Git checks. Once a worktree
+  operation is journaled, it finishes updating the registry. A cancelled
+  cleanup can be retried with the same identity.
+
 ## v0.41.0 — Verified review, a read-only h analyst and Antigravity worker models
 
 All three binaries are stamped v0.41.0. The embedded catalog is 0.41.0

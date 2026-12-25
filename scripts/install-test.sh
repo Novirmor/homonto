@@ -890,16 +890,28 @@ t39_standalone_h_without_lifecycle_binaries() {
 t40_no_and_harnesses() {
   local s="$1" choice d config answers expected
   mkdir -p "$s"
-  (cd "$ROOT" && go build -o "$s/homonto-real" .) || { bad "t40: build homonto"; return; }
+  (cd "$ROOT" && go build -o "$s/homonto-real" .) || {
+    bad "t40: build homonto"
+    return
+  }
   for choice in opencode claude antigravity claude+antigravity opencode+claude+antigravity; do
     d="$s/$choice"
     make_release v9.9.9 linux amd64 "$d/assets" homonto
     # Select only /no, except for the mixed setup which also includes h.
     answers=$'\nnone\n'"$d/bin"$'\ny\nnone\ny\n'
     case "$choice" in
-      opencode+claude+antigravity) answers+=y; expected='["opencode", "claude", "antigravity"]' ;;
-      claude+antigravity) answers+=n; expected='["claude", "antigravity"]' ;;
-      *) answers+=n; expected="[\"$choice\"]" ;;
+      opencode+claude+antigravity)
+        answers+=y
+        expected='["opencode", "claude", "antigravity"]'
+        ;;
+      claude+antigravity)
+        answers+=n
+        expected='["claude", "antigravity"]'
+        ;;
+      *)
+        answers+=n
+        expected="[\"$choice\"]"
+        ;;
     esac
     answers+=$'\n'"$choice"$'\ndocs\nn\n'
     if [[ "$choice" == opencode* ]]; then answers+=$'provider/model\n'; fi

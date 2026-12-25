@@ -322,7 +322,7 @@ func workflowCmd() *cobra.Command {
 			if args[1] != "full" {
 				return fmt.Errorf("onto set workflow: only an upgrade to full is supported")
 			}
-			if err := migrateLight(io.Discard, dir, args[:1], false); err != nil {
+			if err := migrateLight(io.Discard, dir, args[:1], false, false); err != nil {
 				return err
 			}
 			fmt.Fprintf(cmd.OutOrStdout(), "%s: updated\n", args[0])

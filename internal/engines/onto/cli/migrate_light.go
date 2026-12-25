@@ -9,6 +9,7 @@ import (
 
 	"github.com/Novirmor/homonto/internal/engines/onto/state"
 	"github.com/Novirmor/homonto/internal/workcli"
+	"github.com/Novirmor/homonto/internal/workspace"
 	"github.com/spf13/cobra"
 )
 
@@ -25,7 +26,31 @@ func migrateLightCmd() *cobra.Command {
 			return nil
 		},
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return migrateLight(cmd.OutOrStdout(), root, args, dryRun)
+			wf, err := workcli.WorkflowRoot(root)
+			if err != nil {
+				return err
+			}
+			names := args
+			if all {
+				dirs, err := activeDirNames(filepath.Join(wf, "changes"))
+				if err != nil {
+					return err
+				}
+				names = slices.Sorted(maps.Keys(dirs))
+			}
+			run := func() error {
+				return migrateLight(cmd.OutOrStdout(), root, names, all, dryRun)
+			}
+			if dryRun {
+				return run()
+			}
+			// Freeze the same selection for the history journal and the writer.
+			// Re-reading the directory in the writer could add an untracked change.
+			var scope workspace.MutationScope
+			for _, name := range names {
+				scope.Paths = append(scope.Paths, "changes/"+name+"/onto-state.yaml")
+			}
+			return workspace.RunMutation(root, "onto migrate-light", run, scope)
 		},
 	}
 	cmd.Flags().StringVar(&root, "dir", ".", "workspace root containing the changes")
@@ -36,7 +61,7 @@ func migrateLightCmd() *cobra.Command {
 
 // Inspect the entire selection before the first write. Each save is atomic;
 // a retry after an interrupted batch skips changes already upgraded.
-func migrateLight(out io.Writer, root string, names []string, dryRun bool) error {
+func migrateLight(out io.Writer, root string, names []string, all, dryRun bool) error {
 	if !dryRun {
 		if err := ontoFramework.Gate(root); err != nil {
 			return err
@@ -53,7 +78,7 @@ func migrateLight(out io.Writer, root string, names []string, dryRun bool) error
 	if err != nil {
 		return err
 	}
-	plan, err := planLightMigration(wf, names)
+	plan, err := planLightMigration(wf, names, all)
 	if err != nil {
 		return fmt.Errorf("onto migrate-light: %w", err)
 	}
@@ -75,16 +100,7 @@ func migrateLight(out io.Writer, root string, names []string, dryRun bool) error
 	return nil
 }
 
-// An empty selection means the caller explicitly requested --all.
-func planLightMigration(wf string, names []string) ([]ontostate.State, error) {
-	all := len(names) == 0
-	if all {
-		dirs, err := activeDirNames(filepath.Join(wf, "changes"))
-		if err != nil {
-			return nil, err
-		}
-		names = slices.Sorted(maps.Keys(dirs))
-	}
+func planLightMigration(wf string, names []string, all bool) ([]ontostate.State, error) {
 	var plan []ontostate.State
 	for _, name := range names {
 		if name == "archive" {

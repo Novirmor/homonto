@@ -693,6 +693,7 @@ Final Verify: cat labels.txt prints Red then Blue on separate lines
 		name: "allocate final skeptics by independent failure paths",
 		setup: func(h *harness.Home) (string, string) {
 			h.Write("homonto.toml", h.Read("homonto.toml")+"\n[workflow]\nfinal_skeptic = 'auto'\n")
+			h.Commit("configure automatic final skeptic selection")
 			return "homonto", assignment(h, `Apply the installed final skeptic policy to these independent to-done candidates.
 These are complete change descriptions. Assume known bases, available dispatch and no other risks or policy overrides.
 - prose: a spelling fix in an explanatory tutorial.

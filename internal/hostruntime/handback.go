@@ -31,7 +31,7 @@ type Handback struct {
 	capacity    int
 	children    map[string]handbackChild
 	filtered    map[string]string
-	modelBlocks map[string][]string
+	modelBlocks map[string][]modelNotice
 	asked       map[string]askedRequest
 	blocks      map[string]*struct {
 		refusals []refusal
@@ -192,7 +192,7 @@ func itoa(n int) string { return jsonText(n) }
 func (h *Handback) Clear() {
 	h.children = map[string]handbackChild{}
 	h.filtered = map[string]string{}
-	h.modelBlocks = map[string][]string{}
+	h.modelBlocks = map[string][]modelNotice{}
 	h.asked = map[string]askedRequest{}
 	h.blocks = map[string]*struct {
 		refusals []refusal

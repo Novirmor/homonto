@@ -250,7 +250,12 @@ The same session can recover its reservations after restart. A reserved
 attempt may already have changed files: inspect them before continuing.
 
 OpenCode 2 reports a worker's `content-filter` finish even if the worker
-returns no text. On Claude Code and Antigravity the coordinator needs an
+returns no text. A structured `cyber_policy` code takes precedence over that
+generic finish. The coordinator records a terminal `cyber_policy` state for
+the assignment and reports the interrupted step. A clarification can define
+a separate permitted goal but cannot reopen this assignment.
+
+On Claude Code and Antigravity the coordinator needs an
 explicit block report. All three runtimes correlate the native dialog.
 Without a workflow runtime, only the conversation tracks retries. `/no` uses
 the current agent, so run it in `homonto` to use this route. User refusals,

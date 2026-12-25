@@ -455,7 +455,7 @@ func (r *OpenCodeRelay) Event(kind string, data map[string]any) {
 		return
 	case "worker.safeguard":
 		if recovery := r.wf.recovery; recovery != nil {
-			r.wf.Handback.modelBlock(str("sessionID"), str("assistantMessageID"), recovery.worker)
+			r.wf.Handback.modelBlock(str("sessionID"), str("assistantMessageID"), recovery.worker, str("reason"))
 		}
 		return
 	case "permission.asked":

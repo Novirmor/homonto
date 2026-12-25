@@ -86,6 +86,54 @@ func TestSafeguardNativeClarification(t *testing.T) {
 	}
 }
 
+func TestCyberPolicySupersedesGenericFilter(t *testing.T) {
+	h := NewHandback(16)
+	h.Session("child", "parent", "worker")
+	h.modelBlock("child", "msg", "fallback", "content-filter")
+	h.modelBlock("child", "", "fallback", "cyber_policy")
+	h.modelBlock("child", "msg", "fallback", "content-filter")
+	got := h.takeModelBlocks("parent")
+	if strings.Count(got, "cyber_policy") != 1 || strings.Contains(got, "content-filter") {
+		t.Fatalf("ambiguous handback: %s", got)
+	}
+	h.modelBlock("child", "msg", "fallback", "cyber_policy")
+	if h.takeModelBlocks("parent") != "" {
+		t.Fatal("duplicate execution event repeated the policy stop")
+	}
+}
+
+func TestCyberPolicyClosesRecovery(t *testing.T) {
+	for _, pending := range []bool{false, true} {
+		s := &safeguard{configPath: filepath.Join(t.TempDir(), "project.toml"), worker: "fallback"}
+		action := func(name string) (string, error) {
+			return s.tool(&fakeCall{session: "owner"}, map[string]any{"action": name, "assignment": "to.issue-51.2.do"})
+		}
+		if pending {
+			if _, err := action("automatic"); err != nil {
+				t.Fatal(err)
+			}
+			result, err := action("ask")
+			var q map[string]string
+			if err != nil || json.Unmarshal([]byte(result), &q) != nil {
+				t.Fatalf("ask: %q, %v", result, err)
+			}
+			s.asked("owner", "q1", q["questionPrefix"]+"Which inputs?")
+		}
+		if got, err := action("cyber_policy"); err != nil || strings.Contains(got, "dispatchOnce") {
+			t.Fatalf("policy result: %s %v", got, err)
+		}
+		s.answered("owner", "q1", "A later answer")
+		for _, name := range []string{"automatic", "ask", "clarified", "done"} {
+			if _, err := action(name); err == nil {
+				t.Fatalf("accepted %s after policy stop", name)
+			}
+		}
+		if got, err := action("status"); err != nil || !strings.Contains(got, `"phase":"cyber_policy"`) {
+			t.Fatalf("policy status: %s %v", got, err)
+		}
+	}
+}
+
 func TestSafeguardRelayIsolationAndCancellation(t *testing.T) {
 	opts := RelayOptions{
 		ConfigPath: filepath.Join(t.TempDir(), "project.toml"),

@@ -210,6 +210,16 @@ try {
     await assert.rejects(() => track("clarified"), /cannot apply/)
     assert.equal((await track("done")).phase, "done")
     assert.ok(!(await inject(instance)).some(text => text.includes(assignment)))
+
+    // A provider may give a specific reason alongside a generic filter.
+    const policy = { sessionID: "ses_child", assistantMessageID: "msg_policy", finish: "content-filter",
+      error: { response: { body: JSON.stringify({ error: { code: "cyber_policy", message: "private details" } }) } } }
+    instance.events.push({ type: "session.step.failed", data: policy })
+    instance.events.push({ type: "session.execution.failed", data: { sessionID: "ses_child", error: { type: "cyber_policy" } } })
+    await until(async () => { notice = (await inject(instance)).find(s => s.includes("cyber_policy")); return notice }, "specific policy handback")
+    assert.match(notice, /do not retry or reroute/)
+    assert.doesNotMatch(notice, /private details|content-filter/)
+    assert.ok(!(await inject(instance)).some(text => text.includes("cyber_policy")))
   }
 
   // Idle sessions get the runtime's notifications.

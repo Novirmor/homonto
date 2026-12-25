@@ -160,3 +160,4 @@ numbering: [`../agents/adr.md`](../agents/adr.md).
 | [0135](0135-checkpoint-partitions-before-replacement.md) | Checkpoint partitions before replacement | Accepted |
 | [0136](0136-reassess-worker-safeguard-blocks-once.md) | Reassess worker safeguard blocks once | Accepted |
 | [0137](0137-reserve-safeguard-retries-in-the-workflow-runtime.md) | Reserve safeguard retries in the workflow runtime | Accepted |
+| [0138](0138-distinguish-explicit-policy-stops-from-generic-filters.md) | Distinguish explicit policy stops from generic filters | Accepted |

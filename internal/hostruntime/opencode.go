@@ -68,6 +68,7 @@ type OpenCodeRelay struct {
 // RelayOptions bind a relay.
 type RelayOptions struct {
 	ConfigPath string
+	Fallback   string
 	Hosts      []string
 	Version    string
 	// Snapshot returns `homonto workflow snapshot --json` for the config.
@@ -103,6 +104,7 @@ func NewOpenCodeRelay(in io.Reader, out io.Writer, o RelayOptions) (*OpenCodeRel
 	if err != nil {
 		return nil, err
 	}
+	wf.enableFallback(o.Fallback, DialectOpenCode)
 	if o.Snapshot == nil {
 		return nil, errors.New("a snapshot reader is required")
 	}
@@ -154,7 +156,7 @@ func (r *OpenCodeRelay) fail(id json.RawMessage, code int, msg string) {
 
 // Tools lists every tool the relay serves, with OpenCode's descriptions.
 func (r *OpenCodeRelay) Tools() []map[string]any {
-	tools := WorkflowToolDefinitions()
+	tools := r.wf.tools()
 	for _, h := range r.hosts {
 		tools = append(tools, ToolDefinitionsFor(h.provider, DialectOpenCode)...)
 	}
@@ -268,7 +270,7 @@ func (r *OpenCodeRelay) dispatch(method string, raw json.RawMessage) (any, error
 	case "context":
 		return map[string]any{"blocks": r.Context(p.SessionID)}, nil
 	case "panel":
-		return map[string]any{"text": r.Panel()}, nil
+		return map[string]any{"text": r.Panel(p.SessionID)}, nil
 	case "idle":
 		return map[string]any{"notices": r.Idle()}, nil
 	case "before":
@@ -367,11 +369,18 @@ func (r *OpenCodeRelay) Context(sessionID string) []string {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	blocked := r.wf.Handback.Take(sessionID)
+	recovery := r.wf.recovery.pending(sessionID)
+	if filtered := r.wf.Handback.takeModelBlocks(sessionID); filtered != "" {
+		recovery = strings.TrimSpace(filtered + "\n\n" + recovery)
+	}
 	room := ContextSnapshotLimit
 	if blocked != "" {
 		room -= HandbackLimit
 	}
-	out := contextBlocks(snap, r.configPath, blocked, room)
+	out := contextBlocks(snap, r.configPath, blocked, room-len(recovery))
+	if recovery != "" {
+		out = append(out, recovery)
+	}
 	for _, h := range r.hosts {
 		out = append(out, h.DraftContext(sessionID))
 	}
@@ -379,7 +388,15 @@ func (r *OpenCodeRelay) Context(sessionID string) []string {
 }
 
 // Panel is the workflow panel's text.
-func (r *OpenCodeRelay) Panel() string {
+func (r *OpenCodeRelay) Panel(sessionID string) string {
+	status := r.panelSnapshot()
+	if pending := r.wf.recovery.pending(sessionID); pending != "" {
+		return Bounded(pending+"\n\n"+status, ContextLimit)
+	}
+	return status
+}
+
+func (r *OpenCodeRelay) panelSnapshot() string {
 	snap := r.readSnapshot()
 	if snap == nil {
 		return PanelUnavailable
@@ -436,6 +453,11 @@ func (r *OpenCodeRelay) Event(kind string, data map[string]any) {
 	case "session.child":
 		r.wf.Handback.Session(str("sessionID"), str("parentID"), str("agent"))
 		return
+	case "worker.safeguard":
+		if recovery := r.wf.recovery; recovery != nil {
+			r.wf.Handback.modelBlock(str("sessionID"), str("assistantMessageID"), recovery.worker)
+		}
+		return
 	case "permission.asked":
 		list, _ := data["resources"].([]any)
 		var resources []string
@@ -466,6 +488,9 @@ func (r *OpenCodeRelay) Event(kind string, data map[string]any) {
 				}
 			}
 		}
+	}
+	if r.wf.recovery != nil {
+		r.wf.recovery.openCodeEvent(kind, data)
 	}
 	for _, h := range r.hosts {
 		h.OpenCodeEvent(kind, data)

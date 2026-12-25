@@ -28,10 +28,12 @@ type handbackChild struct{ parentID, agent string }
 // rejected prompt can end a worker before it returns anything. Harness shims
 // feed it normalized events; nothing here grants or replays a permission.
 type Handback struct {
-	capacity int
-	children map[string]handbackChild
-	asked    map[string]askedRequest
-	blocks   map[string]*struct {
+	capacity    int
+	children    map[string]handbackChild
+	filtered    map[string]string
+	modelBlocks map[string][]string
+	asked       map[string]askedRequest
+	blocks      map[string]*struct {
 		refusals []refusal
 		omitted  int
 	}
@@ -128,6 +130,8 @@ func (h *Handback) Abandon(sessionID string) {
 // Deleted forgets a session.
 func (h *Handback) Deleted(sessionID string) {
 	delete(h.children, sessionID)
+	delete(h.filtered, sessionID)
+	delete(h.modelBlocks, sessionID)
 	delete(h.blocks, sessionID)
 	for key := range h.asked {
 		if strings.HasPrefix(key, sessionID+"\x00") {
@@ -187,6 +191,8 @@ func itoa(n int) string { return jsonText(n) }
 // Clear forgets everything.
 func (h *Handback) Clear() {
 	h.children = map[string]handbackChild{}
+	h.filtered = map[string]string{}
+	h.modelBlocks = map[string][]string{}
 	h.asked = map[string]askedRequest{}
 	h.blocks = map[string]*struct {
 		refusals []refusal

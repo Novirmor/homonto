@@ -21,6 +21,7 @@ type WorkflowService struct {
 	configPath string
 	configRoot string
 	Handback   *Handback
+	recovery   *safeguard
 }
 
 // toolLimit bounds a tool result the way the plugin always did.
@@ -82,6 +83,10 @@ func (w *WorkflowService) Tool(name string) func(Call, any) (string, error) {
 		return w.Status
 	case "homonto_handoff":
 		return w.Handoff
+	case "homonto_safeguard":
+		if w.recovery != nil {
+			return w.recovery.tool
+		}
 	}
 	return nil
 }
@@ -109,6 +114,20 @@ func (w *WorkflowService) Status(c Call, args any) (string, error) {
 	}
 	if _, err := ParseSnapshot(raw, w.configPath); err != nil {
 		return "", err
+	}
+	if w.recovery != nil {
+		if pending := w.recovery.pending(c.SessionID()); pending != "" {
+			var snapshot map[string]json.RawMessage
+			if err := json.Unmarshal([]byte(raw), &snapshot); err != nil {
+				return "", err
+			}
+			snapshot["safeguardRecovery"], _ = json.Marshal(pending)
+			data, err := json.Marshal(snapshot)
+			if err != nil {
+				return "", err
+			}
+			return Bounded(string(data), toolLimit), nil
+		}
 	}
 	var compact bytes.Buffer
 	if err := json.Compact(&compact, []byte(strings.TrimSpace(raw))); err != nil {

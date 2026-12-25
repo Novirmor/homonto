@@ -172,6 +172,7 @@ pause.
 | Agent | Package | Role |
 |---|---|---|
 | `homonto` | onto, to, h | **The coordinator** (OpenCode primary agent or Claude Code session agent). Selects the engine, delegates to specialists, owns state changes, commits, integration and publication. Only agent that asks you questions. |
+| `safeguard_fallback` | [optional](subagents.md#model-safeguard-retry) | Reassesses a model safeguard block once automatically and once more if you clarify the unfinished assignment. |
 | `onto-explorer` | onto | Answers "how does X work / where does Y live" by reading across many files and returning cited conclusions, not dumps. One per independent question, in parallel. |
 | `onto-implementer` | onto | Executes one bite-sized task from a precise spec, runs its verification, returns a diff summary. Does not plan, judge scope, or delegate; reports discovered work instead of doing it. |
 | `onto-reviewer` | onto | Checks one build task against its contract, immediate consumers and verification. The final task has the same scope as the others. |

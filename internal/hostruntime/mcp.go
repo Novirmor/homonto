@@ -85,6 +85,7 @@ type Server struct {
 
 // Options bind a server.
 type Options struct {
+	Fallback     string
 	ConfigPath   string
 	Hosts        []string
 	SessionID    string
@@ -101,6 +102,7 @@ func NewServer(in io.Reader, out io.Writer, o Options) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
+	wf.enableFallback(o.Fallback, o.Dialect)
 	sessionID := o.SessionID
 	if o.MultiSession && sessionID == "" {
 		sessionID = "multi"
@@ -158,7 +160,7 @@ func (s *Server) fail(id json.RawMessage, code int, msg string) {
 
 // Tools lists every tool the server serves.
 func (s *Server) Tools() []map[string]any {
-	tools := WorkflowToolDefinitions()
+	tools := s.wf.tools()
 	for _, h := range s.hosts {
 		tools = append(tools, ToolDefinitionsFor(h.provider, s.dialect)...)
 	}
@@ -698,6 +700,9 @@ func (s *Server) endSession(sid string) {
 // always refreshes. The caller holds s.mu.
 func (s *Server) contextReply(ev HookEvent, sid string) HookReply {
 	reply := HookReply{Context: s.wf.Handback.Take(sid)}
+	if pending := s.wf.recovery.pending(sid); pending != "" {
+		reply.Drafts = append(reply.Drafts, pending)
+	}
 	for _, h := range s.hosts {
 		reply.Drafts = append(reply.Drafts, h.DraftContext(sid))
 	}
@@ -732,6 +737,9 @@ func (s *Server) toolUseHook(ev HookEvent, sid string) HookReply {
 				return HookReply{Deny: err.Error()}
 			}
 		}
+		if s.wf.recovery != nil {
+			s.wf.recovery.hook(ev, sid, input, nil)
+		}
 		return HookReply{}
 	}
 
@@ -740,6 +748,9 @@ func (s *Server) toolUseHook(ev HookEvent, sid string) HookReply {
 	if question {
 		session := s.correlationSession(sid, ev)
 		response := hookValue(ev.Response)
+		if s.wf.recovery != nil {
+			s.wf.recovery.hook(ev, sid, input, response)
+		}
 		for _, h := range s.hosts {
 			if failed {
 				h.QuestionFailed(session, ev.ToolUseID)

@@ -128,9 +128,11 @@ const invocation = (agent) => ({ sessionID: "ses_one", messageID: `msg_${++seque
 const execute = (instance, name, input, agent) => instance.definitions.find(d => d.name === name).execute(input, invocation(agent))
 
 const instance = await setup()
+const fallback = process.env.TEST_RECOVERY_WORKER
 try {
   // Tool definitions come from the runtime, with OpenCode's descriptions.
   assert.deepEqual(instance.definitions.map(d => d.name), ["homonto_status", "homonto_handoff",
+    ...(fallback ? ["homonto_safeguard"] : []),
     ...(binding.githubEnabled ? ["homonto_github_draft", "homonto_github_status", "homonto_github_publish"] : [])])
   for (const d of instance.definitions) {
     assert.deepEqual(d.options, { codemode: false })
@@ -179,6 +181,36 @@ try {
   instance.events.push({ type: "permission.asked", data: { sessionID: "ses_resumed", id: "per_2", action: "edit", resources: ["README.md"] } })
   instance.events.push({ type: "permission.replied", data: { sessionID: "ses_resumed", requestID: "per_2", reply: "reject" } })
   await until(async () => (await inject(instance)).some(text => text.includes('"README.md"')), "a resumed worker's handback")
+
+  if (fallback) {
+    const assignment = "onto.id-one.1.build"
+    const track = async action => JSON.parse((await execute(instance, "homonto_safeguard",
+      { assignment, action }, binding.coordinator)).content)
+    const data = { sessionID: "ses_resumed", assistantMessageID: "msg_filter", error: { message: "private details" } }
+    instance.events.push({ type: "session.step.failed", data: { ...data, finish: "error" } })
+    instance.events.push({ type: "session.step.failed", data: { ...data, finish: "content-filter" } })
+    instance.events.push({ type: "session.step.ended", data: { ...data, finish: "content-filter" } })
+    let notice
+    await until(async () => { notice = (await inject(instance)).find(s => s.includes("model safeguard blocks")); return notice }, "worker filter")
+    assert.equal(notice.match(/ses_resumed/g)?.length, 1)
+    assert.doesNotMatch(notice, /private details/)
+    await assert.rejects(() => execute(instance, "homonto_safeguard", { assignment, action: "automatic" }, fallback), /wrong_agent/)
+    assert.equal((await track("automatic")).dispatchOnce, fallback)
+    await assert.rejects(() => track("automatic"), /cannot apply/)
+    const { questionPrefix } = await track("ask")
+    await assert.rejects(() => track("clarified"), /cannot apply/)
+    assert.match((await instance.panel({ sessionID: "ses_one" })).text, /onto.id-one.1.build: waiting/)
+    const status = JSON.parse((await execute(instance, "homonto_status", {}, binding.coordinator)).content)
+    assert.match(status.safeguardRecovery, /waiting/)
+    instance.events.push({ type: "form.created", data: { form: { sessionID: "ses_one", id: "form_1",
+      metadata: { kind: "question" }, fields: [{ key: "q0", description: questionPrefix + "Which inputs?" }] } } })
+    instance.events.push({ type: "form.replied", data: { sessionID: "ses_one", id: "form_1", answer: { q0: "Only local fixtures" } } })
+    await until(async () => (await track("status")).phase === "answered", "correlated user response")
+    assert.equal((await track("clarified")).dispatchOnce, fallback)
+    await assert.rejects(() => track("clarified"), /cannot apply/)
+    assert.equal((await track("done")).phase, "done")
+    assert.ok(!(await inject(instance)).some(text => text.includes(assignment)))
+  }
 
   // Idle sessions get the runtime's notifications.
   instance.events.push({ type: "session.idle", data: { sessionID: "ses_one" } })

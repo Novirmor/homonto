@@ -158,3 +158,5 @@ numbering: [`../agents/adr.md`](../agents/adr.md).
 | [0133](0133-reserve-integrated-review-for-final-skeptics.md) | Reserve integrated review for final skeptics | Accepted |
 | [0134](0134-separate-advisory-scans-from-the-release-gate.md) | Separate advisory scans from the release gate | Accepted |
 | [0135](0135-checkpoint-partitions-before-replacement.md) | Checkpoint partitions before replacement | Accepted |
+| [0136](0136-reassess-worker-safeguard-blocks-once.md) | Reassess worker safeguard blocks once | Accepted |
+| [0137](0137-reserve-safeguard-retries-in-the-workflow-runtime.md) | Reserve safeguard retries in the workflow runtime | Accepted |

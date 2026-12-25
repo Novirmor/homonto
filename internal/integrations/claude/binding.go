@@ -25,7 +25,8 @@ type Binding struct {
 	// session runs as.
 	Coordinator string
 	// Experts need the session coordinator even without a workflow server.
-	Experts bool
+	Experts  bool
+	Fallback bool
 	// Hosts are the hosting providers whose draft tools the runtime serves.
 	Hosts []string
 	// StatusLine projects the workflow status line.
@@ -67,6 +68,9 @@ func BindingFor(c *config.Config) Binding {
 		b.PolicyHook = true
 		if name == "homonto" {
 			b.Coordinator = e.Name
+		}
+		if name == "safeguard_fallback" {
+			b.Fallback = true
 		}
 	}
 	// [plugins.claude.homonto] is the runtime: on by default with a
@@ -119,6 +123,9 @@ func hookGroup(matcher, command string) []any {
 // precedes the correlated approval question).
 func (b Binding) coordinatorTools() (allow, ask []string) {
 	allow = []string{"mcp__homonto__homonto_status", "mcp__homonto__homonto_handoff"}
+	if b.Fallback {
+		allow = append(allow, "mcp__homonto__homonto_safeguard")
+	}
 	for _, h := range b.Hosts {
 		allow = append(allow, "mcp__homonto__homonto_"+h+"_draft", "mcp__homonto__homonto_"+h+"_status")
 		ask = append(ask, "mcp__homonto__homonto_"+h+"_publish")

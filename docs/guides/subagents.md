@@ -180,6 +180,7 @@ command-pattern checks; they do not inspect what a script does.
 |---|---|---|---|---|---|---|
 | `homonto` (coordinator) | yes | allow, with protected asks | yes | yes | installed specialists and configured external experts | 1200 |
 | `onto-implementer`, `to-implementer`, `no-implementer` | yes | allow, with asks and denies | yes | no | no | 300 |
+| `safeguard_fallback` (optional) | yes | denied | yes | no | no | 300 |
 | explorers, reviewers, skeptics, `h-analyst`, `h-review` | no | denied | yes | no | no | 120 |
 | `no-reviewer` | no | denied | yes | no | no | 160 |
 | `expert-*` analysts / reviewers | no | denied | yes | no | no | 180 / 160 |
@@ -213,6 +214,47 @@ history-rewriting or work-discarding Git (`reset`, `clean`, `rebase`,
 is the coordinator's), any `git push`, `gh api`, and every `gh` command that
 publishes or administers (PR/issue comment, create, review, edit, close, merge;
 releases; workflow runs; repository admin).
+
+### Model safeguard retry
+
+To give `homonto` a second opinion when a worker hits a model safeguard,
+add one fallback to `homonto.toml` alongside your existing coordinator.
+For OpenCode, choose the model that should reassess the work:
+
+```toml
+[subagents.safeguard_fallback]
+source = "builtin:safeguard_fallback"
+targets = ["opencode"]
+
+[subagents.safeguard_fallback.opencode]
+model = "provider/model"
+variant = "high" # optional; choose a variant the model supports
+```
+
+Run `homonto apply`. Only the selected harness gets the retry instructions.
+The coordinator sends the original request, the refusal, project context and
+partial results to a fresh worker. The worker checks whether the block was a
+false positive and may finish the same assignment.
+
+If the automatic retry still needs context, the coordinator opens a dialog
+explaining what stopped and which detail matters. Clarify the request or
+narrow its scope for one final attempt. The same configured model and variant
+apply. The worker checks your answer against the code, tests and actual inputs.
+The coordinator runs the checks and resumes the interrupted flow. Dismissing
+the dialog or just saying “try again” does not start another attempt.
+
+With the workflow runtime enabled, `homonto_safeguard` records each attempt
+before dispatch. The dialog's `[SF-…]` prefix links the answer to that task.
+Check `homonto_status` or the OpenCode workflow panel for pending attempts.
+The same session can recover its reservations after restart. A reserved
+attempt may already have changed files: inspect them before continuing.
+
+OpenCode 2 reports a worker's `content-filter` finish even if the worker
+returns no text. On Claude Code and Antigravity the coordinator needs an
+explicit block report. All three runtimes correlate the native dialog.
+Without a workflow runtime, only the conversation tracks retries. `/no` uses
+the current agent, so run it in `homonto` to use this route. User refusals,
+denied tools, failed checks and workflow gates follow their usual handling.
 
 ### Read-only specialists
 

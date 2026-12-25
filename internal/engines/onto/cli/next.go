@@ -73,11 +73,19 @@ func inspectNext(root, name string) (nextWork, error) {
 }
 
 func inspectActiveChange(root, name string) (string, ontostate.State, error) {
-	if err := ontoFramework.ValidChangeName(name); err != nil {
-		return "", ontostate.State{}, err
-	}
 	wf, err := workcli.WorkflowRoot(root)
 	if err != nil {
+		return "", ontostate.State{}, err
+	}
+	dir, st, err := inspectChange(wf, name)
+	if err == nil && (st.Archived || st.Abandoned) {
+		return "", ontostate.State{}, fmt.Errorf("expected an active change matching %q; inspect onto status and recovery records", name)
+	}
+	return dir, st, err
+}
+
+func inspectChange(wf, name string) (string, ontostate.State, error) {
+	if err := ontoFramework.ValidChangeName(name); err != nil {
 		return "", ontostate.State{}, err
 	}
 	dir := filepath.Join(wf, "changes", name)
@@ -103,8 +111,8 @@ func inspectActiveChange(root, name string) (string, ontostate.State, error) {
 	if err := st.Validate(); err != nil {
 		return "", ontostate.State{}, err
 	}
-	if st.Change != name || st.Archived || st.Abandoned {
-		return "", ontostate.State{}, fmt.Errorf("expected an active change matching %q; inspect onto status and recovery records", name)
+	if st.Change != name {
+		return "", ontostate.State{}, fmt.Errorf("state change %q does not match directory %q", st.Change, name)
 	}
 	return dir, st, nil
 }

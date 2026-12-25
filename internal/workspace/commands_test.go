@@ -127,7 +127,7 @@ func TestCommandHistoryClassification(t *testing.T) {
 		{
 			"onto", ontocli.NewRootCmd,
 			[]string{
-				"init", "new", "advance", "bypass", "close", "complete-integration", "abandon", "demote", "merge-deltas", "evidence record", "cleanup apply",
+				"init", "new", "migrate-light", "advance", "bypass", "close", "complete-integration", "abandon", "demote", "merge-deltas", "evidence record", "cleanup apply",
 				"set isolation", "set integration", "set build-mode", "set tdd-mode", "set verify-scale", "set verify-result", "set build-pause",
 				"set proposal-approved", "set approach-confirmed", "set close-confirmed", "set close-merged", "set directive", "set base-ref",
 				"set base-branch", "set workflow", "set deps", "set supersedes", "set deviates-from", "set guides",
@@ -177,6 +177,8 @@ func TestCommandHistoryClassification(t *testing.T) {
 						flag = "set"
 					}
 					variants = [][]string{nil, {"--json"}, {"--" + flag}, {"--" + flag, "--json"}, {"--" + flag + "=false"}, {"--" + flag + "=false", "--json"}, {"--" + flag, "--json=false"}}
+				} else if path == "migrate-light" {
+					variants = [][]string{nil, {"--dry-run"}, {"--dry-run=false"}}
 				} else if cmd.Flags().Lookup("json") != nil {
 					variants = append(variants, []string{"--json"})
 				}
@@ -194,6 +196,10 @@ func TestCommandHistoryClassification(t *testing.T) {
 							t.Fatal(err)
 						}
 						wantWriter := writer
+						if path == "migrate-light" {
+							dryRun, _ := leaf.Flags().GetBool("dry-run")
+							wantWriter = !dryRun
+						}
 						if path == "cleanup apply" {
 							// Cleanup validates explicit confirmation and generation before
 							// entering its own history boundary. This deliberately invalid
@@ -353,6 +359,30 @@ func TestCommandHistoryArchiveAndConversionWriteSets(t *testing.T) {
 	requireCommand(t, tocli.NewRootCmd(), "promote", "tiny", "--as", "alpha", "--yes", "--dir", l.ConfigRoot)
 	if dirt := commandGit(t, l.WorkflowRoot, "status", "--porcelain"); dirt != "" {
 		t.Fatalf("conversion writes missing from history: %s", dirt)
+	}
+}
+
+func TestCommandHistoryLightMigration(t *testing.T) {
+	l := commandLayout(t)
+	requireCommand(t, cli.NewRootCmd(), "workspace", "init", "--yes", "--config", l.ConfigPath)
+	for _, name := range []string{"first", "second"} {
+		commandWrite(t, filepath.Join(l.WorkflowRoot, "changes", name, "onto-state.yaml"),
+			"schema_version: 3\nchange: "+name+"\nworkflow: light\nphase: build\n")
+	}
+	commandWrite(t, filepath.Join(l.WorkflowRoot, "changes", "first", "proposal.md"), "manual edit\n")
+	head := commandGit(t, l.WorkflowRoot, "rev-parse", "HEAD")
+	requireCommand(t, ontocli.NewRootCmd(), "migrate-light", "--all", "--dry-run", "--dir", l.ConfigRoot)
+	if got := commandGit(t, l.WorkflowRoot, "rev-parse", "HEAD"); got != head {
+		t.Fatal("preview changed history")
+	}
+	for range 2 {
+		requireCommand(t, ontocli.NewRootCmd(), "migrate-light", "--all", "--dir", l.ConfigRoot)
+	}
+	if got := commandGit(t, l.WorkflowRoot, "rev-list", "--count", head+"..HEAD"); got != "1" {
+		t.Fatalf("migration and retry created %s commits, want 1", got)
+	}
+	if got := commandGit(t, l.WorkflowRoot, "diff", "--name-only", head, "HEAD"); got != "changes/first/onto-state.yaml\nchanges/second/onto-state.yaml" {
+		t.Fatalf("wrong migration history scope: %s", got)
 	}
 }
 

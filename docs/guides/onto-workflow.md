@@ -319,18 +319,29 @@ the change `done`.
 ## Resuming a retired workflow
 
 If `onto next <change>` reports `workflow-upgrade`, the change still has
-`workflow: light` or a legacy light verification scale. Run:
+`workflow: light` or a legacy light verification scale. To resume one change:
 
 ```console
-$ onto set workflow fix-empty-query full
+$ onto migrate-light fix-empty-query
+$ onto next fix-empty-query
 ```
 
-This keeps existing artifacts and source work, returns the change to design,
-and clears downstream decisions. Review the proposal, supply the design and
-plan, and verify again. A `full` change whose only legacy marker is the light
-verification scale keeps its design and build: the command resets verification
-and close decisions, and a change at close returns to verify. Completed archives need no conversion. If an old close
-was interrupted after moving the directory, `onto close` reports the paths to
+`onto set workflow fix-empty-query full` performs the same upgrade. To preview
+and then upgrade all active changes in the workspace:
+
+```console
+$ onto migrate-light --all --dry-run
+$ onto migrate-light --all
+```
+
+The migration keeps existing artifacts, source work and repository bindings.
+A `light` change returns to design. Review the proposal, supply the design
+and plan, and verify again. A `full` change whose only legacy marker is the
+light verification scale keeps its design and build. It needs fresh verification
+and close decisions; a change at close returns to verify.
+
+Completed archives and abandoned changes stay intact. If an old close was
+interrupted after moving the directory, `onto close` reports the paths to
 restore before upgrading. Never overwrite another change.
 
 ## Changes without delta specs

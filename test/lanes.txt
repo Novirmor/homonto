@@ -136,6 +136,7 @@ engine     internal/engines/onto/cli/integration_test.go
 engine     internal/engines/onto/cli/interop_test.go
 engine     internal/engines/onto/cli/lockscope_test.go
 engine     internal/engines/onto/cli/mergedeltas_test.go
+engine     internal/engines/onto/cli/migrate_light_test.go
 engine     internal/engines/onto/cli/new_test.go
 engine     internal/engines/onto/cli/next_test.go
 engine     internal/engines/onto/cli/reposcope_test.go

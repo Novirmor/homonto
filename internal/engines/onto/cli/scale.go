@@ -147,7 +147,7 @@ func scaleCmd() *cobra.Command {
 				return err
 			}
 			if doSet {
-				if err := updateChange(dir, name, false, func(st *ontostate.State) error {
+				if err := updateChange(dir, name, func(st *ontostate.State) error {
 					if err := measure(st); err != nil {
 						return err
 					}

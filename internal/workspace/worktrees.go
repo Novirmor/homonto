@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"unicode"
@@ -868,28 +869,9 @@ func createWorktree(l Layout, workflow, change, repo, base, branch, role, identi
 	if err != nil {
 		return w, err
 	}
-	for _, existing := range r.Entries {
-		if existing.Workflow == workflow && existing.Change == change {
-			if identity != "" && identity != existing.StateID {
-				return w, fmt.Errorf("worktree: ownership: bindings for %s/%s disagree on state identity", workflow, change)
-			}
-			identity = existing.StateID
-		}
-	}
-	s, err := bindingState(l, workflow, change, identity, role != "receiver")
+	s, err := selectedWorktreeState(l, r, workflow, change, repo, role, identity)
 	if err != nil {
 		return w, err
-	}
-	aliases, err := worktreeAliases(l, s.Repos)
-	if err != nil {
-		return w, err
-	}
-	selected := false
-	for _, alias := range aliases {
-		selected = selected || alias == repo
-	}
-	if !selected {
-		return w, fmt.Errorf("worktree: repository %q is not selected by state %s/%s", repo, workflow, change)
 	}
 	if anchored {
 		anchor := s.RepoBases[repo]
@@ -913,55 +895,120 @@ func createWorktree(l Layout, workflow, change, repo, base, branch, role, identi
 	if err := s.checkAuthority(l, repo, common); err != nil {
 		return w, err
 	}
-	var boundTarget, boundCommit string
-	for _, existing := range r.Entries {
-		if existing.Workflow != workflow || existing.Change != change || existing.Repo != repo {
-			continue
-		}
-		if err := validateWorktree(l, existing); err != nil {
-			return w, err
-		}
-		if boundTarget != "" && (boundTarget != existing.BaseTarget || boundCommit != existing.BaseCommit) {
-			return w, fmt.Errorf("worktree: ownership: execution and receiver bindings disagree on integration base")
-		}
-		boundTarget, boundCommit = existing.BaseTarget, existing.BaseCommit
+	bindings, err := validatedBindings(l, r, workflow, change, repo)
+	if err != nil {
+		return w, err
 	}
-	for _, existing := range r.Entries {
-		if existing.Workflow == workflow && existing.Change == change && existing.Repo == repo && (existing.Role == "receiver") == (role == "receiver") {
-			if role == "receiver" {
-				if err := cleanWorktree(existing.Path); err != nil {
-					return w, err
-				}
-				return existing, nil
-			}
-			if existing.BaseRef != base || existing.Branch != branch {
-				return w, fmt.Errorf("worktree: ownership: binding already exists with a different base or branch")
-			}
-			return existing, nil
-		}
+	if existing := bindings.forRole(role); existing != nil {
+		return reuseWorktree(*existing, base, branch)
 	}
 	if role == "receiver" {
-		anchor := s.RepoBases[repo]
-		base, branch = anchor.BaseRef, anchor.BaseBranch
-		if base == "" || branch == "" {
-			for _, existing := range r.Entries {
-				if existing.Workflow == workflow && existing.Change == change && existing.Repo == repo && existing.Role != "receiver" {
-					if strings.HasPrefix(existing.BaseTarget, "refs/heads/") {
-						base, branch = existing.BaseCommit, strings.TrimPrefix(existing.BaseTarget, "refs/heads/")
-					}
-				}
-			}
-		}
-		if base == "" || branch == "" {
-			return w, fmt.Errorf("worktree: receiver requires a recorded local base target and commit; no default branch is guessed")
+		base, branch, err = receiverBase(s, repo, bindings)
+		if err != nil {
+			return w, err
 		}
 		if _, err := worktreeGit(authority, "check-ref-format", "refs/heads/"+branch); err != nil {
 			return w, err
 		}
 	}
+	w = Worktree{
+		Role: role, Workflow: workflow, Change: change, Repo: repo, StateID: s.identity,
+		WorkflowRoot: filepath.Dir(worktreeStatesDir(l, workflow)), Parent: parent,
+		CommonDir: common, Branch: branch, BaseRef: base,
+	}
+	if err := w.resolveIntegrationBase(authority, s, anchored, bindings); err != nil {
+		return Worktree{}, err
+	}
+	return allocateWorktree(l, authority, w)
+}
+
+func selectedWorktreeState(l Layout, r worktreeRegistry, workflow, change, repo, role, identity string) (worktreeState, error) {
+	for _, existing := range r.Entries {
+		if existing.Workflow == workflow && existing.Change == change {
+			if identity != "" && identity != existing.StateID {
+				return worktreeState{}, fmt.Errorf("worktree: ownership: bindings for %s/%s disagree on state identity", workflow, change)
+			}
+			identity = existing.StateID
+		}
+	}
+	s, err := bindingState(l, workflow, change, identity, role != "receiver")
+	if err != nil {
+		return worktreeState{}, err
+	}
+	aliases, err := worktreeAliases(l, s.Repos)
+	if err != nil {
+		return worktreeState{}, err
+	}
+	if !slices.Contains(aliases, repo) {
+		return worktreeState{}, fmt.Errorf("worktree: repository %q is not selected by state %s/%s", repo, workflow, change)
+	}
+	return s, nil
+}
+
+type repoBindings struct {
+	execution, receiver *Worktree
+	target, commit      string
+}
+
+func (b repoBindings) forRole(role string) *Worktree {
+	if role == "receiver" {
+		return b.receiver
+	}
+	return b.execution
+}
+
+// Verify both roles before reusing either one.
+func validatedBindings(l Layout, r worktreeRegistry, workflow, change, repo string) (repoBindings, error) {
+	var bindings repoBindings
+	for _, existing := range r.Entries {
+		if existing.Workflow != workflow || existing.Change != change || existing.Repo != repo {
+			continue
+		}
+		if err := validateWorktree(l, existing); err != nil {
+			return repoBindings{}, err
+		}
+		if bindings.target != "" && (bindings.target != existing.BaseTarget || bindings.commit != existing.BaseCommit) {
+			return repoBindings{}, fmt.Errorf("worktree: ownership: execution and receiver bindings disagree on integration base")
+		}
+		bindings.target, bindings.commit = existing.BaseTarget, existing.BaseCommit
+		if existing.Role == "receiver" {
+			bindings.receiver = &existing
+		} else {
+			bindings.execution = &existing
+		}
+	}
+	return bindings, nil
+}
+
+func reuseWorktree(existing Worktree, base, branch string) (Worktree, error) {
+	if existing.Role == "receiver" {
+		if err := cleanWorktree(existing.Path); err != nil {
+			return Worktree{}, err
+		}
+	} else if existing.BaseRef != base || existing.Branch != branch {
+		return Worktree{}, fmt.Errorf("worktree: ownership: binding already exists with a different base or branch")
+	}
+	return existing, nil
+}
+
+func receiverBase(s worktreeState, repo string, bindings repoBindings) (string, string, error) {
+	anchor := s.RepoBases[repo]
+	if anchor.BaseRef != "" && anchor.BaseBranch != "" {
+		return anchor.BaseRef, anchor.BaseBranch, nil
+	}
+	if existing := bindings.execution; existing != nil {
+		if branch, ok := strings.CutPrefix(existing.BaseTarget, "refs/heads/"); ok && branch != "" && existing.BaseCommit != "" {
+			return existing.BaseCommit, branch, nil
+		}
+	}
+	return "", "", fmt.Errorf("worktree: receiver requires a recorded local base target and commit; no default branch is guessed")
+}
+
+func (w *Worktree) resolveIntegrationBase(authority string, s worktreeState, anchored bool, bindings repoBindings) error {
+	base, branch, repo := w.BaseRef, w.Branch, w.Repo
 	commit, err := worktreeGit(authority, "rev-parse", "--verify", "--end-of-options", base+"^{commit}")
 	if err != nil {
-		return w, err
+		return err
 	}
 	// Resolve HEAD in the authority, never later in the execution checkout.
 	// Revision expressions/immutable objects integrate only into that commit.
@@ -972,132 +1019,90 @@ func createWorktree(l Layout, workflow, change, repo, base, branch, role, identi
 	if anchored {
 		target = "refs/heads/" + s.RepoBases[repo].BaseBranch
 		if _, err := worktreeGit(authority, "merge-base", "--is-ancestor", commit, target); err != nil {
-			return w, fmt.Errorf("worktree: integration target %s no longer contains the recorded base %s: %w", target, commit, err)
+			return fmt.Errorf("worktree: integration target %s no longer contains the recorded base %s: %w", target, commit, err)
 		}
 	}
-	if role == "receiver" {
+	if w.Role == "receiver" {
 		target = "refs/heads/" + branch
 		if _, err := worktreeGit(authority, "merge-base", "--is-ancestor", commit, target); err != nil {
-			return w, fmt.Errorf("worktree: receiver target no longer contains the recorded base: %w", err)
+			return fmt.Errorf("worktree: receiver target no longer contains the recorded base: %w", err)
 		}
-		listed, err := worktreeGit(authority, "worktree", "list", "--porcelain", "-z")
-		if err != nil {
-			return w, err
-		}
-		path := ""
-		for _, field := range strings.Split(listed, "\x00") {
-			if p, ok := strings.CutPrefix(field, "worktree "); ok {
-				path = p
-			}
-			if field == "branch "+target {
-				return w, fmt.Errorf("worktree: receiver target %q is already checked out at %s; refusing to adopt or modify that checkout, release it explicitly before allocation", target, path)
-			}
+		if err := requireFreeReceiver(authority, target); err != nil {
+			return err
 		}
 	}
 	if err := s.checkBase(repo, commit, target); err != nil {
-		return w, err
+		return err
 	}
-	if boundTarget != "" && (boundTarget != target || boundCommit != commit) {
-		return w, fmt.Errorf("worktree: ownership: requested integration base disagrees with the existing binding")
+	if bindings.target != "" && (bindings.target != target || bindings.commit != commit) {
+		return fmt.Errorf("worktree: ownership: requested integration base disagrees with the existing binding")
 	}
+	w.BaseTarget, w.BaseCommit = target, commit
+	return nil
+}
+
+func requireFreeReceiver(authority, target string) error {
+	listed, err := worktreeGit(authority, "worktree", "list", "--porcelain", "-z")
+	if err != nil {
+		return err
+	}
+	path := ""
+	for _, field := range strings.Split(listed, "\x00") {
+		if p, ok := strings.CutPrefix(field, "worktree "); ok {
+			path = p
+		}
+		if field == "branch "+target {
+			return fmt.Errorf("worktree: receiver target %q is already checked out at %s; refusing to adopt or modify that checkout, release it explicitly before allocation", target, path)
+		}
+	}
+	return nil
+}
+
+// The lifecycle lock is still held. Re-read the registry under its own
+// lock and keep it through intent, Git allocation and the ready transition.
+func allocateWorktree(l Layout, authority string, w Worktree) (Worktree, error) {
 	unlock, err := lockWorktreeRegistry(l)
 	if err != nil {
-		return w, err
+		return Worktree{}, err
 	}
 	defer unlock()
-	r, err = readWorktreeRegistry(l)
+	r, err := readWorktreeRegistry(l)
 	if err != nil {
-		return w, err
+		return Worktree{}, err
 	}
 	for _, existing := range r.Entries {
-		if existing.Workflow == workflow && existing.Change == change && existing.Repo == repo && (existing.Role == "receiver") == (role == "receiver") {
-			return w, fmt.Errorf("worktree: registry changed during creation preflight; retry to validate the existing binding")
+		if existing.Workflow == w.Workflow && existing.Change == w.Change && existing.Repo == w.Repo && (existing.Role == "receiver") == (w.Role == "receiver") {
+			return Worktree{}, fmt.Errorf("worktree: registry changed during creation preflight; retry to validate the existing binding")
 		}
 	}
-	if role != "receiver" {
-		if _, err := worktreeGit(authority, "show-ref", "--verify", "--quiet", "refs/heads/"+branch); err == nil {
-			return w, fmt.Errorf("worktree: ownership: branch %q already exists; refusing overwrite", branch)
-		} else {
-			var exit *exec.ExitError
-			if !errors.As(err, &exit) || exit.ExitCode() != 1 {
-				return w, err
-			}
+	if w.Role != "receiver" {
+		if err := requireNewBranch(authority, w.Branch); err != nil {
+			return Worktree{}, err
 		}
 	}
-	repoDir := repo
-	if repoDir == "" {
-		repoDir = "_config"
-	}
-	dest := filepath.Join(parent, repoDir, workflow+"-"+change)
-	if role == "receiver" {
-		dest = filepath.Join(parent, repoDir, ".receivers", workflow+"-"+change)
-	}
-	if err := realWorktreePath(dest, true); err != nil {
-		return w, err
-	}
-	if _, err := os.Lstat(dest); !os.IsNotExist(err) {
-		return w, fmt.Errorf("worktree: ownership: destination %s already exists or cannot be inspected; refusing overwrite", dest)
+	dest, err := w.unclaimedPath()
+	if err != nil {
+		return Worktree{}, err
 	}
 	var token [16]byte
 	if _, err := rand.Read(token[:]); err != nil {
-		return w, err
+		return Worktree{}, err
 	}
-	w = Worktree{
-		Role: role, Workflow: workflow, Change: change, Repo: repo, StateID: s.identity,
-		WorkflowRoot: filepath.Dir(worktreeStatesDir(l, workflow)), Parent: parent, Path: dest,
-		CommonDir: common, Ownership: hex.EncodeToString(token[:]), Branch: branch, BaseRef: base, BaseTarget: target, BaseCommit: commit, Status: "creating",
-	}
+	w.Path, w.Ownership, w.Status = dest, hex.EncodeToString(token[:]), "creating"
 	r.Entries = append(r.Entries, w)
 	// Journal intent before Git changes anything. Failures retain this record and
 	// never force-remove a directory/branch whose contents might now be user work.
 	if err := saveWorktreeRegistry(l, r); err != nil {
 		return w, err
 	}
-	if err := writepoint.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
-		return w, err
-	}
-	if err := realWorktreePath(dest, true); err != nil {
-		return w, err
-	}
-	if err := writepoint.Mkdir(dest, 0o755); err != nil {
-		return w, fmt.Errorf("worktree: ownership: reserving destination: %w", err)
-	}
-	writepoint.Before("git worktree add", dest)
-	args := []string{"-c", "core.hooksPath=" + os.DevNull, "worktree", "add"}
-	if role == "receiver" {
-		args = append(args, "--", dest, branch)
-	} else {
-		args = append(args, "-b", branch, "--", dest, commit)
-	}
-	if _, err := worktreeGit(authority, args...); err != nil {
-		return w, fmt.Errorf("%w; pending registry retained at %s, inspect before recovery", err, registryPath(l))
-	}
-	w.GitDir, err = worktreeGit(dest, "rev-parse", "--absolute-git-dir")
-	if err != nil {
-		return w, err
-	}
-	ownerPath := filepath.Join(w.GitDir, "homonto-owner")
-	if filepath.Dir(w.GitDir) != filepath.Join(common, "worktrees") {
-		return w, fmt.Errorf("worktree: ownership: unexpected Git administrative directory %s", w.GitDir)
-	}
-	if err := realWorktreePath(ownerPath, false); err != nil {
-		return w, err
-	}
-	f, err := writepoint.OpenFile(ownerPath, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
-	if err != nil {
-		return w, fmt.Errorf("worktree: ownership: creating token: %w", err)
-	}
-	_, writeErr := f.WriteString(w.Ownership)
-	syncErr := f.Sync()
-	closeErr := f.Close()
-	if err := errors.Join(writeErr, syncErr, closeErr); err != nil {
+	if err := w.addCheckout(l, authority); err != nil {
 		return w, err
 	}
 	w.Status = "ready"
 	if err := validateWorktree(l, w); err != nil {
 		return w, err
 	}
-	if role == "receiver" {
+	if w.Role == "receiver" {
 		if err := cleanWorktree(w.Path); err != nil {
 			return w, err
 		}
@@ -1111,6 +1116,82 @@ func createWorktree(l Layout, workflow, change, repo, base, branch, role, identi
 		return w, fmt.Errorf("worktree created at %s but registry completion failed: %w; pending record retained, do not delete unknown work", dest, err)
 	}
 	return w, nil
+}
+
+func requireNewBranch(authority, branch string) error {
+	_, err := worktreeGit(authority, "show-ref", "--verify", "--quiet", "refs/heads/"+branch)
+	if err == nil {
+		return fmt.Errorf("worktree: ownership: branch %q already exists; refusing overwrite", branch)
+	}
+	var exit *exec.ExitError
+	if !errors.As(err, &exit) || exit.ExitCode() != 1 {
+		return err
+	}
+	return nil
+}
+
+func (w Worktree) unclaimedPath() (string, error) {
+	repoDir := w.Repo
+	if repoDir == "" {
+		repoDir = "_config"
+	}
+	dest := filepath.Join(w.Parent, repoDir, w.Workflow+"-"+w.Change)
+	if w.Role == "receiver" {
+		dest = filepath.Join(w.Parent, repoDir, ".receivers", w.Workflow+"-"+w.Change)
+	}
+	if err := realWorktreePath(dest, true); err != nil {
+		return "", err
+	}
+	if _, err := os.Lstat(dest); !os.IsNotExist(err) {
+		return "", fmt.Errorf("worktree: ownership: destination %s already exists or cannot be inspected; refusing overwrite", dest)
+	}
+	return dest, nil
+}
+
+func (w *Worktree) addCheckout(l Layout, authority string) error {
+	dest := w.Path
+	if err := writepoint.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
+		return err
+	}
+	if err := realWorktreePath(dest, true); err != nil {
+		return err
+	}
+	if err := writepoint.Mkdir(dest, 0o755); err != nil {
+		return fmt.Errorf("worktree: ownership: reserving destination: %w", err)
+	}
+	writepoint.Before("git worktree add", dest)
+	args := []string{"-c", "core.hooksPath=" + os.DevNull, "worktree", "add"}
+	if w.Role == "receiver" {
+		args = append(args, "--", dest, w.Branch)
+	} else {
+		args = append(args, "-b", w.Branch, "--", dest, w.BaseCommit)
+	}
+	if _, err := worktreeGit(authority, args...); err != nil {
+		return fmt.Errorf("%w; pending registry retained at %s, inspect before recovery", err, registryPath(l))
+	}
+	var err error
+	w.GitDir, err = worktreeGit(dest, "rev-parse", "--absolute-git-dir")
+	if err != nil {
+		return err
+	}
+	ownerPath := filepath.Join(w.GitDir, "homonto-owner")
+	if filepath.Dir(w.GitDir) != filepath.Join(w.CommonDir, "worktrees") {
+		return fmt.Errorf("worktree: ownership: unexpected Git administrative directory %s", w.GitDir)
+	}
+	if err := realWorktreePath(ownerPath, false); err != nil {
+		return err
+	}
+	f, err := writepoint.OpenFile(ownerPath, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		return fmt.Errorf("worktree: ownership: creating token: %w", err)
+	}
+	_, writeErr := f.WriteString(w.Ownership)
+	syncErr := f.Sync()
+	closeErr := f.Close()
+	if err := errors.Join(writeErr, syncErr, closeErr); err != nil {
+		return err
+	}
+	return nil
 }
 
 // ListWorktrees validates every binding, rather than presenting stale paths as

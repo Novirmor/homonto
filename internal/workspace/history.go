@@ -640,52 +640,68 @@ func readHistoryJournal(l Layout) (historyJournal, error) {
 	if err := json.Unmarshal(data, &j); err != nil {
 		return j, fmt.Errorf("workspace history: invalid pending journal: %w", err)
 	}
-	if j.Version == 3 {
-		if j.Scope == nil || j.Base == "" || strings.TrimSpace(j.Message) == "" || len(j.Paths) != 0 || len(j.GitPaths) != 0 {
-			return j, fmt.Errorf("workspace history: invalid mutation intent")
-		}
-		if err := j.Scope.validate(); err != nil {
-			return j, err
-		}
-		for p, hash := range j.Before {
-			parts := strings.Split(hash, ":")
-			if !ownedHistoryPath(p) || !j.Scope.contains(p) || len(parts) != 2 || (parts[0] != "100644" && parts[0] != "100755") || len(parts[1]) != 64 {
-				return j, fmt.Errorf("workspace history: invalid mutation intent fingerprint %q", p)
-			}
-			if _, err := hex.DecodeString(parts[1]); err != nil {
-				return j, err
-			}
-		}
-		return j, nil
+	switch j.Version {
+	case 3:
+		return j, j.validateIntent()
+	case 2:
+		return j, j.validatePending()
+	default:
+		return j, fmt.Errorf("workspace history: unsupported pending journal version %d (expected 2 or 3)", j.Version)
 	}
-	if j.Version != 2 {
-		return j, fmt.Errorf("workspace history: unsupported pending journal version %d (expected 2)", j.Version)
+}
+
+func (j historyJournal) validateIntent() error {
+	if j.Scope == nil || j.Base == "" || strings.TrimSpace(j.Message) == "" || len(j.Paths) != 0 || len(j.GitPaths) != 0 {
+		return fmt.Errorf("workspace history: invalid mutation intent")
 	}
+	if err := j.Scope.validate(); err != nil {
+		return err
+	}
+	for p, hash := range j.Before {
+		parts := strings.Split(hash, ":")
+		if !ownedHistoryPath(p) || !j.Scope.contains(p) || len(parts) != 2 || (parts[0] != "100644" && parts[0] != "100755") || len(parts[1]) != 64 {
+			return fmt.Errorf("workspace history: invalid mutation intent fingerprint %q", p)
+		}
+		if _, err := hex.DecodeString(parts[1]); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (j historyJournal) validatePending() error {
 	if len(j.Paths) == 0 || len(j.Paths) != len(j.GitPaths) || strings.TrimSpace(j.Message) == "" {
-		return j, fmt.Errorf("workspace history: invalid pending journal")
+		return fmt.Errorf("workspace history: invalid pending journal")
 	}
 	for p, hash := range j.Paths {
 		initial := j.Base == "" && (p == ownershipFile || p == ".gitignore")
 		if !safeHistoryPath(p) || (!initial && !ownedHistoryPath(p)) {
-			return j, fmt.Errorf("workspace history: unsafe pending path %q", p)
+			return fmt.Errorf("workspace history: unsafe pending path %q", p)
 		}
 		gitHash, ok := j.GitPaths[p]
 		if !ok || (hash == "") != (gitHash == "") {
-			return j, fmt.Errorf("workspace history: inconsistent pending Git entry for %q", p)
+			return fmt.Errorf("workspace history: inconsistent pending Git entry for %q", p)
 		}
-		for i, value := range []string{hash, gitHash} {
-			if value != "" {
-				parts := strings.Split(value, ":")
-				if len(parts) != 2 || (parts[0] != "100644" && parts[0] != "100755") || (len(parts[1]) != 64 && (i == 0 || len(parts[1]) != 40)) {
-					return j, fmt.Errorf("workspace history: invalid pending hash for %q", p)
-				}
-				if _, err := hex.DecodeString(parts[1]); err != nil {
-					return j, err
-				}
-			}
+		if hash == "" {
+			continue
+		}
+		if err := validatePendingHash(p, hash, false); err != nil {
+			return err
+		}
+		if err := validatePendingHash(p, gitHash, true); err != nil {
+			return err
 		}
 	}
-	return j, nil
+	return nil
+}
+
+func validatePendingHash(path, value string, git bool) error {
+	mode, digest, _ := strings.Cut(value, ":")
+	if (mode != "100644" && mode != "100755") || (len(digest) != 64 && !(git && len(digest) == 40)) {
+		return fmt.Errorf("workspace history: invalid pending hash for %q", path)
+	}
+	_, err := hex.DecodeString(digest)
+	return err
 }
 
 func safeHistoryPath(p string) bool {
@@ -822,41 +838,44 @@ func historySnapshotTrees(l Layout, trees []string) (map[string]string, error) {
 		if err := fsutil.RequireRealParents(l.WorkflowRoot, filepath.Dir(filepath.Join(l.WorkflowRoot, tree))); err != nil {
 			return nil, err
 		}
-		err := filepath.WalkDir(filepath.Join(l.WorkflowRoot, tree), func(path string, d fs.DirEntry, err error) error {
-			if errors.Is(err, fs.ErrNotExist) && path == filepath.Join(l.WorkflowRoot, tree) {
-				return nil
-			}
-			if err != nil {
-				return err
-			}
-			rel, err := filepath.Rel(l.WorkflowRoot, path)
-			if err != nil {
-				return err
-			}
-			p := filepath.ToSlash(rel)
-			if d.Name() == ".git" || d.Type()&os.ModeSymlink != 0 {
-				return fmt.Errorf("workspace history: refusing symlink or nested .git at %s", p)
-			}
-			if transientHistoryPart(d.Name()) {
-				if d.IsDir() {
-					return fs.SkipDir
-				}
-				return nil
-			}
-			if d.IsDir() {
-				return nil
-			}
-			hash, err := historyFileHash(l, p)
-			if err == nil {
-				files[p] = hash
-			}
-			return err
-		})
-		if err != nil {
+		if err := snapshotHistoryTree(l, filepath.Join(l.WorkflowRoot, tree), files); err != nil {
 			return nil, err
 		}
 	}
 	return files, nil
+}
+
+func snapshotHistoryTree(l Layout, root string, files map[string]string) error {
+	return filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+		if errors.Is(err, fs.ErrNotExist) && path == root {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		rel, err := filepath.Rel(l.WorkflowRoot, path)
+		if err != nil {
+			return err
+		}
+		p := filepath.ToSlash(rel)
+		if d.Name() == ".git" || d.Type()&os.ModeSymlink != 0 {
+			return fmt.Errorf("workspace history: refusing symlink or nested .git at %s", p)
+		}
+		if transientHistoryPart(d.Name()) {
+			if d.IsDir() {
+				return fs.SkipDir
+			}
+			return nil
+		}
+		if d.IsDir() {
+			return nil
+		}
+		hash, err := historyFileHash(l, p)
+		if err == nil {
+			files[p] = hash
+		}
+		return err
+	})
 }
 
 func changedHistoryPaths(before, after map[string]string) map[string]string {

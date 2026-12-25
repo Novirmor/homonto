@@ -112,6 +112,154 @@ func snapSetup(t *testing.T) (home, cfg string, e *Projector) {
 	return home, cfg, e
 }
 
+func TestSnapshotRefusesNonFileBeforeApply(t *testing.T) {
+	home, _, e := snapSetup(t)
+	dst := filepath.Join(home, "agent.md")
+	if err := os.Mkdir(dst, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	sets := []adapter.ChangeSet{{Tool: "opencode", Changes: []adapter.Change{
+		{Key: "subagentcopy.demo", Action: "update", New: dst},
+	}}}
+	if id, err := e.ApplySnapshot(t.Context(), sets); err == nil || id != "" {
+		t.Fatalf("non-file checkpoint accepted: %q, %v", id, err)
+	}
+	if info, err := os.Stat(dst); err != nil || !info.IsDir() {
+		t.Fatalf("existing directory was not preserved: %v", err)
+	}
+}
+
+func TestRecoverSnapshotAcrossPartitionReplacement(t *testing.T) {
+	for _, beforeWrite := range []bool{true, false} {
+		_, _, e := snapSetup(t)
+		path := stateFileName(e.StateDir, "")
+		j := snapshot.Journal{
+			SchemaVersion: snapshot.SchemaVersion, ApplyID: "interrupted", Status: snapshot.StatusPrepared,
+			Partitions: []snapshot.Partition{{Path: path, Before: snapshot.PartitionState(e.State)}},
+		}
+		e.State.Set("opencode", "setting.theme", "first", "hash")
+		if err := saveTrackedPartition(e.StateDir, "", e.State, &j); err != nil {
+			t.Fatal(err)
+		}
+		e.State.Set("opencode", "setting.theme", "second", "hash")
+		if err := saveTrackedPartition(e.StateDir, "", e.State, &j); err != nil {
+			t.Fatal(err)
+		}
+		// The committed journal update has not happened yet. Either version
+		// of the state file may be on disk at process exit.
+		if beforeWrite {
+			e.State.Set("opencode", "setting.theme", "first", "hash")
+			if err := e.State.Save(e.StateDir); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := e.RecoverSnapshot(j.ApplyID); err != nil {
+			t.Fatalf("before write = %t: %v", beforeWrite, err)
+		}
+		if got := partitionOf(t, path); len(got) != 0 {
+			t.Fatalf("before write = %t: not restored: %+v", beforeWrite, got)
+		}
+	}
+}
+
+func TestRecoverSnapshotRefusesUnexpectedPartitionBeforeDiskWrites(t *testing.T) {
+	for _, scenario := range []string{"changed on disk", "unknown repository", "missing after-image"} {
+		t.Run(scenario, func(t *testing.T) {
+			home, _, e := snapSetup(t)
+			file := filepath.Join(home, "managed")
+			if err := os.WriteFile(file, []byte("keep"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			p := snapshot.Partition{Path: stateFileName(e.StateDir, ""), Before: snapshot.PartitionState(e.State)}
+			switch scenario {
+			case "changed on disk":
+				st, err := state.Load(e.StateDir)
+				if err != nil {
+					t.Fatal(err)
+				}
+				st.Set("opencode", "setting.theme", "edited", "hash")
+				if err := st.Save(e.StateDir); err != nil {
+					t.Fatal(err)
+				}
+			case "unknown repository":
+				p.Path = stateFileName(e.StateDir, "missing")
+			case "missing after-image":
+				e.State.Set("opencode", "setting.theme", "before", "hash")
+				p.Before = snapshot.PartitionState(e.State)
+				snapshot.ApplyPartition(e.State, nil)
+			}
+			j := snapshot.Journal{
+				SchemaVersion: snapshot.SchemaVersion, ApplyID: "interrupted", Status: snapshot.StatusPrepared,
+				Partitions: []snapshot.Partition{p}, Disk: []snapshot.DiskOp{{Kind: snapshot.MutCopy, Path: file}},
+			}
+			if err := j.Save(e.StateDir); err != nil {
+				t.Fatal(err)
+			}
+			if err := e.RecoverSnapshot(j.ApplyID); err == nil {
+				t.Error("recovered over unverified state")
+			}
+			if data, err := os.ReadFile(file); err != nil || string(data) != "keep" {
+				t.Fatalf("disk changed before validation: %q, %v", data, err)
+			}
+		})
+	}
+}
+
+func TestRecoverSnapshotRetriesPartialDiskRestore(t *testing.T) {
+	home, _, e := snapSetup(t)
+	j := snapshot.Journal{SchemaVersion: snapshot.SchemaVersion, ApplyID: "interrupted", Status: snapshot.StatusPrepared}
+	blobs := snapshot.NewBlobStore(snapshot.BlobDir(e.StateDir, j.ApplyID))
+	id, err := blobs.Put([]byte("original"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	copyPath, lock := filepath.Join(home, "copy"), filepath.Join(home, "lock")
+	link := filepath.Join(home, "link")
+	j.Disk = []snapshot.DiskOp{
+		{Kind: snapshot.MutCopy, Path: copyPath},
+		{Kind: snapshot.MutLink, Path: link},
+		{Kind: snapshot.MutRemoteLock, Path: lock},
+		{Kind: snapshot.MutCopy, Path: filepath.Join(home, "restored"), Blob: id},
+		{Kind: snapshot.MutLink, Path: filepath.Join(home, "restored-link"), Fact: "../original"},
+		{Kind: snapshot.MutRemoteLock, Path: filepath.Join(home, "restored-lock"), Blob: id},
+	}
+	if err := j.Save(e.StateDir); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(copyPath, []byte("new"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("new", link); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(lock, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(lock, "blocker"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.RecoverSnapshot(j.ApplyID); err == nil {
+		t.Fatal("recovery reported success despite the blocked lock removal")
+	}
+	if err := os.RemoveAll(lock); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.RecoverSnapshot(j.ApplyID); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"restored", "restored-lock"} {
+		if got, err := os.ReadFile(filepath.Join(home, name)); err != nil || string(got) != "original" {
+			t.Errorf("%s: %q, %v", name, got, err)
+		}
+	}
+	if got, err := os.Readlink(filepath.Join(home, "restored-link")); err != nil || got != "../original" {
+		t.Fatalf("link: %q, %v", got, err)
+	}
+	if err := e.RecoverSnapshot(j.ApplyID); err == nil || !strings.Contains(err.Error(), "nothing to recover") {
+		t.Fatalf("expected a finished journal, got %v", err)
+	}
+}
+
 // TestSnapshotApplyUndoRestores (S4/S6): a --snapshot apply commits a
 // journal; undo restores the pre-apply managed state and disk, and the
 // journal is marked rolled-back.

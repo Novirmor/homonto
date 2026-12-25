@@ -30,15 +30,21 @@ variant = "high"
 	coordinator := read("homonto.opencode")
 	spawn := ocpolicy.Parse(t, []byte(coordinator))["subagent"]
 	if spawn.Match("safeguard_fallback") != "allow" || spawn.Match("expert-architecture") != "allow" ||
-		!strings.Contains(coordinator, `once with a fresh "safeguard_fallback"`) ||
+		!strings.Contains(coordinator, "Every safeguard takes the same") ||
 		!strings.Contains(coordinator, `"skill": "expert-architecture"`) {
-		t.Fatal("coordinator needs the retry route alongside its existing expert dispatch")
+		t.Fatal("coordinator needs the shared retry route alongside its existing expert dispatch")
 	}
-	_, afterDialog, found := strings.Cut(coordinator, "native question dialog")
-	if !found || !strings.Contains(afterDialog, "one final attempt") ||
+	flat := strings.Join(strings.Fields(coordinator), " ")
+	second, third, found := strings.Cut(flat, "### Third attempt: add the user's input")
+	if !found || !strings.Contains(second, "`automatic`, or `cyber_policy`") || !strings.Contains(second, "who authorized the work") ||
+		!strings.Contains(second, "`Automatic reassessment`") {
+		t.Fatal("every safeguard needs the same second attempt with added context")
+	}
+	_, afterDialog, found := strings.Cut(third, "native question dialog")
+	if !found || !strings.Contains(afterDialog, "triggers the third attempt") ||
 		!strings.Contains(afterDialog, "`Clarified reassessment`") ||
 		strings.Count(afterDialog, `fresh "safeguard_fallback"`) != 1 {
-		t.Fatal("the final dispatch must follow the user's clarification and target the installed fallback")
+		t.Fatal("the third dispatch must follow the user's clarification and target the installed fallback")
 	}
 	if strings.Contains(read("homonto.claude"), "safeguard_fallback") {
 		t.Fatal("fallback advertised outside its target harness")

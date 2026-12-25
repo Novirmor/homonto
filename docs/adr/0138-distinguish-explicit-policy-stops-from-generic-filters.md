@@ -1,6 +1,8 @@
 # Distinguish explicit policy stops from generic filters
 
-- **Status:** Accepted
+- **Status:** Partially superseded by
+  [0139](0139-reassess-every-safeguard-the-same-way.md) (a policy stop is
+  no longer terminal)
 - **Date:** 2026-12-25
 
 ## Context

@@ -118,7 +118,7 @@ func validateHarnesses(c *Config) error {
 		return err
 	}
 	if len(c.Marketplaces.Claude) > 0 {
-		names := sortedMarketplaceNames(c.Marketplaces.Claude)
+		names := sortedKeys(c.Marketplaces.Claude)
 		return fmt.Errorf("parse config: marketplaces.claude.%s — homonto does not manage Claude Code marketplaces (its own plugins need none); declare your own in Claude Code's settings (extraKnownMarketplaces) and delete the block", names[0])
 	}
 	for _, k := range sortedKeys(c.Settings.Claude) {

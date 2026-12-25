@@ -45,7 +45,7 @@ func (c *Config) pluginsFor(harness string) map[string]Plugin {
 // OwnPlugin returns the declaration of homonto's plugin name for harness, if
 // one is declared.
 func (c *Config) OwnPlugin(harness, name string) (Plugin, bool) {
-	for _, decl := range sortedPluginNames(c.pluginsFor(harness)) {
+	for _, decl := range sortedKeys(c.pluginsFor(harness)) {
 		if p := c.pluginsFor(harness)[decl]; p.Source == name {
 			return p, true
 		}
@@ -94,7 +94,7 @@ func validateAntigravityPlugins(c *Config) error {
 
 func validateOwnPluginsOnly(prefix string, plugins map[string]Plugin, options map[string][]string, foreignMsg string) error {
 	seen := map[string]string{}
-	for _, decl := range sortedPluginNames(plugins) {
+	for _, decl := range sortedKeys(plugins) {
 		if err := validateKey(prefix, decl); err != nil {
 			return err
 		}

@@ -197,7 +197,7 @@ func (c *Config) expandEntriesForTool(tool, kind string, base []NamedResource, e
 	}
 	// Expert-only installations need the same coordinator and entrypoint as a
 	// mixed installation. Package authors never copy the shared runtime files.
-	for _, expert := range sortedExpertNames(c.Experts) {
+	for _, expert := range sortedKeys(c.Experts) {
 		r := c.Experts[expert].Resource
 		if !slices.Contains(r.TargetsOrAll(), tool) {
 			continue

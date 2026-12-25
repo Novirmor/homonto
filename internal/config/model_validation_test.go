@@ -71,6 +71,21 @@ func TestModelControlsAndNonpositiveBudgetsRejected(t *testing.T) {
 	}
 }
 
+func TestExplicitModelsReportFirstMissingAliasBeforeExpandedAgents(t *testing.T) {
+	doc := `
+[engines.onto]
+source = "builtin:onto"
+scope = "project"
+[subagents.zeta]
+source = "builtin:onto-reviewer"
+[subagents.alpha]
+source = "builtin:onto-implementer"
+`
+	if err := loadDoc(t, doc); err == nil || !strings.Contains(err.Error(), "subagents.alpha.opencode") {
+		t.Fatalf("want the first explicit alias, got %v", err)
+	}
+}
+
 func TestBuiltinAliasesMustHaveOneHostIdentity(t *testing.T) {
 	doc := "[subagents.audit]\nsource = 'builtin:onto-reviewer'\n[subagents.audit.opencode]\nmodel = 'provider/model'\n"
 	if err := loadDoc(t, doc); err != nil {

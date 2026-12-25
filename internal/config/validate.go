@@ -5,7 +5,6 @@ import (
 	"maps"
 	"path/filepath"
 	"slices"
-	"sort"
 	"strings"
 	"unicode"
 
@@ -148,7 +147,7 @@ func validatePackageKinds(c *Config, cl *catalog.Catalog, builtinOnly bool) erro
 		kind      string
 		resources map[string]Resource
 	}{{"workflow", c.Workflows}, {"engine", c.Engines}, {"expert", c.ExpertPackages()}} {
-		for _, name := range sortedResourceNames(group.resources) {
+		for _, name := range sortedKeys(group.resources) {
 			r := group.resources[name]
 			if builtinOnly && !strings.HasPrefix(r.Source, "builtin:") {
 				continue
@@ -182,7 +181,7 @@ func article(noun string) string {
 // git-worktree checks need the filesystem and run in Load, where the config
 // file's directory (the base for relative paths) is known.
 func validateRepos(c *Config) error {
-	names := sortedStringKeys(c.Repos)
+	names := sortedKeys(c.Repos)
 	for _, name := range names {
 		if name == "" || name == "." || name == ".." || strings.ContainsAny(name, `/\`) || name != filepath.Base(name) {
 			return fmt.Errorf("parse config: repos entry %q is not a plain name", name)
@@ -228,25 +227,25 @@ func validateRepoTargets(c *Config) error {
 	}
 	// Deterministic walks so a config failing several rules names the same
 	// offender every run.
-	for _, name := range sortedResourceNames(c.Skills) {
+	for _, name := range sortedKeys(c.Skills) {
 		r := c.Skills[name]
 		if err := check("skills."+name, r.Repo, r.Scope, r.Scope == "project"); err != nil {
 			return err
 		}
 	}
-	for _, name := range sortedResourceNames(c.Commands) {
+	for _, name := range sortedKeys(c.Commands) {
 		r := c.Commands[name]
 		if err := check("commands."+name, r.Repo, r.Scope, r.Scope == "project"); err != nil {
 			return err
 		}
 	}
-	for _, name := range sortedSubagentNames(c) {
+	for _, name := range sortedKeys(c.Subagents) {
 		s := c.Subagents[name]
 		if err := check("subagents."+name, s.Repo, s.Scope, s.ScopeOrDefault() == "project"); err != nil {
 			return err
 		}
 	}
-	for _, name := range sortedResourceNames(c.Packages) {
+	for _, name := range sortedKeys(c.Packages) {
 		if r := c.Packages[name]; r.Repo != "" {
 			table := "workflows"
 			if _, ok := c.Engines[name]; ok {
@@ -261,52 +260,9 @@ func validateRepoTargets(c *Config) error {
 	return nil
 }
 
-// sortedResourceNames returns the map's keys in deterministic order.
-func sortedResourceNames(m map[string]Resource) []string {
-	out := make([]string, 0, len(m))
-	for k := range m {
-		out = append(out, k)
-	}
-	sort.Strings(out)
-	return out
-}
-
-func sortedKeys(m map[string]any) []string {
-	out := make([]string, 0, len(m))
-	for k := range m {
-		out = append(out, k)
-	}
-	sort.Strings(out)
-	return out
-}
-
-// sortedStringKeys returns the map's keys in deterministic order, so a config
-// that fails validation names the same offender every run.
-func sortedStringKeys(m map[string]string) []string {
-	out := make([]string, 0, len(m))
-	for k := range m {
-		out = append(out, k)
-	}
-	sort.Strings(out)
-	return out
-}
-
-func sortedPluginNames(m map[string]Plugin) []string {
-	out := make([]string, 0, len(m))
-	for k := range m {
-		out = append(out, k)
-	}
-	sort.Strings(out)
-	return out
-}
-
-func sortedMarketplaceNames(m map[string]Marketplace) []string {
-	out := make([]string, 0, len(m))
-	for k := range m {
-		out = append(out, k)
-	}
-	sort.Strings(out)
-	return out
+// sortedKeys keeps the first validation error deterministic across runs.
+func sortedKeys[V any](m map[string]V) []string {
+	return slices.Sorted(maps.Keys(m))
 }
 
 // validateMCPs rejects any [mcps.*] table: MCP servers are bring-your-own
@@ -315,11 +271,7 @@ func validateMCPs(c *Config) error {
 	if c.MCPs == nil {
 		return nil
 	}
-	names := make([]string, 0, len(c.MCPs))
-	for name := range c.MCPs {
-		names = append(names, name)
-	}
-	sort.Strings(names)
+	names := sortedKeys(c.MCPs)
 	label := "mcps"
 	if len(names) > 0 {
 		label = "mcps." + names[0]
@@ -334,7 +286,7 @@ func validatePlugins(c *Config) error {
 	if bridge := c.Integrations.OpenCode.WorkflowBridge; bridge != nil && *bridge {
 		return fmt.Errorf("parse config: integrations.opencode.workflow_bridge — the OpenCode 1 workflow bridge was removed; delete the key and use [plugins.opencode.homonto] (on by default with onto, to, or h)")
 	}
-	for _, name := range sortedPluginNames(c.Plugins.OpenCode) {
+	for _, name := range sortedKeys(c.Plugins.OpenCode) {
 		plugin := c.Plugins.OpenCode[name]
 		if plugin.IsEnabled() && plugin.Source == "homonto-workflow" {
 			return fmt.Errorf("parse config: plugins.opencode.%s source homonto-workflow — the OpenCode 1 workflow plugin was removed; declare [plugins.opencode.homonto] instead", name)
@@ -353,7 +305,7 @@ func validatePlugins(c *Config) error {
 		// source would collide on one projected key with last-writer-wins over
 		// random map iteration order — a non-deterministic plan. Reject it.
 		seenSource := map[string]string{} // source -> first decl name
-		for _, declName := range sortedPluginNames(tool.m) {
+		for _, declName := range sortedKeys(tool.m) {
 			pl := tool.m[declName]
 			if err := validateKey(tool.name, declName); err != nil {
 				return err
@@ -786,6 +738,19 @@ func ValidateBashAllowAdd(add string) error {
 // but omits the per-tool model blocks for its expanded agents would load
 // clean and render agents with no model line — the silent default R1 forbids.
 func validateModels(c *Config) error {
+	if err := validateRetiredModels(c); err != nil {
+		return err
+	}
+	names := sortedKeys(c.Subagents)
+	for _, tool := range c.EnabledModelTools() {
+		if err := validateToolModels(c, tool, names); err != nil {
+			return err
+		}
+	}
+	return validateSubagentOverrides(c)
+}
+
+func validateRetiredModels(c *Config) error {
 	// Retired onto/to primary model blocks (ADR 0045) are detected FIRST: a
 	// real pre-v0.21 config carries exactly that shape and no homonto block,
 	// so the required-model walk below would otherwise fail with a bare
@@ -814,119 +779,69 @@ func validateModels(c *Config) error {
 			}
 		}
 	}
-	for _, tool := range c.EnabledModelTools() {
-		for _, name := range sortedSubagentNames(c) {
-			sa := c.Subagents[name]
-			// A tune-only entry declares no agent; its overrides (if any) are
-			// checked below by validateSubagentOverrides. The must-declare
-			// check applies only to subagents that actually project one.
-			if sa.IsTuneOnly() {
-				continue
-			}
-			// Only builtin: subagents are rendered through agentfm; local:
-			// and remote: content is projected verbatim and has no model line
-			// to stamp, so requiring an override would contradict the
-			// override-on-non-builtin rejection below.
-			if !isBuiltinSubagent(sa) {
-				continue
-			}
-			if !slices.Contains(sa.TargetsOrAll(), tool) {
-				continue
-			}
-			label := "subagents." + name + "." + tool
-			cat, _ := SubagentCatalogName(sa.Source)
-			route := c.SubagentOverridesFor(tool, map[string]bool{cat: true})[cat]
-			if err := validateModelSpec(tool, label, route, true); err != nil {
-				return err
-			}
-		}
-		// Framework-expanded walk: cover builtin subagents a framework
-		// installs that have no matching explicit [subagents.<name>]
-		// declaration. The explicit walk above misses them (their config
-		// keys are absent from c.Subagents), and without this check they
-		// would render through agentfm with no model line.
-		//
-		// Resolve an expanded entry's model the same way rendering does
-		// (engine.subagentRenderContext): iterate c.Subagents and key each
-		// override by the entry's resolved catalog name, so an explicit
-		// [subagents.x] source="builtin:architect" contributes the override
-		// for catalog name "architect" (not "x"). An explicit declaration
-		// (any non-tune-only entry whose source resolves to the catalog
-		// name) targeting this tool was already checked above; only entries with
-		// NO explicit declaration for this tool — or with only a tune-only retune
-		// — fall through here.
-		//
-		// Tolerate expansion errors (e.g. a stale [engines.comet] whose
-		// catalog was removed): the engine and doctor already report them
-		// as warnings, the explicit walk above still catches must-declare
-		// failures for explicit declarations, and propagating here would
-		// regress `homonto doctor` on configs it was designed to tolerate.
-		expanded, err := c.ExpandedSubagentEntriesForTool(tool)
-		if err != nil {
+	return nil
+}
+
+func validateToolModels(c *Config, tool string, names []string) error {
+	// Validate explicit builtins before expansion; local and remote content
+	// is installed verbatim. Tune-only entries are not declarations.
+	declared := map[string]bool{}
+	var explicit []string
+	for _, name := range names {
+		sa := c.Subagents[name]
+		cat, builtin := SubagentCatalogName(sa.Source)
+		if !builtin || !slices.Contains(sa.TargetsOrAll(), tool) {
 			continue
 		}
-		aliases := map[string]string{}
-		for _, entry := range expanded {
-			if cat, ok := SubagentCatalogName(entry.Resource.Source); ok {
-				if previous, exists := aliases[cat]; exists && previous != entry.Name {
-					return fmt.Errorf("parse config: subagents.%s and subagents.%s install builtin:%s under different aliases; one builtin renders one host name, so install it under only one name", previous, entry.Name, cat)
-				}
-				aliases[cat] = entry.Name
-			}
-		}
-		declaredByCat := map[string]bool{}
-		for _, name := range sortedSubagentNames(c) {
-			sa := c.Subagents[name]
-			if sa.IsTuneOnly() {
-				// Tune-only entries are not explicit declarations.
-				continue
-			}
-			cat, ok := SubagentCatalogName(sa.Source)
-			if ok && slices.Contains(sa.TargetsOrAll(), tool) {
-				declaredByCat[cat] = true
-			}
-		}
-		installed := map[string]bool{}
-		for _, e := range expanded {
-			if cat, ok := SubagentCatalogName(e.Resource.Source); ok {
-				installed[cat] = true
-			}
-		}
-		routeByCat := c.SubagentOverridesFor(tool, installed)
-		for _, e := range expanded {
-			cat, ok := SubagentCatalogName(e.Resource.Source)
-			if !ok {
-				continue // local:/remote: content is projected verbatim
-			}
-			if declaredByCat[cat] {
-				continue // explicit declaration; checked above
-			}
-			label := "subagents." + cat + "." + tool
-			if err := validateModelSpec(tool, label, routeByCat[cat], true); err != nil {
-				return err
-			}
+		declared[cat] = true
+		explicit = append(explicit, name)
+	}
+	explicitRoutes := c.SubagentOverridesFor(tool, declared)
+	for _, name := range explicit {
+		cat, _ := SubagentCatalogName(c.Subagents[name].Source)
+		if err := validateModelSpec(tool, "subagents."+name+"."+tool, explicitRoutes[cat], true); err != nil {
+			return err
 		}
 	}
-	return validateSubagentOverrides(c)
-}
 
-// isBuiltinSubagent reports whether the subagent's source resolves to a
-// catalog-rendered agent (the only kind agentfm renders, and therefore the
-// only kind an override can apply to).
-func isBuiltinSubagent(s Subagent) bool {
-	_, ok := SubagentCatalogName(s.Source)
-	return ok
-}
-
-// sortedSubagentNames returns the config's subagent names in deterministic
-// order, so a config that fails validation names the same offender every run.
-func sortedSubagentNames(c *Config) []string {
-	names := make([]string, 0, len(c.Subagents))
-	for name := range c.Subagents {
-		names = append(names, name)
+	// Doctor must still be able to report a stale or unavailable package.
+	expanded, err := c.ExpandedSubagentEntriesForTool(tool)
+	if err != nil {
+		return nil
 	}
-	sort.Strings(names)
-	return names
+	installed, err := installedBuiltinNames(expanded)
+	if err != nil {
+		return err
+	}
+	routes := c.SubagentOverridesFor(tool, installed)
+	for _, entry := range expanded {
+		cat, builtin := SubagentCatalogName(entry.Resource.Source)
+		if !builtin || declared[cat] {
+			continue
+		}
+		if err := validateModelSpec(tool, "subagents."+cat+"."+tool, routes[cat], true); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// Model routes are keyed by catalog identity, not the installed alias.
+func installedBuiltinNames(expanded []NamedResource) (map[string]bool, error) {
+	aliases := map[string]string{}
+	installed := map[string]bool{}
+	for _, entry := range expanded {
+		cat, ok := SubagentCatalogName(entry.Resource.Source)
+		if !ok {
+			continue
+		}
+		if previous, exists := aliases[cat]; exists && previous != entry.Name {
+			return nil, fmt.Errorf("parse config: subagents.%s and subagents.%s install builtin:%s under different aliases; one builtin renders one host name, so install it under only one name", previous, entry.Name, cat)
+		}
+		aliases[cat] = entry.Name
+		installed[cat] = true
+	}
+	return installed, nil
 }
 
 // rejectLegacyModels fails naming the first [models.<tool>.<level>] block the
@@ -946,11 +861,7 @@ func rejectLegacyModels(m modelsTable) error {
 		if len(tool.routes) == 0 {
 			continue
 		}
-		levels := make([]string, 0, len(tool.routes))
-		for level := range tool.routes {
-			levels = append(levels, level)
-		}
-		sort.Strings(levels)
+		levels := sortedKeys(tool.routes)
 		return fmt.Errorf("parse config: models.%s.%s is an unknown table — model tiers were removed; declare per-agent models via [subagents.<name>.%s]", tool.name, levels[0], tool.name)
 	}
 	return nil
@@ -968,11 +879,7 @@ func rejectLegacyModels(m modelsTable) error {
 // typo'd name would otherwise validate, plan, and apply clean while retuning
 // nothing).
 func validateSubagentOverrides(c *Config) error {
-	names := make([]string, 0, len(c.Subagents))
-	for name := range c.Subagents {
-		names = append(names, name)
-	}
-	sort.Strings(names) // deterministic: the same config must fail on the same offender
+	names := sortedKeys(c.Subagents)
 
 	// The installed builtin agents, by catalog name — what a tune-only entry
 	// must resolve against. Computed lazily: only configs that carry overrides

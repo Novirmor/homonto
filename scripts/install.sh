@@ -585,7 +585,7 @@ configure_new_project() {
     SETUP_NO=yes
     packages+=(no)
   fi
-  ui_hint "Use /h-grill for planning and /h-review-pr for review. Newer catalogs also include /h-rca for diagnosis."
+  ui_hint "Use /h-grill for planning and /h-review-pr for review. From v0.42.0, use /h-rca for diagnosis."
   if ui_confirm "Configure the standalone h workflow for project tickets and GitHub PRs?"; then
     SETUP_H=yes
     packages+=(h)

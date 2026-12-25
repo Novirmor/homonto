@@ -5,6 +5,30 @@ release page for a tag shows only that release's notes
 ([`docs/release-notes.md`](docs/release-notes.md)) plus the generated commit
 list. Release candidates are folded into their stable release.
 
+## v0.42.0 — Root cause analysis, guided setup and versioned docs
+
+All three binaries are stamped v0.42.0. The embedded catalog is 0.42.0
+(onto 0.31.0, to 0.28.0, h 0.20.0, no 0.6.0 and four experts at 0.1.0).
+
+- Use `/h-rca` to investigate a failure before editing code. Compare a
+  failing example with a working one and get a read-only report in the
+  conversation. Enable `[workflows.h]` to use it.
+- Preview legacy `onto` changes with `onto migrate-light --all --dry-run`.
+  Upgrade one with `onto migrate-light <change>` or all active changes
+  with `onto migrate-light --all`. Completed archives stay intact.
+- Choose OpenCode, Claude Code, experimental Antigravity or a combination
+  in the installer. Enable `/no` or `h` without companion binaries. Scripts
+  that answer guided setup prompts must include the `/no` question before
+  `h`, then the harness choice when any package is selected.
+- Worker safeguard stops now use a bounded, session-scoped reassessment
+  process. A further attempt requires user clarification.
+- Search the [documentation](https://novirmor.github.io/homonto/), switch
+  release editions or look up a term in the glossary. Stable releases
+  refresh GitHub Pages after publication.
+
+Upgrade all installed binaries together, run `homonto plan` and
+`homonto apply` in each project, then restart your coding assistant.
+
 ## v0.41.1 — Safer snapshot recovery and OpenCode permission replies
 
 All three binaries are stamped v0.41.1. The embedded catalog is 0.41.1

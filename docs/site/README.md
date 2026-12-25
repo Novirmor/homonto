@@ -38,6 +38,8 @@ under its alphabetical group. Include a practical example or a related link.
 
 In the repository's **Settings → Pages**, select **GitHub Actions** as the
 source. Run **Actions → Documentation → Run workflow** on `main` for the
-first deployment or to refresh the release menu after tagging. The publish
-job reports the site URL. Further pushes to `main` publish when Pages is
-enabled. Pull requests build and check the site without publishing.
+first deployment or to retry a failed refresh. The publish job reports
+the site URL. Pushes to `main` publish when Pages is enabled. After each
+successful stable release, `release.yml` dispatches the same workflow on
+`main` to refresh the version menu. Prereleases skip that step. Pull
+requests build and check the site without publishing.

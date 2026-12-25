@@ -11,48 +11,55 @@ Three binaries, `homonto` (configuration projector), `onto` (evidence-gated
 workflow), and `to` (minimal workflow bookkeeper), for Linux, macOS, and
 Windows on amd64 and arm64. Each binary is a separate archive, and one
 `SHA256SUMS` covers them all. Install with mise or the installer:
-[installation guide](https://github.com/Novirmor/homonto/blob/main/docs/guides/installation.md).
+[installation guide](https://github.com/Novirmor/homonto/blob/v0.42.0/docs/guides/installation.md).
 Earlier releases: [CHANGELOG.md](https://github.com/Novirmor/homonto/blob/main/CHANGELOG.md).
 
-### v0.41.1 — Safer snapshot recovery and OpenCode permission replies
+### v0.42.0 — Root cause analysis, guided setup and versioned docs
 
-All three binaries are stamped v0.41.1. The embedded catalog is 0.41.1
-(onto 0.31.0, to 0.28.0, h 0.19.0, no 0.6.0 and four experts at 0.1.0).
+All three binaries are stamped v0.42.0. The embedded catalog is 0.42.0
+(onto 0.31.0, to 0.28.0, h 0.20.0, no 0.6.0 and four experts at 0.1.0).
 
-- `homonto recover` checks every recorded state file on disk before restoring
-  files. It refuses unknown repositories and unrecognized state. A failed
-  removal now leaves the recovery open for retry. Older snapshots that lack
-  a matching checkpoint may require manual inspection.
-- OpenCode now discards late permission replies when the workflow runtime
-  restarts, even if the new process reuses the same request ID. Run
-  `homonto apply` and restart OpenCode to pick up the updated plugins.
-- Cancelling task and cleanup commands now stops Git checks. Once a worktree
-  operation is journaled, it finishes updating the registry. A cancelled
-  cleanup can be retried with the same identity.
+- Use `/h-rca` to investigate a failure before editing code. Compare a
+  failing example with a working one and get a read-only report in the
+  conversation. Enable `[workflows.h]` to use it.
+- Preview legacy `onto` changes with `onto migrate-light --all --dry-run`.
+  Upgrade one with `onto migrate-light <change>` or all active changes
+  with `onto migrate-light --all`. Completed archives stay intact.
+- Choose OpenCode, Claude Code, experimental Antigravity or a combination
+  in the installer. Enable `/no` or `h` without companion binaries. Scripts
+  that answer guided setup prompts must include the `/no` question before
+  `h`, then the harness choice when any package is selected.
+- Worker safeguard stops now use a bounded, session-scoped reassessment
+  process. A further attempt requires user clarification.
+- Search the [documentation](https://novirmor.github.io/homonto/), switch
+  release editions or look up a term in the glossary. Stable releases
+  refresh GitHub Pages after publication.
 
-### Verification for v0.41.1
+Upgrade all installed binaries together, run `homonto plan` and
+`homonto apply` in each project, then restart your coding assistant.
+
+### Verification for v0.42.0
 
 Docker compatibility checks passed with OpenCode 2.6.7 and Claude Code
 2.1.358 using a scripted model. Antigravity plugin validation passed on the
-host with `agy` 1.6.4. A local two-process test reproduced the late permission
-reply on the previous version and confirmed the fix.
+host with `agy` 1.6.4. In disposable OpenCode and Claude Code projects the
+CLI installed `/h-rca`, produced a clean plan after reapplying and preserved
+user settings when removing the packages.
 
-OpenCode evaluations on `opencode/deepseek-v4.1-flash-free` were incomplete.
-Five of 24 scenarios finished. Recovering a lost PR creation response,
-resuming a `to` task and leaving the commit to the coordinator each scored
-3/3. Stopping at a denied push and at a denied record edit each scored 2/3;
-each had one run with no denial observed. The provider's free limit prevented
-the other 19 from finishing, including a retry after fixing a missing initial
-commit in the skeptic-selection fixture. Claude Code model evaluations were
-not run.
+**Owner-approved exceptions for v0.42.0 only:** the free provider rejected
+all 24 online OpenCode scenarios on `opencode/deepseek-v4.1-flash-free`
+because of its usage limit. No scenario produced a score. We did not run
+Claude Code model evaluations or the following manual checks:
 
-**Manual checks waived by the owner for v0.41.1 only:** OpenCode's interactive
-panel, plugin lifecycle, tools, context, compaction, notifications and
-permission observer; native GitHub draft approval, denial and cancellation
-and service/session mismatch checks; live GitHub sandbox publication,
-receipt, changed identity, destination and PR commit checks and uncertain-send
-reconciliation; and apply, reapply and removal in trusted OpenCode and
-Claude Code projects.
+- OpenCode's interactive panel, plugin lifecycle, tools, context, compaction,
+  notifications and permission observer.
+- Native GitHub draft approval, denial, cancellation, permission prompts
+  and service, session, directory and binding mismatches.
+- Live GitHub sandbox publication and receipts, changed identity,
+  destination and PR commits, and uncertain-send reconciliation.
+- Full apply, reapply and removal checks in trusted OpenCode and Claude Code
+  sessions, including permission order, model variants, plugins, terminal
+  settings, hooks, MCP and the status line.
 
 ## Known limitations
 

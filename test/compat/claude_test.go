@@ -32,8 +32,8 @@ func TestClaudeCodeLoadsTheProjectionAndRuntime(t *testing.T) {
 		}
 	}
 	requireAll(t, "Claude Code's agents", init.Agents, "homonto", "to-implementer", "to-reviewer", "h-analyst", "h-review", "expert-database", "expert-database-reviewer")
-	requireAll(t, "Claude Code's skills", init.Skills, "homonto", "to", "to-plan", "h-review-pr", "expert", "expert-database")
-	requireAll(t, "Claude Code's commands", init.SlashCommands, "to", "to-plan", "h-spike-ticket", "h-review-pr", "expert", "database-design")
+	requireAll(t, "Claude Code's skills", init.Skills, "homonto", "to", "to-plan", "h-rca", "h-review-pr", "expert", "expert-database")
+	requireAll(t, "Claude Code's commands", init.SlashCommands, "to", "to-plan", "h-rca", "h-spike-ticket", "h-review-pr", "expert", "database-design")
 	if slices.Contains(init.SlashCommands, "h-analysis") {
 		t.Error("internal analyst skill exposed as a slash command")
 	}

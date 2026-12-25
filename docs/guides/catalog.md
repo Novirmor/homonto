@@ -21,7 +21,7 @@ names and paths do not depend on their source directory.
 | `onto` | `[engines.onto]` | `homonto`, `onto`, `onto-open`, `onto-design`, `onto-build`, `onto-verify`, `onto-close`, `onto-no-slop` | `/onto`, `/onto-open`, `/onto-design`, `/onto-build`, `/onto-verify`, `/onto-close`, `/onto-no-slop`, `/onto-bypass` | `homonto`, `onto-explorer`, `onto-implementer`, `onto-reviewer`, `onto-skeptic` | `onto` |
 | `to` | `[engines.to]` | `homonto`, `to`, `to-plan`, `to-do`, `to-done`, `to-no-slop` | `/to`, `/to-plan`, `/to-do`, `/to-done`, `/to-no-slop`, `/to-bypass` | `homonto`, `to-explorer`, `to-implementer`, `to-reviewer`, `to-skeptic` | `to` |
 | `no` | `[engines.no]` | `no`, `homonto` | `/no` | `no-implementer`, `no-reviewer`, `no-skeptic` | — |
-| `h` | `[workflows.h]` | `homonto`, `h-analysis`, `h-grill`, `h-wayfinder`, `h-spec`, `h-tickets`, `h-spike-ticket`, `h-resolve-ticket`, `h-review-pr`, `h-address-feedback`, `h-resolve-conflicts`, `h-review-batch`, `h-address-feedback-batch` | `/h-grill`, `/h-wayfinder`, `/h-spec`, `/h-tickets`, `/h-spike-ticket`, `/h-resolve-ticket`, `/h-review-pr`, `/h-address-feedback`, `/h-resolve-conflicts`, `/h-review-batch`, `/h-address-feedback-batch` | `homonto`, `h-analyst`, `h-review` | — |
+| `h` | `[workflows.h]` | `homonto`, `h-analysis`, `h-grill`, `h-wayfinder`, `h-spec`, `h-tickets`, `h-rca`, `h-spike-ticket`, `h-resolve-ticket`, `h-review-pr`, `h-address-feedback`, `h-resolve-conflicts`, `h-review-batch`, `h-address-feedback-batch` | `/h-grill`, `/h-wayfinder`, `/h-spec`, `/h-tickets`, `/h-rca`, `/h-spike-ticket`, `/h-resolve-ticket`, `/h-review-pr`, `/h-address-feedback`, `/h-resolve-conflicts`, `/h-review-batch`, `/h-address-feedback-batch` | `homonto`, `h-analyst`, `h-review` | — |
 
 [Expert packages](experts.md#built-ins) add `/expert` and a domain shortcut:
 `/architecture`, `/ui-design`, `/database-design` or `/security-review`.
@@ -81,6 +81,7 @@ Standalone items: skills `handoff` and `grilling`; commands `/handoff` and
 | `h-spec` | Synthesize behavior, constraints, acceptance criteria and verification from agreed inputs. |
 | `h-tickets` | Split agreed work into verifiable tickets with coverage and dependencies. |
 | `h-analysis` | Internal skill for `h-analyst`. Answer a specific question from the supplied context, citing evidence and identifying unknowns. No slash command. |
+| `h-rca` | Investigate a failure with independent `h-analyst` workers, challenge the causal chain and report the evidence and gaps in conversation. |
 | `h-spike-ticket` | Research a project ticket without changing code. Dispatch `h-analyst` workers, validate citations and return a brief. Only GitHub offers a comment after draft approval. |
 | `h-resolve-ticket` | Spike a ticket, select an engine (`no`, `to`, `onto`) and deliver a verified local change or PR/MR according to project policy. |
 | `h-review-pr` | Review one PR with full context (metadata, every review thread, diff, linked issues, checks), delegate analysis to `h-review`, validate findings, show a draft. Posts only after explicit approval of that draft. References: `context-pack.md`, `draft-format.md`. |
@@ -150,6 +151,7 @@ Arguments after the command describe the work.
 | `/h-wayfinder <goal or map>` | Chart a map or work through a decision. |
 | `/h-spec [source]` | Write one testable project spec. |
 | `/h-tickets [source]` | Prepare an ordered backlog with blocking links. |
+| `/h-rca <failure or evidence>` | Diagnose a failure without changing code. |
 | `/h-spike-ticket <ticket>` | Research a ticket into a brief. |
 | `/h-resolve-ticket <ticket>` | Resolve a ticket locally or by verified PR/MR. |
 | `/h-review-pr <pr>` | Draft a review of one PR. |

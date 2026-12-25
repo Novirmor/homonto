@@ -350,7 +350,7 @@ model = "anthropic/claude-sonnet-5-5"
 model = "anthropic/claude-opus-5-5"
 ```
 
-`builtin:h` installs the `homonto` skill and coordinator, eleven `h-*` commands
+`builtin:h` installs the `homonto` skill and coordinator, twelve `h-*` commands
 and their skills, the internal `h-analysis` skill, and two read-only workers:
 `h-analyst` and `h-review`. The OpenCode workflow plugin
 (`[plugins.opencode.homonto]`) supplies the GitHub draft tools. The workflow

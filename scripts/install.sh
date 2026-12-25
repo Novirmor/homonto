@@ -4,7 +4,7 @@
 # them against the release SHA256SUMS, and installs the binaries into a
 # directory you choose — and, on your explicit confirmation only, runs
 # `homonto init` in the current directory to scaffold homonto.toml and offers
-# to configure workflow frameworks, models, records, the workspace tmp
+# to configure harnesses, engines, workflows, models, records, the workspace tmp
 # directory, and sibling repositories.
 #
 # Prompts use gum (https://github.com/charmbracelet/gum) when it is on PATH and
@@ -27,7 +27,9 @@ INSTALL_DIR="${HOME}/.local/bin"
 INIT_RAN=0
 SETUP_RAN=0
 SETUP_FRAMEWORKS="none"
+SETUP_NO="no"
 SETUP_H="no"
+HARNESS_CHOICE=""
 SETUP_TMP="no"
 WORKFLOW_ROOT="docs"
 WORKFLOW_MODEL=""
@@ -43,8 +45,9 @@ usage: scripts/install.sh [--help]
 Asks which binaries to install, downloads and verifies the release archives
 against SHA256SUMS, installs into your chosen directory, and prints PATH
 instructions. On explicit confirmation it also runs `homonto init` in the
-current directory, then configures only the newly created homonto.toml. It
-never edits your shell configuration or an existing config. Linux and macOS
+current directory. For a new homonto.toml you can choose OpenCode, Claude Code
+and/or experimental Antigravity, the onto, to and no engines, and the h workflow.
+It never edits your shell configuration or an existing config. Linux and macOS
 (amd64 and arm64) only. Prompts use gum, then dialog, when available and stdin
 is a TTY; installing either is optional.
 EOF
@@ -402,10 +405,8 @@ safe_toml_value() {
 }
 
 # valid_model: a usable OpenCode model is provider/model — non-empty on both
-# sides of the slash, whitespace-free. The guided model question is free text
-# right after two yes/no confirms, and "y" is exactly what prompt-fatigue
-# produces; rejecting it here keeps a stray confirm from poisoning every
-# [subagents.*.opencode] block in the generated config.
+# sides of the slash, whitespace-free. Reject stray yes/no answers before
+# copying the model into every [subagents.*.opencode] block.
 valid_model() {
   case "$1" in */*) ;; *) return 1 ;; esac
   local provider model
@@ -423,6 +424,13 @@ ask_setup_frameworks() {
     to) SETUP_FRAMEWORKS="$(ui_select "Lifecycle workflows to configure" to both onto none)" ;;
     *) SETUP_FRAMEWORKS="$(ui_select "Lifecycle workflows to configure" none both onto to)" ;;
   esac
+}
+
+ask_harnesses() {
+  ui_hint "Choose OpenCode, Claude Code, experimental Antigravity, or a combination."
+  ui_hint "Claude Code and Antigravity use the session model by default."
+  HARNESS_CHOICE="$(ui_select "Project harnesses" opencode claude antigravity \
+    opencode+claude opencode+antigravity claude+antigravity opencode+claude+antigravity)"
 }
 
 # Resolve a relative directory without creating it. Existing components use
@@ -540,27 +548,26 @@ collect_repositories() {
 }
 
 write_package_config() {
-  local package name table
+  local package name table coordinator=no
   local names=()
-  local emitted=()
-  # The shared homonto coordinator is emitted exactly once. Every builtin
-  # workflow/engine that uses it needs the same model block.
-  printf '\n[subagents.homonto.opencode]\nmodel = "%s"\n' "$WORKFLOW_MODEL"
   for package in "$@"; do
     case "$package" in
       h) table=workflows ;;
       *) table=engines ;;
     esac
     printf '\n[%s.%s]\nsource = "builtin:%s"\nscope = "project"\n' "$table" "$package" "$package"
+    if [ "$package" != no ]; then coordinator=yes; fi
     case "$package" in
       onto) names+=(onto-explorer onto-reviewer onto-implementer onto-skeptic) ;;
       to) names+=(to-explorer to-reviewer to-implementer to-skeptic) ;;
+      no) names+=(no-explorer no-reviewer no-implementer no-skeptic) ;;
       h) names+=(h-analyst h-review) ;;
     esac
   done
-  for name in ${names[@]+"${names[@]}"}; do
-    [[ " ${emitted[*]-} " == *" $name "* ]] && continue
-    emitted+=("$name")
+  [ -n "$WORKFLOW_MODEL" ] || return 0
+  printf '\n[settings.opencode]\nmodel = "%s"\n' "$WORKFLOW_MODEL"
+  if [ "$coordinator" = yes ]; then names+=(homonto); fi
+  for name in "${names[@]}"; do
     printf '\n[subagents.%s.opencode]\nmodel = "%s"\n' "$name" "$WORKFLOW_MODEL"
   done
 }
@@ -568,11 +575,22 @@ write_package_config() {
 configure_new_project() {
   local i packages=()
   ui_section "Configure project"
-  ui_hint "Choose onto and/or to engines for this new repository."
+  ui_hint "Choose onto and/or to, or none to skip both lifecycle engines."
   ask_setup_frameworks
-  if ui_confirm "Configure the standalone h workflow for project tickets and GitHub PRs? ([workflows.h]: /h-grill, /h-wayfinder, /h-spec, /h-tickets, /h-rca, /h-spike-ticket, /h-resolve-ticket, /h-review-pr, /h-address-feedback, /h-resolve-conflicts, /h-review-batch, /h-address-feedback-batch)"; then
-    SETUP_H=yes
+  case "$SETUP_FRAMEWORKS" in
+    both) packages=(onto to) ;;
+    onto | to) packages=("$SETUP_FRAMEWORKS") ;;
+  esac
+  if ui_confirm "Configure /no for implementation and review without lifecycle records? No extra binary needed."; then
+    SETUP_NO=yes
+    packages+=(no)
   fi
+  ui_hint "The h workflow includes planning (/h-grill), diagnosis (/h-rca) and PR review (/h-review-pr)."
+  if ui_confirm "Configure the standalone h workflow for project tickets and GitHub PRs?"; then
+    SETUP_H=yes
+    packages+=(h)
+  fi
+  if [ -n "${packages[*]-}" ]; then ask_harnesses; fi
   ask_workflow_root
   if ui_confirm "Declare a workspace tmp directory? ([tmp] dir = \".tmp\": scratch every agent can write; apply creates it and keeps it gitignored; homonto never deletes content)"; then
     SETUP_TMP=yes
@@ -581,7 +599,7 @@ configure_new_project() {
       ask_workflow_root yes
     done
   fi
-  if [ "$SETUP_FRAMEWORKS" != none ] || [ "$SETUP_H" = yes ]; then
+  if [[ "+$HARNESS_CHOICE+" == *+opencode+* ]]; then
     local default_model model retry=no
     default_model="$(default_workflow_model)"
     if ! valid_model "$default_model"; then
@@ -602,16 +620,11 @@ configure_new_project() {
   fi
   collect_repositories
 
-  case "$SETUP_FRAMEWORKS" in
-    both) packages=(onto to) ;;
-    onto) packages=(onto) ;;
-    to) packages=(to) ;;
-  esac
-  if [ "$SETUP_H" = yes ]; then
-    packages+=(h)
-  fi
   {
     printf '\n# Generated by scripts/install.sh. Adjust these values as your project evolves.\n'
+    if [ -n "$HARNESS_CHOICE" ]; then
+      printf 'harnesses = ["%s"]\n' "${HARNESS_CHOICE//+/\", \"}"
+    fi
     printf '\n[workflow]\nroot = "%s"\n' "$WORKFLOW_ROOT"
     if [ -n "${REPO_NAMES[*]-}" ]; then
       printf '\n[repos]\n'
@@ -623,7 +636,6 @@ configure_new_project() {
       printf '\n# Scratch space every agent can write without prompts (ADR 0048).\n[tmp]\ndir = ".tmp"\n'
     fi
     if [ -n "${packages[*]-}" ]; then
-      printf '\n[settings.opencode]\nmodel = "%s"\n' "$WORKFLOW_MODEL"
       write_package_config "${packages[@]}"
     fi
   } >>homonto.toml
@@ -652,12 +664,15 @@ next_steps() {
         printf '  After apply, use /%s for the %s engine.\n' "$bin" "$bin" >&2
       fi
     done
+    if [ "$SETUP_NO" = yes ]; then
+      printf '  After apply, use /no for implementation and review without lifecycle records.\n' >&2
+    fi
     if [ "$SETUP_H" = yes ]; then
       printf '  After apply, /h-* commands provide the standalone h workflow for project tickets and GitHub PRs.\n' >&2
     fi
   elif [ "$INIT_RAN" -eq 1 ]; then
     printf '\nNext steps\n' >&2
-    printf '  Edit homonto.toml (declare MCPs / skills / workflows / engines), then\n' >&2
+    printf '  Edit homonto.toml (choose harnesses, builtin skills, workflows and engines), then\n' >&2
     printf '  run homonto plan and homonto apply.\n' >&2
   else
     printf '\nNext steps\n' >&2

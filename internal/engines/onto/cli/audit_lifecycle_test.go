@@ -438,23 +438,38 @@ func TestAuditExplicitPRCandidateConfirmation(t *testing.T) {
 	if _, err := os.Stat(changeDir); !os.IsNotExist(err) {
 		t.Fatalf("not archived: %v", err)
 	}
-	archive, _, _ := locateArchive(l.ConfigRoot, "review")
-	r, _, _ := integrationrecord.Load(archive, "review")
+	archive, _, err := locateArchive(l.ConfigRoot, "review")
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, ok, err := integrationrecord.Load(archive, "review")
+	if err != nil || !ok || len(r.Repositories) != 1 {
+		t.Fatalf("expected a single archived repository: %+v, %v", r, err)
+	}
 	args := []string{"complete-integration", "review", "--receipt", "pr:https://example.test/pull/1", "--dir", l.ConfigRoot}
 	if _, err := runOnto(t, args...); err == nil || !strings.Contains(err.Error(), "requires --head") {
 		t.Fatalf("URL alone accepted: %v", err)
 	}
 	writeFile(t, filepath.Join(l.Repos["a"], "unverified"), "late source\n")
 	commitAll(t, l.Repos["a"], "late source")
-	head, _ := resolveCommit(l.Repos["a"], "HEAD")
+	head, err := resolveCommit(l.Repos["a"], "HEAD")
+	if err != nil {
+		t.Fatal(err)
+	}
 	if _, err := runOnto(t, append(args, "--head", head)...); err == nil {
 		t.Fatal("unverified PR head accepted")
 	}
 	if out, err := runOnto(t, append(args, "--head", r.Repositories[0].SourceCommit)...); err != nil || !strings.Contains(out, "remote publication is not verified") {
 		t.Fatalf("pinned PR claim: %s %v", out, err)
 	}
-	after, _, err := integrationrecord.Load(archive, "review")
-	if err != nil || after.Repositories[0].PublicationHead != r.Repositories[0].SourceCommit {
+	if _, err := runOnto(t, args...); err != nil {
+		t.Fatalf("replay without --head must reuse the pinned claim: %v", err)
+	}
+	if _, err := runOnto(t, append(args, "--head", head)...); err == nil || !strings.Contains(err.Error(), "cannot replace") {
+		t.Fatalf("replay with a different head: %v", err)
+	}
+	after, ok, err := integrationrecord.Load(archive, "review")
+	if err != nil || !ok || len(after.Repositories) != 1 || after.Repositories[0].PublicationHead != r.Repositories[0].SourceCommit {
 		t.Fatalf("publication claim not pinned: %+v %v", after, err)
 	}
 }

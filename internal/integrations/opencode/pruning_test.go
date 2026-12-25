@@ -8,7 +8,7 @@ import (
 	"github.com/Novirmor/homonto/internal/adapter"
 	"github.com/Novirmor/homonto/internal/config"
 	"github.com/Novirmor/homonto/internal/jsonutil"
-	"github.com/Novirmor/homonto/internal/state"
+	"github.com/Novirmor/homonto/test/statetest"
 	"github.com/tidwall/gjson"
 )
 
@@ -27,7 +27,7 @@ func findChange(cs adapter.ChangeSet, action adapter.Action, key string) *adapte
 func TestOpenCodeRemovedSettingIsPruned(t *testing.T) {
 	home := t.TempDir()
 	a := New(home, t.TempDir())
-	st, _ := state.Load(t.TempDir())
+	st := statetest.Load(t, t.TempDir())
 	c := &config.Config{
 		Settings: config.Settings{OpenCode: map[string]any{"share": "manual"}},
 	}
@@ -73,7 +73,7 @@ func TestOpenCodeRemovedPluginIsRemovedFromArray(t *testing.T) {
 	os.WriteFile(filepath.Join(dir, "opencode.jsonc"), []byte(`{"plugin":["existing"]}`), 0o644)
 
 	a := New(home, t.TempDir())
-	st, _ := state.Load(t.TempDir())
+	st := statetest.Load(t, t.TempDir())
 	c := &config.Config{Plugins: config.Plugins{OpenCode: map[string]config.Plugin{"quota": {Source: "@x/quota"}}}}
 
 	cs, _ := a.Plan(c, st)
@@ -108,7 +108,7 @@ func TestOpenCodeRemovedSkillLinkIsPruned(t *testing.T) {
 	catalogRoot := t.TempDir()
 	os.MkdirAll(filepath.Join(catalogRoot, "foo"), 0o755)
 	a := New(home, t.TempDir()).WithCatalogRoot(catalogRoot)
-	st, _ := state.Load(t.TempDir())
+	st := statetest.Load(t, t.TempDir())
 	c := &config.Config{Skills: map[string]config.Resource{"foo": {Source: "builtin:foo", Scope: "user"}}}
 
 	cs, _ := a.Plan(c, st)
@@ -152,7 +152,7 @@ func TestOpenCodeReleasesOwnSkillLink(t *testing.T) {
 			os.MkdirAll(filepath.Join(content, "commands"), 0o755)
 			os.WriteFile(filepath.Join(content, "commands", "bar.md"), []byte("body\n"), 0o644)
 			a := New(home, content).WithProjectRoot(proj)
-			st, _ := state.Load(t.TempDir())
+			st := statetest.Load(t, t.TempDir())
 			c := cfgWithSkills(scope, "foo")
 			c.Commands = map[string]config.Resource{"bar": {Source: "local:bar", Scope: scope}}
 			cs, _ := a.Plan(c, st)

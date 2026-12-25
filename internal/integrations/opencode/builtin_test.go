@@ -8,7 +8,7 @@ import (
 	"github.com/Novirmor/homonto/internal/adapter"
 	"github.com/Novirmor/homonto/internal/config"
 	"github.com/Novirmor/homonto/internal/secret"
-	"github.com/Novirmor/homonto/internal/state"
+	"github.com/Novirmor/homonto/test/statetest"
 )
 
 func builtinCfg() *config.Config {
@@ -28,7 +28,7 @@ func TestBuiltinSkillLinksToCatalogRoot(t *testing.T) {
 	catalogRoot := t.TempDir()
 	os.MkdirAll(filepath.Join(catalogRoot, "brainstorming"), 0o755)
 	a := New(home, t.TempDir()).WithCatalogRoot(catalogRoot)
-	st, _ := state.Load(t.TempDir())
+	st := statetest.Load(t, t.TempDir())
 
 	cs, err := a.Plan(builtinCfg(), st)
 	if err != nil {
@@ -61,7 +61,7 @@ func TestBuiltinSkillPrunedWhenDeDeclared(t *testing.T) {
 	catalogRoot := t.TempDir()
 	os.MkdirAll(filepath.Join(catalogRoot, "brainstorming"), 0o755)
 	a := New(home, t.TempDir()).WithCatalogRoot(catalogRoot)
-	st, _ := state.Load(t.TempDir())
+	st := statetest.Load(t, t.TempDir())
 	cs, _ := a.Plan(builtinCfg(), st)
 	if err := a.Apply(builtinCfg(), cs, resolver(), st); err != nil {
 		t.Fatalf("apply: %v", err)
@@ -84,7 +84,7 @@ func TestBuiltinSkillConflictNotClobbered(t *testing.T) {
 	catalogRoot := t.TempDir()
 	os.MkdirAll(filepath.Join(catalogRoot, "brainstorming"), 0o755)
 	a := New(home, t.TempDir()).WithCatalogRoot(catalogRoot)
-	st, _ := state.Load(t.TempDir())
+	st := statetest.Load(t, t.TempDir())
 	dst := filepath.Join(home, ".config", "opencode", "skills", "brainstorming")
 	os.MkdirAll(filepath.Dir(dst), 0o755)
 	os.WriteFile(dst, []byte("user file"), 0o644)
@@ -110,7 +110,7 @@ func TestBuiltinCommandLinksToCommandCatalogRoot(t *testing.T) {
 	os.WriteFile(filepath.Join(cmdRoot, "example-command.md"), []byte("body"), 0o644)
 
 	a := New(home, t.TempDir()).WithCommandCatalogRoot(cmdRoot)
-	st, _ := state.Load(t.TempDir())
+	st := statetest.Load(t, t.TempDir())
 	cs, err := a.Plan(builtinCmdCfg(), st)
 	if err != nil {
 		t.Fatalf("plan: %v", err)
@@ -143,7 +143,7 @@ func TestBuiltinCommandPrunedWhenDeDeclared(t *testing.T) {
 	cmdRoot := t.TempDir()
 	os.WriteFile(filepath.Join(cmdRoot, "example-command.md"), []byte("body"), 0o644)
 	a := New(home, t.TempDir()).WithCommandCatalogRoot(cmdRoot)
-	st, _ := state.Load(t.TempDir())
+	st := statetest.Load(t, t.TempDir())
 
 	cs, _ := a.Plan(builtinCmdCfg(), st)
 	if err := a.Apply(builtinCmdCfg(), cs, resolver(), st); err != nil {
@@ -168,7 +168,7 @@ func TestBuiltinCommandConflictNotClobbered(t *testing.T) {
 	cmdRoot := t.TempDir()
 	os.WriteFile(filepath.Join(cmdRoot, "example-command.md"), []byte("body"), 0o644)
 	a := New(home, t.TempDir()).WithCommandCatalogRoot(cmdRoot)
-	st, _ := state.Load(t.TempDir())
+	st := statetest.Load(t, t.TempDir())
 
 	dst := filepath.Join(home, ".config", "opencode", "command", "example-command.md")
 	os.MkdirAll(filepath.Dir(dst), 0o755)
@@ -212,7 +212,7 @@ func TestBuiltinSubagentLinksToSubagentCatalogRoot(t *testing.T) {
 	os.WriteFile(filepath.Join(saRoot, "code-reviewer.md"), []byte("body"), 0o644)
 
 	a := New(home, t.TempDir()).WithSubagentCatalogRoot(saRoot)
-	st, _ := state.Load(t.TempDir())
+	st := statetest.Load(t, t.TempDir())
 	cs, err := a.Plan(builtinSubagentCfg(), st)
 	if err != nil {
 		t.Fatalf("plan: %v", err)
@@ -245,7 +245,7 @@ func TestBuiltinSubagentPrunedWhenDeDeclared(t *testing.T) {
 	saRoot := t.TempDir()
 	os.WriteFile(filepath.Join(saRoot, "code-reviewer.md"), []byte("body"), 0o644)
 	a := New(home, t.TempDir()).WithSubagentCatalogRoot(saRoot)
-	st, _ := state.Load(t.TempDir())
+	st := statetest.Load(t, t.TempDir())
 	cs, _ := a.Plan(builtinSubagentCfg(), st)
 	if err := a.Apply(builtinSubagentCfg(), cs, resolver(), st); err != nil {
 		t.Fatalf("apply: %v", err)
@@ -274,7 +274,7 @@ func TestBuiltinSubagentConflictNotClobbered(t *testing.T) {
 	os.WriteFile(dst, []byte("REAL USER FILE"), 0o644)
 
 	a := New(home, t.TempDir()).WithSubagentCatalogRoot(saRoot)
-	st, _ := state.Load(t.TempDir())
+	st := statetest.Load(t, t.TempDir())
 	cs, _ := a.Plan(builtinSubagentCfg(), st)
 	if err := a.Apply(builtinSubagentCfg(), cs, resolver(), st); err == nil {
 		t.Fatal("expected conflict error, got nil")
@@ -296,7 +296,7 @@ func TestBuiltinSubagentAdoptsExistingLink(t *testing.T) {
 		t.Fatal(err)
 	}
 	a := New(home, t.TempDir()).WithSubagentCatalogRoot(saRoot)
-	st, _ := state.Load(t.TempDir())
+	st := statetest.Load(t, t.TempDir())
 	cs, _ := a.Plan(builtinSubagentCfg(), st)
 	adopted := false
 	for _, c := range cs.Changes {

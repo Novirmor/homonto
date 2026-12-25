@@ -246,11 +246,22 @@ func TestRemoteSubagentGCReclaimsAfterPrune(t *testing.T) {
 	if err := os.WriteFile(cfgPath, []byte(cfg), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	e, _ := Build(context.Background(), cfgPath, home, filepath.Join(repo, "content"))
-	sets, _ := e.Plan()
-	if err := e.Apply(context.Background(), sets); err != nil {
-		t.Fatal(err)
+	apply := func() *Projector {
+		t.Helper()
+		e, err := Build(t.Context(), cfgPath, home, filepath.Join(repo, "content"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		sets, err := e.Plan()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := e.Apply(t.Context(), sets); err != nil {
+			t.Fatal(err)
+		}
+		return e
 	}
+	apply()
 	if !cache.Has(pin) {
 		t.Fatal("pin should be cached after apply")
 	}
@@ -258,11 +269,7 @@ func TestRemoteSubagentGCReclaimsAfterPrune(t *testing.T) {
 	if err := os.WriteFile(cfgPath, []byte(remoteModels), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	e2, _ := Build(context.Background(), cfgPath, home, filepath.Join(repo, "content"))
-	sets2, _ := e2.Plan()
-	if err := e2.Apply(context.Background(), sets2); err != nil {
-		t.Fatal(err)
-	}
+	e2 := apply()
 	// Apply keeps the cache entry (so a revert can roll back). It is reclaimed
 	// only by an explicit GC once no lock entry references it.
 	if !cache.Has(pin) {

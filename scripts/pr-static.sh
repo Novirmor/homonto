@@ -21,6 +21,15 @@ go mod tidy -diff
 step "go vet ./..."
 go vet ./...
 
+# Type-check tests too: cross-building the release binaries skips _test.go.
+host="$(go env GOOS)/$(go env GOARCH)"
+for target in linux darwin windows; do
+  if [[ "$host" != "$target/amd64" ]]; then
+    step "go vet $target/amd64"
+    GOOS="$target" GOARCH=amd64 CGO_ENABLED=0 go vet ./...
+  fi
+done
+
 step "golangci-lint (.golangci.yml)"
 # The version is pinned once, in scripts/gate.sh.
 lint_pin="$(sed -n 's/^GOLANGCI_LINT_VERSION=//p' scripts/gate.sh)"

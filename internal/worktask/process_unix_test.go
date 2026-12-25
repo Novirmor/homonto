@@ -7,20 +7,9 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 )
-
-type checkStartedWriter struct {
-	once  sync.Once
-	start func()
-}
-
-func (w *checkStartedWriter) Write(p []byte) (int, error) {
-	w.once.Do(w.start)
-	return len(p), nil
-}
 
 func TestCheckCancellationStopsDescendants(t *testing.T) {
 	for _, reason := range []string{"cancel", "deadline"} {

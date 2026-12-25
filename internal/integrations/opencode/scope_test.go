@@ -9,7 +9,7 @@ import (
 	"github.com/Novirmor/homonto/internal/adapter"
 	"github.com/Novirmor/homonto/internal/config"
 	"github.com/Novirmor/homonto/internal/resourcepath"
-	"github.com/Novirmor/homonto/internal/state"
+	"github.com/Novirmor/homonto/test/statetest"
 )
 
 // TestProjectScopeLinksUnderProjectRoot: with scope=project, skill links land
@@ -24,7 +24,7 @@ func TestProjectScopeLinksUnderProjectRoot(t *testing.T) {
 	os.MkdirAll(filepath.Join(content, "skills", "onto"), 0o755)
 
 	a := New(home, content).WithProjectRoot(proj)
-	st, _ := state.Load(t.TempDir())
+	st := statetest.Load(t, t.TempDir())
 	c := cfgWithSkills("project", "onto")
 
 	cs, err := a.Plan(c, st)
@@ -67,7 +67,7 @@ func TestScopeSwitchRelocatesLink(t *testing.T) {
 	proj := t.TempDir()
 	content := filepath.Join(proj, "content")
 	os.MkdirAll(filepath.Join(content, "skills", "onto"), 0o755)
-	st, _ := state.Load(t.TempDir())
+	st := statetest.Load(t, t.TempDir())
 
 	// 1. Apply at user scope.
 	aUser := New(home, content).WithProjectRoot(proj)
@@ -121,7 +121,7 @@ func TestRemoveAndSwitchLeavesNoOrphan(t *testing.T) {
 	proj := t.TempDir()
 	catalogRoot := filepath.Join(proj, "catalog")
 	os.MkdirAll(filepath.Join(catalogRoot, "foo"), 0o755)
-	st, _ := state.Load(t.TempDir())
+	st := statetest.Load(t, t.TempDir())
 
 	aU := New(home, t.TempDir()).WithProjectRoot(proj).WithCatalogRoot(catalogRoot)
 	cU := &config.Config{Skills: map[string]config.Resource{"foo": {Source: "builtin:foo", Scope: "user"}}}
@@ -159,7 +159,7 @@ func TestSkillAdoptRebuildsState(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	st, _ := state.Load(t.TempDir()) // empty state — simulates lost state.json
+	st := statetest.Load(t, t.TempDir()) // empty state — simulates lost state.json
 	a := New(home, content)
 	c := cfgWithSkills("user", "foo")
 
@@ -199,7 +199,7 @@ func TestRelocationPruneLeavesForeignFile(t *testing.T) {
 	foreign := filepath.Join(homeSkills, "onto")
 	os.WriteFile(foreign, []byte("mine"), 0o644)
 
-	st, _ := state.Load(t.TempDir())
+	st := statetest.Load(t, t.TempDir())
 	a := New(home, content).WithProjectRoot(proj)
 	c := cfgWithSkills("project", "onto")
 	cs, err := a.Plan(c, st)
@@ -229,7 +229,7 @@ func TestMixedScopesProjectIndependently(t *testing.T) {
 	os.MkdirAll(filepath.Join(content, "skills", "b"), 0o755)
 
 	a := New(home, content).WithProjectRoot(proj)
-	st, _ := state.Load(t.TempDir())
+	st := statetest.Load(t, t.TempDir())
 	c := &config.Config{Skills: map[string]config.Resource{
 		"a": {Source: "local:a", Scope: "user"},
 		"b": {Source: "local:b", Scope: "project"},

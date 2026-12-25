@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/Novirmor/homonto/internal/config"
-	"github.com/Novirmor/homonto/internal/state"
+	"github.com/Novirmor/homonto/test/statetest"
 )
 
 // A disabled plugin recorded in state but already absent on disk (removed out
@@ -31,7 +31,7 @@ func TestDisabledPluginOrphanedStateEntryClears(t *testing.T) {
 	}
 
 	a := New(home, t.TempDir())
-	st, _ := state.Load(t.TempDir())
+	st := statetest.Load(t, t.TempDir())
 	// The orphan precondition: recorded in state, absent from the doc.
 	st.Set("opencode", "plugin.@x/quota", `"@x/quota"`, "hash")
 
@@ -82,7 +82,7 @@ func TestDisabledPluginPresentOnDiskStillRemoved(t *testing.T) {
 	}
 
 	a := New(home, t.TempDir())
-	st, _ := state.Load(t.TempDir())
+	st := statetest.Load(t, t.TempDir())
 	st.Set("opencode", "plugin.@x/quota", `"@x/quota"`, "hash")
 
 	c := &config.Config{

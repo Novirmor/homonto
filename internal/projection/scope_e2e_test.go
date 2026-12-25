@@ -8,7 +8,7 @@ import (
 
 	"github.com/Novirmor/homonto/internal/plan"
 	"github.com/Novirmor/homonto/internal/secret"
-	"github.com/Novirmor/homonto/internal/state"
+	"github.com/Novirmor/homonto/test/statetest"
 )
 
 // TestScopeSwitchStatusReportsPendingNotDrift is the release blocker guard: a
@@ -115,7 +115,7 @@ func TestSkillsOnlyRebuildsLostState(t *testing.T) {
 	if err := e2.Apply(context.Background(), sets2); err != nil {
 		t.Fatal(err)
 	}
-	st, _ := state.Load(filepath.Join(repo, ".homonto"))
+	st := statetest.Load(t, filepath.Join(repo, ".homonto"))
 	if _, ok := st.Get("opencode", "skill.foo"); !ok {
 		t.Fatal("opencode skill.foo not rebuilt into state")
 	}

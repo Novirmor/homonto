@@ -8,7 +8,7 @@ import (
 
 	"github.com/Novirmor/homonto/internal/adapter"
 	"github.com/Novirmor/homonto/internal/secret"
-	"github.com/Novirmor/homonto/internal/state"
+	"github.com/Novirmor/homonto/test/statetest"
 )
 
 // setup returns a root dir holding a content source "foo", and a dst path where
@@ -29,7 +29,7 @@ func setup(t *testing.T) (root, src, dst string) {
 
 func TestProject_CreateWhenAbsent(t *testing.T) {
 	root, src, dst := setup(t)
-	st, _ := state.Load(t.TempDir())
+	st := statetest.Load(t, t.TempDir())
 	links := []Link{{Dst: dst, Src: src, Key: "skill.foo"}}
 	changes, err := Project("claude", links, st, []string{root})
 	if err != nil {
@@ -48,7 +48,7 @@ func TestProject_AdoptCorrectUnrecorded(t *testing.T) {
 	if err := os.Symlink(src, dst); err != nil {
 		t.Fatal(err)
 	}
-	st, _ := state.Load(t.TempDir()) // link on disk, absent from state
+	st := statetest.Load(t, t.TempDir()) // link on disk, absent from state
 	links := []Link{{Dst: dst, Src: src, Key: "skill.foo"}}
 	changes, err := Project("claude", links, st, []string{root})
 	if err != nil {
@@ -61,7 +61,7 @@ func TestProject_AdoptCorrectUnrecorded(t *testing.T) {
 
 func TestProject_PlansNoDeletes(t *testing.T) {
 	root, src, dst := setup(t)
-	st, _ := state.Load(t.TempDir())
+	st := statetest.Load(t, t.TempDir())
 	// A recorded key that is NOT in the desired links must NOT be deleted here.
 	st.Set("claude", "skill.gone", "somewhere -> else", secret.Hash("x"))
 	links := []Link{{Dst: dst, Src: src, Key: "skill.foo"}}
@@ -78,7 +78,7 @@ func TestProject_PlansNoDeletes(t *testing.T) {
 
 func TestApplyLinks_CreatesLinkAndRecords_ThenObserve(t *testing.T) {
 	root, src, dst := setup(t)
-	st, _ := state.Load(t.TempDir())
+	st := statetest.Load(t, t.TempDir())
 	links := []Link{{Dst: dst, Src: src, Key: "skill.foo"}}
 	if err := ApplyLinks("claude", links, st, []string{root}); err != nil {
 		t.Fatal(err)
@@ -100,7 +100,7 @@ func TestApplyLinks_CreatesLinkAndRecords_ThenObserve(t *testing.T) {
 
 func TestApplyState_DeleteRemovesLinkAndState(t *testing.T) {
 	root, src, dst := setup(t)
-	st, _ := state.Load(t.TempDir())
+	st := statetest.Load(t, t.TempDir())
 	if err := os.Symlink(src, dst); err != nil {
 		t.Fatal(err)
 	}
@@ -122,7 +122,7 @@ func TestApplyState_DeleteRemovesLinkAndState(t *testing.T) {
 // install's link, is not this prune's conflict: it stays, and the prune completes.
 func TestApplyState_DeleteLeavesForeignFallbacks(t *testing.T) {
 	root, src, dst := setup(t)
-	st, _ := state.Load(t.TempDir())
+	st := statetest.Load(t, t.TempDir())
 	if err := os.Symlink(src, dst); err != nil {
 		t.Fatal(err)
 	}
@@ -162,7 +162,7 @@ func TestProject_RepairLeavesForeignConflictNamed(t *testing.T) {
 	base := t.TempDir()
 	oldDomain, domain := filepath.Join(base, "old"), filepath.Join(base, "new")
 	var links []Link
-	st, _ := state.Load(t.TempDir())
+	st := statetest.Load(t, t.TempDir())
 	for _, name := range []string{"a", "b", "c", "d"} {
 		src := filepath.Join(domain, "content", name)
 		if err := os.MkdirAll(src, 0o755); err != nil {

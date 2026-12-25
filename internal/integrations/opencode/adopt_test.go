@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/Novirmor/homonto/internal/config"
-	"github.com/Novirmor/homonto/internal/state"
+	"github.com/Novirmor/homonto/test/statetest"
 )
 
 // seedDisk projects c into opencode.jsonc via a throwaway apply against a
@@ -15,7 +15,7 @@ import (
 func seedDisk(t *testing.T, home string, c *config.Config) *Adapter {
 	t.Helper()
 	a := New(home, t.TempDir())
-	seed, _ := state.Load(t.TempDir())
+	seed := statetest.Load(t, t.TempDir())
 	cs0, err := a.Plan(c, seed)
 	if err != nil {
 		t.Fatalf("seed plan: %v", err)
@@ -34,7 +34,7 @@ func TestOpenCodeAdoptSettingRecordsState(t *testing.T) {
 	a := seedDisk(t, home, c)
 
 	// Plan against an EMPTY state: the key is on disk == desired, not recorded.
-	st, _ := state.Load(t.TempDir())
+	st := statetest.Load(t, t.TempDir())
 	cs, err := a.Plan(c, st)
 	if err != nil {
 		t.Fatalf("plan: %v", err)
@@ -61,7 +61,7 @@ func TestOpenCodeAdoptPluginRecordsState(t *testing.T) {
 	c := &config.Config{Plugins: config.Plugins{OpenCode: map[string]config.Plugin{"quota": {Source: "@x/quota"}}}}
 	a := seedDisk(t, home, c)
 
-	st, _ := state.Load(t.TempDir())
+	st := statetest.Load(t, t.TempDir())
 	cs, err := a.Plan(c, st)
 	if err != nil {
 		t.Fatalf("plan: %v", err)
@@ -92,7 +92,7 @@ func TestOpenCodeStaleAppliedRefreshedViaAdopt(t *testing.T) {
 	a := New(home, t.TempDir())
 
 	// 1. Record setting.theme=dark in the real state (Applied = hash of "dark").
-	st, _ := state.Load(t.TempDir())
+	st := statetest.Load(t, t.TempDir())
 	c1 := &config.Config{Settings: config.Settings{OpenCode: map[string]any{"theme": "dark"}}}
 	cs1, err := a.Plan(c1, st)
 	if err != nil {
@@ -105,7 +105,7 @@ func TestOpenCodeStaleAppliedRefreshedViaAdopt(t *testing.T) {
 	// 2. Out-of-band: change the ON-DISK value to "light" WITHOUT touching the
 	//    real state — apply the new desired against a throwaway scratch state that
 	//    shares the same home. Real st keeps Applied = hash("dark").
-	scratch, _ := state.Load(t.TempDir())
+	scratch := statetest.Load(t, t.TempDir())
 	c2 := &config.Config{Settings: config.Settings{OpenCode: map[string]any{"theme": "light"}}}
 	csScratch, err := a.Plan(c2, scratch)
 	if err != nil {
@@ -175,7 +175,7 @@ func TestOpenCodeAdoptedKeysArePruneable(t *testing.T) {
 	}
 	a := seedDisk(t, home, c)
 
-	st, _ := state.Load(t.TempDir())
+	st := statetest.Load(t, t.TempDir())
 	cs, err := a.Plan(c, st)
 	if err != nil {
 		t.Fatalf("plan: %v", err)
@@ -209,7 +209,7 @@ func TestOpenCodeAdoptDoesNotDropDiskValue(t *testing.T) {
 	cfg := filepath.Join(home, ".config", "opencode", "opencode.jsonc")
 	before, _ := os.ReadFile(cfg)
 
-	st, _ := state.Load(t.TempDir())
+	st := statetest.Load(t, t.TempDir())
 	cs, _ := a.Plan(c, st)
 	if err := a.Apply(c, cs, noSecret(), st); err != nil {
 		t.Fatalf("apply: %v", err)

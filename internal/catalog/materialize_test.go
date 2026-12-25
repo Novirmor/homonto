@@ -31,11 +31,17 @@ demo-cmd = "commands/demo-cmd.md"
 	}
 }
 
-func TestMaterializeWritesNestedContent(t *testing.T) {
+func materializeCatalog(t *testing.T) *Catalog {
+	t.Helper()
 	c, err := Load(matFS())
 	if err != nil {
-		t.Fatalf("load: %v", err)
+		t.Fatal(err)
 	}
+	return c
+}
+
+func TestMaterializeWritesNestedContent(t *testing.T) {
+	c := materializeCatalog(t)
 	dst := t.TempDir()
 	if err := c.Materialize(dst, []string{"brainstorming"}, "none", "none", "", nil); err != nil {
 		t.Fatalf("materialize: %v", err)
@@ -49,14 +55,15 @@ func TestMaterializeWritesNestedContent(t *testing.T) {
 }
 
 func TestMaterializeRemovesStaleOnUpgrade(t *testing.T) {
-	c, err := Load(matFS())
-	if err != nil {
-		t.Fatalf("load: %v", err)
-	}
+	c := materializeCatalog(t)
 	dst := t.TempDir()
 	// Pre-seed a stale file that the new content does not include.
-	os.MkdirAll(filepath.Join(dst, "brainstorming"), 0o755)
-	os.WriteFile(filepath.Join(dst, "brainstorming", "STALE.md"), []byte("old"), 0o644)
+	if err := os.MkdirAll(filepath.Join(dst, "brainstorming"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dst, "brainstorming", "STALE.md"), []byte("old"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 
 	if err := c.Materialize(dst, []string{"brainstorming"}, "none", "none", "", nil); err != nil {
 		t.Fatalf("materialize: %v", err)
@@ -67,17 +74,14 @@ func TestMaterializeRemovesStaleOnUpgrade(t *testing.T) {
 }
 
 func TestMaterializeUnknownSkillErrors(t *testing.T) {
-	c, _ := Load(matFS())
+	c := materializeCatalog(t)
 	if err := c.Materialize(t.TempDir(), []string{"nope"}, "none", "none", "", nil); err == nil {
 		t.Fatal("expected error for unknown skill")
 	}
 }
 
 func TestMaterializeCommandsWritesFile(t *testing.T) {
-	c, err := Load(matFS())
-	if err != nil {
-		t.Fatalf("load: %v", err)
-	}
+	c := materializeCatalog(t)
 	dst := t.TempDir()
 	if err := c.MaterializeCommands(dst, []string{"demo-cmd"}); err != nil {
 		t.Fatalf("materialize commands: %v", err)
@@ -88,7 +92,7 @@ func TestMaterializeCommandsWritesFile(t *testing.T) {
 }
 
 func TestMaterializeCommandsOverwrites(t *testing.T) {
-	c, _ := Load(matFS())
+	c := materializeCatalog(t)
 	dst := t.TempDir()
 	os.WriteFile(filepath.Join(dst, "demo-cmd.md"), []byte("STALE"), 0o644)
 	if err := c.MaterializeCommands(dst, []string{"demo-cmd"}); err != nil {
@@ -100,7 +104,7 @@ func TestMaterializeCommandsOverwrites(t *testing.T) {
 }
 
 func TestMaterializeCommandsUnknownErrors(t *testing.T) {
-	c, _ := Load(matFS())
+	c := materializeCatalog(t)
 	if err := c.MaterializeCommands(t.TempDir(), []string{"nope"}); err == nil {
 		t.Fatal("expected error for unknown command")
 	}

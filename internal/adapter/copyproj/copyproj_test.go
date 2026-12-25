@@ -7,6 +7,7 @@ import (
 
 	"github.com/Novirmor/homonto/internal/copyfile"
 	"github.com/Novirmor/homonto/internal/state"
+	"github.com/Novirmor/homonto/test/statetest"
 )
 
 func TestName(t *testing.T) {
@@ -17,7 +18,7 @@ func TestName(t *testing.T) {
 
 func TestPlan_CreateWhenAbsent(t *testing.T) {
 	dir := t.TempDir()
-	st, _ := state.Load(t.TempDir())
+	st := statetest.Load(t, t.TempDir())
 	dst := filepath.Join(dir, "foo.md")
 	desired := map[string][]byte{dst: []byte("hello")}
 	ops, err := Plan("claude", desired, st)
@@ -31,7 +32,7 @@ func TestPlan_CreateWhenAbsent(t *testing.T) {
 
 func TestApply_CreatesFileAndRecordsState(t *testing.T) {
 	dir := t.TempDir()
-	st, _ := state.Load(t.TempDir())
+	st := statetest.Load(t, t.TempDir())
 	dst := filepath.Join(dir, "foo.md")
 	desired := map[string][]byte{dst: []byte("hello")}
 	if err := Apply("claude", desired, st, []string{dir}); err != nil {
@@ -49,7 +50,7 @@ func TestApply_CreatesFileAndRecordsState(t *testing.T) {
 
 func TestApply_ConflictAbortsKeyedByTool(t *testing.T) {
 	dir := t.TempDir()
-	st, _ := state.Load(t.TempDir())
+	st := statetest.Load(t, t.TempDir())
 	dst := filepath.Join(dir, "foo.md")
 	// A foreign (unmanaged) file at dst → conflict.
 	if err := os.WriteFile(dst, []byte("user's own"), 0o644); err != nil {
@@ -71,7 +72,7 @@ func TestApply_ConflictAbortsKeyedByTool(t *testing.T) {
 
 func TestApply_LocalEditBackedUpBeforeOverwrite(t *testing.T) {
 	dir := t.TempDir()
-	st, _ := state.Load(t.TempDir())
+	st := statetest.Load(t, t.TempDir())
 	dst := filepath.Join(dir, "foo.md")
 	// Recorded ours with base "v1", but on-disk edited to "edited".
 	if err := os.WriteFile(dst, []byte("edited"), 0o644); err != nil {

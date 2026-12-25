@@ -68,11 +68,11 @@ If you see a release number, you're ready to
 
 The `matching=homonto_` filter picks the `homonto_…` archive out of the
 release's three archives. `-g` writes your global config
-(`~/.config/mise/config.toml`). For example, with release v0.41.1:
+(`~/.config/mise/config.toml`). For example, with release v0.42.0:
 
 ```toml
 [tools]
-"github:Novirmor/homonto" = { version = "0.41.1", matching = "homonto_" }
+"github:Novirmor/homonto" = { version = "0.42.0", matching = "homonto_" }
 ```
 
 Without `-g`, the same entry goes into the current directory's `mise.toml`,
@@ -148,15 +148,15 @@ keep the [three aliases](#homonto-onto-and-to-together) and replace `[tools]`:
 
 ```toml
 [tools]
-homonto = { version = "0.41.1", matching_regex = "^homonto_" }
-onto    = { version = "0.41.1", matching_regex = "^onto_" }
-to      = { version = "0.41.1", matching_regex = "^to_" }
+homonto = { version = "0.42.0", matching_regex = "^homonto_" }
+onto    = { version = "0.42.0", matching_regex = "^onto_" }
+to      = { version = "0.42.0", matching_regex = "^to_" }
 ```
 
 Single-binary form:
 
 ```sh
-mise use -g 'github:Novirmor/homonto[matching=homonto_]@0.41.1'
+mise use -g 'github:Novirmor/homonto[matching=homonto_]@0.42.0'
 ```
 
 List published versions:
@@ -268,7 +268,7 @@ and architecture for your machine before you start.
 ```sh
 (
 set -e
-TAG=v0.41.1
+TAG=v0.42.0
 OS=linux    # linux | darwin
 ARCH=amd64  # amd64 | arm64
 BASE=https://github.com/Novirmor/homonto/releases/download/$TAG
@@ -295,7 +295,7 @@ export PATH="$HOME/.local/bin:$PATH"
 
 ```powershell
 $ErrorActionPreference = 'Stop'
-$tag = 'v0.41.1'
+$tag = 'v0.42.0'
 $arch = 'amd64'  # amd64 | arm64
 $base = "https://github.com/Novirmor/homonto/releases/download/$tag"
 $dest = "$HOME\.local\bin"
@@ -370,15 +370,15 @@ instead: `go build -o ./bin/homonto .`.
 ## Verify
 
 Run the version command for each binary you installed. The numbers should
-match. For example, with all three binaries pinned to v0.41.1:
+match. For example, with all three binaries pinned to v0.42.0:
 
 ```console
 $ homonto version
-homonto v0.41.1
+homonto v0.42.0
 $ onto version
-onto v0.41.1
+onto v0.42.0
 $ to version
-to v0.41.1
+to v0.42.0
 ```
 
 `homonto --version`, `onto --version`, and `to --version` work too.

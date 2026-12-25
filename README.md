@@ -16,7 +16,7 @@ record of the checks. If you switch sessions, use `to status` in a terminal
 to find the task and pick up the plan.
 
 **[Install](#install)** · **[Try one command](docs/guides/getting-started.md)** ·
-**[Choose a workflow](#choose-a-workflow)** · **[Browse the docs](docs/guides/README.md)** · **[Glossary](docs/guides/glossary.md)**
+**[Choose a workflow](#choose-a-workflow)** · **[Browse the docs](https://novirmor.github.io/homonto/)** · **[Glossary](docs/guides/glossary.md)**
 
 ## Install
 
@@ -74,7 +74,7 @@ session in the repository and try the `/to` request above.
 standalone `h` need just `homonto`. To implement a ticket with
 `/h-resolve-ticket`, install an engine alongside `h`. To investigate a
 failure before changing code, see [root cause analysis with `/h-rca`](docs/guides/h-workflow.md#root-cause-analysis)
-(available on `main` after v0.41.1).
+(available since v0.42.0).
 
 [Compare `to` and `onto` by hand](docs/guides/compare-engines.md) or
 [see how the coordinator assigns work](docs/guides/workflows.md#who-does-what).

@@ -33,7 +33,7 @@ globalThis.fetch = async (url, options) => {
   const target = new URL(url)
   requests.push({ target, options })
   assert.equal(target.origin, expectedOrigin)
-  assert.equal(options.headers.authorization, "Basic " + Buffer.from("opencode:sandbox").toString("base64"))
+  assert.equal(options.headers.authorization, `Basic ${Buffer.from("opencode:sandbox").toString("base64")}`)
   assert.equal(options.redirect, "error")
   assert.equal(options.signal.aborted, false)
   const intercepted = intercept?.(target, options)
@@ -57,7 +57,7 @@ globalThis.fetch = async (url, options) => {
     replies.push({ requestID: target.pathname.split("/").at(-2), ...JSON.parse(options.body) })
     return reply(undefined, 204)
   }
-  throw new Error("unexpected OpenCode request: " + target.pathname)
+  throw new Error(`unexpected OpenCode request: ${target.pathname}`)
 }
 function authorization() {
   let listener

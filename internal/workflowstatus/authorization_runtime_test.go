@@ -9,17 +9,26 @@ import (
 )
 
 func TestWorkflowAuthorizationV2(t *testing.T) {
+	runWorkflowNode(t, "authorization-runtime.mjs", "authorization.ts")
+}
+
+func TestWorkflowRelayIsolatesPermissionRepliesAcrossRestart(t *testing.T) {
+	runWorkflowNode(t, "relay-runtime.mjs", "runtime.ts")
+}
+
+func runWorkflowNode(t *testing.T, script, module string) {
+	t.Helper()
 	if _, err := exec.LookPath("node"); err != nil {
 		t.Skip("Node unavailable; V2 permission authorization contract not run")
 	}
-	source, err := filepath.Abs("../../catalog/integrations/opencode/plugins/homonto-workflow/authorization.ts")
+	source, err := filepath.Abs(filepath.Join("../../catalog/integrations/opencode/plugins/homonto-workflow", module))
 	if err != nil {
 		t.Fatal(err)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "node", "testdata/authorization-runtime.mjs", source)
+	cmd := exec.CommandContext(ctx, "node", filepath.Join("testdata", script), source)
 	if out, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("V2 workflow authorization runtime: %v\n%s", err, out)
+		t.Fatalf("%s: %v\n%s", script, err, out)
 	}
 }

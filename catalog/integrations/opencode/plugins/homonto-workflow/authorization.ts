@@ -66,7 +66,7 @@ async function service(ctx: Context, signal: AbortSignal) {
   if (url.hostname === "[::]") url.hostname = "[::1]"
   const password = "password" in value ? value.password : undefined
   const authorization = typeof password === "string"
-    ? "Basic " + Buffer.from("opencode:" + password).toString("base64") : undefined
+    ? `Basic ${Buffer.from(`opencode:${password}`).toString("base64")}` : undefined
   const headers = { ...(authorization ? { authorization } : {}), "content-type": "application/json" }
   async function request(path: string, body?: unknown, requestSignal: AbortSignal = signal) {
     const timeout = AbortSignal.timeout(5_000)
@@ -147,7 +147,7 @@ export function createAuthorization(ctx: Context, token: string) {
           typeof identity.output !== "object" || !("token" in identity.output) || identity.output.token !== token) {
         throw failure("service_binding_mismatch", "OpenCode service does not host this workflow plugin; restart OpenCode in the selected workspace")
       }
-      const id = "per_" + randomUUID()
+      const id = `per_${randomUUID()}`
       if (pending.size >= 4096) throw failure("permission_capacity", "permission request capacity reached; finish pending permission requests before retrying")
       let resolve!: (value: string) => void
       const answer = new Promise<string>(done => { resolve = done })

@@ -130,7 +130,11 @@ The `release` workflow then:
   (`.zip` for Windows), each with `LICENSE` and `README.md`;
 - writes one `SHA256SUMS` over all 18 archives;
 - creates the GitHub release from `docs/release-notes.md` plus generated
-  notes, with every asset attached.
+  notes, with every asset attached;
+- for stable versions with Pages enabled, dispatches **Documentation** on
+  `main` after publication. Check the version menu on the
+  [documentation site](https://novirmor.github.io/homonto/). If the refresh
+  fails, rerun **Documentation** on `main` without retagging.
 
 ## 5. Post-tag smoke
 

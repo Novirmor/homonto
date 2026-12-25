@@ -8,8 +8,7 @@ on:
     tags:
       - "v*"
 
-# Least-privilege: only the release job needs to write releases; everything
-# else is read-only.
+# Only the release job writes releases. The refresh job only dispatches Pages.
 permissions:
   contents: read
 
@@ -71,3 +70,18 @@ jobs:
             --generate-notes \
             $prerelease \
             dist/*.tar.gz dist/*.zip dist/SHA256SUMS
+
+  refresh-docs:
+    needs: release
+    if: github.event.repository.has_pages && !contains(github.ref_name, '-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      # Releases created by GITHUB_TOKEN don't trigger release:published.
+      # Dispatch from main so the development edition never uses a tag checkout.
+      - name: Rebuild documentation with the new stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run docs.yml --repo "$GITHUB_REPOSITORY" --ref main

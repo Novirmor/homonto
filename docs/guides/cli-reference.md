@@ -1,14 +1,16 @@
 # homonto CLI reference
 
-Every `homonto` command and flag. Workflow binaries: [onto](onto-reference.md),
-[to](to-reference.md).
+Run `homonto help <command>` for the flags in your installed version.
+For task and change records, see the [to](to-reference.md) and
+[onto](onto-reference.md) CLI references.
 
 ## Global behavior
 
 - `--config <path>` (default `homonto.toml`) selects the config for every
   config-driven command. `init` takes a directory argument instead.
-- Human output goes to **stderr**. JSON from `--json` / `--output json` and
-  workspace-task output goes to stdout. Use `2>&1` to capture everything.
+- Human-readable diagnostics go to **stderr**. Read JSON, workspace task
+  output and the `final-skeptic` policy from **stdout**. For examples, see
+  [scripting](troubleshooting.md#scripting).
 - Exit `0` on success, non-zero on error, unless `--exit-code` is noted.
 - `-v`, `--version` print the version.
 
@@ -16,10 +18,11 @@ Every `homonto` command and flag. Workflow binaries: [onto](onto-reference.md),
 |---|---|
 | [`init [dir]`](#homonto-init) | Scaffold a config directory |
 | [`plan`](#homonto-plan) | Show what apply would change |
-| [`apply`](#homonto-apply) | Project the config |
+| [`apply`](#homonto-apply) | Install, change or remove files and settings |
 | [`status`](#homonto-status) | Drift and pending changes |
 | [`doctor`](#homonto-doctor) | Environment health |
 | [`explain`](#homonto-explain) | Why a managed resource exists |
+| [`final-skeptic`](#homonto-final-skeptic) | Read the final review policy for one engine |
 | [`update`](#homonto-update) | Bring catalog content to this binary's version |
 | [`snapshot`](#homonto-snapshot) | Undo or recover snapshot applies |
 | [`permissions suggest`](#homonto-permissions-suggest) | Render `bash_allow_add` entries |
@@ -28,7 +31,7 @@ Every `homonto` command and flag. Workflow binaries: [onto](onto-reference.md),
 | [`workspace`](#homonto-workspace) | Records layout, checkpoints, tasks |
 | [`worktree`](#homonto-worktree) | Registered per-change worktrees |
 | [`tmp clean`](#homonto-tmp-clean) | Empty scratch that belongs to no active change |
-| `version`, `completion <shell>` | Version; shell completion |
+| `version`, [`completion <shell>`](#homonto-completion) | Version; shell completion |
 
 ## `homonto init`
 
@@ -47,6 +50,13 @@ creates `homonto/skills/`.
 
 ## `homonto plan`
 
+| Symbol | Effect of the next apply |
+|---|---|
+| `+` | Create the resource. |
+| `~` | Update the resource. |
+| `-` | Remove the resource. |
+| `>` | Stop managing the resource and leave it on disk. |
+
 | Flag | Effect |
 |---|---|
 | `--output text\|json` | Format (default `text`). |
@@ -64,9 +74,22 @@ $ homonto plan --output json
   "repos": [],
   "warnings": []
 }
-
-$ homonto plan --exit-code >/dev/null 2>&1 || echo "apply pending"
 ```
+
+For scripts, distinguish a pending apply from a command error:
+
+```sh
+result=0
+homonto plan --exit-code || result=$?
+case "$result" in
+  0) echo "Up to date" ;;
+  2) echo "Apply pending" ;;
+  *) exit "$result" ;;
+esac
+```
+
+In CI, [restore the local catalog](examples.md#20-ci-drift-check) before
+expecting a clean plan.
 
 Writes nothing, resolves no secrets. With `[repos]`, lists the declared
 repositories first and shows repo-tagged resources under `opencode@<alias>`.
@@ -142,6 +165,17 @@ skill         handoff              direct scope=project source=builtin:handoff
     dst: …/notes/.opencode/skills/handoff
     last: create (13f87c95, declare at 2026-10-29T14:38:10Z)
 ```
+
+## `homonto final-skeptic`
+
+```text
+homonto final-skeptic [to|onto|no]
+```
+
+Print the configured final review policy to stdout. Omitting the engine
+selects `to`. With no override, expect `one` for `to`, `two` for `onto`
+and `off` for `no`. An [engine-specific setting](configuration.md#workflow-records--workflow)
+takes precedence over the shared value.
 
 ## `homonto update`
 

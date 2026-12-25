@@ -1,28 +1,48 @@
 # Installation
 
-homonto ships three binaries from one repository and one release:
+For the [first tutorial](getting-started.md), install
+[just `homonto` with mise](#just-homonto). If your repository already
+contains `homonto.toml`, [join the existing project](#join-an-existing-project).
 
-| Binary | You need it when |
+## Choose what to install
+
+| What you'll use | Binaries to put on `PATH` |
 |---|---|
-| `homonto` | Always. It installs the config and runs the workflow tools for OpenCode 2, Claude Code and experimental Antigravity. |
-| `onto` | You declare `[engines.onto]` (the evidence-gated workflow). |
-| `to` | You declare `[engines.to]` (the minimal workflow). |
+| Standalone commands, `/no`, planning or PR review with `h` | `homonto` |
+| `/to` for resumable tasks | [`homonto`, `to`](#homonto-and-to) |
+| `/onto` for reviewed proposals and verification records | `homonto`, `onto` |
+| Both engines or the [engine comparison tutorial](compare-engines.md) | `homonto`, `to`, `onto` |
 
-The `no` engine and the `h` workflow have no binary of their own.
+For `/h-resolve-ticket`, include the binary your chosen engine needs.
+Install the same release of each binary.
 
-Every tagged release attaches one archive per binary per platform
-(`<binary>_<tag>_<os>_<arch>.tar.gz`, `.zip` on Windows) for Linux, macOS, and
-Windows on amd64 and arm64, plus one `SHA256SUMS` file covering all of them.
+## Choose one installation method
 
-Pick one installation method:
+| If you want to… | Use |
+|---|---|
+| Manage versions on your machine or pin them for a team | [mise](#mise-recommended) |
+| Answer setup questions and generate `homonto.toml` | [Interactive Bash installer](#interactive-installer) on Linux or macOS |
+| Download and verify the binaries yourself | [Linux and macOS](#linux-and-macos) or [Windows PowerShell](#windows-powershell) |
+| Build from source | [Go toolchain](#go-install) |
 
-- [mise](#mise-recommended) — recommended; manages versions and PATH for you.
-- [Interactive installer](#interactive-installer) — Linux/macOS, no extra tools.
-- [Release archives](#release-archives) — download and verify by hand.
-- [Go toolchain](#go-install) — build from source.
+After installing, [check the versions](#verify). To change an existing
+installation, see [upgrade](#upgrade) or [uninstall](#uninstall).
 
-After any of them, [verify the install](#verify) and run
-[first steps](getting-started.md).
+## Join an existing project
+
+1. Open a terminal in the directory containing the team's `homonto.toml`.
+   If the team pins homonto in `mise.toml`, review that file and run
+   `mise install`. Otherwise [choose the binaries](#choose-what-to-install)
+   for the engines in the config.
+2. Check `homonto version` and run `homonto plan`. Review any global settings,
+   especially `[settings.opencode]`, before continuing.
+3. Run `homonto apply` and confirm. Git may have restored links without
+   their targets. This step builds the local catalog in `.homonto/`.
+4. Run `homonto status`. Expect `No drift.` Start a new assistant session
+   in the project so it can load the commands.
+
+If you see missing commands or broken links, [check the installation and
+the last apply](troubleshooting.md#applying).
 
 ## mise (recommended)
 
@@ -42,6 +62,9 @@ on PATH.
 mise use -g 'github:Novirmor/homonto[matching=homonto_]@latest'
 homonto version            # or: mise exec -- homonto version
 ```
+
+If you see a release number, you're ready to
+[install a command](getting-started.md).
 
 The `matching=homonto_` filter picks the `homonto_…` archive out of the
 release's three archives. `-g` writes your global config
@@ -90,7 +113,10 @@ unanchored filter could select the wrong archive. Why the aliases matter: they
 give each binary its own install directory; three options on one
 `github:Novirmor/homonto` key would not.
 
-Keep only the binaries you use. A project that only uses the `to` engine:
+### homonto and to
+
+For a project that uses `/to`, put this in `mise.toml` instead of the
+three-binary example:
 
 ```toml
 [tool_alias]
@@ -105,12 +131,20 @@ to      = { version = "latest", matching_regex = "^to_" }
 If you previously used the single-binary entry, delete its
 `"github:Novirmor/homonto"` line when you switch to the aliases.
 
+```sh
+mise install
+homonto version
+to version
+```
+
+Check that both report the same release, then [configure `to`](../../README.md#quick-start).
+
 ### Pin a version
 
 mise versions drop the tag's leading `v`. Pin all binaries to the same
 release — a workflow binary and the homonto that installed its skills should
-match (`onto doctor` and `to doctor` report skew). Keep the `[tool_alias]`
-section above and replace `[tools]`:
+match (`onto doctor` and `to doctor` report skew). For all three binaries,
+keep the [three aliases](#homonto-onto-and-to-together) and replace `[tools]`:
 
 ```toml
 [tools]
@@ -223,8 +257,11 @@ directory when you enable any package.
 
 ## Release archives
 
-Each archive contains the binary, `LICENSE`, and `README.md`. Run the
-commands in an empty download directory. Choose the same tag for all three.
+Each [release](https://github.com/Novirmor/homonto/releases) includes one
+archive per binary for Linux, macOS and Windows on amd64 and arm64, plus a
+shared `SHA256SUMS`. Each archive contains the binary, `LICENSE`, and
+`README.md`. Run the commands in an empty download directory. Set the OS
+and architecture for your machine before you start.
 
 ### Linux and macOS
 
@@ -332,6 +369,9 @@ instead: `go build -o ./bin/homonto .`.
 
 ## Verify
 
+Run the version command for each binary you installed. The numbers should
+match. For example, with all three binaries pinned to v0.41.1:
+
 ```console
 $ homonto version
 homonto v0.41.1
@@ -365,7 +405,6 @@ to completion fish      > ~/.config/fish/completions/to.fish
 
 ## Next
 
-- [Getting started](getting-started.md) — your first `homonto.toml`, plan,
-  apply, and workflow.
-- [Troubleshooting](troubleshooting.md#installing) — PATH, checksum, and
-  version problems.
+- [Install one command](getting-started.md) in a test repository.
+- [Configure `to` in your project](../../README.md#quick-start).
+- [Fix PATH, checksum and version problems](troubleshooting.md#installing).

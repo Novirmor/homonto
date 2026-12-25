@@ -1,71 +1,77 @@
 # homonto documentation
 
-## Start here
+Use `homonto.toml` to choose commands, skills and workflows for a project.
+Run `homonto plan` to preview changes and `homonto apply` to install them.
+In these guides, **harness** means the coding assistant that loads those files.
 
-| What do you want to do? | Start with |
+**New here?** [Install the CLI](installation.md#just-homonto), then
+[add your first command](getting-started.md). If a teammate already
+committed `homonto.toml`, [start from their checkout](installation.md#join-an-existing-project).
+
+## Learn by doing
+
+| Tutorial | What you'll see | What you need |
+|---|---|---|
+| [Install and remove `/handoff`](getting-started.md) | How a TOML entry becomes a command and how to undo it | Git, `homonto` |
+| [Move a task from `to` to `onto`](compare-engines.md) | Where your plan goes and why a missing review blocks progress | Git, `homonto`, `to`, `onto` |
+
+Both use disposable repositories. You can finish them in a terminal
+without sending a request to a model.
+
+## Set up your assistant
+
+| I use… | Start here | Check the integration |
+|---|---|---|
+| OpenCode 2 | [Configure `to` and its models](examples.md#5-solo-developer-on-to) | [Version and background service](opencode.md#opencode-version) |
+| Claude Code | [Enable Claude Code](claude-code.md#turn-it-on) | [Trust the project and load hooks](claude-code.md#trust-the-config-root) |
+| Antigravity (experimental) | [Start with the session model](antigravity.md#quick-start) | [Plugin files and hooks](antigravity.md#what-gets-projected) |
+
+For guided setup on Linux and macOS, use the [interactive installer](installation.md#interactive-installer).
+For Windows, see [PowerShell installation](installation.md#windows-powershell).
+
+## Get work done
+
+| I want to… | Follow this guide |
 |---|---|
-| Explore a design without changing code | [Install `h` and try `/h-grill`](h-workflow.md#install) |
-| Turn a spec into tickets | [From a decision to a reviewed change](h-workflow.md#from-a-decision-to-a-reviewed-change) |
-| Implement an existing ticket | [`/h-resolve-ticket`](h-workflow.md#ticket-and-pr-commands) |
-| Ask for a second opinion | [Consult a domain expert](experts.md) |
-| Upgrade from v0.38.x | [Update binaries and workspaces](installation.md#upgrading-to-v0390) · [Rename shortcuts](h-workflow.md#upgrading-from-v038x) |
+| Decide how much of a record to keep | [Compare workflows on the same project](workflows.md#which-path-fits-this-change) |
+| Make a small edit and review it in one session | [Use `/no`](no-workflow.md) |
+| Keep a plan and resume later | [Use `/to`](to-workflow.md) |
+| Review a design and verify each scenario | [Use `/onto`](onto-workflow.md) |
+| Explore a design, write a spec and split it into tickets | [Plan with `h`](h-workflow.md#planning) |
+| Implement a ticket or review a GitHub PR | [Ticket and PR commands](h-workflow.md#ticket-and-pr-commands) |
+| Ask for architecture, UI, database or security advice | [Consult a domain expert](experts.md#install-and-use) |
+| Teach agents project terminology and ticket conventions | [Add project context](project-context.md) |
+| Work across repositories | [Choose a workspace layout](workspaces.md#choose-a-layout) |
+| Archive abandoned work or remove finished worktrees | [Clean up workflow records](workflow-cleanup.md) |
 
-For a first installation, follow these guides in order:
+## Maintain a project
 
-1. [Installation](installation.md) — mise (recommended), the installer,
-   release archives, or Go.
-2. [Getting started](getting-started.md) — install `onto` and `to` on
-   OpenCode 2, [start with Claude Code](claude-code.md#turn-it-on), or
-   [try experimental Antigravity](antigravity.md#quick-start).
-3. [Concepts](concepts.md) — the mental model and a glossary.
-4. [Examples](examples.md) — configs and command sessions.
+- [Choose models and permissions](subagents.md) · [Share model settings between engines](configuration.md#engine-role-defaults)
+- [Reference secrets](secrets.md) · [Pin a remote source](remote-sources.md)
+- [Pin binaries for a team](examples.md#19-pinning-tools-with-mise-in-the-project) · [Check a fresh clone in CI](examples.md#20-ci-drift-check)
+- [Upgrade the CLI and installed content](installation.md#upgrade) · [Migrate from v0.38.x](installation.md#upgrading-to-v0390)
+- [Undo an apply](projection-and-state.md#snapshots-undoable-applies) · [Diagnose a problem](troubleshooting.md)
 
-## Configure
+## Look up a command or setting
 
-| Guide | Covers |
+| Reference | Use it to find… |
 |---|---|
-| [Configuration](configuration.md) | Every `homonto.toml` table and field |
-| [Catalog](catalog.md) | Every package, skill, command, agent, and plugin — and what it's for |
-| [Project context](project-context.md) | Optional user-owned domain, issue-tracker, and triage context for portable skills |
-| [Domain experts](experts.md) | Standalone advice, domain review, managed packages and native agent references |
-| [Subagents and permissions](subagents.md) | Agent files, model blocks, permission rendering, what shipped agents may do |
-| [Secrets](secrets.md) | `${pass:…}` and `${ENV}` references |
-| [Projection and state](projection-and-state.md) | How apply writes, drift vs. pending, adoption, pruning, snapshots |
-| [Remote sources](remote-sources.md) | Pinned, verified `remote:` installs |
-| [OpenCode 2](opencode.md) | Workflow plugin, background service, status panel, GitHub drafts and terminal settings |
-| [Claude Code](claude-code.md) | Project trust, hooks, MCP server, status line and permissions |
-| [Antigravity (experimental)](antigravity.md) | Set up `agy`, choose worker models and effort, check the plugin and hooks |
+| [homonto CLI](cli-reference.md) | Config, installation, snapshots and workspace commands |
+| [to CLI](to-reference.md) | Task state, verification and promotion |
+| [onto CLI](onto-reference.md) | Phase gates, evidence and integration |
+| [Configuration](configuration.md) | `homonto.toml` tables, fields and defaults |
+| [Catalog](catalog.md) | Built-in skills, commands, agents and plugins |
+| [Examples](examples.md) | Complete configurations and command sessions by task |
 
-## Work
+## Understand how it works
 
-| Guide | Covers |
-|---|---|
-| [Workflows](workflows.md) | Choosing onto / to / no / h, routing, and the behavior they share |
-| [onto workflow](onto-workflow.md) | The evidence-gated lifecycle, phase by phase |
-| [to workflow](to-workflow.md) | The minimal plan → do → done loop |
-| [no engine](no-workflow.md) | Implement and review without records |
-| [h workflow](h-workflow.md) | Project tickets, local delivery and GitHub PRs |
-| [Workspaces](workspaces.md) | Several repositories, worktrees, managed records, workspace tasks |
-| [Cleaning up terminal workflows](workflow-cleanup.md) | Archive abandoned records and remove finished worktrees safely |
-| [Principles](principles.md) | YAGNI and KISS as the skills apply them |
+- [Concepts and glossary](concepts.md): packages, scope, sources and ownership.
+- [Projection and state](projection-and-state.md): which files change, what Git tracks and how homonto detects drift.
+- [Workflow roles](workflows.md#who-does-what): what the coordinator, implementers and reviewers can do.
+- [Design principles](principles.md) and [the design of `to`](../to-framework-design.md).
 
-## Look up
+## Contribute to homonto
 
-| Reference | Covers |
-|---|---|
-| [homonto CLI](cli-reference.md) | Every `homonto` command and flag |
-| [onto CLI](onto-reference.md) | Every `onto` command and gate |
-| [to CLI](to-reference.md) | Every `to` command |
-| [Troubleshooting](troubleshooting.md) | Symptoms and fixes |
-
-## Beyond the guides
-
-- [`../adr/`](../adr/) — architecture decision records: why things are the
-  way they are.
-- [`../to-framework-design.md`](../to-framework-design.md) — the design
-  interview behind `to`.
-- [`../release-checklist.md`](../release-checklist.md) — how releases are
-  cut.
-- [`../../CHANGELOG.md`](../../CHANGELOG.md) — release history.
-- [`../../AGENTS.md`](../../AGENTS.md) and [`../agents/`](../agents/) —
-  developing homonto itself.
+[Developer instructions](../../AGENTS.md) · [Development guides](../agents/) ·
+[Architecture decisions](../adr/) · [Release checklist](../release-checklist.md) ·
+[Changelog](../../CHANGELOG.md)

@@ -12,8 +12,9 @@ them. You can include `antigravity` alongside `opencode` and `claude` in
 
 ## Quick start
 
-In a Git repository, save this as `homonto.toml` to run `to` with the
-session model:
+Install [homonto and to](installation.md#homonto-and-to). In a new Git
+repository, run `homonto init` and put this in `homonto.toml` to use
+the session model:
 
 ```toml
 harnesses = ["antigravity"]
@@ -28,12 +29,16 @@ From the repository root:
 ```sh
 homonto plan
 homonto apply
+homonto status
 agy plugin validate .agents/plugins/homonto --json
-agy
 ```
 
-In the session, use `/hooks` to check that homonto's hooks loaded. For a
-first read-only task, try:
+Confirm the apply. Expect `No drift.` and a plugin at
+`.agents/plugins/homonto/`. Check the validator output for errors or
+[warnings about skill names](troubleshooting.md#antigravity).
+
+Start `agy` in the project. In the session, use `/hooks` to check that
+homonto's hooks loaded. For a first read-only task, try:
 
 ```text
 Ask to-explorer to read README.md and summarize the setup steps. Do not edit files.

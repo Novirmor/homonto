@@ -1,37 +1,22 @@
 # Examples
 
-Complete, copy-ready configurations and command sessions, from your own MCP
-servers to a multi-repository workspace. Choose models available to your
-harness. For `agy`, see [Antigravity with two engines](#26-antigravity-with-two-engines).
+Pick one example for your project. Unless a block names another file, put
+the TOML in `homonto.toml`. Use model IDs your provider offers. In an
+existing config, merge matching tables instead of declaring them twice.
+Run `homonto plan` before `homonto apply` to check the destinations.
 
-| # | Example | Uses |
-|---|---|---|
-| 1 | [Bring your own MCP servers and skills](#1-bring-your-own-mcp-servers-and-skills) | `opencode.jsonc`, `.opencode/skills/` |
-| 2 | [Personal global setup](#2-personal-global-setup-dotfiles) | user scope, settings, terminal |
-| 3 | [Team repo with secrets](#3-team-repository-with-secrets) | your MCP servers, OpenCode `{env:}` |
-| 4 | [Your own skills, commands, agents](#4-your-own-skills-commands-and-agents) | `.opencode/`, `local:` agents |
-| 5 | [Solo developer on `to`](#5-solo-developer-on-to) | `[engines.to]` |
-| 6 | [Audited team on onto](#6-audited-team-on-onto) | `[engines.onto]`, variants, steps |
-| 7 | [Everything: onto + to + no + h](#7-everything-onto--to--no--h) | all packages |
-| 8 | [Just `no`](#8-just-no) | `[engines.no]` |
-| 9 | [GitHub review only](#9-github-review-only) | `[workflows.h]` |
-| 10 | [Cost-tuned models](#10-cost-tuned-models) | per-agent models |
-| 11 | [Tooling and scratch](#11-tooling-and-a-scratch-directory) | `[tooling]`, `[tmp]` |
-| 12 | [Sibling repositories (legacy)](#12-sibling-repositories-legacy-layout) | `[repos]`, `repo =` |
-| 13 | [Monorepo-style combined schema 2](#13-schema-2-combined-layout) | schema 2 |
-| 14 | [Control dir + managed records + worktrees](#14-schema-2-control-directory-managed-records-worktrees-integration-checks) | schema 2, `[integration]` |
-| 15 | [A catalog agent on its own](#15-a-catalog-agent-on-its-own) | builtin alias |
-| 16 | [A pinned remote agent](#16-a-pinned-remote-agent) | `remote:` |
-| 17 | [Plugins](#17-plugins) | `[plugins.opencode]` |
-| 18 | [Opting out of the workflow plugin](#18-opting-out-of-the-workflow-plugin) | `[plugins.opencode.homonto]` |
-| 19 | [Pinning tools with mise](#19-pinning-tools-with-mise-in-the-project) | `mise.toml` |
-| 20 | [CI drift check](#20-ci-drift-check) | `--exit-code` |
-| 21 | [Undoable applies](#21-undoable-applies) | snapshots |
-| 22 | [Prompts that drive the workflows](#22-prompts-that-drive-the-workflows) | slash commands |
-| 23 | [Scripting workflow state](#23-scripting-workflow-state) | JSON + `jq` |
-| 24 | [Cleaning up finished work](#24-cleaning-up-finished-work) | `onto cleanup`, name reuse |
-| 25 | [Standalone skills with project context](#25-standalone-portable-skills-with-project-context) | `grilling`, `handoff`, `AGENTS.md` |
-| 26 | [Antigravity with two engines](#26-antigravity-with-two-engines) | Shared worker models, per-engine effort |
+## Find an example
+
+| I want to… | Examples |
+|---|---|
+| Start a coding workflow | [Solo `to`](#5-solo-developer-on-to) · [Team `onto`](#6-audited-team-on-onto) · [Just `no`](#8-just-no) · [All four packages](#7-everything-onto--to--no--h) |
+| Plan or review work | [GitHub review with `h`](#9-github-review-only) · [Prompt examples](#22-prompts-that-drive-the-workflows) · [Standalone skills with project context](#25-standalone-portable-skills-with-project-context) |
+| Choose agent models | [Tune costs per role](#10-cost-tuned-models) · [Antigravity with two engines](#26-antigravity-with-two-engines) · [Claude Code defaults](claude-code.md#turn-it-on) |
+| Keep my existing tools | [MCP servers and skills](#1-bring-your-own-mcp-servers-and-skills) · [Personal dotfiles](#2-personal-global-setup-dotfiles) · [Team secrets](#3-team-repository-with-secrets) · [Local agents and commands](#4-your-own-skills-commands-and-agents) |
+| Customize what gets installed | [Catalog agent](#15-a-catalog-agent-on-its-own) · [Remote agent](#16-a-pinned-remote-agent) · [Plugins](#17-plugins) · [Disable the workflow plugin](#18-opting-out-of-the-workflow-plugin) |
+| Set up a workspace | [Tools and scratch space](#11-tooling-and-a-scratch-directory) · [Sibling repositories](#12-sibling-repositories-legacy-layout) · [Combined layout](#13-schema-2-combined-layout) · [Separate records and integration checks](#14-schema-2-control-directory-managed-records-worktrees-integration-checks) |
+| Reproduce a setup in CI | [Pin versions with mise](#19-pinning-tools-with-mise-in-the-project) · [Check a fresh clone](#20-ci-drift-check) · [Script workflow state](#23-scripting-workflow-state) |
+| Recover or clean up | [Undo an apply](#21-undoable-applies) · [Clean up finished work](#24-cleaning-up-finished-work) |
 
 ---
 
@@ -194,6 +179,10 @@ smallest fix. Do not edit files.
 
 ## 5. Solo developer on `to`
 
+Use `homonto` and `to` from the same release. This setup keeps the plan
+under `docs/tasks/` and sets models for the OpenCode agents in this
+project. It leaves the global OpenCode model alone.
+
 ```toml
 [engines.to]
 source = "builtin:to"
@@ -211,13 +200,23 @@ model = "anthropic/claude-sonnet-5-5"
 model = "anthropic/claude-opus-5-5"
 ```
 
-```console
-$ homonto apply --yes && to init
+In a terminal, review the plan, confirm the apply, then create the task
+directories:
+
+```sh
+homonto plan
+homonto apply
+to init
 ```
+
+In a new OpenCode session in the project, try:
 
 ```text
 /to add a --json flag to `notes list`
 ```
+
+Run `to status` in a terminal to see active work. See the
+[task lifecycle](to-workflow.md#the-flow) for where completed tasks go.
 
 ## 6. Audited team on onto
 

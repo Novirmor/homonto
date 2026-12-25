@@ -15,7 +15,8 @@ For a first installation, follow these guides in order:
 1. [Installation](installation.md) — mise (recommended), the installer,
    release archives, or Go.
 2. [Getting started](getting-started.md) — install `onto` and `to` on
-   OpenCode 2, or [start with Claude Code](claude-code.md#turn-it-on).
+   OpenCode 2, [start with Claude Code](claude-code.md#turn-it-on), or
+   [try experimental Antigravity](antigravity.md#quick-start).
 3. [Concepts](concepts.md) — the mental model and a glossary.
 4. [Examples](examples.md) — configs and command sessions.
 

@@ -57,7 +57,13 @@ Applied.
 
 ## Install
 
-With [mise](https://mise.jdx.dev/) (2026.10.19 or newer):
+For guided setup on Linux or macOS, run the
+[interactive installer](docs/guides/installation.md#interactive-installer)
+in your project. For the quick start below, select `to` for both the binary
+and engine, skip `/no` and `h`, then choose your harness.
+
+For manual setup with [mise](https://mise.jdx.dev/) (2026.10.19 or newer),
+install just `homonto` for `no` or standalone `h`:
 
 ```sh
 mise use -g 'github:Novirmor/homonto[matching=homonto_]@latest'
@@ -82,7 +88,7 @@ to      = { version = "latest", matching_regex = "^to_" }
 mise install
 ```
 
-Other ways — interactive installer, release archives, `go install`:
+Other ways — Windows ZIPs, Linux and macOS archives, `go install`:
 [installation guide](docs/guides/installation.md).
 
 ## Quick start
@@ -91,7 +97,9 @@ Want to explore an idea before writing code? [Try a planning conversation](docs/
 with just `homonto` and your harness. Already using `h`? Check the
 [four renamed commands](docs/guides/h-workflow.md#upgrading-from-v038x).
 
-Install `homonto` and `to` on `PATH` for this example. In a Git repository:
+This example needs `homonto` and `to` on `PATH`. If the installer already
+configured `to`, review `homonto.toml` and skip to `homonto plan`.
+Otherwise, in a Git repository:
 
 ```sh
 homonto init           # homonto.toml, .gitignore, .env.example — nothing else
@@ -163,10 +171,10 @@ Four packages in the bundled catalog:
 
 | Package | Declare | What you get |
 |---|---|---|
-| **onto** | `[engines.onto]` | `open → design → build → verify → close` (no design). Proposals, designs, delta specs, task plans, verification evidence, configurable skeptic review, receipt-bound integration. For work someone else must pick up or audit. |
+| **onto** | `[engines.onto]` | `open → design → build → verify → close`. Proposals, designs, delta specs, task plans, verification evidence, configurable skeptic review, receipt-bound integration. For work someone else must pick up or audit. |
 | **to** | `[engines.to]` | `plan → do → done` with one `plan.md`. Real verification and a skeptic pass, recorded as a self-asserted claim. For fast focused work. |
-| **no** | `[engines.no]` | An implementer, reviewer and skeptic. No companion binary or records. |
-| **h** | `[workflows.h]` | [Plan](docs/guides/h-workflow.md#planning) with `/h-grill`, `/h-wayfinder`, `/h-spec`, `/h-tickets`. [Diagnose failures](docs/guides/h-workflow.md#root-cause-analysis) with `/h-rca`. Research or deliver with `/h-spike-ticket`, `/h-resolve-ticket`. Review and update PRs with `/h-review-pr`, `/h-address-feedback`, `/h-resolve-conflicts`, `/h-review-batch`, `/h-address-feedback-batch`. |
+| **no** | `[engines.no]` | An explorer, implementer, reviewer and optional skeptic. No companion binary or records. |
+| **h** | `[workflows.h]` | [Plan](docs/guides/h-workflow.md#planning) with `/h-grill`, `/h-wayfinder`, `/h-spec`, `/h-tickets`. Research or deliver with `/h-spike-ticket`, `/h-resolve-ticket`. Review and update PRs with `/h-review-pr`, `/h-address-feedback`, `/h-resolve-conflicts`, `/h-review-batch`, `/h-address-feedback-batch`. |
 
 Add [domain experts](docs/guides/experts.md) for architecture, UI/UX, database
 or security work. Use `/expert` for a standalone consultation or bring the

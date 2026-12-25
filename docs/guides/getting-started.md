@@ -9,6 +9,11 @@ You need `homonto`, `onto`, and `to` installed ([installation](installation.md))
 and a Git repository to work in. OpenCode itself is only needed to *use* what
 homonto projects.
 
+If the [installer](installation.md#interactive-installer) already configured
+both engines for OpenCode, review the generated `homonto.toml`, run
+`homonto plan` and `homonto apply`, then [try the commands](#7-use-it-from-opencode).
+For the full walkthrough, start in a fresh repository.
+
 For a shorter introduction without an engine, [try a planning conversation
 with `h`](h-workflow.md#install). For scripts, see [which output stream to
 capture](troubleshooting.md#scripting).
@@ -59,7 +64,9 @@ EOF
 
 ## 3. Declare what homonto manages
 
-Replace `homonto.toml` with a builtin skill and a setting:
+Replace `homonto.toml` with a builtin skill and a setting. Choose a model
+your provider offers. Applying `[settings.opencode]` changes the **global**
+OpenCode model, including for other projects.
 
 ```toml
 [skills.handoff]

@@ -221,8 +221,10 @@ $ homonto apply --yes && to init
 
 ## 6. Audited team on onto
 
-Records live in `docs/`, committed with the code. Stronger models for the
-roles that judge; a provider variant and a bigger budget for skeptics.
+Records live in `docs/`, committed with the code. In a new repository, run
+`homonto init` first so `.homonto/` stays ignored. Put the following in
+`homonto.toml` to give reviewers and skeptics stronger models and skeptics a
+larger step budget.
 
 ```toml
 [engines.onto]
@@ -319,9 +321,9 @@ $ homonto apply --yes && onto init && to init
 ## 8. Just `no`
 
 Implementation and review with no records and no coordinator; `/no` runs in
-your current agent. `no` also installs `no-skeptic`, which inherits
-`no-reviewer`'s model and variant unless given its own
-`[subagents.no-skeptic.opencode]` block.
+your current agent. In this example `no-explorer` inherits the implementer's
+model and variant, and `no-skeptic` inherits the reviewer's. The installer
+sets all four OpenCode models explicitly.
 
 ```toml
 [engines.no]
@@ -680,8 +682,8 @@ homonto = "github:Novirmor/homonto"
 onto    = "github:Novirmor/homonto"
 
 [tools]
-homonto = { version = "0.37.3", matching_regex = "^homonto_" }
-onto    = { version = "0.37.3", matching_regex = "^onto_" }
+homonto = { version = "0.41.1", matching_regex = "^homonto_" }
+onto    = { version = "0.41.1", matching_regex = "^onto_" }
 ```
 
 ```console
@@ -699,25 +701,39 @@ $ git commit -am "Upgrade homonto to latest"
 
 ## 20. CI drift check
 
-Fail CI when someone edited `homonto.toml` without applying, or when the
-committed projection doesn't match:
+For the [team `onto` setup](#6-audited-team-on-onto), commit the projected
+files and the [pinned `mise.toml`](#19-pinning-tools-with-mise-in-the-project).
+On a fresh checkout, Git restores the links but not their targets in
+`.homonto/` or empty directories under `docs/`. Rebuild them before checking
+the plan. Check Git separately so `apply` cannot hide changes to the
+committed projection:
 
 ```yaml
 # .github/workflows/homonto.yml
 name: homonto
 on: [pull_request]
 jobs:
-  plan:
+  projection:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: jdx/mise-action@v2
-      - run: homonto plan --exit-code
-      - run: onto doctor --quiet
+      - run: |
+          homonto apply --yes
+          onto init
+          homonto plan --exit-code
+          onto doctor --quiet
+          changes=$(git status --porcelain --untracked-files=all)
+          if [ -n "$changes" ]; then
+            echo "$changes"
+            exit 1
+          fi
 ```
 
-`plan --exit-code` exits `2` when an apply is pending. Use `homonto status
---exit-code` on machines that have applied before (`2` pending, `3` drift).
+This checks files Git can see. It cannot compare ignored state or a
+developer's global settings. Use `homonto status --exit-code` in a workspace
+that has already been applied (`2` pending, `3` drift). `homonto plan
+--exit-code` returns `2` when another apply is pending.
 
 ## 21. Undoable applies
 

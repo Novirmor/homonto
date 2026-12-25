@@ -213,6 +213,8 @@ func TestCommandHistoryClassification(t *testing.T) {
 						root.SetErr(&out)
 						// Call the logical handler directly: argument validation is
 						// unrelated, and missing records keep read-only probes small.
+						// Calling RunE directly bypasses Cobra's context setup.
+						leaf.SetContext(t.Context())
 						err = leaf.RunE(leaf, []string{"demo", "direct"})
 						blocked := err != nil && strings.Contains(err.Error(), "homonto workspace init --yes")
 						if blocked != wantWriter {

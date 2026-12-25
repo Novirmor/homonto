@@ -48,7 +48,7 @@ func Command(workflow string) *cobra.Command {
 				return err
 			}
 			if action == "list" {
-				inventory, err := List(l, selected)
+				inventory, err := List(cmd.Context(), l, selected)
 				if err != nil {
 					return err
 				}
@@ -70,7 +70,7 @@ func Command(workflow string) *cobra.Command {
 			if action == "apply" {
 				p, err = Apply(cmd.Context(), l, selected, args[0], identity, yes)
 			} else {
-				p, err = Preview(l, selected, args[0], identity)
+				p, err = Preview(cmd.Context(), l, selected, args[0], identity)
 			}
 			if p.Identity != "" {
 				if jsonMode {

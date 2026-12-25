@@ -17,7 +17,7 @@ func TestSourceDirsForLayoutExactConfig(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			dirs, err := SourceDirsForLayout(l, "to", "demo", []string{"app"})
+			dirs, err := SourceDirsForLayout(t.Context(), l, "to", "demo", []string{"app"})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -32,7 +32,7 @@ func TestSourceDirsForLayoutExactConfig(t *testing.T) {
 				t.Fatal("wrapper stopped loading homonto.toml")
 			}
 			for _, name := range []string{"../demo", "archive", "demo/x"} {
-				if _, err := SourceDirsForLayout(l, "to", name, nil); err == nil {
+				if _, err := SourceDirsForLayout(t.Context(), l, "to", name, nil); err == nil {
 					t.Fatalf("accepted %q", name)
 				}
 			}

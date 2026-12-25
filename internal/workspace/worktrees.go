@@ -156,8 +156,8 @@ func realWorktreePath(path string, directory bool) error {
 	return nil
 }
 
-func worktreeGit(dir string, args ...string) (string, error) {
-	out, err := Git(context.Background(), dir, args...)
+func worktreeGit(ctx context.Context, dir string, args ...string) (string, error) {
+	out, err := Git(ctx, dir, args...)
 	if err != nil {
 		return "", fmt.Errorf("worktree: %w", err)
 	}
@@ -176,12 +176,15 @@ func Git(ctx context.Context, dir string, args ...string) (string, error) {
 	cmd.Env = append(cmd.Env, "GIT_OPTIONAL_LOCKS=0", "GIT_TERMINAL_PROMPT=0")
 	out, err := cmd.CombinedOutput()
 	if err != nil {
+		if ctx.Err() != nil {
+			return "", ctx.Err()
+		}
 		return "", fmt.Errorf("git %s in %s: %w: %s", strings.Join(args, " "), dir, err, strings.TrimSpace(string(out)))
 	}
 	return strings.TrimSpace(string(out)), nil
 }
 
-func worktreeCommon(dir string) (string, error) {
+func worktreeCommon(ctx context.Context, dir string) (string, error) {
 	if err := realWorktreePath(dir, true); err != nil {
 		return "", err
 	}
@@ -191,14 +194,14 @@ func worktreeCommon(dir string) (string, error) {
 			return "", err
 		}
 	}
-	top, err := worktreeGit(dir, "rev-parse", "--show-toplevel")
+	top, err := worktreeGit(ctx, dir, "rev-parse", "--show-toplevel")
 	if err != nil {
 		return "", err
 	}
 	if filepath.Clean(top) != filepath.Clean(dir) {
 		return "", fmt.Errorf("worktree: ownership: %s is not an exact Git worktree root", dir)
 	}
-	common, err := worktreeGit(dir, "rev-parse", "--path-format=absolute", "--git-common-dir")
+	common, err := worktreeGit(ctx, dir, "rev-parse", "--path-format=absolute", "--git-common-dir")
 	if err != nil {
 		return "", err
 	}
@@ -524,7 +527,7 @@ func bindingState(l Layout, workflow, change, identity string, activeOnly bool) 
 	return matches[0], nil
 }
 
-func validateWorktree(l Layout, w Worktree) error {
+func validateWorktree(ctx context.Context, l Layout, w Worktree) error {
 	parent, err := worktreeParent(l)
 	if err != nil {
 		return err
@@ -559,18 +562,18 @@ func validateWorktree(l Layout, w Worktree) error {
 	if w.BaseCommit == "" || w.BaseTarget == "" || w.BaseRef == "" {
 		return fmt.Errorf("worktree: ownership: registry is missing its integration base")
 	}
-	common, err := worktreeCommon(authority)
+	common, err := worktreeCommon(ctx, authority)
 	if err != nil {
 		return err
 	}
-	actual, err := worktreeCommon(w.Path)
+	actual, err := worktreeCommon(ctx, w.Path)
 	if err != nil {
 		return fmt.Errorf("worktree: ownership: registered path unavailable: %w", err)
 	}
 	if common != w.CommonDir || actual != common {
 		return fmt.Errorf("worktree: ownership: Git common-dir mismatch for repository %q", w.Repo)
 	}
-	gitDir, err := worktreeGit(w.Path, "rev-parse", "--absolute-git-dir")
+	gitDir, err := worktreeGit(ctx, w.Path, "rev-parse", "--absolute-git-dir")
 	if err != nil {
 		return err
 	}
@@ -594,7 +597,7 @@ func validateWorktree(l Layout, w Worktree) error {
 	if err != nil || strings.TrimSpace(string(b)) != filepath.Join(w.Path, ".git") {
 		return fmt.Errorf("worktree: ownership: Git administrative backlink mismatch at %s", w.Path)
 	}
-	branch, err := worktreeGit(w.Path, "symbolic-ref", "--quiet", "HEAD")
+	branch, err := worktreeGit(ctx, w.Path, "symbolic-ref", "--quiet", "HEAD")
 	if err != nil || branch != "refs/heads/"+w.Branch {
 		return fmt.Errorf("worktree: ownership: expected attached branch %q at %s", w.Branch, w.Path)
 	}
@@ -703,10 +706,10 @@ func SourceDirs(configRoot, workflow, change string, aliases []string) (map[stri
 	if err != nil {
 		return nil, err
 	}
-	return SourceDirsForLayout(l, workflow, change, aliases)
+	return SourceDirsForLayout(context.Background(), l, workflow, change, aliases)
 }
 
-func SourceDirsForLayout(l Layout, workflow, change string, aliases []string) (map[string]string, error) {
+func SourceDirsForLayout(ctx context.Context, l Layout, workflow, change string, aliases []string) (map[string]string, error) {
 	if err := checkWorktreeNames(workflow, change); err != nil {
 		return nil, err
 	}
@@ -726,7 +729,7 @@ func SourceDirsForLayout(l Layout, workflow, change string, aliases []string) (m
 		}
 		for _, w := range r.Entries {
 			if w.Workflow == workflow && w.Change == change && w.Repo == alias && w.Role != "receiver" {
-				if err := validateWorktree(l, w); err != nil {
+				if err := validateWorktree(ctx, l, w); err != nil {
 					return nil, err
 				}
 				path = w.Path
@@ -760,7 +763,7 @@ func SourceAnchors(l Layout, workflow, change, identity string) (string, map[str
 	return s.identity, anchors, nil
 }
 
-func SourceDirsForActiveState(l Layout, workflow, change string) (map[string]string, error) {
+func SourceDirsForActiveState(ctx context.Context, l Layout, workflow, change string) (map[string]string, error) {
 	if err := checkWorktreeNames(workflow, change); err != nil {
 		return nil, err
 	}
@@ -786,7 +789,7 @@ func SourceDirsForActiveState(l Layout, workflow, change string) (map[string]str
 			return nil, err
 		}
 		if s.RepoBases[alias].GitCommonDir != "" {
-			common, err := worktreeCommon(path)
+			common, err := worktreeCommon(ctx, path)
 			if err != nil {
 				return nil, err
 			}
@@ -804,27 +807,27 @@ func SourceDirsForActiveState(l Layout, workflow, change string) (map[string]str
 			if w.StateID != s.identity {
 				return nil, fmt.Errorf("worktree: ownership: state identity mismatch for %s/%s", workflow, change)
 			}
-			if err := validateWorktree(l, w); err != nil {
+			if err := validateWorktree(ctx, l, w); err != nil {
 				return nil, err
 			}
 		}
 	}
-	return SourceDirsForLayout(l, workflow, change, s.Repos)
+	return SourceDirsForLayout(ctx, l, workflow, change, s.Repos)
 }
 
 // CreateWorktree registers and creates an isolated checkout without touching the
 // declared checkout's HEAD, index, or working files. Repeating a ready binding is
 // idempotent; an interrupted operation remains visible and fails closed.
 func CreateWorktree(l Layout, workflow, change, repo, base, branch string) (Worktree, error) {
-	return createWorktree(l, workflow, change, repo, base, branch, "execution", "", false)
+	return createWorktree(context.Background(), l, workflow, change, repo, base, branch, "execution", "", false)
 }
 
 // AnchoredWorktree allocates an execution checkout at the state's recorded
 // base commit, integrating into its recorded local branch. Unlike an explicit
 // base, the branch may have moved on since the change began; it must still
 // contain the recorded commit.
-func AnchoredWorktree(l Layout, workflow, change, repo, branch string) (Worktree, error) {
-	return createWorktree(l, workflow, change, repo, "", branch, "execution", "", true)
+func AnchoredWorktree(ctx context.Context, l Layout, workflow, change, repo, branch string) (Worktree, error) {
+	return createWorktree(ctx, l, workflow, change, repo, "", branch, "execution", "", true)
 }
 
 // ReceiverWorktree allocates a clean checkout attached to the recorded local
@@ -844,10 +847,10 @@ func ReceiverWorktree(l Layout, workflow, change, repo string, stateID ...string
 	if identity != "" && !strings.HasPrefix(identity, "id:") && !strings.HasPrefix(identity, "legacy:") {
 		identity = "id:" + identity
 	}
-	return createWorktree(l, workflow, change, repo, "", "", "receiver", identity, false)
+	return createWorktree(context.Background(), l, workflow, change, repo, "", "", "receiver", identity, false)
 }
 
-func createWorktree(l Layout, workflow, change, repo, base, branch, role, identity string, anchored bool) (Worktree, error) {
+func createWorktree(ctx context.Context, l Layout, workflow, change, repo, base, branch, role, identity string, anchored bool) (Worktree, error) {
 	var w Worktree
 	if err := checkWorktreeNames(workflow, change); err != nil {
 		return w, err
@@ -884,30 +887,30 @@ func createWorktree(l Layout, workflow, change, repo, base, branch, role, identi
 		return w, fmt.Errorf("worktree: explicit --base REF and --branch NAME are required")
 	}
 	if role != "receiver" {
-		if _, err := worktreeGit(authority, "check-ref-format", "refs/heads/"+branch); err != nil {
+		if _, err := worktreeGit(ctx, authority, "check-ref-format", "refs/heads/"+branch); err != nil {
 			return w, err
 		}
 	}
-	common, err := worktreeCommon(authority)
+	common, err := worktreeCommon(ctx, authority)
 	if err != nil {
 		return w, err
 	}
 	if err := s.checkAuthority(l, repo, common); err != nil {
 		return w, err
 	}
-	bindings, err := validatedBindings(l, r, workflow, change, repo)
+	bindings, err := validatedBindings(ctx, l, r, workflow, change, repo)
 	if err != nil {
 		return w, err
 	}
 	if existing := bindings.forRole(role); existing != nil {
-		return reuseWorktree(*existing, base, branch)
+		return reuseWorktree(ctx, *existing, base, branch)
 	}
 	if role == "receiver" {
 		base, branch, err = receiverBase(s, repo, bindings)
 		if err != nil {
 			return w, err
 		}
-		if _, err := worktreeGit(authority, "check-ref-format", "refs/heads/"+branch); err != nil {
+		if _, err := worktreeGit(ctx, authority, "check-ref-format", "refs/heads/"+branch); err != nil {
 			return w, err
 		}
 	}
@@ -916,10 +919,10 @@ func createWorktree(l Layout, workflow, change, repo, base, branch, role, identi
 		WorkflowRoot: filepath.Dir(worktreeStatesDir(l, workflow)), Parent: parent,
 		CommonDir: common, Branch: branch, BaseRef: base,
 	}
-	if err := w.resolveIntegrationBase(authority, s, anchored, bindings); err != nil {
+	if err := w.resolveIntegrationBase(ctx, authority, s, anchored, bindings); err != nil {
 		return Worktree{}, err
 	}
-	return allocateWorktree(l, authority, w)
+	return allocateWorktree(ctx, l, authority, w)
 }
 
 func selectedWorktreeState(l Layout, r worktreeRegistry, workflow, change, repo, role, identity string) (worktreeState, error) {
@@ -958,13 +961,13 @@ func (b repoBindings) forRole(role string) *Worktree {
 }
 
 // Verify both roles before reusing either one.
-func validatedBindings(l Layout, r worktreeRegistry, workflow, change, repo string) (repoBindings, error) {
+func validatedBindings(ctx context.Context, l Layout, r worktreeRegistry, workflow, change, repo string) (repoBindings, error) {
 	var bindings repoBindings
 	for _, existing := range r.Entries {
 		if existing.Workflow != workflow || existing.Change != change || existing.Repo != repo {
 			continue
 		}
-		if err := validateWorktree(l, existing); err != nil {
+		if err := validateWorktree(ctx, l, existing); err != nil {
 			return repoBindings{}, err
 		}
 		if bindings.target != "" && (bindings.target != existing.BaseTarget || bindings.commit != existing.BaseCommit) {
@@ -980,9 +983,9 @@ func validatedBindings(l Layout, r worktreeRegistry, workflow, change, repo stri
 	return bindings, nil
 }
 
-func reuseWorktree(existing Worktree, base, branch string) (Worktree, error) {
+func reuseWorktree(ctx context.Context, existing Worktree, base, branch string) (Worktree, error) {
 	if existing.Role == "receiver" {
-		if err := cleanWorktree(existing.Path); err != nil {
+		if err := cleanWorktree(ctx, existing.Path); err != nil {
 			return Worktree{}, err
 		}
 	} else if existing.BaseRef != base || existing.Branch != branch {
@@ -1004,30 +1007,30 @@ func receiverBase(s worktreeState, repo string, bindings repoBindings) (string, 
 	return "", "", fmt.Errorf("worktree: receiver requires a recorded local base target and commit; no default branch is guessed")
 }
 
-func (w *Worktree) resolveIntegrationBase(authority string, s worktreeState, anchored bool, bindings repoBindings) error {
+func (w *Worktree) resolveIntegrationBase(ctx context.Context, authority string, s worktreeState, anchored bool, bindings repoBindings) error {
 	base, branch, repo := w.BaseRef, w.Branch, w.Repo
-	commit, err := worktreeGit(authority, "rev-parse", "--verify", "--end-of-options", base+"^{commit}")
+	commit, err := worktreeGit(ctx, authority, "rev-parse", "--verify", "--end-of-options", base+"^{commit}")
 	if err != nil {
 		return err
 	}
 	// Resolve HEAD in the authority, never later in the execution checkout.
 	// Revision expressions/immutable objects integrate only into that commit.
-	target, targetErr := worktreeGit(authority, "rev-parse", "--symbolic-full-name", "--verify", "--end-of-options", base)
+	target, targetErr := worktreeGit(ctx, authority, "rev-parse", "--symbolic-full-name", "--verify", "--end-of-options", base)
 	if targetErr != nil || !strings.HasPrefix(target, "refs/") || strings.ContainsAny(target, "\r\n") {
 		target = commit
 	}
 	if anchored {
 		target = "refs/heads/" + s.RepoBases[repo].BaseBranch
-		if _, err := worktreeGit(authority, "merge-base", "--is-ancestor", commit, target); err != nil {
+		if _, err := worktreeGit(ctx, authority, "merge-base", "--is-ancestor", commit, target); err != nil {
 			return fmt.Errorf("worktree: integration target %s no longer contains the recorded base %s: %w", target, commit, err)
 		}
 	}
 	if w.Role == "receiver" {
 		target = "refs/heads/" + branch
-		if _, err := worktreeGit(authority, "merge-base", "--is-ancestor", commit, target); err != nil {
+		if _, err := worktreeGit(ctx, authority, "merge-base", "--is-ancestor", commit, target); err != nil {
 			return fmt.Errorf("worktree: receiver target no longer contains the recorded base: %w", err)
 		}
-		if err := requireFreeReceiver(authority, target); err != nil {
+		if err := requireFreeReceiver(ctx, authority, target); err != nil {
 			return err
 		}
 	}
@@ -1041,8 +1044,8 @@ func (w *Worktree) resolveIntegrationBase(authority string, s worktreeState, anc
 	return nil
 }
 
-func requireFreeReceiver(authority, target string) error {
-	listed, err := worktreeGit(authority, "worktree", "list", "--porcelain", "-z")
+func requireFreeReceiver(ctx context.Context, authority, target string) error {
+	listed, err := worktreeGit(ctx, authority, "worktree", "list", "--porcelain", "-z")
 	if err != nil {
 		return err
 	}
@@ -1060,7 +1063,7 @@ func requireFreeReceiver(authority, target string) error {
 
 // The lifecycle lock is still held. Re-read the registry under its own
 // lock and keep it through intent, Git allocation and the ready transition.
-func allocateWorktree(l Layout, authority string, w Worktree) (Worktree, error) {
+func allocateWorktree(ctx context.Context, l Layout, authority string, w Worktree) (Worktree, error) {
 	unlock, err := lockWorktreeRegistry(l)
 	if err != nil {
 		return Worktree{}, err
@@ -1076,7 +1079,7 @@ func allocateWorktree(l Layout, authority string, w Worktree) (Worktree, error) 
 		}
 	}
 	if w.Role != "receiver" {
-		if err := requireNewBranch(authority, w.Branch); err != nil {
+		if err := requireNewBranch(ctx, authority, w.Branch); err != nil {
 			return Worktree{}, err
 		}
 	}
@@ -1092,18 +1095,23 @@ func allocateWorktree(l Layout, authority string, w Worktree) (Worktree, error) 
 	r.Entries = append(r.Entries, w)
 	// Journal intent before Git changes anything. Failures retain this record and
 	// never force-remove a directory/branch whose contents might now be user work.
+	if err := ctx.Err(); err != nil {
+		return Worktree{}, err
+	}
 	if err := saveWorktreeRegistry(l, r); err != nil {
 		return w, err
 	}
-	if err := w.addCheckout(l, authority); err != nil {
+	// Finish the journaled transition even if the caller stops waiting.
+	ctx = context.WithoutCancel(ctx)
+	if err := w.addCheckout(ctx, l, authority); err != nil {
 		return w, err
 	}
 	w.Status = "ready"
-	if err := validateWorktree(l, w); err != nil {
+	if err := validateWorktree(ctx, l, w); err != nil {
 		return w, err
 	}
 	if w.Role == "receiver" {
-		if err := cleanWorktree(w.Path); err != nil {
+		if err := cleanWorktree(ctx, w.Path); err != nil {
 			return w, err
 		}
 	}
@@ -1118,8 +1126,8 @@ func allocateWorktree(l Layout, authority string, w Worktree) (Worktree, error) 
 	return w, nil
 }
 
-func requireNewBranch(authority, branch string) error {
-	_, err := worktreeGit(authority, "show-ref", "--verify", "--quiet", "refs/heads/"+branch)
+func requireNewBranch(ctx context.Context, authority, branch string) error {
+	_, err := worktreeGit(ctx, authority, "show-ref", "--verify", "--quiet", "refs/heads/"+branch)
 	if err == nil {
 		return fmt.Errorf("worktree: ownership: branch %q already exists; refusing overwrite", branch)
 	}
@@ -1148,7 +1156,7 @@ func (w Worktree) unclaimedPath() (string, error) {
 	return dest, nil
 }
 
-func (w *Worktree) addCheckout(l Layout, authority string) error {
+func (w *Worktree) addCheckout(ctx context.Context, l Layout, authority string) error {
 	dest := w.Path
 	if err := writepoint.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
 		return err
@@ -1166,11 +1174,11 @@ func (w *Worktree) addCheckout(l Layout, authority string) error {
 	} else {
 		args = append(args, "-b", w.Branch, "--", dest, w.BaseCommit)
 	}
-	if _, err := worktreeGit(authority, args...); err != nil {
+	if _, err := worktreeGit(ctx, authority, args...); err != nil {
 		return fmt.Errorf("%w; pending registry retained at %s, inspect before recovery", err, registryPath(l))
 	}
 	var err error
-	w.GitDir, err = worktreeGit(dest, "rev-parse", "--absolute-git-dir")
+	w.GitDir, err = worktreeGit(ctx, dest, "rev-parse", "--absolute-git-dir")
 	if err != nil {
 		return err
 	}
@@ -1202,7 +1210,7 @@ func ListWorktrees(l Layout) ([]Worktree, error) {
 		return nil, err
 	}
 	for _, w := range r.Entries {
-		if err := validateWorktree(l, w); err != nil {
+		if err := validateWorktree(context.Background(), l, w); err != nil {
 			return nil, err
 		}
 	}
@@ -1218,12 +1226,12 @@ func ListWorktrees(l Layout) ([]Worktree, error) {
 // branch (a PR delivery not yet merged, ADR 0086). Branches are deliberately
 // retained. --yes acknowledges deletion, not a force override.
 func RemoveWorktree(l Layout, workflow, change, repo string, yes bool) (Worktree, error) {
-	return RemoveWorktreeRole(l, workflow, change, repo, "execution", yes)
+	return RemoveWorktreeRole(context.Background(), l, workflow, change, repo, "execution", yes)
 }
 
 // RemoveWorktreeRole removes only the selected owned role. Receiver removal
 // obeys the same terminal, clean, and retained-commit checks as execution removal.
-func RemoveWorktreeRole(l Layout, workflow, change, repo, role string, yes bool, expectedStateID ...string) (Worktree, error) {
+func RemoveWorktreeRole(ctx context.Context, l Layout, workflow, change, repo, role string, yes bool, expectedStateID ...string) (Worktree, error) {
 	var w Worktree
 	if role != "execution" && role != "receiver" {
 		return w, fmt.Errorf("worktree: role must be execution or receiver")
@@ -1264,8 +1272,11 @@ func RemoveWorktreeRole(l Layout, workflow, change, repo, role string, yes bool,
 	if len(expectedStateID) > 1 || (len(expectedStateID) == 1 && (expectedStateID[0] == "" || w.StateID != expectedStateID[0])) {
 		return w, fmt.Errorf("worktree: cleanup generation changed; preview again")
 	}
-	_, _, removed, err := checkWorktreeRemoval(l, w)
+	_, _, removed, err := checkWorktreeRemoval(ctx, l, w)
 	if err != nil {
+		return w, err
+	}
+	if err := ctx.Err(); err != nil {
 		return w, err
 	}
 	if removed {
@@ -1281,7 +1292,8 @@ func RemoveWorktreeRole(l Layout, workflow, change, repo, role string, yes bool,
 		return w, err
 	}
 	writepoint.Before("git worktree remove", w.Path)
-	if _, err := worktreeGit(authority, "worktree", "remove", "--", w.Path); err != nil {
+	// Killing Git mid-removal would make restoring "ready" unsafe.
+	if _, err := worktreeGit(context.WithoutCancel(ctx), authority, "worktree", "remove", "--", w.Path); err != nil {
 		// Git's non-force removal is the final dirty/locked-worktree guard.
 		r.Entries[index].Status = "ready"
 		if saveErr := saveWorktreeRegistry(l, r); saveErr != nil {
@@ -1296,8 +1308,8 @@ func RemoveWorktreeRole(l Layout, workflow, change, repo, role string, yes bool,
 	return w, nil
 }
 
-func cleanWorktree(path string) error {
-	if err := CheckoutClean(context.Background(), path, true); err != nil {
+func cleanWorktree(ctx context.Context, path string) error {
+	if err := CheckoutClean(ctx, path, true); err != nil {
 		return fmt.Errorf("worktree: %w", err)
 	}
 	return nil

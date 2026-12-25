@@ -1,6 +1,7 @@
 package workspace
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -24,7 +25,7 @@ type WorktreeRemoval struct {
 // InspectWorkflowRemovals reports all bindings reserving this name. An invalid
 // binding remains visible as a blocker; it is never silently dropped or adopted.
 // record is an absolute, already-validated native record directory.
-func InspectWorkflowRemovals(l Layout, workflow, change, record string) ([]WorktreeRemoval, error) {
+func InspectWorkflowRemovals(ctx context.Context, l Layout, workflow, change, record string) ([]WorktreeRemoval, error) {
 	if err := checkWorktreeNames(workflow, change); err != nil {
 		return nil, err
 	}
@@ -57,7 +58,7 @@ func InspectWorkflowRemovals(l Layout, workflow, change, record string) ([]Workt
 		if w.StateID != s.identity {
 			p.Blocker = "binding belongs to another generation; inspect before recovery"
 		} else {
-			p.Head, p.Target, _, err = checkWorktreeRemoval(l, w)
+			p.Head, p.Target, _, err = checkWorktreeRemoval(ctx, l, w)
 			if err != nil {
 				p.Blocker = err.Error()
 			}
@@ -67,10 +68,10 @@ func InspectWorkflowRemovals(l Layout, workflow, change, record string) ([]Workt
 	return result, nil
 }
 
-func checkWorktreeRemoval(l Layout, w Worktree) (head, target string, removed bool, err error) {
+func checkWorktreeRemoval(ctx context.Context, l Layout, w Worktree) (head, target string, removed bool, err error) {
 	if w.Status == "removing" {
 		if _, statErr := os.Lstat(w.Path); os.IsNotExist(statErr) {
-			err = checkRemovedWorktree(l, w)
+			err = checkRemovedWorktree(ctx, l, w)
 			return "", "", true, err
 		} else if statErr != nil {
 			return "", "", false, statErr
@@ -79,7 +80,7 @@ func checkWorktreeRemoval(l Layout, w Worktree) (head, target string, removed bo
 		// ownership, cleanliness and integration checks still apply on retry.
 		w.Status = "ready"
 	}
-	if err = validateWorktree(l, w); err != nil {
+	if err = validateWorktree(ctx, l, w); err != nil {
 		return
 	}
 	s, stateErr := bindingState(l, w.Workflow, w.Change, w.StateID, false)
@@ -91,25 +92,25 @@ func checkWorktreeRemoval(l Layout, w Worktree) (head, target string, removed bo
 		err = fmt.Errorf("worktree: active binding cannot be removed; complete or explicitly abandon %s/%s first", w.Workflow, w.Change)
 		return
 	}
-	if err = cleanWorktree(w.Path); err != nil {
+	if err = cleanWorktree(ctx, w.Path); err != nil {
 		return
 	}
-	head, err = worktreeGit(w.Path, "rev-parse", "--verify", "HEAD^{commit}")
+	head, err = worktreeGit(ctx, w.Path, "rev-parse", "--verify", "HEAD^{commit}")
 	if err != nil {
 		return
 	}
-	target, err = worktreeGit(w.Path, "rev-parse", "--verify", "--end-of-options", w.BaseTarget+"^{commit}")
+	target, err = worktreeGit(ctx, w.Path, "rev-parse", "--verify", "--end-of-options", w.BaseTarget+"^{commit}")
 	if err != nil {
 		return
 	}
-	if _, err = worktreeGit(w.Path, "merge-base", "--is-ancestor", head, target); err == nil {
+	if _, err = worktreeGit(ctx, w.Path, "merge-base", "--is-ancestor", head, target); err == nil {
 		return
 	}
 	// A closed change delivered through a PR is not in the base yet. Its commits
 	// stay safe on the retained execution branch, which removal never deletes
 	// (ADR 0086), so a HEAD that branch contains may go.
 	if w.Branch != "" {
-		if _, branchErr := worktreeGit(w.Path, "merge-base", "--is-ancestor", head, "refs/heads/"+w.Branch); branchErr == nil {
+		if _, branchErr := worktreeGit(ctx, w.Path, "merge-base", "--is-ancestor", head, "refs/heads/"+w.Branch); branchErr == nil {
 			err = nil
 			return
 		}
@@ -121,7 +122,7 @@ func checkWorktreeRemoval(l Layout, w Worktree) (head, target string, removed bo
 // Only a recorded removal intent can release an already-missing checkout. Never
 // prune arbitrary missing registrations: both Git's admin directory and live
 // worktree list must confirm that the previously authorized removal completed.
-func checkRemovedWorktree(l Layout, w Worktree) error {
+func checkRemovedWorktree(ctx context.Context, l Layout, w Worktree) error {
 	if w.WorkflowRoot != l.WorkflowRoot {
 		return fmt.Errorf("worktree: removal workflow root changed")
 	}
@@ -147,7 +148,7 @@ func checkRemovedWorktree(l Layout, w Worktree) error {
 	if err != nil {
 		return err
 	}
-	common, err := worktreeCommon(authority)
+	common, err := worktreeCommon(ctx, authority)
 	if err != nil || common != w.CommonDir {
 		return fmt.Errorf("worktree: removal authority changed: %v", err)
 	}
@@ -159,7 +160,7 @@ func checkRemovedWorktree(l Layout, w Worktree) error {
 			return fmt.Errorf("worktree: removal at %s is incomplete; inspect before recovery", path)
 		}
 	}
-	listed, err := worktreeGit(authority, "worktree", "list", "--porcelain", "-z")
+	listed, err := worktreeGit(ctx, authority, "worktree", "list", "--porcelain", "-z")
 	if err != nil {
 		return err
 	}

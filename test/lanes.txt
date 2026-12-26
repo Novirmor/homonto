@@ -75,6 +75,7 @@ projection internal/cli/doctor_json_test.go
 unit       internal/cli/exitcode_test.go
 projection internal/cli/explain_test.go
 projection internal/cli/final_skeptic_test.go
+projection internal/cli/homonto_test_cmd_test.go
 unit       internal/cli/noargs_test.go
 projection internal/cli/permissions_test.go
 projection internal/cli/plan_json_test.go

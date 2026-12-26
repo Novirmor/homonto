@@ -34,8 +34,10 @@ invocations (`/homonto-test`, `/homonto-test release`, `/homonto-test evals`,
 `/homonto-test all`, `/homonto-test help`), and note that test runs return a
 Markdown summary table plus a `schema_version: 1` JSON report block.
 
-Otherwise, run only the selected suite(s) and keep each suite's results
-separate in the final report.
+Reject unknown names before running checks. Run only the selected suites
+and keep their results separate. If `evals` is selected (including `all`),
+capture the [EVAL-03 baseline](references/evals.md#baseline) before the first
+suite or worker runs. Finish EVAL-03 and EVAL-04 last, in that order.
 
 | Suite | Purpose | Reference |
 |---|---|---|

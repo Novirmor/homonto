@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 
 	"github.com/Novirmor/homonto/internal/config"
 )
@@ -34,7 +35,7 @@ var toolingProbes = map[string]toolingProbe{
 //
 // lookPath is injected so tests do not depend on what happens to be installed
 // on the machine running them.
-func toolingFindings(t config.Tooling, projectRoot string, lookPath func(string) (string, error)) []string {
+func toolingFindings(t config.Tooling, projectRoot string, repoDirs map[string]string, lookPath func(string) (string, error)) []string {
 	var out []string
 	for _, slot := range []struct{ key, provider string }{
 		{"shell_proxy", t.ShellProxy},
@@ -50,32 +51,57 @@ func toolingFindings(t config.Tooling, projectRoot string, lookPath func(string)
 			out = append(out, fmt.Sprintf("warn: tooling.%s declares unknown provider %q", slot.key, slot.provider))
 			continue
 		}
-		if toolingProviderPresent(probe, projectRoot, lookPath) {
-			out = append(out, fmt.Sprintf("ok: tooling.%s provider %s detected", slot.key, slot.provider))
+		if detail, ok := detectToolingProvider(probe, projectRoot, repoDirs, lookPath); ok {
+			out = append(out, fmt.Sprintf("ok: tooling.%s provider %s detected (%s)", slot.key, slot.provider, detail))
 			continue
 		}
 		out = append(out, fmt.Sprintf(
-			"warn: tooling.%s declares %q but it was not detected — the workflow will warn and fall back; install it or set the key to \"none\"",
-			slot.key, slot.provider))
+			"warn: tooling.%s declares %q but it was not detected (checked %s) — the workflow will warn and fall back; install it or set the key to \"none\"",
+			slot.key, slot.provider, describeToolingProbe(probe, repoDirs)))
 	}
 	return out
 }
 
-func toolingProviderPresent(p toolingProbe, projectRoot string, lookPath func(string) (string, error)) bool {
+func detectToolingProvider(p toolingProbe, projectRoot string, repoDirs map[string]string, lookPath func(string) (string, error)) (string, bool) {
 	for _, b := range p.binaries {
-		if _, err := lookPath(b); err == nil {
-			return true
+		if binPath, err := lookPath(b); err == nil {
+			return fmt.Sprintf("binary %s", binPath), true
 		}
 	}
 	for _, m := range p.markers {
 		if fi, err := os.Stat(filepath.Join(projectRoot, m)); err == nil && fi.IsDir() {
-			return true
+			return fmt.Sprintf("index directory %s", m), true
 		}
 	}
-	return false
+	for _, alias := range sortedRepoNames(repoDirs) {
+		dir := repoDirs[alias]
+		for _, m := range p.markers {
+			if fi, err := os.Stat(filepath.Join(dir, m)); err == nil && fi.IsDir() {
+				return fmt.Sprintf("index directory %s/%s", alias, m), true
+			}
+		}
+	}
+	return "", false
+}
+
+func describeToolingProbe(p toolingProbe, repoDirs map[string]string) string {
+	var parts []string
+	if len(p.binaries) > 0 {
+		parts = append(parts, "PATH: "+strings.Join(p.binaries, ", "))
+	}
+	if len(p.markers) > 0 {
+		dirs := strings.Join(p.markers, ", ")
+		for _, alias := range sortedRepoNames(repoDirs) {
+			for _, m := range p.markers {
+				dirs += ", " + alias + "/" + m
+			}
+		}
+		parts = append(parts, "dirs: "+dirs)
+	}
+	return strings.Join(parts, "; ")
 }
 
 // doctorTooling is the Projector-bound wrapper Doctor calls.
 func (e *Projector) doctorTooling() []string {
-	return toolingFindings(e.Cfg.ResolvedTooling(), e.ProjectRoot, exec.LookPath)
+	return toolingFindings(e.Cfg.ResolvedTooling(), e.ProjectRoot, e.Cfg.RepoDirs(), exec.LookPath)
 }

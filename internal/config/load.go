@@ -99,7 +99,7 @@ func validateEngineRoles(label string, roles EngineRoles) error {
 		if r == nil {
 			continue
 		}
-		for tool, model := range map[string]EngineModelRoute{HarnessOpenCode: r.OpenCode, HarnessClaude: r.Claude, HarnessAntigravity: r.Antigravity} {
+		for tool, model := range map[string]EngineModelRoute{HarnessOpenCode: r.OpenCode, HarnessClaude: r.Claude, HarnessAntigravity: r.Antigravity, HarnessGeneric: r.Generic} {
 			if err := validateModelSpec(tool, label+"."+name+"."+tool, ModelRoute{Model: model.Model, Variant: model.Variant, Effort: model.Effort}, false); err != nil {
 				return err
 			}
@@ -137,6 +137,7 @@ func migrate(c *Config) {
 				Claude:      prev.Claude,
 				OpenCode:    prev.OpenCode,
 				Antigravity: prev.Antigravity,
+				Generic:     prev.Generic,
 			}
 		}
 		c.Agents = nil
@@ -151,6 +152,7 @@ func normalize(c *Config) {
 	defaultOwnPluginSources(c.Plugins.OpenCode)
 	defaultOwnPluginSources(c.Plugins.Claude)
 	defaultOwnPluginSources(c.Plugins.Antigravity)
+	defaultOwnPluginSources(c.Plugins.Generic)
 	// Subagents default to project scope when omitted (skills and commands still
 	// require an explicit scope). Normalize before validation so downstream
 	// projection sees a concrete scope. Model-route values are whitespace-trimmed
@@ -173,6 +175,7 @@ func normalize(c *Config) {
 		r.Claude = trimRoute(r.Claude)
 		r.OpenCode = trimRoute(r.OpenCode)
 		r.Antigravity = trimRoute(r.Antigravity)
+		r.Generic = trimRoute(r.Generic)
 		c.Subagents[name] = r
 	}
 	applyDefaultHarnesses(c)

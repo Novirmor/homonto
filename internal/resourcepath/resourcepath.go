@@ -74,6 +74,11 @@ func Dir(kind Kind, tool, scope, home, projectRoot string) string {
 			return filepath.Join(projectRoot, ".agents", "plugins", "homonto", leaf)
 		}
 		return filepath.Join(home, ".gemini", "config", "plugins", "homonto", leaf)
+	case "generic":
+		if project {
+			return filepath.Join(projectRoot, ".agents", leaf)
+		}
+		return filepath.Join(home, ".config", "homonto", "generic", leaf)
 	}
 	return ""
 }
@@ -91,14 +96,14 @@ func leafName(kind Kind, tool string) (string, bool) {
 			return "command", true
 		case "antigravity":
 			return "skills", true
-		case "claude":
+		case "claude", "generic":
 			return "commands", true
 		}
 	case Subagent:
 		switch tool {
 		case "opencode":
 			return "agent", true
-		case "claude", "antigravity":
+		case "claude", "antigravity", "generic":
 			return "agents", true
 		}
 	}

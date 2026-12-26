@@ -404,6 +404,8 @@ func ToolDefinitionsFor(p Provider, dialect Dialect) []map[string]any {
 		submit = "Submit the returned question arguments unchanged to native question"
 	case DialectAntigravity:
 		submit = "Submit the returned question arguments unchanged to ask_question"
+	case DialectGeneric:
+		submit = "Submit the returned question arguments unchanged to your harness's native question tool"
 	}
 	return []map[string]any{
 		{"name": prefix + "draft", "description": "Stage an immutable, memory-only " + label + " batch. PR bodies gain reviewed OIDs before preview. Formal reviews support COMMENT/REQUEST_CHANGES only. " + submit + "; approval is workflow confirmation, not human-only attestation. New batches invalidate earlier session drafts.", "inputSchema": schema(draftArgs, "items")},
@@ -420,6 +422,11 @@ func RelaySocket(configPath, sessionID string, ev HookEvent) (HookReply, error) 
 // RelayConfigSocket sends one event to the config-scoped multi-session server.
 func RelayConfigSocket(configPath string, ev HookEvent) (HookReply, error) {
 	return relayPath(ConfigSocketPath(configPath), ev)
+}
+
+// RelayGenericSocket sends one event to the generic harness for this config.
+func RelayGenericSocket(configPath string, ev HookEvent) (HookReply, error) {
+	return RelaySocket(configPath, genericSocketID, ev)
 }
 
 func relayPath(path string, ev HookEvent) (HookReply, error) {

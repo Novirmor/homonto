@@ -42,7 +42,7 @@ func TestBuiltinAliasLinksAndCopiesSourceRenderedHostName(t *testing.T) {
 		t.Fatal(err)
 	}
 	b.Subagents[0].Mode = "copy"
-	desired, err := b.copySubagentDesired()
+	desired, err := b.copySubagentDesired(false)
 	if err != nil {
 		t.Fatal(err)
 	}

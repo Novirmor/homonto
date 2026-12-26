@@ -61,6 +61,9 @@ const (
 	// DialectAntigravity is Antigravity's ask_question tool: one call for the
 	// whole draft, answered via transcript correlation in PostToolUse.
 	DialectAntigravity
+	// DialectGeneric is a generic harness's native question tool: one call for
+	// the whole draft, answered via hook correlation.
+	DialectGeneric
 )
 
 // AskUserQuestion, Claude Code's native question dialog, takes one to four
@@ -102,7 +105,7 @@ type antigravityQuestions struct {
 // the dialect's question tool.
 func (d Dialect) batchesOf(n int) []*batch {
 	size := claudeMaxQuestions
-	if d == DialectOpenCode || d == DialectAntigravity {
+	if d == DialectOpenCode || d == DialectAntigravity || d == DialectGeneric {
 		size = n
 	}
 	var out []*batch
@@ -194,7 +197,7 @@ func (s *Service) QuestionAsked(sessionID, toolUseID string, input any) error {
 			continue
 		}
 		var wantQuestions any = questionsOf(d, b).Questions
-		if s.dialect == DialectAntigravity {
+		if s.dialect == DialectAntigravity || s.dialect == DialectGeneric {
 			wantQuestions = antigravityQuestionsOf(d).Questions
 		}
 		if !exactJSON(in["questions"], wantQuestions) {
@@ -223,7 +226,7 @@ func (s *Service) QuestionAnswered(sessionID, toolUseID string, response any) {
 	d.settle(b)
 	r, ok := record(response)
 	answers, aok := record(r["answers"])
-	valid := ok && aok && (s.dialect == DialectAntigravity || exactJSON(r["questions"], questionsOf(d, b).Questions))
+	valid := ok && aok && (s.dialect == DialectAntigravity || s.dialect == DialectGeneric || exactJSON(r["questions"], questionsOf(d, b).Questions))
 	for n := b.start; n < b.end; n++ {
 		i, q := d.items[n], d.question.Questions[n]
 		label, _ := text(answers[q.Question])

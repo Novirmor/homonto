@@ -23,6 +23,17 @@ import (
 // write; an ordinary failure rolls back; success leaves a committed journal
 // that `homonto undo` can reverse. The operation ID is returned.
 func (e *Projector) ApplySnapshot(ctx context.Context, sets []adapter.ChangeSet) (string, error) {
+	// On first install the catalog is an empty cache. Populate it before
+	// checkpointing: copies need the rendered bytes, and the journal must
+	// expect the tool-specific link target rather than the cold-plan fallback.
+	// Never replace an existing catalog outside the journal.
+	if e.State.CatalogVersionRecorded() == "" && e.CatalogRoot != "" {
+		var err error
+		sets, err = e.prepareFirstCatalog(sets)
+		if err != nil {
+			return "", err
+		}
+	}
 	ops := opid.New()
 	applyID := ops.NewID()
 	j := &snapshot.Journal{
@@ -80,6 +91,73 @@ func (e *Projector) ApplySnapshot(ctx context.Context, sets []adapter.ChangeSet)
 	return applyID, nil
 }
 
+func (e *Projector) prepareFirstCatalog(sets []adapter.ChangeSet) ([]adapter.ChangeSet, error) {
+	if !slices.ContainsFunc(sets, func(cs adapter.ChangeSet) bool {
+		return slices.ContainsFunc(cs.Changes, func(c adapter.Change) bool {
+			return strings.HasPrefix(c.Key, "skill.") || strings.HasPrefix(c.Key, "command.") ||
+				strings.HasPrefix(c.Key, "subagent.") || strings.HasPrefix(c.Key, "subagentcopy.")
+		})
+	}) {
+		return sets, nil
+	}
+	if err := e.preflightCatalogRoots(); err != nil {
+		return nil, err
+	}
+	for _, root := range []string{e.CatalogRoot, e.CommandCatalogRoot, e.SubagentCatalogRoot, e.PluginCatalogRoot} {
+		entries, err := os.ReadDir(root)
+		if err != nil && !errors.Is(err, os.ErrNotExist) {
+			return nil, err
+		}
+		if len(entries) != 0 {
+			return sets, nil
+		}
+	}
+	if err := e.runtime().Preflight(); err != nil {
+		return nil, err
+	}
+	if err := e.materializeCatalog(); err != nil {
+		return nil, err
+	}
+	if e.State.CatalogVersionRecorded() == "" {
+		return sets, nil
+	}
+	// Only refresh the targets of already planned subagent links. Do not
+	// add actions or adapters to the plan the user confirmed.
+	sets = slices.Clone(sets)
+	for i, cs := range sets {
+		if !slices.ContainsFunc(cs.Changes, func(c adapter.Change) bool { return strings.HasPrefix(c.Key, "subagent.") }) {
+			continue
+		}
+		a := e.adapterFor(cs.Tool)
+		if a == nil {
+			return nil, fmt.Errorf("snapshot: missing adapter %s", cs.Tool)
+		}
+		st, _ := stateFor(e, cs.Tool)
+		fresh, err := a.Plan(e.Cfg, st)
+		if err != nil {
+			return nil, err
+		}
+		targets := make(map[string]adapter.Change)
+		for _, c := range fresh.Changes {
+			if strings.HasPrefix(c.Key, "subagent.") {
+				targets[c.Key] = c
+			}
+		}
+		sets[i].Changes = slices.Clone(cs.Changes)
+		for n, c := range cs.Changes {
+			if !strings.HasPrefix(c.Key, "subagent.") {
+				continue
+			}
+			target, ok := targets[c.Key]
+			if !ok || target.Action != c.Action || target.Old != c.Old {
+				return nil, fmt.Errorf("snapshot: %s %s changed during catalog preparation; re-run plan", cs.Tool, c.Key)
+			}
+			sets[i].Changes[n].New = target.New
+		}
+	}
+	return sets, nil
+}
+
 // repoStates returns every named partition's state.
 func (e *Projector) repoStates() []*state.State {
 	var out []*state.State
@@ -122,13 +200,18 @@ func recordDiskBefore(e *Projector, sets []adapter.ChangeSet, blobs *snapshot.Bl
 					op.Fact = tgt
 					j.Disk = append(j.Disk, op)
 				}
-			case strings.HasPrefix(c.Key, "subagentcopy."):
-				dst := c.Old
-				if dst == "" {
-					dst = c.New
+			case strings.HasPrefix(c.Key, "subagentcopy."), strings.HasPrefix(c.Key, "genfile."):
+				// Generic owns complete generated files. A layout change
+				// touches both the vacated path and the new destination.
+				if c.Action == adapter.ActionAdopt || c.Action == adapter.ActionNoop {
+					continue
 				}
-				if err := recordFileBefore(j, blobs, snapshot.MutCopy, dst); err != nil {
-					return err
+				for _, dst := range slices.Compact([]string{c.Old, c.New}) {
+					if dst != "" {
+						if err := recordFileBefore(j, blobs, snapshot.MutCopy, dst); err != nil {
+							return err
+						}
+					}
 				}
 			case c.Key == "remote.lock" || strings.HasPrefix(c.Key, "remote."):
 				// The remote lock file is the revocation/activation record.
@@ -398,6 +481,17 @@ func (e *Projector) UndoSnapshot(applyID string) error {
 		cur := snapshot.PartitionState(st)
 		if !snapshot.EqualEntries(cur, p.After) {
 			return fmt.Errorf("snapshot: %s changed since the apply; refusing to undo over a user edit", p.Path)
+		}
+		// Drift checks only see current destinations, not files that
+		// reappeared at a removed or relocated generic path.
+		for key, old := range p.Before[config.HarnessGeneric] {
+			if !(strings.HasPrefix(key, "genfile.") || strings.HasPrefix(key, "subagentcopy.")) ||
+				old.Desired == p.After[config.HarnessGeneric][key].Desired {
+				continue
+			}
+			if _, err := os.Lstat(old.Desired); !errors.Is(err, os.ErrNotExist) {
+				return fmt.Errorf("snapshot: expected %s to be absent; refusing to undo over a user edit", old.Desired)
+			}
 		}
 	}
 	// The state still names this apply's values; the files must hold them too.

@@ -140,6 +140,24 @@ func TestServerMultiSessionConfigSocket(t *testing.T) {
 	if !r3.Refresh {
 		t.Fatal("new session conv-b should refresh independently of conv-a")
 	}
+
+	// Both integrations may be running against the same homonto.toml.
+	generic, err := NewServer(strings.NewReader(""), io.Discard, Options{
+		ConfigPath: cfg, Dialect: DialectGeneric, MultiSession: true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	gl, err := ListenGeneric(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = gl.Close() }()
+	go generic.acceptHooks(gl)
+	reply, err := RelayGenericSocket(cfg, HookEvent{Event: "PreInvocation", SessionID: "conv-a", ContextDigest: "d1"})
+	if err != nil || !reply.Refresh {
+		t.Fatalf("generic hook must reach its own server: %+v, %v", reply, err)
+	}
 }
 
 func TestAntigravityCallBinding(t *testing.T) {

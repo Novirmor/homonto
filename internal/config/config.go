@@ -94,6 +94,7 @@ type Subagent struct {
 	Claude      ModelRoute `toml:"claude"`
 	OpenCode    ModelRoute `toml:"opencode"`
 	Antigravity ModelRoute `toml:"antigravity"`
+	Generic     ModelRoute `toml:"generic"`
 	// Reserved for the [subagents.engine.*] role configuration namespace.
 	Explorer    *EngineRole  `toml:"explorer"`
 	Implementer *EngineRole  `toml:"implementer"`
@@ -109,6 +110,7 @@ type EngineRole struct {
 	OpenCode    EngineModelRoute `toml:"opencode"`
 	Claude      EngineModelRoute `toml:"claude"`
 	Antigravity EngineModelRoute `toml:"antigravity"`
+	Generic     EngineModelRoute `toml:"generic"`
 }
 
 type EngineModelRoute struct {
@@ -150,6 +152,8 @@ func (r *EngineRole) route(tool string) ModelRoute {
 		m = r.Claude
 	case HarnessAntigravity:
 		m = r.Antigravity
+	case HarnessGeneric:
+		m = r.Generic
 	}
 	return ModelRoute{Model: strings.TrimSpace(m.Model), Variant: strings.TrimSpace(m.Variant), Effort: strings.TrimSpace(m.Effort)}
 }
@@ -182,6 +186,8 @@ func (s Subagent) ModelOverrideFor(tool string) ModelRoute {
 		return s.Claude
 	case HarnessAntigravity:
 		return s.Antigravity
+	case HarnessGeneric:
+		return s.Generic
 	}
 	return ModelRoute{}
 }
@@ -200,10 +206,11 @@ func (s Subagent) ModelOverrideFor(tool string) ModelRoute {
 // with no source is read as "tune onto-skeptic", not "declare it": it projects
 // nothing, and never collides with the framework that owns the agent.
 func (s Subagent) IsTuneOnly() bool {
-	if strings.TrimSpace(s.Source) != "" {
-		return false
-	}
-	return s.OpenCode.IsSet() || s.Claude.IsSet() || s.Antigravity.IsSet()
+	return strings.TrimSpace(s.Source) == "" && s.hasModelOverride()
+}
+
+func (s Subagent) hasModelOverride() bool {
+	return s.OpenCode.IsSet() || s.Claude.IsSet() || s.Antigravity.IsSet() || s.Generic.IsSet()
 }
 
 // IsSet reports whether any override field is present — the "this block
@@ -321,6 +328,7 @@ type Plugins struct {
 	Claude      map[string]Plugin `toml:"claude"`
 	OpenCode    map[string]Plugin `toml:"opencode"`
 	Antigravity map[string]Plugin `toml:"antigravity"`
+	Generic     map[string]Plugin `toml:"generic"`
 }
 
 // Settings groups per-tool arbitrary managed settings keys. Values are
@@ -332,6 +340,7 @@ type Settings struct {
 	Claude      map[string]any `toml:"claude"`
 	OpenCode    map[string]any `toml:"opencode"`
 	Antigravity map[string]any `toml:"antigravity"`
+	Generic     map[string]any `toml:"generic"`
 }
 
 type TUI struct {

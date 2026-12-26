@@ -25,7 +25,7 @@ import (
 )
 
 // sep joins a link's destination and source in the recorded/hashed value
-// "dst -> src". recordedDst cuts on it; the adopt, link, and observe hashes all
+// "dst -> src". RecordedDst cuts on it; the adopt, link, and observe hashes all
 // use it, so it lives here as the single source of truth.
 const sep = " -> "
 
@@ -44,10 +44,10 @@ type Link struct {
 	Domain   string
 }
 
-// recordedDst extracts the destination path from a recorded "dst -> src" value.
+// RecordedDst extracts the destination path from a recorded "dst -> src" value.
 // The recorded dst is where the link physically lives, independent of the
 // adapter's current scope, so a pending scope switch is read at the right place.
-func recordedDst(desired string) (string, bool) {
+func RecordedDst(desired string) (string, bool) {
 	dst, _, found := strings.Cut(desired, sep)
 	return dst, found
 }
@@ -180,7 +180,7 @@ func authorizedRepair(tool string, l Link, st *state.State) (*link.Op, bool) {
 	if !ok {
 		return nil, false // unrecorded foreign link stays a conflict
 	}
-	recordedDst, hasDst := recordedDst(e.Desired)
+	recordedDst, hasDst := RecordedDst(e.Desired)
 	_, recordedSrc, hasSrc := strings.Cut(e.Desired, sep)
 	if !hasDst || !hasSrc || tgt != recordedSrc {
 		return nil, false // not exactly what we recorded
@@ -281,7 +281,7 @@ func ApplyState(tool string, changes []adapter.Change, st *state.State, roots []
 			// move between the apply that recorded the entry and this prune
 			// leaves no orphan (L5): Remove is guarded to our own symlinks.
 			if e, ok := st.Get(tool, c.Key); ok {
-				if d, found := recordedDst(e.Desired); found {
+				if d, found := RecordedDst(e.Desired); found {
 					if err := link.Remove(d, roots...); err != nil {
 						return err
 					}
@@ -352,7 +352,7 @@ func Observe(tool, prefix string, st *state.State) map[string]string {
 		if !ok {
 			continue
 		}
-		dst, ok := recordedDst(e.Desired)
+		dst, ok := RecordedDst(e.Desired)
 		if !ok {
 			continue
 		}

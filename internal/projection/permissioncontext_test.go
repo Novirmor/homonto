@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -324,5 +325,62 @@ func TestNativeFrameworkNameMismatchDoesNotPublish(t *testing.T) {
 	}
 	if got, err := os.ReadFile(filepath.Join(fw, "native.md")); err != nil || string(got) != bad {
 		t.Fatalf("failed validation mutated author source: %q, %v", got, err)
+	}
+}
+
+func TestGenericContextCarriesOverridesAndDirectoryScope(t *testing.T) {
+	root := t.TempDir()
+	cfg := writeClaudeConfig(t, root, "harnesses = [\"generic\"]\n[engines.to]\nsource = \"builtin:to\"\nscope = \"project\"\n[subagents.to-implementer.generic]\nmodel = \"x\"\nbash_allow_add = [\"make lint\"]\n")
+	p, err := Build(context.Background(), cfg, t.TempDir(), "homonto")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := mustSubagentRenderContext(t, p)["generic"]
+	if got := ctx.Overrides["to-implementer"]; got.Model != "x" || !slices.Contains(got.BashAllowAdd, "make lint") {
+		t.Errorf("override = %+v", got)
+	}
+	if _, scoped := ctx.ExternalDirectoriesByAgent["to-implementer"]; !scoped {
+		t.Error("implementer has no directory scope")
+	}
+	if !slices.Contains(ctx.ExternalDirectoryDeniesByAgent["to-implementer"], filepath.Join(root, "docs")) {
+		t.Errorf("workflow records not protected: %v", ctx.ExternalDirectoryDeniesByAgent["to-implementer"])
+	}
+}
+
+func TestGenericCopyFirstApplyAndLayoutChange(t *testing.T) {
+	root, home := t.TempDir(), t.TempDir()
+	for _, agents := range []string{"custom/workers", ".pi/agents"} {
+		cfg := writeClaudeConfig(t, root, fmt.Sprintf(`harnesses = ["generic"]
+[settings.generic]
+agents_dir = %q
+[subagents.to-reviewer]
+source = "builtin:to-reviewer"
+mode = "copy"
+`, agents))
+		p, err := Build(t.Context(), cfg, home, "homonto")
+		if err != nil {
+			t.Fatal(err)
+		}
+		sets, err := p.Plan()
+		if err != nil || len(p.Warnings) != 0 {
+			t.Fatalf("plan failed: %v, %v", err, p.Warnings)
+		}
+		if err := p.Apply(t.Context(), sets); err != nil {
+			t.Fatal(err)
+		}
+		dst := filepath.Join(root, agents, "to-reviewer.md")
+		data, err := os.ReadFile(dst)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, ok, err := agentfm.GenericPolicyOf(data); err != nil || !ok {
+			t.Fatalf("missing rendered policy: %v", err)
+		}
+		if entry, ok := p.State.Get("generic", "subagentcopy.to-reviewer"); !ok || entry.Desired != dst {
+			t.Fatalf("copy not tracked at %s: %+v", dst, entry)
+		}
+	}
+	if _, err := os.Lstat(filepath.Join(root, "custom/workers/to-reviewer.md")); !os.IsNotExist(err) {
+		t.Fatalf("previous copy was not pruned: %v", err)
 	}
 }

@@ -11,6 +11,7 @@ export const nav = [
   ]},
   {name: 'Coding assistants', items: [
     ['opencode', 'OpenCode'], ['claude-code', 'Claude Code'], ['antigravity', 'Antigravity'],
+    ['generic', 'Generic harness'],
   ]},
   {name: 'Engines: change code', items: [
     ['workflows', 'Choose an engine'], ['no-workflow', 'no', null, 'Reviewed edit'],

@@ -198,14 +198,13 @@ func (s *Store) RunCheck(ctx context.Context, t *Task, name string, output io.Wr
 		return finish(err)
 	}
 	defer read.Close()
+	// Keep draining after a write failure so the check can exit. Keep the
+	// write error separate: closing read to stop a long drain only excuses
+	// the read error, never a failure writing the log or the caller's output.
+	sink := &checkOutput{dst: io.MultiWriter(log, output)}
 	copied := make(chan error, 1)
 	go func() {
-		_, err := io.Copy(io.MultiWriter(log, output), read)
-		if err != nil {
-			// Keep reading after a failed write, or the check blocks on a full
-			// pipe until its timeout instead of reporting this error.
-			_, _ = io.Copy(io.Discard, read)
-		}
+		_, err := io.Copy(sink, read)
 		copied <- err
 	}()
 	cmd.Stdout, cmd.Stderr = write, write
@@ -224,7 +223,10 @@ func (s *Store) RunCheck(ctx context.Context, t *Task, name string, output io.Wr
 	case copyErr = <-copied:
 	case <-time.After(time.Second):
 		read.Close()
-		<-copied
+		copyErr = <-copied
+		if errors.Is(copyErr, os.ErrClosed) {
+			copyErr = nil // We closed the read end ourselves.
+		}
 	}
 	// A timeout or interrupt has already ended ctx; the mutation check must
 	// still run to report what the check did to its inputs.
@@ -238,5 +240,17 @@ func (s *Store) RunCheck(ctx context.Context, t *Task, name string, output io.Wr
 		r.Stale, r.StaleReason = true, inputErr.Error()
 	}
 	r.Status = "passed"
-	return finish(errors.Join(runErr, inputErr, copyErr, log.Sync()))
+	return finish(errors.Join(runErr, inputErr, sink.err, copyErr, log.Sync()))
+}
+
+type checkOutput struct {
+	dst io.Writer
+	err error
+}
+
+func (w *checkOutput) Write(p []byte) (int, error) {
+	if w.err == nil {
+		_, w.err = w.dst.Write(p) // MultiWriter reports short writes as errors.
+	}
+	return len(p), nil
 }

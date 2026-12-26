@@ -3,6 +3,8 @@ package worktask
 import (
 	"context"
 	"errors"
+	"os/exec"
+	"strings"
 	"testing"
 	"time"
 )
@@ -26,5 +28,22 @@ func TestCheckFinishesWhenOutputFails(t *testing.T) {
 	}
 	if err == nil || r.Status != "failed" || r.ExitCode != 0 {
 		t.Fatalf("check = %+v, %v; want the write failure and exit code 0", r, err)
+	}
+}
+
+func TestCheckKeepsWriteFailureWhenDrainTimesOut(t *testing.T) {
+	if _, err := exec.LookPath("setsid"); err != nil {
+		t.Skip("setsid required to keep the pipe open outside the check's process group")
+	}
+	s := fixture(t)
+	task := createNo(t, s, "existing")
+	check := s.Config.Integration["pair"]
+	// The check exits successfully, but a detached child holds its stdout
+	// beyond the one-second drain deadline.
+	check.Command = []string{"sh", "-c", "setsid sleep 3 & echo output; sleep 0.1"}
+	s.Config.Integration["pair"] = check
+	r, err := s.RunCheck(t.Context(), task, "pair", brokenWriter{})
+	if err == nil || !strings.Contains(err.Error(), "output is gone") || r.Status != "failed" || r.ExitCode != 0 {
+		t.Fatalf("check = %+v, %v; want the output error despite the forced pipe close", r, err)
 	}
 }

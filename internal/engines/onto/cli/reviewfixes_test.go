@@ -262,7 +262,7 @@ func TestReviewHandoffCarriesEveryBoundSource(t *testing.T) {
 		t.Fatalf("recovery command from outside config root: %v", err)
 	}
 	st.Workflow = "full"
-	gated, err := buildRecovery(NewRootCmd(), l.ConfigRoot, "pack", changeDir, st, phaseGates(l.ConfigRoot, changeDir, "pack", st))
+	gated, err := buildRecovery(l.ConfigRoot, "pack", changeDir, st, phaseGates(l.ConfigRoot, changeDir, "pack", st))
 	if err != nil || len(gated.PendingGates) == 0 {
 		t.Fatalf("gated recovery: %+v %v", gated, err)
 	}

@@ -33,8 +33,11 @@ var builtinRoles = sync.OnceValues(func() (map[string]Role, error) {
 			return nil, fmt.Errorf("agentfm: builtin subagent %q has no frontmatter", name)
 		}
 		h, present, err := parseHomonto(fm)
-		if err != nil || !present {
-			return nil, fmt.Errorf("agentfm: builtin subagent %q needs a valid homonto block: %v", name, err)
+		if err != nil {
+			return nil, fmt.Errorf("agentfm: builtin subagent %q: %w", name, err)
+		}
+		if !present {
+			return nil, fmt.Errorf("agentfm: builtin subagent %q has no homonto block", name)
 		}
 		roles[name] = Role{Coordinator: h.Primary && !h.ReadOnly, Writer: !h.Primary && !h.ReadOnly}
 	}

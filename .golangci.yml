@@ -6,8 +6,10 @@ linters:
   default: standard # errcheck, govet, ineffassign, staticcheck, unused
   enable:
     - contextcheck
+    - errorlint
     - misspell
     - unconvert
+    - unparam
   settings:
     errcheck:
       exclude-functions:
@@ -37,6 +39,10 @@ linters:
       - path: _test\.go
         linters:
           - errcheck
+          # Tests compare sentinels directly, and keep helper parameters that
+          # name what a case is about even when every caller agrees.
+          - errorlint
+          - unparam
       # Deliberate misspellings: these tests prove a typo'd key is rejected.
       - path: internal/config/model_validation_test\.go
         linters:

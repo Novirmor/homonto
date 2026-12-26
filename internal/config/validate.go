@@ -211,7 +211,7 @@ func validateRepos(c *Config) error {
 // frameworks do not take repo at all (their projection is config-repo only).
 func validateRepoTargets(c *Config) error {
 	declared := func(name string) bool { _, ok := c.Repos[name]; return ok }
-	check := func(label, repo, scope string, isProject bool) error {
+	check := func(label, repo string, isProject bool) error {
 		if repo == "" {
 			return nil
 		}
@@ -227,19 +227,19 @@ func validateRepoTargets(c *Config) error {
 	// offender every run.
 	for _, name := range sortedKeys(c.Skills) {
 		r := c.Skills[name]
-		if err := check("skills."+name, r.Repo, r.Scope, r.Scope == "project"); err != nil {
+		if err := check("skills."+name, r.Repo, r.Scope == "project"); err != nil {
 			return err
 		}
 	}
 	for _, name := range sortedKeys(c.Commands) {
 		r := c.Commands[name]
-		if err := check("commands."+name, r.Repo, r.Scope, r.Scope == "project"); err != nil {
+		if err := check("commands."+name, r.Repo, r.Scope == "project"); err != nil {
 			return err
 		}
 	}
 	for _, name := range sortedKeys(c.Subagents) {
 		s := c.Subagents[name]
-		if err := check("subagents."+name, s.Repo, s.Scope, s.ScopeOrDefault() == "project"); err != nil {
+		if err := check("subagents."+name, s.Repo, s.ScopeOrDefault() == "project"); err != nil {
 			return err
 		}
 	}
@@ -482,8 +482,7 @@ func validateLocalPlainName(label, source string) error {
 
 // validateSubagents checks each [subagents.<name>]: a valid name, a builtin/local
 // source, known targets, a user|project scope (already normalized to project when
-// omitted), and a mode of link. copy is reserved for the forthcoming copy-mode
-// projection and rejected until that lands, so the field is never a silent no-op.
+// omitted), and a mode of link or copy.
 func validateSubagents(subagents map[string]Subagent) error {
 	for _, name := range slices.Sorted(maps.Keys(subagents)) {
 		s := subagents[name]

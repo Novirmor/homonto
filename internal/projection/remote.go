@@ -168,7 +168,7 @@ func (e *Projector) materializeRemotes(ctx context.Context) error {
 		res := declared[name]
 		results[i] = stageResult{name: name}
 		wg.Add(1)
-		go func(i int, name string, res config.Resource) {
+		go func() {
 			defer wg.Done()
 			sem <- struct{}{}
 			defer func() { <-sem }()
@@ -185,7 +185,7 @@ func (e *Projector) materializeRemotes(ctx context.Context) error {
 			cacheDir, err := resolver.Resolve(ctx, src, pin)
 			results[i].st = staged{src: src, pin: pin, cacheDir: cacheDir}
 			results[i].resolve = err
-		}(i, name, res)
+		}()
 	}
 	wg.Wait()
 	// Report and stage deterministically: the sorted-names walk picks the

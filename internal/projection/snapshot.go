@@ -6,9 +6,11 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/Novirmor/homonto/internal/adapter"
+	"github.com/Novirmor/homonto/internal/config"
 	"github.com/Novirmor/homonto/internal/fsutil"
 	"github.com/Novirmor/homonto/internal/opid"
 	"github.com/Novirmor/homonto/internal/snapshot"
@@ -52,11 +54,11 @@ func (e *Projector) ApplySnapshot(ctx context.Context, sets []adapter.ChangeSet)
 
 	// Run the ordinary apply, tracking per-changeset progress. On failure,
 	// roll back everything reversible and mark the journal.
-	applyErr := e.applyTracked(ctx, sets, j)
+	applyErr := e.applyTracked(sets, j)
 	if applyErr != nil {
 		rbErr := e.RollbackSnapshot(applyID)
 		if rbErr != nil {
-			return applyID, fmt.Errorf("apply failed (%v) and rollback failed (%v); run `homonto recover %s`", applyErr, rbErr, applyID)
+			return applyID, fmt.Errorf("apply failed (%w) and rollback failed (%w); run `homonto recover %s`", applyErr, rbErr, applyID)
 		}
 		return applyID, applyErr
 	}
@@ -112,16 +114,14 @@ func recordDiskBefore(e *Projector, sets []adapter.ChangeSet, blobs *snapshot.Bl
 		for _, c := range cs.Changes {
 			switch {
 			case strings.HasPrefix(c.Key, "skill."), strings.HasPrefix(c.Key, "command."), strings.HasPrefix(c.Key, "subagent."):
-				dst, _ := recordedLinkDst(e, cs.Tool, c.Key)
-				op := snapshot.DiskOp{Kind: snapshot.MutLink, Path: dst}
-				if dst != "" {
-					tgt, err := os.Readlink(dst)
+				for _, op := range linkOps(e, cs.Tool, c) {
+					tgt, err := os.Readlink(op.Path)
 					if err != nil && !errors.Is(err, os.ErrNotExist) {
 						return fmt.Errorf("snapshot: checkpoint link: %w", err)
 					}
 					op.Fact = tgt
+					j.Disk = append(j.Disk, op)
 				}
-				j.Disk = append(j.Disk, op)
 			case strings.HasPrefix(c.Key, "subagentcopy."):
 				dst := c.Old
 				if dst == "" {
@@ -181,6 +181,28 @@ func stateFor(e *Projector, tool string) (*state.State, string) {
 	return e.State, tool
 }
 
+// linkOps records intent before the first write, including the absence left
+// behind at the old destination of a scope switch.
+func linkOps(e *Projector, tool string, c adapter.Change) []snapshot.DiskOp {
+	if c.Action == adapter.ActionNoop || c.Action == adapter.ActionAdopt || c.Cause == adapter.CauseRelease {
+		return nil
+	}
+	old, _ := recordedLinkDst(e, tool, c.Key)
+	dst, target, paired := strings.Cut(c.New, " -> ")
+	if !paired {
+		// In-place relinks carry just the target; deletes carry no new value.
+		dst, target = old, c.New
+	}
+	var ops []snapshot.DiskOp
+	if old != "" && old != dst {
+		ops = append(ops, snapshot.DiskOp{Kind: snapshot.MutLink, Path: old})
+	}
+	if dst != "" {
+		ops = append(ops, snapshot.DiskOp{Kind: snapshot.MutLink, Path: dst, LinkAfter: target})
+	}
+	return ops
+}
+
 // recordedLinkDst recovers a link key's recorded destination from state.
 func recordedLinkDst(e *Projector, tool, key string) (string, bool) {
 	st, stateTool := stateFor(e, tool)
@@ -200,7 +222,7 @@ func recordedLinkDst(e *Projector, tool, key string) (string, bool) {
 
 // applyTracked runs the per-adapter apply loop, marking each changeset
 // prepared before and committed after its adapter writes.
-func (e *Projector) applyTracked(ctx context.Context, sets []adapter.ChangeSet, j *snapshot.Journal) error {
+func (e *Projector) applyTracked(sets []adapter.ChangeSet, j *snapshot.Journal) error {
 	byName := map[string]adapter.Adapter{}
 	for _, a := range e.Adapters {
 		byName[a.Name()] = a
@@ -233,7 +255,11 @@ func (e *Projector) applyTracked(ctx context.Context, sets []adapter.ChangeSet, 
 		if t, isRepo := pair[cs.Tool]; isRepo {
 			st, repo = t.State, t.Name
 		}
-		post := enrich(cs, st)
+		// Record the action (notably adoption) under the same partition-local
+		// tool name that Apply uses to store the entry.
+		local := cs
+		local.Tool, _, _ = strings.Cut(cs.Tool, "@")
+		post := enrich(local, st)
 		if err := a.Apply(e.Cfg, cs, e.Resolver, st); err != nil {
 			return fmt.Errorf("%s: %w", cs.Tool, err)
 		}
@@ -374,6 +400,15 @@ func (e *Projector) UndoSnapshot(applyID string) error {
 			return fmt.Errorf("snapshot: %s changed since the apply; refusing to undo over a user edit", p.Path)
 		}
 	}
+	// The state still names this apply's values; the files must hold them too.
+	findings, failed := e.observeDrift()
+	if err := errors.Join(failed...); err != nil {
+		return fmt.Errorf("snapshot: cannot check for user edits: %w", err)
+	}
+	if len(findings) > 0 {
+		f := findings[0]
+		return fmt.Errorf("snapshot: %s %s was edited or removed since the apply; refusing to undo over a user edit (`homonto status` lists every change)", f.adapter, f.key)
+	}
 	if err := restoreAll(e, j, true); err != nil {
 		return err
 	}
@@ -410,16 +445,29 @@ func stateAt(e *Projector, path string) *state.State {
 	return nil
 }
 
-// restoreAll restores the before-state: disk facts, a synthetic reverse
-// apply for structured keys (disk only — it re-records state to the config's
-// values, which is why partitions are restored LAST), then partitions.
-func restoreAll(e *Projector, j *snapshot.Journal, structured bool) error {
+// restoreAll checks every link before writing, then restores managed documents
+// on undo, disk facts and finally the state partitions.
+func restoreAll(e *Projector, j *snapshot.Journal, undo bool) error {
 	blobs := snapshot.NewBlobStore(snapshot.BlobDir(e.StateDir, j.ApplyID))
-	// Disk facts first.
+	// A removed or relocated link no longer has a state entry at its old
+	// path. Check those paths too, before restoring anything.
+	for _, op := range j.Disk {
+		if op.Kind != snapshot.MutLink || op.Path == "" {
+			continue
+		}
+		if _, err := checkLink(op, undo); err != nil {
+			return err
+		}
+	}
+	if undo {
+		if err := e.reverseApplyStructured(j); err != nil {
+			return err
+		}
+	}
 	for _, op := range j.Disk {
 		switch op.Kind {
 		case snapshot.MutLink:
-			if err := restoreLink(op); err != nil {
+			if err := restoreLink(op, undo); err != nil {
 				return err
 			}
 		case snapshot.MutCopy:
@@ -432,13 +480,7 @@ func restoreAll(e *Projector, j *snapshot.Journal, structured bool) error {
 			}
 		}
 	}
-	if structured {
-		if err := e.reverseApplyStructured(j); err != nil {
-			return err
-		}
-	}
-	// State partitions last: the reverse apply re-records state to the
-	// config's current values; the before checkpoints must win.
+	// Publish the restored state only after the disk writes succeed.
 	for _, p := range j.Partitions {
 		st := stateAt(e, p.Path)
 		if st == nil {
@@ -458,11 +500,29 @@ func restoreAll(e *Projector, j *snapshot.Journal, structured bool) error {
 	return nil
 }
 
-// restoreLink returns a link to its before target (or removes it when it did
-// not exist). Only managed links are touched.
-func restoreLink(op snapshot.DiskOp) error {
+// checkLink returns whether the link needs restoring. Undo requires the
+// committed after-image. Recovery can also see the untouched before-image
+// or an interrupted unlink/relink, but never owns a third target.
+func checkLink(op snapshot.DiskOp, undo bool) (bool, error) {
+	target, err := os.Readlink(op.Path)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return false, fmt.Errorf("snapshot: cannot restore link: %w", err)
+	}
+	if !undo && (target == "" || target == op.Fact) {
+		return target != op.Fact, nil
+	}
+	if target != op.LinkAfter {
+		return false, fmt.Errorf("snapshot: unexpected link at %s; refusing to overwrite a user edit", op.Path)
+	}
+	return target != op.Fact, nil
+}
+
+func restoreLink(op snapshot.DiskOp, undo bool) error {
 	if op.Path == "" {
 		return nil
+	}
+	if needed, err := checkLink(op, undo); err != nil || !needed {
+		return err
 	}
 	if op.Fact == "" {
 		return removeIfPresent(op.Path)
@@ -495,54 +555,129 @@ func restoreFile(blobs *snapshot.BlobStore, op snapshot.DiskOp, mode os.FileMode
 	return fsutil.WriteControlPlane(op.Path, data, mode)
 }
 
-// reverseApplyStructured re-projects the before desired values for the
-// structured keys (mcp./setting./tui./plugin.) through the adapter's own
-// Apply — the same deterministic writer that made the change, now with the
-// before-state restored.
+// reverseApplyStructured uses the journal, not the current configuration:
+// re-planning from homonto.toml would simply apply the new values again.
 func (e *Projector) reverseApplyStructured(j *snapshot.Journal) error {
-	// Journal changesets do not carry keys, so reconstruct the reverse from the
-	// restored state: its drift from the current disk is the reverse plan.
-	// The reverse surface is the restored state vs the current disk: plan and
-	// apply. Secrets re-resolve from the unresolved before values.
-	sets, err := e.Plan()
-	if err != nil {
-		return fmt.Errorf("snapshot: re-plan for reverse apply: %w", err)
+	type reverse struct {
+		a      adapter.Adapter
+		cs     adapter.ChangeSet
+		tool   string
+		st     *state.State
+		before map[string]state.Entry
 	}
-	var structured []adapter.ChangeSet
-	for _, s := range sets {
-		var kept []adapter.Change
-		for _, c := range s.Changes {
-			if !isStructuredKey(c.Key) {
-				continue
-			}
-			kept = append(kept, c)
-		}
-		if len(kept) > 0 {
-			structured = append(structured, adapter.ChangeSet{Tool: s.Tool, Changes: kept})
-		}
+	parts := make(map[*state.State]snapshot.Partition)
+	for _, p := range j.Partitions {
+		parts[stateAt(e, p.Path)] = p
 	}
-	for _, cs := range structured {
-		a := e.adapterFor(cs.Tool)
+	var plan []reverse
+	for _, step := range j.Changesets {
+		st, tool := stateFor(e, step.Tool)
+		p := parts[st]
+		before, after := p.Before[tool], p.After[tool]
+		cs := adapter.ChangeSet{Tool: step.Tool, Changes: reverseChanges(before, after)}
+		if len(cs.Changes) == 0 {
+			continue
+		}
+		a := e.adapterFor(step.Tool)
 		if a == nil {
-			continue
+			return fmt.Errorf("snapshot: missing adapter %s", step.Tool)
 		}
-		if t, isRepo := e.repoPairFor(cs.Tool); isRepo {
-			if err := a.Apply(e.Cfg, cs, e.Resolver, t.State); err != nil {
-				return fmt.Errorf("%s: reverse apply: %w", cs.Tool, err)
+		// Adapters also reconcile links and copies on every Apply. Give
+		// them only document state and no resource declarations.
+		scratch := &state.State{Managed: map[string]map[string]state.Entry{tool: {}}}
+		for key, entry := range after {
+			if isStructuredKey(key) {
+				scratch.Managed[tool][key] = entry
 			}
-			if err := t.State.SaveNamed(e.StateDir, t.Name); err != nil {
-				return err
-			}
-			continue
 		}
-		if err := a.Apply(e.Cfg, cs, e.Resolver, e.State); err != nil {
-			return fmt.Errorf("%s: reverse apply: %w", cs.Tool, err)
-		}
-		if err := e.State.Save(e.StateDir); err != nil {
+		if err := e.checkReverse(a, tool, cs.Changes, before); err != nil {
 			return err
+		}
+		plan = append(plan, reverse{a, cs, tool, scratch, before})
+	}
+	for _, r := range plan {
+		if err := r.a.Apply(&config.Config{}, r.cs, e.Resolver, r.st); err != nil {
+			return fmt.Errorf("%s: reverse apply: %w", r.cs.Tool, err)
+		}
+		// A resolved secret may have rotated since the original apply.
+		for _, c := range r.cs.Changes {
+			if entry, ok := r.st.Get(r.tool, c.Key); ok && c.Action != adapter.ActionDelete {
+				old := r.before[c.Key]
+				old.Applied = entry.Applied
+				r.before[c.Key] = old
+			}
 		}
 	}
 	return nil
+}
+
+// Resolve every reference before writing. Keys deleted by the apply are
+// absent from the after-state, so observeDrift cannot see their reappearance.
+func (e *Projector) checkReverse(a adapter.Adapter, tool string, changes []adapter.Change, before map[string]state.Entry) error {
+	removed := map[string]state.Entry{}
+	for _, c := range changes {
+		if c.Action == adapter.ActionDelete {
+			continue
+		}
+		if _, err := e.Resolver.ResolveJSON(c.New); err != nil {
+			return fmt.Errorf("snapshot: resolve %s %s: %w", a.Name(), c.Key, err)
+		}
+		if c.Action == adapter.ActionCreate {
+			removed[c.Key] = before[c.Key]
+		}
+	}
+	if len(removed) == 0 {
+		return nil
+	}
+	observed, err := a.ObserveHashes(&state.State{Managed: map[string]map[string]state.Entry{tool: removed}})
+	if err != nil {
+		return fmt.Errorf("snapshot: checking removed settings for %s: %w", a.Name(), err)
+	}
+	for key := range removed {
+		if _, present := observed[key]; present {
+			return fmt.Errorf("snapshot: %s %s reappeared since the apply; refusing to undo over a user edit", a.Name(), key)
+		}
+	}
+	return nil
+}
+
+func reverseChanges(before, after map[string]state.Entry) []adapter.Change {
+	var changes []adapter.Change
+	var retiredTUI bool
+	for key, old := range before {
+		if !isStructuredKey(key) {
+			continue
+		}
+		// OpenCode 1 terminal keys are retired in state only (ADR 0081).
+		// Never replay them against either tui.json or the new cli.json.
+		if strings.HasPrefix(key, "tui.") && !strings.HasPrefix(key, "tui.cli.") {
+			retiredTUI = true
+			continue
+		}
+		cur, ok := after[key]
+		if ok && old.Desired == cur.Desired && old.Applied == cur.Applied {
+			continue
+		}
+		action := adapter.ActionUpdate
+		if !ok {
+			action = adapter.ActionCreate
+		}
+		changes = append(changes, adapter.Change{Key: key, Action: action, New: old.Desired})
+	}
+	for key, cur := range after {
+		if _, existed := before[key]; existed || !isStructuredKey(key) {
+			continue
+		}
+		if retiredTUI && strings.HasPrefix(key, "tui.cli.") {
+			continue // leave the migrated V2 settings available for re-adoption
+		}
+		if cur.LastEvent != nil && cur.LastEvent.Action == string(adapter.ActionAdopt) {
+			continue // adoption took ownership without writing the user's value
+		}
+		changes = append(changes, adapter.Change{Key: key, Action: adapter.ActionDelete})
+	}
+	slices.SortFunc(changes, func(a, b adapter.Change) int { return strings.Compare(a.Key, b.Key) })
+	return changes
 }
 
 func isStructuredKey(key string) bool {
@@ -566,15 +701,6 @@ func (e *Projector) adapterFor(tool string) adapter.Adapter {
 		}
 	}
 	return nil
-}
-
-func (e *Projector) repoPairFor(tool string) (RepoTarget, bool) {
-	for _, t := range e.RepoTargets {
-		if t.Adapter.Name() == tool {
-			return t, true
-		}
-	}
-	return RepoTarget{}, false
 }
 
 // IncompleteSnapshots lists prepared journals (interrupted or failed before

@@ -14,6 +14,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/Novirmor/homonto/internal/gitenv"
 )
 
 const (
@@ -156,6 +158,8 @@ func fetchGit(ctx context.Context, url string, lim Limits) (Tree, int64, error) 
 	// git init + fetch --depth 1 <ref> works for a commit sha or a tag.
 	gitcOut := func(args ...string) ([]byte, error) {
 		cmd := exec.CommandContext(ctx, "git", append([]string{"-C", tmp, "-c", "protocol.file.allow=always", "-c", "advice.detachedHead=false"}, args...)...)
+		// The checkout below must land in tmp even under a caller's GIT_DIR.
+		cmd.Env = gitenv.WithoutRepository()
 		out, err := cmd.CombinedOutput()
 		if err != nil {
 			// Git can repeat the clone URL in stderr, sometimes with quotes in

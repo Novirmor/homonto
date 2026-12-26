@@ -4,11 +4,9 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
 
 	"github.com/Novirmor/homonto/internal/engines/onto/state"
 	"github.com/Novirmor/homonto/internal/evidence"
-	"github.com/spf13/cobra"
 )
 
 // evidenceFindings validates a change's structured evidence against its
@@ -17,7 +15,7 @@ import (
 // (a rebase or squash makes the record stale), and verification.md must hash
 // to the recorded artifact hash. Ambiguous scenario declarations are findings
 // even without a sidecar; the absence of a sidecar itself is only a legacy note.
-func evidenceFindings(cmd *cobra.Command, root, changeDir, name string) (findings, notes []string) {
+func evidenceFindings(root, changeDir, name string) (findings, notes []string) {
 	st, stateErr := ontostate.LoadChange(changeDir)
 	scenarios, scenarioErr := loadScenarioIndex(changeDir)
 	findings = scenarioFindings(name, scenarios)
@@ -104,7 +102,7 @@ func evidenceFindings(cmd *cobra.Command, root, changeDir, name string) (finding
 		if !scoped {
 			findings = append(findings, fmt.Sprintf("%s: repository %q is not in source scope", label, rec.Repo))
 		}
-		if (rec.Commit != "" && (!scoped || !commitReachable(cmd, source, rec.Commit))) || (st.RepoMode == "explicit" && (rec.Commit == "" || isAncestor(source, rec.Commit, "HEAD") != nil)) {
+		if (rec.Commit != "" && (!scoped || !commitExists(source, rec.Commit))) || (st.RepoMode == "explicit" && (rec.Commit == "" || isAncestor(source, rec.Commit, "HEAD") != nil)) {
 			findings = append(findings, fmt.Sprintf("%s: commit %s unreachable (rebased or squashed; record a fresh verification)", label, short(rec.Commit)))
 		}
 		if rec.ArtifactHash != "" && rec.ArtifactHash != verHash {
@@ -114,12 +112,9 @@ func evidenceFindings(cmd *cobra.Command, root, changeDir, name string) (finding
 	return findings, nil
 }
 
-// commitReachable reports whether a commit object still exists in the
-// repository at root (best-effort: no git or no repo means "reachable" — the
-// check is evidence staleness, not git health).
-func commitReachable(cmd *cobra.Command, root, commit string) bool {
-	_, err := resolveCommit(root, commit)
+// commitExists reports whether commit resolves in the repository at dir. No Git
+// repository means it does not: the evidence cannot be checked there.
+func commitExists(dir, commit string) bool {
+	_, err := resolveCommit(dir, commit)
 	return err == nil
 }
-
-var _ = strings.TrimSpace

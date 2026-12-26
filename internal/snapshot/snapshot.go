@@ -62,10 +62,11 @@ const (
 // reference; for catalog content it is a blob reference (regenerated on next
 // apply, so the journal only pins its identity).
 type DiskOp struct {
-	Kind MutationKind `json:"kind"`
-	Path string       `json:"path"`
-	Fact string       `json:"fact,omitempty"` // link target, blob ref, or "" for absent
-	Blob string       `json:"blob,omitempty"` // content-addressed blob id
+	Kind      MutationKind `json:"kind"`
+	Path      string       `json:"path"`
+	Fact      string       `json:"fact,omitempty"`      // link target, blob ref, or "" for absent
+	LinkAfter string       `json:"linkAfter,omitempty"` // intended target; empty for a removal
+	Blob      string       `json:"blob,omitempty"`      // content-addressed blob id
 }
 
 // Partition is one state partition's before/after checkpoint: the main

@@ -2,8 +2,6 @@ package antigravity
 
 import (
 	"bufio"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io"
@@ -319,7 +317,7 @@ func RunHook(in io.Reader, out io.Writer, configPath string, deps HookDeps) erro
 		}
 	}
 	if mainContext {
-		ev.ContextDigest = contextDigest(snap, configPath)
+		ev.ContextDigest = hostruntime.WorkflowContextDigest(snap, configPath, ContextLimit)
 	}
 	if input.Event == "Stop" {
 		ev.Snapshot = json.RawMessage(rawSnapshot)
@@ -337,7 +335,7 @@ func RunHook(in io.Reader, out io.Writer, configPath string, deps HookDeps) erro
 		if !mainContext {
 			return writeEmpty(out)
 		}
-		ctx := sessionContext(input.Event, snap, configPath, reply)
+		ctx := hostruntime.SessionContext(input.Event, HarnessNotice, snap, configPath, reply, ContextLimit)
 		return writeInjectSteps(out, ctx)
 	case "PreToolUse":
 		if reply.Deny != "" {
@@ -392,35 +390,6 @@ func writeInjectSteps(out io.Writer, text string) error {
 		},
 	})
 }
-
-func contextDigest(snap *hostruntime.WorkflowSnapshot, configPath string) string {
-	sum := sha256.Sum256([]byte(joinContext(hostruntime.ContextBlocksWithin(snap, configPath, "", ContextLimit))))
-	return hex.EncodeToString(sum[:12])
-}
-
-func sessionContext(event string, snap *hostruntime.WorkflowSnapshot, configPath string, reply hostruntime.HookReply) string {
-	if !reply.Refresh && event != "SessionStart" {
-		return reply.Context
-	}
-	var head []string
-	if event == "SessionStart" {
-		head = append(head, HarnessNotice)
-	}
-	var drafts []string
-	for _, d := range reply.Drafts {
-		if d != "" && d != `{"drafts":[]}` {
-			drafts = append(drafts, d)
-		}
-	}
-	room := ContextLimit
-	for _, b := range append(append([]string(nil), head...), drafts...) {
-		room -= len(b) + 2
-	}
-	blocks := append(head, hostruntime.ContextBlocksWithin(snap, configPath, reply.Context, room)...)
-	return joinContext(append(blocks, drafts...))
-}
-
-func joinContext(blocks []string) string { return strings.Join(blocks, "\n\n") }
 
 // readTranscriptAnswers extracts user answers for an ask_question tool call
 // from Antigravity's transcript.jsonl, failing closed (empty map) on any error.

@@ -186,6 +186,7 @@ unit       internal/evidence/evidence_test.go
 unit       internal/fsutil/fsutil_failure_test.go
 unit       internal/fsutil/fsutil_test.go
 unit       internal/fsutil/writecontrolplane_test.go
+unit       internal/gitenv/gitenv_test.go
 unit       internal/handoff/handoff_test.go
 safety     internal/hostruntime/antigravity_test.go
 unit       internal/hostruntime/github_test.go
@@ -299,6 +300,7 @@ engine     internal/workspace/receiver_test.go
 engine     internal/workspace/worktree_schema_test.go
 engine     internal/workspace/worktrees_handoff_test.go
 engine     internal/workspace/worktrees_test.go
+engine     internal/worktask/output_test.go
 engine     internal/worktask/process_unix_test.go
 engine     internal/worktask/recovery_test.go
 engine     internal/worktask/task_test.go
@@ -326,5 +328,6 @@ projection test/projection/refusal_test.go
 safety     test/safety/agents_test.go
 safety     test/safety/antigravity_test.go
 safety     test/safety/boundaries_test.go
+safety     test/safety/main_test.go
 safety     test/safety/project_test.go
 safety     test/safety/publication_test.go

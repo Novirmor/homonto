@@ -149,8 +149,11 @@ func checkRemovedWorktree(ctx context.Context, l Layout, w Worktree) error {
 		return err
 	}
 	common, err := worktreeCommon(ctx, authority)
-	if err != nil || common != w.CommonDir {
-		return fmt.Errorf("worktree: removal authority changed: %v", err)
+	if err != nil {
+		return fmt.Errorf("worktree: checking removal authority: %w", err)
+	}
+	if common != w.CommonDir {
+		return fmt.Errorf("worktree: removal authority changed: %s now belongs to %s, not %s", authority, common, w.CommonDir)
 	}
 	for _, path := range []string{w.Path, w.GitDir} {
 		if err := realWorktreePath(path, true); err != nil {

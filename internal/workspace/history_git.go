@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/Novirmor/homonto/internal/fsutil"
+	"github.com/Novirmor/homonto/internal/gitenv"
 	"github.com/Novirmor/homonto/internal/writepoint"
 )
 
@@ -306,14 +307,7 @@ func historyCommand(dir string, args ...string) *exec.Cmd {
 	cmd.Dir = dir
 	// Never let a caller's Git plumbing environment redirect writes to source
 	// repositories or an alternate index. Identity/configuration remains intact.
-	blocked := map[string]bool{"GIT_DIR": true, "GIT_WORK_TREE": true, "GIT_COMMON_DIR": true, "GIT_INDEX_FILE": true, "GIT_OBJECT_DIRECTORY": true, "GIT_ALTERNATE_OBJECT_DIRECTORIES": true, "GIT_PREFIX": true, "GIT_NAMESPACE": true, "GIT_LITERAL_PATHSPECS": true, "GIT_GLOB_PATHSPECS": true, "GIT_NOGLOB_PATHSPECS": true, "GIT_ICASE_PATHSPECS": true, "GIT_OPTIONAL_LOCKS": true}
-	for _, v := range os.Environ() {
-		key, _, _ := strings.Cut(v, "=")
-		if !blocked[key] {
-			cmd.Env = append(cmd.Env, v)
-		}
-	}
-	cmd.Env = append(cmd.Env, "GIT_LITERAL_PATHSPECS=1", "GIT_OPTIONAL_LOCKS=0")
+	cmd.Env = append(gitenv.WithoutRepository(), "GIT_LITERAL_PATHSPECS=1", "GIT_OPTIONAL_LOCKS=0")
 	return cmd
 }
 

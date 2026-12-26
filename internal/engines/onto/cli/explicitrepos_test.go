@@ -181,7 +181,7 @@ Scenario-ID: SC-cross
 	if err != nil || len(sc.Records) != 1 || sc.Records[0].Commit != st.Verify.Heads["b"] {
 		t.Fatalf("evidence origin: %+v %v", sc, err)
 	}
-	if findings, _ := evidenceFindings(NewRootCmd(), root, changeDir, "cross"); len(findings) != 0 {
+	if findings, _ := evidenceFindings(root, changeDir, "cross"); len(findings) != 0 {
 		t.Fatalf("doctor used wrong evidence source: %v", findings)
 	}
 	if _, err := runOnto(t, "advance", "cross", "--dir", root); err != nil {

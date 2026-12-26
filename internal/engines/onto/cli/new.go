@@ -67,7 +67,7 @@ func runNewWithBases(cmd *cobra.Command, root, name, workflow string, repos, bas
 	if workflow != "full" {
 		return fmt.Errorf("onto new: workflow %q is not supported; use full", workflow)
 	}
-	names, _, err := scopeDirs(root, repos)
+	names, err := scopeNames(root, repos)
 	if err != nil {
 		return fmt.Errorf("onto new: %w", err)
 	}

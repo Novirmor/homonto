@@ -495,7 +495,7 @@ func RemoveWorktreeRole(ctx context.Context, l Layout, workflow, change, repo, r
 		// Git's non-force removal is the final dirty/locked-worktree guard.
 		r.Entries[index].Status = "ready"
 		if saveErr := saveWorktreeRegistry(l, r); saveErr != nil {
-			return w, fmt.Errorf("%w; restoring registry failed: %v", err, saveErr)
+			return w, fmt.Errorf("%w; restoring registry failed: %w", err, saveErr)
 		}
 		return w, err
 	}

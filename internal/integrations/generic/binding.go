@@ -96,37 +96,21 @@ func (b Binding) desiredFiles() map[string]string {
 	cmd := b.HookCommand()
 	hooksDoc := map[string]any{}
 	if b.PolicyHook {
-		hooksDoc["homonto-policy"] = map[string]any{
-			"PreToolUse": []any{
-				map[string]any{
-					"matcher": "*",
-					"hooks": []any{
-						map[string]any{"type": "command", "command": cmd, "timeout": 10},
-					},
-				},
-			},
-			"PostToolUse": []any{
-				map[string]any{
-					"matcher": "*",
-					"hooks": []any{
-						map[string]any{"type": "command", "command": cmd, "timeout": 10},
-					},
-				},
-			},
+		policy := map[string]any{}
+		for _, event := range []string{"PreToolUse", "PostToolUse", "PostToolUseFailure"} {
+			policy[event] = []any{map[string]any{
+				"matcher": "*",
+				"hooks":   []any{map[string]any{"type": "command", "command": cmd, "timeout": 10}},
+			}}
 		}
+		hooksDoc["homonto-policy"] = policy
 	}
 	if b.Runtime {
-		hooksDoc["homonto-runtime"] = map[string]any{
-			"SessionStart": []any{
-				map[string]any{"type": "command", "command": cmd, "timeout": 10},
-			},
-			"PreInvocation": []any{
-				map[string]any{"type": "command", "command": cmd, "timeout": 10},
-			},
-			"Stop": []any{
-				map[string]any{"type": "command", "command": cmd, "timeout": 10},
-			},
+		lifecycle := map[string]any{}
+		for _, event := range []string{"SessionStart", "PreInvocation", "Stop", "SessionEnd"} {
+			lifecycle[event] = []any{map[string]any{"type": "command", "command": cmd, "timeout": 10}}
 		}
+		hooksDoc["homonto-runtime"] = lifecycle
 	}
 	out["genfile.hooks"] = mustJSONPretty(hooksDoc)
 

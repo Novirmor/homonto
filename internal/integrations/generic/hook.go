@@ -40,8 +40,10 @@ type HookInput struct {
 	ToolUseID   string          `json:"tool_use_id"`
 	ToolUseCC   string          `json:"toolUseId"`
 	ToolInput   json.RawMessage `json:"tool_input"`
+	ToolInputCC json.RawMessage `json:"toolInput"`
 	ToolArgs    json.RawMessage `json:"args"`
 	ToolResp    json.RawMessage `json:"tool_response"`
+	ToolRespCC  json.RawMessage `json:"toolResponse"`
 	Cwd         string          `json:"cwd"`
 }
 
@@ -93,6 +95,9 @@ func (h HookInput) toolUseID() string {
 func (h HookInput) rawInput() json.RawMessage {
 	if len(h.ToolInput) > 0 {
 		return h.ToolInput
+	}
+	if len(h.ToolInputCC) > 0 {
+		return h.ToolInputCC
 	}
 	return h.ToolArgs
 }
@@ -195,7 +200,7 @@ func RunHook(in io.Reader, out io.Writer, configPath string, deps HookDeps) erro
 		if policy = checkPolicy(hi, deps, filepath.Dir(configPath), tool, args); policy.Action == "deny" {
 			return deny(policy.Reason)
 		}
-	case "SessionStart", "PreInvocation", "PostToolUse", "Stop":
+	case "SessionStart", "PreInvocation", "PostToolUse", "PostToolUseFailure", "Stop", "SessionEnd":
 	default:
 		// A tool call under an event name homonto does not know would
 		// otherwise pass unchecked.
@@ -209,18 +214,49 @@ func RunHook(in io.Reader, out io.Writer, configPath string, deps HookDeps) erro
 	if agentID == "" && hi.agent() != "" && hi.agent() != deps.Coordinator {
 		agentID = hi.agent()
 	}
-	var reply hostruntime.HookReply
+	// The shared runtime correlates questions by their canonical tool name.
+	if !runtimeCall {
+		switch strings.ToLower(tool) {
+		case "question", "ask_question", "askuserquestion":
+			tool = "ask_question"
+		}
+	}
+	ev := hostruntime.HookEvent{
+		Event:     evName,
+		SessionID: hi.session(),
+		AgentID:   agentID,
+		AgentType: hi.agent(),
+		ToolName:  tool,
+		ToolUseID: hi.toolUseID(),
+		ToolInput: toolInput,
+		Response:  hi.ToolResp,
+	}
+	if len(ev.Response) == 0 {
+		ev.Response = hi.ToolRespCC
+	}
+	contextEvent := evName == "SessionStart" || evName == "PreInvocation"
+	var snap *hostruntime.WorkflowSnapshot
+	if contextEvent || evName == "Stop" || evName == "SessionEnd" {
+		if agentID != "" {
+			return nil
+		}
+		if deps.Snapshot != nil && evName != "SessionEnd" {
+			if raw, err := deps.Snapshot(configPath); err == nil {
+				if parsed, err := hostruntime.ParseSnapshot(raw, configPath); err == nil {
+					snap = &parsed
+					if evName == "Stop" {
+						ev.Snapshot = json.RawMessage(raw)
+					}
+				}
+			}
+		}
+		if contextEvent {
+			ev.ContextDigest = hostruntime.WorkflowContextDigest(snap, configPath, ContextLimit)
+		}
+	}
+	reply := hostruntime.HookReply{Refresh: contextEvent}
 	if deps.Relay != nil {
-		r, err := deps.Relay(configPath, hostruntime.HookEvent{
-			Event:     evName,
-			SessionID: hi.session(),
-			AgentID:   agentID,
-			AgentType: hi.agent(),
-			ToolName:  tool,
-			ToolUseID: hi.toolUseID(),
-			ToolInput: toolInput,
-			Response:  hi.ToolResp,
-		})
+		r, err := deps.Relay(configPath, ev)
 		if err == nil {
 			reply = r
 		}
@@ -248,18 +284,16 @@ func RunHook(in io.Reader, out io.Writer, configPath string, deps HookDeps) erro
 		return writeJSON(out, map[string]any{"decision": "ask", "reason": policy.Reason})
 	}
 
-	resp := map[string]any{}
-	if reply.Context != "" {
-		resp["systemMessage"] = hostruntime.Bounded(HarnessNotice+"\n"+reply.Context, ContextLimit)
-	} else if (evName == "SessionStart" || evName == "PreInvocation") && deps.Snapshot != nil {
-		if snap, err := deps.Snapshot(configPath); err == nil && snap != "" {
-			resp["systemMessage"] = hostruntime.Bounded(HarnessNotice+"\n"+snap, ContextLimit)
-		}
+	message := reply.Context
+	if contextEvent {
+		message = hostruntime.SessionContext(evName, HarnessNotice, snap, configPath, reply, ContextLimit)
+	} else if evName == "Stop" {
+		message = strings.Join(reply.Notice, "\n")
 	}
-	if len(resp) == 0 {
+	if message == "" {
 		return nil
 	}
-	return writeJSON(out, resp)
+	return writeJSON(out, map[string]string{"systemMessage": hostruntime.Bounded(message, ContextLimit)})
 }
 
 func writeJSON(w io.Writer, v any) error {

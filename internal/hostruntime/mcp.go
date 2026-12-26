@@ -459,6 +459,14 @@ func ListenConfig(configPath string) (net.Listener, error) {
 	return listenPath(ConfigSocketPath(configPath))
 }
 
+// Keep generic distinct from Antigravity's empty config-wide ID and Claude's
+// per-session IDs (which come from the environment and cannot contain NUL).
+const genericSocketID = "\x00generic"
+
+func ListenGeneric(configPath string) (net.Listener, error) {
+	return Listen(configPath, genericSocketID)
+}
+
 type ownedListener struct {
 	net.Listener
 	lock *applylock.Lock

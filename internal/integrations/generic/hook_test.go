@@ -135,3 +135,48 @@ func TestRunHookBindsRuntimeCalls(t *testing.T) {
 		t.Errorf("without a runtime: reply = %v, want deny", reply)
 	}
 }
+
+func TestCamelCaseHookPreservesQuestionAndAnswer(t *testing.T) {
+	t.Parallel()
+	var got hostruntime.HookEvent
+	deps := HookDeps{Relay: func(_ string, ev hostruntime.HookEvent) (hostruntime.HookReply, error) {
+		got = ev
+		return hostruntime.HookReply{}, nil
+	}}
+	for _, event := range []string{"PreToolUse", "PostToolUse", "PostToolUseFailure"} {
+		in := `{"hookEventName":"` + event + `","sessionId":"s","toolName":"question","toolUseId":"u","toolInput":{"questions":[]},"toolResponse":{"answers":{}}}`
+		if reply := hookReply(t, in, deps); len(reply) != 0 {
+			t.Fatalf("%s: unexpected reply %v", event, reply)
+		}
+		if got.Event != event || got.ToolName != "ask_question" || got.SessionID != "s" || got.ToolUseID != "u" ||
+			string(got.ToolInput) != `{"questions":[]}` || string(got.Response) != `{"answers":{}}` {
+			t.Fatalf("%s lost question correlation: %+v", event, got)
+		}
+	}
+	if reply := hookReply(t, `{"event":"PreToolUse","agentId":"worker","toolName":"read","toolInput":{"path":"a.go"}}`, deps); len(reply) != 0 {
+		t.Fatalf("worker read: %v", reply)
+	}
+}
+
+func TestSessionContextOnlyRefreshesForCoordinator(t *testing.T) {
+	t.Parallel()
+	deps := HookDeps{
+		Snapshot: func(string) (string, error) { return `{"raw":"not a workflow snapshot"}`, nil },
+		Relay: func(_ string, ev hostruntime.HookEvent) (hostruntime.HookReply, error) {
+			if ev.AgentID == "" && ev.ContextDigest == "" {
+				t.Error("missing workflow context digest")
+			}
+			return hostruntime.HookReply{Drafts: []string{"pending draft"}}, nil
+		},
+	}
+	start := hookReply(t, `{"event":"SessionStart"}`, deps)
+	msg, _ := start["systemMessage"].(string)
+	if !strings.Contains(msg, "pending draft") || !strings.Contains(msg, HarnessNotice) || strings.Contains(msg, `"raw"`) {
+		t.Fatalf("unexpected session context %q", msg)
+	}
+	for _, in := range []string{`{"event":"PreInvocation"}`, `{"event":"SessionStart","agentId":"worker"}`} {
+		if reply := hookReply(t, in, deps); len(reply) != 0 {
+			t.Errorf("%s: unexpected context %v", in, reply)
+		}
+	}
+}

@@ -424,6 +424,11 @@ func RelayConfigSocket(configPath string, ev HookEvent) (HookReply, error) {
 	return relayPath(ConfigSocketPath(configPath), ev)
 }
 
+// RelayGenericSocket sends one event to the generic harness for this config.
+func RelayGenericSocket(configPath string, ev HookEvent) (HookReply, error) {
+	return RelaySocket(configPath, genericSocketID, ev)
+}
+
 func relayPath(path string, ev HookEvent) (HookReply, error) {
 	conn, err := net.DialTimeout("unix", path, time.Second)
 	if err != nil {

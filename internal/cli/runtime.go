@@ -117,7 +117,7 @@ func runtimeMCPCmd() *cobra.Command {
 	var suggest bool
 	c := &cobra.Command{
 		Use:   "mcp",
-		Short: "Serve the runtime as an MCP stdio server (started by Claude Code or Antigravity)",
+		Short: "Serve the runtime as an MCP stdio server for the selected harness",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if err := absoluteConfig(configPath); err != nil {
@@ -152,7 +152,7 @@ func runtimeMCPCmd() *cobra.Command {
 				opts.SessionID = "multi"
 				opts.Dialect = hostruntime.DialectGeneric
 				opts.MultiSession = true
-				l, err = hostruntime.ListenConfig(configPath)
+				l, err = hostruntime.ListenGeneric(configPath)
 			default:
 				return fmt.Errorf("unknown runtime harness %q", harness)
 			}
@@ -179,7 +179,7 @@ func runtimeHookCmd() *cobra.Command {
 	var agentDirs []string
 	c := &cobra.Command{
 		Use:   "hook",
-		Short: "Handle one harness hook event (started by Claude Code or Antigravity hooks)",
+		Short: "Handle one hook event for the selected harness",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			switch harness {
@@ -203,7 +203,7 @@ func runtimeHookCmd() *cobra.Command {
 			case "generic":
 				return generic.RunHook(cmd.InOrStdin(), cmd.OutOrStdout(), configPath, generic.HookDeps{
 					Snapshot:    snapshotJSON,
-					Relay:       hostruntime.RelayConfigSocket,
+					Relay:       hostruntime.RelayGenericSocket,
 					AgentDirs:   agentDirs,
 					Coordinator: coordinator,
 				})

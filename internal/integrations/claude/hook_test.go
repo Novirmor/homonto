@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -139,6 +140,109 @@ func TestClaudeHookEnforcesTheRunningAgentsPolicy(t *testing.T) {
 	if got := decide("broken", "ls"); got != "deny" {
 		t.Errorf("an unreadable policy must fail closed: %q", got)
 	}
+}
+
+func TestClaudeHookJudgesMonitorByTheShellRules(t *testing.T) {
+	if !slices.Contains(strings.Split(PolicyMatcher, "|"), "Monitor") {
+		t.Fatalf("the policy hook does not see Monitor: %s", PolicyMatcher)
+	}
+	dir := t.TempDir()
+	writePolicyAgent(t, dir, "worker", agentfm.ClaudePolicy{Bash: []agentfm.PolicyRule{{Pattern: "*", Action: "allow"}, {Pattern: "make*", Action: "ask"}, {Pattern: "git push*", Action: "deny"}}})
+	for _, tc := range []struct {
+		input map[string]any
+		want  string
+	}{
+		{map[string]any{"command": "go test ./..."}, "allow"},
+		{map[string]any{"command": "make"}, "ask"},
+		{map[string]any{"command": "git push origin"}, "deny"},
+		{map[string]any{"ws": map[string]any{"url": "wss://example.com"}}, ""},
+	} {
+		if got := preToolDecision(t, []string{dir}, "worker", "Monitor", tc.input); got != tc.want {
+			t.Errorf("%v: %q, want %q", tc.input, got, tc.want)
+		}
+	}
+}
+
+func TestClaudeHookWebFetchExemptionIsForTheBuiltinAgentOnly(t *testing.T) {
+	// Each case: the agent's policy, whether an agent file named web-fetch
+	// shadows the built-in, and the dispatch the hook must refuse or leave be.
+	spawn := []string{"onto-reviewer"}
+	listed := []string{"onto-reviewer", "web-fetch"}
+	for _, tc := range []struct {
+		name     string
+		policy   agentfm.ClaudePolicy
+		shadow   bool
+		dispatch string
+		want     string
+	}{
+		{"built-in", agentfm.ClaudePolicy{Spawn: &spawn, WebFetch: true}, false, "web-fetch", ""},
+		{"network denied", agentfm.ClaudePolicy{Spawn: &spawn}, false, "web-fetch", "deny"},
+		{"shadowed", agentfm.ClaudePolicy{Spawn: &spawn, WebFetch: true}, true, "web-fetch", "deny"},
+		{"shadowed but listed", agentfm.ClaudePolicy{Spawn: &listed, WebFetch: true}, true, "web-fetch", ""},
+		{"other target", agentfm.ClaudePolicy{Spawn: &spawn, WebFetch: true}, false, "general-purpose", "deny"},
+	} {
+		// The shadowing file may sit in any searched directory.
+		project, user := t.TempDir(), t.TempDir()
+		writePolicyAgent(t, project, "worker", tc.policy)
+		if tc.shadow {
+			if err := os.WriteFile(filepath.Join(user, "web-fetch.md"), []byte("---\nname: web-fetch\n---\n"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		input := map[string]any{"subagent_type": tc.dispatch}
+		if got := preToolDecision(t, []string{project, user}, "worker", "Agent", input); got != tc.want {
+			t.Errorf("%s: %q, want %q", tc.name, got, tc.want)
+		}
+	}
+	// A directory that cannot be searched counts as shadowing.
+	project := t.TempDir()
+	writePolicyAgent(t, project, "worker", agentfm.ClaudePolicy{Spawn: &spawn, WebFetch: true})
+	notADir := filepath.Join(project, "worker.md")
+	if got := preToolDecision(t, []string{project, notADir}, "worker", "Agent", map[string]any{"subagent_type": "web-fetch"}); got != "deny" {
+		t.Errorf("an unanswerable stat must fail closed: %q", got)
+	}
+}
+
+func writePolicyAgent(t *testing.T, dir, name string, p agentfm.ClaudePolicy) {
+	t.Helper()
+	data := "---\nname: " + name + "\nhomonto_policy: \"" + agentfm.EncodeClaudePolicy(p) + "\"\n---\nbody\n"
+	if err := os.WriteFile(filepath.Join(dir, name+".md"), []byte(data), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// preToolDecision runs one worker tool call through the hook and returns its
+// permission decision, "" when the hook leaves it to Claude Code.
+func preToolDecision(t *testing.T, dirs []string, agent, tool string, input map[string]any) string {
+	t.Helper()
+	deps := HookDeps{
+		AgentDirs: dirs, Snapshot: func(string) (string, error) { return "", errors.New("unused") },
+		Relay: func(string, string, hostruntime.HookEvent) (hostruntime.HookReply, error) {
+			return hostruntime.HookReply{}, nil
+		},
+	}
+	var out bytes.Buffer
+	in, err := json.Marshal(map[string]any{
+		"session_id": "s", "hook_event_name": "PreToolUse", "agent_id": "a", "agent_type": agent,
+		"tool_name": tool, "tool_input": input,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := RunHook(bytes.NewReader(in), &out, testConfig, deps); err != nil {
+		t.Fatal(err)
+	}
+	var got struct {
+		HookSpecificOutput struct {
+			PermissionDecision string `json:"permissionDecision"`
+		} `json:"hookSpecificOutput"`
+	}
+	if out.Len() > 0 {
+		if err := json.Unmarshal(out.Bytes(), &got); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return got.HookSpecificOutput.PermissionDecision
 }
 
 func TestClaudeHookKeepsRuntimeToolsWithTheCoordinator(t *testing.T) {

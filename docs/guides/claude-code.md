@@ -139,15 +139,21 @@ pending approval. homonto never trusts a folder for you.
 ## How guarantees are kept
 
 - **Agent limits.** Rendered agent frontmatter carries `model`,
-  `disallowedTools` (read-only agents lose edit tools; agents without shell,
-  network, dialogs or workers lose those tools; every agent but the
-  coordinator loses homonto's runtime tools) and `maxTurns`.
+  `disallowedTools` (read-only agents lose edit tools; agents without shell
+  lose `Bash` and `Monitor`; agents without network, dialogs or workers lose
+  those tools; every agent but the coordinator loses homonto's runtime tools)
+  and `maxTurns`.
 - **Shell rules, spawn lists, directory scope.** These ride in each agent's
   `homonto_policy` value. homonto's `PreToolUse` hook evaluates them for the
   running agent with the same rules OpenCode renders: last-match-wins shell
-  rules, and, outside the project, only the declared repositories and
-  worktrees, installed skills and engine records (never records for
-  writers). Writers may not edit records inside the project either.
+  rules (for `Bash` and `Monitor` commands; a WebSocket `Monitor` runs none
+  and is left to Claude Code), and, outside the project, only the declared
+  repositories and worktrees, installed skills and engine records (never
+  records for writers). Writers may not edit records inside the project
+  either. An agent with a spawn list may also dispatch Claude Code's built-in
+  `web-fetch` agent unless its network access is denied; a `web-fetch.md`
+  agent of your own in the project or user agents directory removes that
+  exception.
 - **Coordinator-only tools.** `mcp__homonto__*` tools are denied to every
   worker and to a session running as another agent.
 - **Context.** At startup, resume, `/clear` and after compaction the hook

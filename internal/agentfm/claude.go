@@ -34,6 +34,10 @@ type ClaudePolicy struct {
 	ExternalDeny []string `json:"externalDeny,omitempty"`
 	// Spawn lists the agents it may dispatch; nil is unrestricted.
 	Spawn *[]string `json:"spawn,omitempty"`
+	// WebFetch exempts Claude Code's built-in web-fetch agent from Spawn: set
+	// when the agent may fetch the web, because a session without the
+	// WebFetch tool offers that agent in its place.
+	WebFetch bool `json:"webFetch,omitempty"`
 }
 
 func (p ClaudePolicy) empty() bool {
@@ -66,6 +70,10 @@ var (
 	claudeNetworkTools = []string{"WebFetch", "WebSearch"}
 )
 
+// ClaudeWebFetchAgent is Claude Code's built-in agent whose only tool is
+// WebFetch.
+const ClaudeWebFetchAgent = "web-fetch"
+
 // ClaudeRuntimeTools is the MCP tool prefix of homonto's runtime server.
 const ClaudeRuntimeTools = "mcp__homonto"
 
@@ -92,7 +100,8 @@ func renderClaude(name string, h Homonto, spec ModelSpec, ctx *RenderContext, di
 		denied = append(denied, claudeEditTools...)
 	}
 	if h.Bash != nil && !*h.Bash {
-		denied = append(denied, "Bash")
+		// Monitor runs shell scripts too.
+		denied = append(denied, "Bash", "Monitor")
 	}
 	if h.Network != nil && !*h.Network {
 		denied = append(denied, claudeNetworkTools...)
@@ -132,6 +141,7 @@ func renderClaude(name string, h Homonto, spec ModelSpec, ctx *RenderContext, di
 	if h.Spawn != nil && len(*h.Spawn) > 0 {
 		spawn := slices.Clone(*h.Spawn)
 		p.Spawn = &spawn
+		p.WebFetch = h.Network == nil || *h.Network
 	}
 	if !p.empty() {
 		lines = append(lines, fmt.Sprintf("%s: %q", ClaudePolicyKey, EncodeClaudePolicy(p)))
@@ -165,11 +175,12 @@ var claudeReadTools = []string{"Read", "Glob", "Grep", "LS"}
 func (p ClaudePolicy) Evaluate(tool string, input map[string]any, cwd, root string) Decision {
 	str := func(k string) string { v, _ := input[k].(string); return v }
 	switch tool {
-	case "Bash":
-		if len(p.Bash) == 0 {
+	case "Bash", "Monitor":
+		command := str("command")
+		// A WebSocket Monitor has no command: no shell rule may allow it.
+		if len(p.Bash) == 0 || (tool == "Monitor" && command == "") {
 			return Decision{}
 		}
-		command := str("command")
 		action := ""
 		for _, r := range p.Bash {
 			if WildcardMatch(r.Pattern, command) {
@@ -184,7 +195,11 @@ func (p ClaudePolicy) Evaluate(tool string, input map[string]any, cwd, root stri
 		if p.Spawn == nil {
 			return Decision{}
 		}
-		if t := str("subagent_type"); !slices.Contains(*p.Spawn, t) {
+		t := str("subagent_type")
+		if p.WebFetch && t == ClaudeWebFetchAgent {
+			return Decision{}
+		}
+		if !slices.Contains(*p.Spawn, t) {
 			return Decision{"deny", fmt.Sprintf("homonto policy: this agent may dispatch only %s, not %q", strings.Join(*p.Spawn, ", "), t)}
 		}
 		return Decision{}

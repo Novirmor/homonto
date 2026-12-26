@@ -33,7 +33,7 @@ claude:
   + projsetting.hooks.PermissionRequest = [{"hooks":[{"command":"homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'","type":"command"}]}]
   + projsetting.hooks.PostToolUse = [{"hooks":[{"command":"homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'","type":"command"}]}]
   + projsetting.hooks.PostToolUseFailure = [{"hooks":[{"command":"homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'","type":"command"}]}]
-  + projsetting.hooks.PreToolUse = [{"hooks":[{"command":"homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'","type":"command"}],"matcher":"Bash|Read|Glob|Grep|LS|Edit|Write|MultiEdit|NotebookEdit|Agent|Task|AskUserQuestion|mcp__homonto__.*"}]
+  + projsetting.hooks.PreToolUse = [{"hooks":[{"command":"homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'","type":"command"}],"matcher":"Bash|Monitor|Read|Glob|Grep|LS|Edit|Write|MultiEdit|NotebookEdit|Agent|Task|AskUserQuestion|mcp__homonto__.*"}]
   + projsetting.hooks.SessionEnd = [{"hooks":[{"command":"homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'","type":"command"}]}]
   + projsetting.hooks.SessionStart = [{"hooks":[{"command":"homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'","type":"command"}]}]
   + projsetting.hooks.Stop = [{"hooks":[{"command":"homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'","type":"command"}]}]
@@ -494,6 +494,7 @@ homonto_policy (decoded):
     "to-implementer"
     "to-reviewer"
     "to-skeptic"
+  webFetch: true
 -- repo/.homonto/catalog/subagents/homonto.md (frontmatter) --
 name: homonto
 description: Coordinates domain experts, standalone analysis and design, the selected onto, to, or no engine, and independent h workflows.
@@ -861,7 +862,7 @@ permissions:
 -- repo/.homonto/catalog/subagents/to-explorer.claude.md (frontmatter) --
 name: "to-explorer"
 description: Use to answer questions about how a codebase works or to locate where behavior lives, by reading across many files and returning conclusions rather than raw dumps. Read-only, so several may run concurrently — dispatch one per question rather than serializing them.
-disallowedTools: Edit, Write, MultiEdit, NotebookEdit, Bash, AskUserQuestion, Agent, Task, mcp__homonto
+disallowedTools: Edit, Write, MultiEdit, NotebookEdit, Bash, Monitor, AskUserQuestion, Agent, Task, mcp__homonto
 maxTurns: 120
 homonto_policy (decoded):
   external:
@@ -1968,7 +1969,7 @@ permissions:
 -- repo/.homonto/catalog/subagents/to-reviewer.claude.md (frontmatter) --
 name: "to-reviewer"
 description: Run a focused, read-only review of one task diff against its contract, immediate consumers and verification evidence.
-disallowedTools: Edit, Write, MultiEdit, NotebookEdit, Bash, AskUserQuestion, Agent, Task, mcp__homonto
+disallowedTools: Edit, Write, MultiEdit, NotebookEdit, Bash, Monitor, AskUserQuestion, Agent, Task, mcp__homonto
 maxTurns: 120
 homonto_policy (decoded):
   external:
@@ -2037,7 +2038,7 @@ permissions:
 -- repo/.homonto/catalog/subagents/to-skeptic.claude.md (frontmatter) --
 name: "to-skeptic"
 description: Use in to-done to attack the "it works" claim from a fresh context before archiving. Read-only, so several may run concurrently, each with a distinct lens. Every completed pass must describe the unchanged final candidate — a verdict invalidated by later code changes is rerun against the new candidate.
-disallowedTools: Edit, Write, MultiEdit, NotebookEdit, Bash, AskUserQuestion, Agent, Task, mcp__homonto
+disallowedTools: Edit, Write, MultiEdit, NotebookEdit, Bash, Monitor, AskUserQuestion, Agent, Task, mcp__homonto
 maxTurns: 120
 homonto_policy (decoded):
   external:

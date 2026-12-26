@@ -5,6 +5,24 @@ release page for a tag shows only that release's notes
 ([`docs/release-notes.md`](docs/release-notes.md)) plus the generated commit
 list. Release candidates are folded into their stable release.
 
+## v0.42.1 — Post-install checks and safeguard dialog fixes
+
+All three binaries are stamped v0.42.1. The embedded catalog is 0.42.1
+(onto 0.31.0, to 0.28.0, h 0.20.0, no 0.6.0 and four experts at 0.1.0).
+
+- Opt in to `/homonto-test` to check a project after installation. Run
+  `/homonto-test help` for the integration, release and behavioral suites.
+  Results include a Markdown table and JSON. No package enables it by default.
+- A safeguard question can no longer bind to two assignments in the same
+  session when requests arrive concurrently.
+- The guides now distinguish engines, the `h` workflow and tasks, and
+  correct the `onto` walkthrough.
+
+Upgrade all installed binaries together. To enable the checks, add the
+[standalone command and skill](https://github.com/Novirmor/homonto/blob/v0.42.1/docs/guides/catalog.md#standalone)
+to `homonto.toml`. Run `homonto plan` and `homonto apply`, then restart
+your coding assistant.
+
 ## v0.42.0 — Root cause analysis, guided setup and versioned docs
 
 All three binaries are stamped v0.42.0. The embedded catalog is 0.42.0

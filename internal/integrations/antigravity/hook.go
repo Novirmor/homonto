@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/Novirmor/homonto/internal/agentfm"
@@ -123,10 +124,15 @@ type runtimeCall struct {
 	lazy, encoded bool
 }
 
+func isRuntimeServer(v any) bool {
+	s, _ := v.(string)
+	return s == RuntimeServer || s == PluginRuntimeServer
+}
+
 func runtimeTool(name string, args map[string]any) (runtimeCall, error) {
 	c := runtimeCall{args: args}
 	switch {
-	case name == "call_mcp_tool" && args["ServerName"] == RuntimeServer:
+	case name == "call_mcp_tool" && isRuntimeServer(args["ServerName"]):
 		c.lazy = true
 		c.name, _ = args["ToolName"].(string)
 		switch v := args["Arguments"].(type) {
@@ -143,8 +149,12 @@ func runtimeTool(name string, args map[string]any) (runtimeCall, error) {
 		default:
 			return c, errors.New("invalid MCP arguments")
 		}
+	case strings.HasPrefix(name, "mcp_"+PluginRuntimeServer+"_homonto_"):
+		c.name = strings.TrimPrefix(name, "mcp_"+PluginRuntimeServer+"_")
 	case strings.HasPrefix(name, "mcp_homonto_"):
 		c.name = strings.TrimPrefix(name, "mcp_homonto_")
+	case strings.HasPrefix(name, "mcp__"+PluginRuntimeServer+"__"):
+		c.name = strings.TrimPrefix(name, "mcp__"+PluginRuntimeServer+"__")
 	case strings.HasPrefix(name, "mcp__homonto__"):
 		c.name = strings.TrimPrefix(name, "mcp__homonto__")
 	case strings.HasPrefix(name, "homonto_"):
@@ -178,6 +188,50 @@ func (c runtimeCall) authorize(out io.Writer, token string) error {
 	return json.NewEncoder(out).Encode(map[string]any{"decision": decision, "overwrite": overwrite})
 }
 
+// harnessRuntimeDirs derives Antigravity's per-conversation artifact dir and
+// shared appDataDir subdirs (mcp/, builtin/skills/) from artifactDirectoryPath.
+func harnessRuntimeDirs(artifactDir string) (mcpDir, builtinSkillsDir, convArtifactDir string) {
+	if artifactDir == "" || !filepath.IsAbs(artifactDir) {
+		return "", "", ""
+	}
+	convArtifactDir = filepath.Clean(artifactDir)
+	if filepath.Base(filepath.Dir(convArtifactDir)) == "brain" {
+		appDataDir := filepath.Dir(filepath.Dir(convArtifactDir))
+		mcpDir = filepath.Join(appDataDir, "mcp")
+		builtinSkillsDir = filepath.Join(appDataDir, "builtin", "skills")
+	}
+	return mcpDir, builtinSkillsDir, convArtifactDir
+}
+
+// withHarnessDirs extends a scoped agent's external allowlist with
+// Antigravity's own runtime directories (never bypassing ExternalDeny/EditDeny).
+func withHarnessDirs(p agentfm.AntigravityPolicy, input HookInput, tool string, worker bool) agentfm.AntigravityPolicy {
+	if !p.Scoped {
+		return p
+	}
+	mcpDir, builtinSkillsDir, convArtifactDir := harnessRuntimeDirs(input.ArtifactDirectoryPath)
+	if convArtifactDir == "" {
+		return p
+	}
+	ext := slices.Clone(p.External)
+	switch tool {
+	case "read_file":
+		ext = append(ext, convArtifactDir)
+		if builtinSkillsDir != "" {
+			ext = append(ext, builtinSkillsDir)
+		}
+		if !worker && mcpDir != "" {
+			ext = append(ext, mcpDir)
+		}
+	case "write_file", "edit_file":
+		if !worker && !p.ReadOnly {
+			ext = append(ext, convArtifactDir)
+		}
+	}
+	p.External = ext
+	return p
+}
+
 func checkPolicy(input HookInput, deps HookDeps, root, tool string, args map[string]any) agentfm.Decision {
 	agent := input.AgentType
 	worker := input.AgentID != "" || (agent != "" && agent != deps.Coordinator)
@@ -200,7 +254,7 @@ func checkPolicy(input HookInput, deps HookDeps, root, tool string, args map[str
 			if tool != "read_file" {
 				return deny("worker role unavailable; read-only access only")
 			}
-			return (agentfm.AntigravityPolicy{ReadOnly: true, Scoped: true}).Evaluate(tool, args, input.Cwd, root)
+			return withHarnessDirs(agentfm.AntigravityPolicy{ReadOnly: true, Scoped: true}, input, tool, true).Evaluate(tool, args, input.Cwd, root)
 		}
 	} else if agent == "" {
 		if input.RootConversationID == "" {
@@ -218,7 +272,7 @@ func checkPolicy(input HookInput, deps HookDeps, root, tool string, args map[str
 	if err != nil || !ok || p.Coordinator == worker {
 		return deny("[policy_unavailable] missing or inconsistent agent policy; re-run homonto apply")
 	}
-	return p.Evaluate(tool, args, input.Cwd, root)
+	return withHarnessDirs(p, input, tool, worker).Evaluate(tool, args, input.Cwd, root)
 }
 
 // RunHook handles one Antigravity hook invocation using strict camelCase

@@ -163,7 +163,10 @@ func TestNativeRootAndToolEnvelopes(t *testing.T) {
 		want string
 	}{
 		{"call_mcp_tool", map[string]any{"ServerName": "homonto", "ToolName": "homonto_status", "Arguments": map[string]any{}}, `"overwrite":{"Arguments":{"homontoCallToken":"issued"}}`},
+		{"call_mcp_tool", map[string]any{"ServerName": "homonto_homonto", "ToolName": "homonto_status", "Arguments": map[string]any{}}, `"overwrite":{"Arguments":{"homontoCallToken":"issued"}}`},
 		{"mcp_homonto_homonto_status", map[string]any{}, `"overwrite":{"homontoCallToken":"issued"}`},
+		{"mcp_homonto_homonto_homonto_status", map[string]any{}, `"overwrite":{"homontoCallToken":"issued"}`},
+		{"mcp__homonto_homonto__homonto_status", map[string]any{}, `"overwrite":{"homontoCallToken":"issued"}`},
 	} {
 		if got := run("child", "PreToolUse", tc.tool, tc.args, ""); !strings.Contains(got, `"decision":"deny"`) {
 			t.Fatalf("child accepted: %s", got)
@@ -172,16 +175,122 @@ func TestNativeRootAndToolEnvelopes(t *testing.T) {
 			t.Fatalf("missing call binding: %s", got)
 		}
 	}
-	if len(seen) != 2 || seen[0].ToolName != "homonto_status" || seen[1].ToolName != "homonto_status" {
-		t.Fatal(seen)
+	if len(seen) != 5 {
+		t.Fatalf("expected 5 relayed tool calls, got %d: %+v", len(seen), seen)
+	}
+	for i, ev := range seen {
+		if ev.ToolName != "homonto_status" {
+			t.Fatalf("seen[%d].ToolName = %q, want homonto_status", i, ev.ToolName)
+		}
 	}
 	const result = `{"answers":{"Publish?":"Decline"}}`
 	run("root", "PostToolUse", "ask_question", map[string]any{}, result)
-	if len(seen) != 3 || string(seen[2].Response) != result {
+	if len(seen) != 6 || string(seen[5].Response) != result {
 		t.Fatal(seen)
 	}
 	got := run("root", "PreToolUse", "mcp_homonto_homonto_github_publish", map[string]any{"draftID": "d1"}, "")
 	if !strings.Contains(got, `"decision":"force_ask"`) || !strings.Contains(got, `"homontoCallToken":"issued"`) {
 		t.Fatalf("publication must request native permission and bind to the session: %s", got)
+	}
+}
+
+func TestRunHookAntigravityRuntimePaths(t *testing.T) {
+	t.Parallel()
+	base := t.TempDir()
+	proj := filepath.Join(base, "proj")
+	records := filepath.Join(base, "workflow-records")
+	agentsDir := filepath.Join(base, "agents")
+	appData := filepath.Join(base, "antigravity-cli")
+	convArtifacts := filepath.Join(appData, "brain", "conv-1")
+	otherArtifacts := filepath.Join(appData, "brain", "conv-2")
+	mcpSchema := filepath.Join(appData, "mcp", "homonto_homonto", "homonto_status.json")
+	builtinSkill := filepath.Join(appData, "builtin", "skills", "agy-customizations", "SKILL.md")
+	for _, dir := range []string{proj, records, agentsDir, convArtifacts, otherArtifacts, filepath.Dir(mcpSchema), filepath.Dir(builtinSkill)} {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	coordPol := agentfm.EncodeAntigravityPolicy(agentfm.AntigravityPolicy{Coordinator: true, Scoped: true})
+	explorerPol := agentfm.EncodeAntigravityPolicy(agentfm.AntigravityPolicy{ReadOnly: true, NoBash: true, Scoped: true})
+	implPol := agentfm.EncodeAntigravityPolicy(agentfm.AntigravityPolicy{Scoped: true, EditDeny: []string{records}, ExternalDeny: []string{records}})
+	for name, pol := range map[string]string{
+		"homonto.md":        coordPol,
+		"to-explorer.md":    explorerPol,
+		"to-implementer.md": implPol,
+	} {
+		if err := os.WriteFile(filepath.Join(agentsDir, name), []byte("---\nhomonto_policy: "+pol+"\n---\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	deps := HookDeps{
+		Snapshot: func(string) (string, error) { return `{}`, nil },
+		Relay: func(string, hostruntime.HookEvent) (hostruntime.HookReply, error) {
+			return hostruntime.HookReply{}, nil
+		},
+		AgentDirs:   []string{agentsDir},
+		Coordinator: "homonto",
+	}
+	cfgPath := filepath.Join(proj, "homonto.toml")
+
+	run := func(conv, agentType, artifactDir, tool, path string) string {
+		t.Helper()
+		payload := map[string]any{
+			"rootConversationId":    "conv-1",
+			"conversationId":        conv,
+			"hookEventName":         "PreToolUse",
+			"cwd":                   proj,
+			"artifactDirectoryPath": artifactDir,
+			"toolCall": map[string]any{
+				"id":   "tc",
+				"name": tool,
+				"args": map[string]any{"Path": path},
+			},
+		}
+		if agentType != "" {
+			payload["agentType"] = agentType
+		}
+		data, _ := json.Marshal(payload)
+		var out bytes.Buffer
+		if err := RunHook(bytes.NewReader(data), &out, cfgPath, deps); err != nil {
+			t.Fatal(err)
+		}
+		var res map[string]any
+		if err := json.Unmarshal(out.Bytes(), &res); err != nil {
+			t.Fatal(err)
+		}
+		decision, _ := res["decision"].(string)
+		return decision
+	}
+
+	cases := []struct {
+		name        string
+		conv        string
+		agentType   string
+		artifactDir string
+		tool        string
+		path        string
+		want        string
+	}{
+		{"coordinator reads mcp schema", "conv-1", "", convArtifacts, "read_file", mcpSchema, "allow"},
+		{"coordinator reads builtin skill", "conv-1", "", convArtifacts, "read_file", builtinSkill, "allow"},
+		{"coordinator reads conv artifact", "conv-1", "", convArtifacts, "read_file", filepath.Join(convArtifacts, "plan.md"), "allow"},
+		{"coordinator writes conv artifact", "conv-1", "", convArtifacts, "write_file", filepath.Join(convArtifacts, "plan.md"), "allow"},
+		{"coordinator edits conv artifact", "conv-1", "", convArtifacts, "edit_file", filepath.Join(convArtifacts, "plan.md"), "allow"},
+		{"coordinator cannot write mcp dir", "conv-1", "", convArtifacts, "write_file", filepath.Join(appData, "mcp", "x.json"), "deny"},
+		{"coordinator cannot write builtin skill", "conv-1", "", convArtifacts, "write_file", filepath.Join(appData, "builtin", "skills", "x.md"), "deny"},
+		{"coordinator cannot read other conv", "conv-1", "", convArtifacts, "read_file", filepath.Join(otherArtifacts, "other.md"), "deny"},
+		{"worker reads conv truncated output", "child-1", "to-explorer", convArtifacts, "read_file", filepath.Join(convArtifacts, ".system_generated", "steps", "1", "output.txt"), "allow"},
+		{"worker reads builtin skill", "child-1", "to-explorer", convArtifacts, "read_file", builtinSkill, "allow"},
+		{"worker cannot read mcp schema", "child-1", "to-explorer", convArtifacts, "read_file", mcpSchema, "deny"},
+		{"writable worker cannot write conv artifact", "child-2", "to-implementer", convArtifacts, "write_file", filepath.Join(convArtifacts, "x.md"), "deny"},
+		{"unnamed worker reads builtin skill", "child-3", "", convArtifacts, "read_file", builtinSkill, "allow"},
+		{"externalDeny wins over spoofed artifactDirectoryPath", "child-2", "to-implementer", records, "read_file", filepath.Join(records, "state.yaml"), "deny"},
+	}
+	for _, tc := range cases {
+		if got := run(tc.conv, tc.agentType, tc.artifactDir, tc.tool, tc.path); got != tc.want {
+			t.Errorf("%s: got %q want %q", tc.name, got, tc.want)
+		}
 	}
 }

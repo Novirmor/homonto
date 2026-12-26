@@ -129,6 +129,37 @@ func TestSnapshotRefusesNonFileBeforeApply(t *testing.T) {
 	}
 }
 
+func TestSnapshotGenericFirstInstall(t *testing.T) {
+	for _, tc := range []struct{ name, declaration string }{
+		{"link", "[engines.to]\nsource = \"builtin:to\"\nscope = \"project\"\n"},
+		{"copy", "[subagents.to-reviewer]\nsource = \"builtin:to-reviewer\"\nmode = \"copy\"\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			cfg := writeClaudeConfig(t, root, "harnesses = [\"generic\"]\n"+tc.declaration)
+			e, err := Build(t.Context(), cfg, t.TempDir(), "homonto")
+			if err != nil {
+				t.Fatal(err)
+			}
+			id, err := e.ApplySnapshot(t.Context(), mustPlan(t, e))
+			if err != nil {
+				t.Fatal(err)
+			}
+			dst := filepath.Join(root, ".agents", "agents", "to-reviewer.md")
+			data, err := os.ReadFile(dst)
+			if err != nil || !strings.Contains(string(data), "homonto_policy:") {
+				t.Fatalf("expected a rendered generic agent: %v", err)
+			}
+			if err := e.UndoSnapshot(id); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := os.Lstat(dst); !os.IsNotExist(err) {
+				t.Fatalf("undo left an installed agent: %v", err)
+			}
+		})
+	}
+}
+
 func TestSnapshotUndoGenericLayoutChange(t *testing.T) {
 	root := t.TempDir()
 	cfg := writeClaudeConfig(t, root, `harnesses = ["generic"]

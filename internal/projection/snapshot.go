@@ -23,6 +23,17 @@ import (
 // write; an ordinary failure rolls back; success leaves a committed journal
 // that `homonto undo` can reverse. The operation ID is returned.
 func (e *Projector) ApplySnapshot(ctx context.Context, sets []adapter.ChangeSet) (string, error) {
+	// On first install the catalog is an empty cache. Populate it before
+	// checkpointing: copies need the rendered bytes, and the journal must
+	// expect the tool-specific link target rather than the cold-plan fallback.
+	// Never replace an existing catalog outside the journal.
+	if e.State.CatalogVersionRecorded() == "" && e.CatalogRoot != "" {
+		var err error
+		sets, err = e.prepareFirstCatalog(sets)
+		if err != nil {
+			return "", err
+		}
+	}
 	ops := opid.New()
 	applyID := ops.NewID()
 	j := &snapshot.Journal{
@@ -78,6 +89,73 @@ func (e *Projector) ApplySnapshot(ctx context.Context, sets []adapter.ChangeSet)
 		return applyID, err
 	}
 	return applyID, nil
+}
+
+func (e *Projector) prepareFirstCatalog(sets []adapter.ChangeSet) ([]adapter.ChangeSet, error) {
+	if !slices.ContainsFunc(sets, func(cs adapter.ChangeSet) bool {
+		return slices.ContainsFunc(cs.Changes, func(c adapter.Change) bool {
+			return strings.HasPrefix(c.Key, "skill.") || strings.HasPrefix(c.Key, "command.") ||
+				strings.HasPrefix(c.Key, "subagent.") || strings.HasPrefix(c.Key, "subagentcopy.")
+		})
+	}) {
+		return sets, nil
+	}
+	if err := e.preflightCatalogRoots(); err != nil {
+		return nil, err
+	}
+	for _, root := range []string{e.CatalogRoot, e.CommandCatalogRoot, e.SubagentCatalogRoot, e.PluginCatalogRoot} {
+		entries, err := os.ReadDir(root)
+		if err != nil && !errors.Is(err, os.ErrNotExist) {
+			return nil, err
+		}
+		if len(entries) != 0 {
+			return sets, nil
+		}
+	}
+	if err := e.runtime().Preflight(); err != nil {
+		return nil, err
+	}
+	if err := e.materializeCatalog(); err != nil {
+		return nil, err
+	}
+	if e.State.CatalogVersionRecorded() == "" {
+		return sets, nil
+	}
+	// Only refresh the targets of already planned subagent links. Do not
+	// add actions or adapters to the plan the user confirmed.
+	sets = slices.Clone(sets)
+	for i, cs := range sets {
+		if !slices.ContainsFunc(cs.Changes, func(c adapter.Change) bool { return strings.HasPrefix(c.Key, "subagent.") }) {
+			continue
+		}
+		a := e.adapterFor(cs.Tool)
+		if a == nil {
+			return nil, fmt.Errorf("snapshot: missing adapter %s", cs.Tool)
+		}
+		st, _ := stateFor(e, cs.Tool)
+		fresh, err := a.Plan(e.Cfg, st)
+		if err != nil {
+			return nil, err
+		}
+		targets := make(map[string]adapter.Change)
+		for _, c := range fresh.Changes {
+			if strings.HasPrefix(c.Key, "subagent.") {
+				targets[c.Key] = c
+			}
+		}
+		sets[i].Changes = slices.Clone(cs.Changes)
+		for n, c := range cs.Changes {
+			if !strings.HasPrefix(c.Key, "subagent.") {
+				continue
+			}
+			target, ok := targets[c.Key]
+			if !ok || target.Action != c.Action || target.Old != c.Old {
+				return nil, fmt.Errorf("snapshot: %s %s changed during catalog preparation; re-run plan", cs.Tool, c.Key)
+			}
+			sets[i].Changes[n].New = target.New
+		}
+	}
+	return sets, nil
 }
 
 // repoStates returns every named partition's state.

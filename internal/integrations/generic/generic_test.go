@@ -46,7 +46,9 @@ scope = "project"
 		t.Fatal(err)
 	}
 
-	a := New(home, filepath.Join(root, ".homonto", "content")).WithProjectRoot(root).WithCatalogRoot(catRoot).WithConfigPath(cfgPath)
+	a := New(home, filepath.Join(root, ".homonto", "content")).WithProjectRoot(root).WithCatalogRoot(catRoot).
+		WithCommandCatalogRoot(filepath.Join(root, ".homonto", "catalog", "commands")).
+		WithSubagentCatalogRoot(filepath.Join(root, ".homonto", "catalog", "subagents")).WithConfigPath(cfgPath)
 	st := &state.State{Managed: map[string]map[string]state.Entry{}}
 	cs, err := a.Plan(cfg, st)
 	if err != nil {
@@ -77,6 +79,40 @@ scope = "project"
 	}
 	if len(cs2.Changes) != 0 {
 		t.Fatalf("expected clean second plan, got %+v", cs2.Changes)
+	}
+
+	cfg.Settings.Generic = nil
+	oldHooks := filepath.Join(root, ".pi", "hooks.json")
+	original, err := os.ReadFile(oldHooks)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(oldHooks, []byte("user edit"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.Plan(cfg, st); err == nil {
+		t.Error("moving the layout must surface edits at the previous destination")
+	}
+	if err := os.WriteFile(oldHooks, original, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	move, err := a.Plan(cfg, st)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := a.Apply(cfg, move, nil, st); err != nil {
+		t.Fatal(err)
+	}
+	for _, rel := range []string{"skills/handoff", "mcp.json", "hooks.json", "AGENTS.md", "agents/homonto.md", "prompts/to.md"} {
+		if _, err := os.Lstat(filepath.Join(root, ".pi", rel)); !os.IsNotExist(err) {
+			t.Errorf("stale .pi/%s: %v", rel, err)
+		}
+		if _, err := os.Lstat(filepath.Join(root, ".agents", strings.Replace(rel, "prompts/", "commands/", 1))); err != nil {
+			t.Error(err)
+		}
+	}
+	if again, err := a.Plan(cfg, st); err != nil || len(again.Changes) != 0 {
+		t.Fatalf("plan after move: %+v, %v", again, err)
 	}
 }
 

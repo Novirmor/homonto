@@ -123,7 +123,7 @@ func (b *Base) InactiveSkillsDir(scope string) string {
 	if b.ProjectRoot == "" {
 		return ""
 	}
-	d := resourcepath.Dir(resourcepath.Skill, b.Tool, resourcepath.OtherScope(scope), b.Home, b.ProjectRoot)
+	d := b.SkillsDir(resourcepath.OtherScope(scope))
 	if d == b.SkillsDir(scope) {
 		return ""
 	}
@@ -224,7 +224,7 @@ func (b *Base) InactiveCommandsDir(scope string) string {
 	if b.ProjectRoot == "" {
 		return ""
 	}
-	d := resourcepath.Dir(resourcepath.Command, b.Tool, resourcepath.OtherScope(scope), b.Home, b.ProjectRoot)
+	d := b.CommandsDir(resourcepath.OtherScope(scope))
 	if d == b.CommandsDir(scope) {
 		return ""
 	}
@@ -282,7 +282,7 @@ func (b *Base) InactiveSubagentsDir(scope string) string {
 	if b.ProjectRoot == "" {
 		return ""
 	}
-	d := resourcepath.Dir(resourcepath.Subagent, b.Tool, resourcepath.OtherScope(scope), b.Home, b.ProjectRoot)
+	d := b.SubagentsDir(resourcepath.OtherScope(scope))
 	if d == b.SubagentsDir(scope) {
 		return ""
 	}
@@ -366,17 +366,27 @@ func (b *Base) SubagentFileLinks() []fileproj.Link {
 
 // copySubagentDesired returns dst -> resolved content for each copy-mode
 // subagent (a real managed file rather than a symlink).
-func (b *Base) copySubagentDesired() (map[string][]byte, error) {
+func (b *Base) copySubagentDesired(planning bool) (map[string][]byte, error) {
 	out := map[string][]byte{}
 	for _, entry := range b.Subagents {
 		if entry.Mode != "copy" || b.SkipsSubagent(entry) {
 			continue
 		}
+		dst := filepath.Join(b.SubagentsDir(entry.Resource.Scope), entry.Name+".md")
 		content, err := os.ReadFile(b.subagentSource(entry))
+		if planning && os.IsNotExist(err) && strings.HasPrefix(entry.Resource.Source, "builtin:") {
+			// A cold catalog is materialized between Plan and Apply. An
+			// absent destination is a create regardless of the rendered
+			// bytes. Never use a placeholder when comparing existing files.
+			if _, dstErr := os.Lstat(dst); os.IsNotExist(dstErr) {
+				out[dst] = nil
+				continue
+			}
+		}
 		if err != nil {
 			return nil, err
 		}
-		out[filepath.Join(b.SubagentsDir(entry.Resource.Scope), entry.Name+".md")] = content
+		out[dst] = content
 	}
 	return out, nil
 }
@@ -384,7 +394,7 @@ func (b *Base) copySubagentDesired() (map[string][]byte, error) {
 // PlanCopyOps computes the reconciler ops for copy-mode subagents against state
 // through the shared copyproj core.
 func (b *Base) PlanCopyOps(st *state.State) ([]copyfile.Op, error) {
-	desired, err := b.copySubagentDesired()
+	desired, err := b.copySubagentDesired(true)
 	if err != nil {
 		return nil, err
 	}
@@ -394,12 +404,12 @@ func (b *Base) PlanCopyOps(st *state.State) ([]copyfile.Op, error) {
 // ApplyCopySubagents reconciles copy-mode subagent content files through the
 // shared copyproj core (write/update/prune + local-edit .bak backup + state,
 // conflict abort, F7 prune-root guard).
-func (b *Base) ApplyCopySubagents(st *state.State) error {
-	desired, err := b.copySubagentDesired()
+func (b *Base) ApplyCopySubagents(st *state.State, previousRoots ...string) error {
+	desired, err := b.copySubagentDesired(false)
 	if err != nil {
 		return err
 	}
-	return copyproj.Apply(b.Tool, desired, st, b.copyPruneRoots())
+	return copyproj.Apply(b.Tool, desired, st, append(b.copyPruneRoots(), previousRoots...))
 }
 
 // copyPruneRoots are the directories a copy-mode subagent file may legitimately

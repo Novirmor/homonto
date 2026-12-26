@@ -92,14 +92,16 @@ func Apply(tool string, desired map[string][]byte, st *state.State, pruneRoots [
 	if err != nil {
 		return err
 	}
-	for dst, h := range rec {
-		st.Set(tool, keyPrefix+Name(dst), dst, h)
-	}
 	// Refused prunes (dst outside the managed root — a tampered state entry) are
 	// deliberately NOT in `pruned`, so their ownership record is retained rather
 	// than dropped and the out-of-root file is never deleted (F7).
 	for _, dst := range pruned {
 		st.Delete(tool, keyPrefix+Name(dst))
+	}
+	// A relocation prunes and creates the same key at different paths.
+	// The new destination must win regardless of their lexical order.
+	for dst, h := range rec {
+		st.Set(tool, keyPrefix+Name(dst), dst, h)
 	}
 	return nil
 }

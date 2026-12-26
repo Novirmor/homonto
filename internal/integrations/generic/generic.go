@@ -74,21 +74,32 @@ func managedPrefix(k string) bool {
 	return baseadapter.HasAnyPrefix(k, "skill.", "command.", "subagent.")
 }
 
+// Recorded paths can belong to a previous layout. Check containment before
+// using them, including when a project directory has moved.
+func (a *Adapter) checkProjectDir(dir string) error {
+	rel, err := filepath.Rel(a.ProjectRoot, dir)
+	if a.ProjectRoot == "" || err != nil || dir != filepath.Clean(dir) || strings.Contains("/"+filepath.ToSlash(rel)+"/", "/.git/") {
+		return fmt.Errorf("generic: invalid project directory %q", dir)
+	}
+	return fsutil.RequireRealParents(a.ProjectRoot, dir)
+}
+
 func (a *Adapter) generatedFileHash(st *state.State, dst, key, want string) (string, error) {
-	if dst == "" || a.ProjectRoot == "" {
+	if dst == "" || dst != filepath.Clean(dst) || filepath.Base(dst) == ".git" {
 		return "", fmt.Errorf("generic: invalid project destination for %s", key)
 	}
-	for path := dst; path != filepath.Clean(a.ProjectRoot); path = filepath.Dir(path) {
-		info, err := os.Lstat(path)
-		if os.IsNotExist(err) {
-			continue
-		}
-		if err != nil {
-			return "", err
-		}
-		if info.Mode()&os.ModeSymlink != 0 || (path == dst && !info.Mode().IsRegular()) {
-			return "", fmt.Errorf("generic: refusing non-regular path %s", path)
-		}
+	if err := a.checkProjectDir(filepath.Dir(dst)); err != nil {
+		return "", err
+	}
+	info, err := os.Lstat(dst)
+	if os.IsNotExist(err) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	if !info.Mode().IsRegular() {
+		return "", fmt.Errorf("generic: refusing non-regular path %s", dst)
 	}
 	data, err := os.ReadFile(dst)
 	if os.IsNotExist(err) {
@@ -99,10 +110,37 @@ func (a *Adapter) generatedFileHash(st *state.State, dst, key, want string) (str
 	}
 	got := copyfile.Hash(data)
 	entry, recorded := st.Get(Tool, key)
-	if (!recorded || got != entry.Applied) && (want == "" || got != copyfile.Hash([]byte(want))) {
+	if (!recorded || entry.Desired != dst || got != entry.Applied) && (want == "" || got != copyfile.Hash([]byte(want))) {
 		return "", fmt.Errorf("generic: %s is foreign or locally edited; move it aside before applying", dst)
 	}
 	return got, nil
+}
+
+// A preset change moves project links within the same scope. Pass their
+// previous locations to fileproj so its managed-link checks govern removal.
+func (a *Adapter) layoutLinks(st *state.State) ([][]fileproj.Link, error) {
+	groups := [][]fileproj.Link{a.SkillFileLinks(), a.CommandFileLinks(), a.SubagentFileLinks()}
+	if a.ProjectRoot == "" {
+		return groups, nil
+	}
+	for _, dir := range []string{a.SkillsDir("project"), a.CommandsDir("project"), a.SubagentsDir("project")} {
+		if err := a.checkProjectDir(dir); err != nil {
+			return nil, err
+		}
+	}
+	for _, links := range groups {
+		for i, l := range links {
+			entry, _ := st.Get(Tool, l.Key)
+			old, ok := fileproj.RecordedDst(entry.Desired)
+			if !ok || old == l.Dst || old == l.Inactive || filepath.Base(old) != filepath.Base(l.Dst) {
+				continue
+			}
+			if err := a.checkProjectDir(filepath.Dir(old)); err == nil {
+				links[i].Inactive = old
+			}
+		}
+	}
+	return groups, nil
 }
 
 // Plan diffs the desired generic harness files against disk and state.
@@ -123,6 +161,11 @@ func (a *Adapter) Plan(c *config.Config, st *state.State) (adapter.ChangeSet, er
 			return adapter.ChangeSet{}, err
 		}
 		switch {
+		case recorded && entry.Desired != dst:
+			if _, err := a.generatedFileHash(st, entry.Desired, k, ""); err != nil {
+				return adapter.ChangeSet{}, err
+			}
+			cs.Changes = append(cs.Changes, adapter.Change{Action: adapter.ActionUpdate, Key: k, Old: entry.Desired, New: dst, Cause: adapter.CauseRelocate})
 		case !recorded && got == "":
 			cs.Changes = append(cs.Changes, adapter.Change{Action: adapter.ActionCreate, Key: k, New: dst, Cause: adapter.CauseDeclare})
 		case got == wantHash && (!recorded || entry.Applied != got):
@@ -153,7 +196,11 @@ func (a *Adapter) Plan(c *config.Config, st *state.State) (adapter.ChangeSet, er
 
 	roots := a.ManagedRoots()
 	declared := map[string]bool{}
-	for _, links := range [][]fileproj.Link{a.SkillFileLinks(), a.CommandFileLinks(), a.SubagentFileLinks()} {
+	groups, err := a.layoutLinks(st)
+	if err != nil {
+		return adapter.ChangeSet{}, err
+	}
+	for _, links := range groups {
 		changes, err := fileproj.Project(Tool, links, st, roots)
 		if err != nil {
 			return adapter.ChangeSet{}, err
@@ -244,8 +291,20 @@ func (a *Adapter) Apply(cfg *config.Config, cs adapter.ChangeSet, _ *secret.Reso
 			return fmt.Errorf("generic: stale plan for %s", c.Key)
 		}
 		dst := filePath(a.ProjectRoot, layout, c.Key)
-		if c.Action == adapter.ActionDelete && c.Old != "" {
-			dst = c.Old
+		if c.Action == adapter.ActionDelete || c.Cause == adapter.CauseRelocate {
+			entry, ok := st.Get(Tool, c.Key)
+			if !ok || c.Old != entry.Desired {
+				return fmt.Errorf("generic: stale destination for %s", c.Key)
+			}
+			if _, err := a.generatedFileHash(st, c.Old, c.Key, ""); err != nil {
+				return err
+			}
+			if c.Action == adapter.ActionDelete {
+				continue
+			}
+		}
+		if dst != c.New {
+			return fmt.Errorf("generic: stale layout for %s", c.Key)
 		}
 		got, err := a.generatedFileHash(st, dst, c.Key, want)
 		if err != nil {
@@ -257,6 +316,15 @@ func (a *Adapter) Apply(cfg *config.Config, cs adapter.ChangeSet, _ *secret.Reso
 	}
 
 	roots := a.ManagedRoots()
+	groups, err := a.layoutLinks(st)
+	if err != nil {
+		return err
+	}
+	for _, links := range groups {
+		if err := fileproj.Conflicts(Tool, links, st, roots); err != nil {
+			return err
+		}
+	}
 	for prefix, dir := range map[string]func(string) string{"skill.": a.SkillsDir, "command.": a.CommandsDir, "subagent.": a.SubagentsDir} {
 		if err := fileproj.ApplyState(Tool, baseadapter.FilterChanges(cs.Changes, prefix), st, roots, func(k string) []string {
 			name := strings.TrimPrefix(k, prefix)
@@ -268,18 +336,25 @@ func (a *Adapter) Apply(cfg *config.Config, cs adapter.ChangeSet, _ *secret.Reso
 			return err
 		}
 	}
-	for _, links := range [][]fileproj.Link{a.SkillFileLinks(), a.CommandFileLinks(), a.SubagentFileLinks()} {
-		if err := fileproj.Conflicts(Tool, links, st, roots); err != nil {
-			return err
-		}
-	}
 	copyOps, err := a.PlanCopyOps(st)
 	if err != nil {
 		return err
 	}
+	var previousRoots []string
 	for _, op := range copyOps {
 		if op.Action == copyfile.Conflict {
 			return fmt.Errorf("generic: %s exists and is not a homonto-managed copy-mode subagent; not overwriting", op.Dst)
+		}
+		if op.Action == copyfile.Prune || (op.Action == copyfile.LocalEdit && op.Content == nil) {
+			dir := filepath.Dir(op.Dst)
+			if dir == a.SubagentsDir("user") || dir == a.SubagentsDir("project") {
+				continue
+			}
+			entry, ok := st.Get(Tool, "subagentcopy."+copyproj.Name(op.Dst))
+			if !ok || entry.Desired != op.Dst || filepath.Ext(op.Dst) != ".md" || a.checkProjectDir(dir) != nil {
+				return fmt.Errorf("generic: refusing to prune unrecognized agent path %s", op.Dst)
+			}
+			previousRoots = append(previousRoots, dir)
 		}
 	}
 
@@ -306,16 +381,21 @@ func (a *Adapter) Apply(cfg *config.Config, cs adapter.ChangeSet, _ *secret.Reso
 					return err
 				}
 			}
+			if c.Cause == adapter.CauseRelocate && c.Old != dst {
+				if err := os.Remove(c.Old); err != nil && !os.IsNotExist(err) {
+					return err
+				}
+			}
 			st.Set(Tool, c.Key, dst, copyfile.Hash([]byte(want)))
 		}
 	}
 
-	for _, links := range [][]fileproj.Link{a.SkillFileLinks(), a.CommandFileLinks(), a.SubagentFileLinks()} {
+	for _, links := range groups {
 		if err := fileproj.ApplyLinks(Tool, links, st, roots); err != nil {
 			return err
 		}
 	}
-	return a.ApplyCopySubagents(st)
+	return a.ApplyCopySubagents(st, previousRoots...)
 }
 
 // Describe enumerates the keys this adapter projects, for explain.
@@ -333,6 +413,11 @@ func (a *Adapter) Describe(c *config.Config) []adapter.ManagedResource {
 	}
 	for k := range a.desiredFiles(c) {
 		add("genfile", strings.TrimPrefix(k, "genfile."), k, filePath(a.ProjectRoot, layout, k))
+	}
+	for _, e := range a.Subagents {
+		if e.Mode == "copy" && !a.SkipsSubagent(e) {
+			add("subagentcopy", e.Name, "subagentcopy."+e.Name, filepath.Join(a.SubagentsDir(e.Resource.Scope), e.Name+".md"))
+		}
 	}
 	for kind, links := range map[string][]fileproj.Link{"skill": a.SkillFileLinks(), "command": a.CommandFileLinks(), "subagent": a.SubagentFileLinks()} {
 		for _, l := range links {

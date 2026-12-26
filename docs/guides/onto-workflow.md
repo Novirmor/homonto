@@ -1,26 +1,25 @@
-# The onto workflow
+# The `onto` engine: a change others can audit
 
-onto is the evidence-gated engine: a change moves through five phases, and
-the `onto` binary refuses each transition until the required artifacts and
-recorded decisions exist. It leaves an archived record a stranger can read —
-what was proposed, decided, built, verified, and how it was integrated.
+Use `onto` when someone who wasn't there must be able to see what was
+proposed, why, how it was tested and how it was merged. A change moves through
+five phases, and the `onto` binary refuses to advance until the required
+documents and decisions exist. For everyday work, [`to`](to-workflow.md) keeps
+a lighter record. [Compare the engines](workflows.md)
 
-Use it for formal handoff, review or audit. For development with a resumable
-plan per change see [to](to-workflow.md); for choosing, see [workflows](workflows.md).
-Every command and gate in detail: [onto reference](onto-reference.md).
+`onto` has two parts:
 
-## Two halves
-
-| | Owns | Never does |
+| | Does | Doesn't |
 |---|---|---|
-| **`onto` binary** | State (`onto-state.yaml`), transition gates, spec merging, archiving, integration receipts, evidence records | Judge quality, run your tests |
-| **`onto-*` skills** | The work inside each phase: questions, design, code, review, verification | Edit state by hand |
+| **Agents** | Ask, design, write code, review and verify | Edit the state file by hand |
+| **`onto` binary** | Tracks the phase, checks that records exist, merges specs, archives | Judge quality or run your tests |
 
-The binary defends against a forgetful or rushed agent, not a malicious one:
-it checks that evidence *exists and is shaped right*; the skills and the
-skeptics check that it is *true*.
+The binary catches forgotten steps. Whether the evidence is *true* is up to
+the reviewers and skeptics, and to you.
 
 ## Install
+
+Install the [`homonto` and `onto` binaries](installation.md#choose-what-to-install)
+from the same release, then add this to `homonto.toml`:
 
 ```toml
 [engines.onto]
@@ -39,46 +38,55 @@ model = "anthropic/claude-opus-5-5"
 model = "anthropic/claude-opus-5-5"
 ```
 
+Use model IDs your provider offers. On Claude Code, leave out the model blocks
+to inherit the session model.
+
 ```sh
+homonto plan
 homonto apply
 onto init        # creates docs/{changes,specs,adr,guides}
 ```
 
-Mutating `onto` commands refuse until `[engines.onto]` is declared **and**
-applied (the install gate). Read-only commands always work.
+## Your first request
+
+Type this in your assistant, not in the terminal:
+
+```text
+/onto Add a command that searches notes by text
+```
+
+The coordinator runs the phases in order and writes the documents. It asks you
+when a decision is yours. To stop earlier, name the endpoint: "stop after the
+design", for example.
 
 ## The flow
 
 ```text
- onto new ─▶ open ─▶ design ─▶ build ─▶ verify ─▶ close ─▶ onto close ─▶ archived ─▶ onto complete-integration ─▶ done
-              │        │         │        │         │        (integration pending)
-              │        │         │        │         └ guides, integration mode, close plan, merged specs
-              │        │         │        └ verification.md, verify-result pass, clean tree
-              │        │         └ plan.md, every task checked
-              │        └ design.md, tasks.md, approach-confirmed, isolation
-              └ proposal.md, proposal-approved
-
- failure:                onto abandon <change>  → abandoned
- afterwards:             onto cleanup preview|apply <change>  → archive, remove worktrees
+open ────▶ design ────▶ build ────▶ verify ────▶ close ────▶ archived ────▶ done
+why        how          code        prove it     merge       integration    receipt
+                                                 the specs   pending        recorded
 ```
 
-Each phase's requirements **accumulate**: leaving verify still needs the
-proposal, design, tasks, and plan.
+| Phase | What you get | Required before moving on |
+|---|---|---|
+| open | `proposal.md` | A recorded proposal review |
+| design | `design.md`, `tasks.md`, spec changes | A chosen approach, an isolation choice, finished dependencies |
+| build | `plan.md` and the code | Every box in `tasks.md` ticked |
+| verify | `verification.md` | One passing `Result:` line, `verify-result pass`, a clean source tree |
+| close | Merged specs, numbered ADRs, updated guides | A checked close plan, then a receipt for the merge or PR |
 
-| Leaving | full workflow needs |
-|---|---|
-| open | `proposal.md`, `proposal-approved` |
-| design | + `design.md`, `tasks.md`, `approach-confirmed`, `isolation`, deps complete, no dependency cycle |
-| build | + `plan.md`, every `tasks.md` box checked |
-| verify | + `verification.md` with one passing `Result:` line, `verify-result pass`, clean source tree |
+Requirements add up: leaving verify still needs the proposal, design, tasks
+and plan. At any point, `onto gate <change>` lists what blocks the next phase.
+`onto` marks advisory items as non-blocking.
 
-`onto gate <change>` shows what blocks the next phase and labels advisory
-items as non-blocking. Decisions include a recording command. For missing
-files or unchecked tasks, complete the work and run `gate` again.
+To end a change without finishing it, run `onto abandon <change>`.
 
 ## Phase by phase
 
-### open — what and why
+This example follows `add-search`. The coordinator runs these commands for you;
+they also work by hand.
+
+### open: what and why
 
 The coordinator clarifies the request, checks whether it should be split into
 several changes, and creates the workspace:
@@ -86,7 +94,14 @@ several changes, and creates the workspace:
 ```console
 $ onto new add-search
 created change "add-search" at …/docs/changes/add-search
+$ onto set base-ref add-search "$(git rev-parse HEAD)"
+$ onto set base-branch add-search main
 ```
+
+The base commit is what later measurements compare against. The base branch is
+where the change will land. With
+[`schema_version = 2`](workspaces.md#start-a-change-across-repositories),
+`onto new` records both.
 
 It writes `proposal.md`:
 
@@ -103,8 +118,8 @@ Add a `notes search <query>` command that lists notes containing the query.
 Ranking, fuzzy matching, an index.
 ```
 
-…reviews it against your request and the code, and records that review — the
-binary won't leave `open` without it:
+It then checks the proposal against your request and the code, and records that
+review. Without the record, the binary stays in `open`:
 
 ```console
 $ onto set proposal-approved add-search "proposal matches the request; scope excludes ranking"
@@ -112,13 +127,12 @@ $ onto advance add-search
 add-search: open → design
 ```
 
-### design — how, and proof it will work
+### design: how it will work
 
-No implementation code here. The coordinator grounds itself in the codebase
-(explorers in parallel), compares 2–3 approaches, picks one from evidence and
-your constraints, and writes:
+Nobody writes implementation code yet. The coordinator studies the codebase,
+compares two or three approaches, picks one and writes the following.
 
-**`design.md`** — the approach and why not the alternatives:
+**`design.md`** describes the approach and the rejected alternatives:
 
 ```markdown
 # Design: add search
@@ -132,8 +146,9 @@ Linear scan over loaded notes with `strings.Contains`.
 - Inverted index — rejected: <1k notes, adds persistence.
 ```
 
-**Delta specs**, one file per capability, `specs/<capability>.md`. Every
-requirement has a SHALL/MUST line and testable scenarios with stable IDs:
+**Delta specs** say how the change alters the project's requirements. There is
+one file per capability, `specs/<capability>.md`. Each requirement has a
+SHALL or MUST line and testable scenarios with stable IDs:
 
 ```markdown
 # Delta Spec: search (add-search)
@@ -157,26 +172,27 @@ Scenario-ID: SC-add-search-match
 
 Sections are `ADDED`, `MODIFIED`, `REMOVED`, and `RENAMED Requirements`.
 
-**ADR drafts** for decisions worth keeping (unnumbered, `Status: Proposed`).
+**ADR drafts** record decisions worth keeping. They have no number yet and say
+`Status: Proposed`.
 
-**`tasks.md`** — the checklist, derived from the design. Each task has a
-dotted plan ID and a numeric trace ID:
+**`tasks.md`** is the checklist. Each task has a plan ID and a trace ID:
 
 ```markdown
 - [ ] 1.1 Add search function with unit test [trace #1]
 - [ ] 1.2 Wire `notes search` subcommand [trace #2]
 ```
 
-Then the approach and the isolation choice are recorded:
+Then the coordinator records the approach and the isolation choice:
 
 ```console
 $ onto set approach-confirmed add-search "linear scan chosen over index: <1k notes"
 $ onto set isolation add-search branch          # or: worktree
+$ git switch -c onto/add-search
 $ onto advance add-search
 add-search: design → build
 ```
 
-### build — one task, one commit
+### build: one task, one commit
 
 `plan.md` gives each task its detail under a matching heading:
 
@@ -187,60 +203,51 @@ add-search: design → build
 - Verify: `go test ./...` — ok
 ```
 
-For each task: an implementer edits and runs the check, one reviewer checks
-the task's outcome, immediate consumers and evidence, findings are fixed or declined in writing,
-and the task's checkbox is ticked **in the same commit** as its code. So the
-first unchecked box is always the resume point.
+Each task goes through the [task loop](engine-rules.md#the-task-loop):
+implement, check, review, repair. The coordinator ticks the box **in the
+same commit** as the code, so you resume at the first unchecked box.
 
-Rules the skill enforces:
-
-- Discovered work is appended to `tasks.md` and `plan.md` **before** it is
-  coded. No unnamed "while I'm here" changes.
-- A failure gets root-cause debugging, not retry-until-green.
-- Build work is never committed unisolated (that's why `isolation` gates
-  entry).
+- Newly discovered work goes into `tasks.md` and `plan.md` before anyone codes
+  it.
+- A failing check gets a root cause, not repeated retries.
+- Work happens on the branch or worktree chosen in the design phase.
 - `onto set build-mode <change> direct|subagent` records who edits: the
-  coordinator directly, or implementers. Both modes use the same
-  [task review](workflows.md#what-counts-as-a-completed-task). A high-risk
-  marker focuses the review on a particular risk.
+  coordinator or an implementer. Both get the same review.
+
+The binary refuses to leave the phase with open tasks:
 
 ```console
 $ onto advance add-search
 error: onto advance: cannot leave build: tasks.md has unchecked items
 ```
 
-### verify — try to prove it wrong
+### verify: try to prove it wrong
 
-```console
-$ onto scale fix-empty-query
-fix-empty-query: 1 non-test file(s), 11 changed line(s) (8 in tests) → verify-scale full
-```
+1. **Measure the change.** `onto scale` reports how large the committed diff
+   is. Security-sensitive code (secrets, downloads, deletion, permissions) gets
+   a close look at any size.
 
-`scale` measures the committed diff since `base-ref`. Verify the full design
-and assess sensitive surfaces (secrets, remote fetch, deletion, permissions)
-regardless of diff size.
+   ```console
+   $ onto scale fix-empty-query
+   fix-empty-query: 1 non-test file(s), 11 changed line(s) (8 in tests) → verify-scale full
+   ```
 
-Then:
-
-1. Every scenario is checked with **fresh** command output. For a universal
-   guarantee, test an input at a likely failure boundary. A counterexample
-   inside the promised range fails verification, even if the existing tests
-   pass. A runtime limit does not redefine the supported range.
-2. The regression suite runs.
-3. Onto uses the configured skeptic policy (default two). With two,
-   skeptics run in parallel from fresh context — a
-   *conformance* lens (refute each scenario's evidence) and a *robustness*
-   lens (attack what the scenarios don't cover) — prompted to refute, never
-   approve. They have no shell; they request probes the coordinator runs.
-   Use [`onto evidence pack`](onto-reference.md#onto-evidence-pack-change)
-   to prepare a shared `verification.md` draft from the source revisions,
-   scenario declarations and captured checks. Run `onto evidence preflight
-   <change>` and send the shared draft location and read ranges to both
-   skeptics. Keep private scratch files out of the assignment. A draft does
-   not count as a verdict.
-4. The coordinator triages each finding: repair (appended as a task, back to
-   build), evidence probe, or justified dismissal.
-5. `verification.md` is written with exactly one `Result:` line:
+2. **Check each scenario** with fresh command output. If the spec promises
+   something for all inputs, test one near a likely limit. A counterexample
+   inside the promised range fails verification, even when the test suite
+   passes.
+3. **Run the regression suite.**
+4. **Send in the skeptics.** There are
+   [two by default](configuration.md#workflow-records--workflow), working
+   independently. One tries to refute the evidence for each scenario
+   (*conformance*); the other attacks what the scenarios miss (*robustness*).
+   They can't run commands, so they ask the coordinator for the checks they
+   need. [`onto evidence pack`](onto-reference.md#onto-evidence-pack-change)
+   prepares the shared draft they work from, and `onto evidence preflight`
+   checks it.
+5. **Handle each finding:** repair it as a new task back in build, gather more
+   evidence, or dismiss it with a reason.
+6. **Write `verification.md`** with exactly one `Result:` line:
 
 ```markdown
 # Verification: add-search
@@ -255,8 +262,8 @@ Result: pass
 - robustness: empty query lists every note — accepted, documented
 ```
 
-6. Structured evidence is recorded (hashes only; the binary never runs the
-   command) and the result is set:
+7. **Record the evidence and the result.** The binary stores hashes and never
+   runs the command:
 
 ```console
 $ onto evidence record add-search --task 1 --scenario SC-add-search-match \
@@ -264,14 +271,19 @@ $ onto evidence record add-search --task 1 --scenario SC-add-search-match \
     --exit 0 --output test.out
 recorded SC-add-search-match <- task 1, go, exit 0, commit 10346c35645a
 $ onto set verify-result add-search pass
+$ git add -A && git commit -m "verify add-search"
 $ onto advance add-search
 add-search: verify → close
 ```
 
-`verify-result fail` increments a round counter; three or more failed rounds
-(while still failing) is a doctor finding that asks for a human decision.
+Commit first: `onto` enters close only from a clean source tree.
 
-### close — land the knowledge, archive, integrate
+After three failed rounds, `onto doctor` reports that the change needs a
+person's decision.
+
+### close: merge the specs, archive, integrate
+
+`onto gate` shows the decisions that remain:
 
 ```console
 $ onto gate add-search
@@ -289,6 +301,8 @@ $ onto gate add-search
   → onto merge-deltas add-search
 ```
 
+Record them, merge the spec changes and archive:
+
 ```console
 $ onto set guides add-search updated
 $ onto set integration add-search merge
@@ -299,27 +313,138 @@ add-search: 1 delta spec(s) merged; marked close.merged
 $ git add -A && git commit -m "close add-search"
 $ onto close add-search
 add-search: archived to docs/changes/archive/2026-10-27-add-search; integration pending
+$ git add -A && git commit -m "archive add-search"
 ```
 
-ADR drafts get numbers and move to `docs/adr/`; affected guides are updated
-(or the obligation is waived with a reason). Then the branch is integrated and
-the receipt recorded:
+During close, ADR drafts are also numbered and moved to `docs/adr/`. Once the
+change is archived, integrate the branch and record the receipt:
 
 ```console
 $ git switch main && git merge --no-ff onto/add-search
 $ onto complete-integration add-search --receipt merge:$(git rev-parse HEAD)
 add-search: integration complete for repository config (merge:b7e101e…)
+$ git add -A && git commit -m "record add-search integration"
 ```
 
-Receipts: `merge:<sha>` (a real two-parent merge containing the verified
-candidate), `pr:<url>` (an opened PR; an external assertion), or
-`unchanged:<sha>` (a proven no-op). Only after every repository's receipt is
-the change `done`.
+| Receipt | Proves |
+|---|---|
+| `merge:<sha>` | A two-parent merge that contains the verified commit |
+| `pr:<url>` | A PR was opened. The binary takes your word for it. |
+| `unchanged:<sha>` | There was nothing to integrate |
 
-## Resuming a retired workflow
+The change is `done` once every repository has a receipt.
 
-If `onto next <change>` reports `workflow-upgrade`, the change still has
-`workflow: light` or a legacy light verification scale. To resume one change:
+## Resume a change
+
+Type `/onto` in a new session and the coordinator picks up the active change.
+To look at it yourself:
+
+| Question | Answer |
+|---|---|
+| Which phase is it in? | `onto state <c> --json`. `derived_phase` comes from the files, and `phase_mismatch` flags a stale record. |
+| What's next? | `onto next <c>`: the suggested step and the first blocker |
+| Where did I stop? | `onto handoff <c>`: phase, open decisions and excerpts |
+| What's blocking? | `onto gate <c>` |
+| Was it decided or assumed? | evidence tokens and `notes.md` |
+| Did it pass? | `verification.md`, `onto trace <c>`, `.onto/evidence.json` |
+| Is the workspace healthy? | `onto doctor` |
+
+`onto handoff <c> --write` persists a metadata-only pack under
+`.onto/handoff/` (no prose, so pasted secrets can't leak into it).
+
+## Recorded decisions
+
+`onto set` stores each decision:
+
+| Decision | Command | Meaning |
+|---|---|---|
+| `proposal-approved` | `onto set proposal-approved <c> "<basis>"` | The proposal was reviewed against the request. |
+| `approach-confirmed` | `onto set approach-confirmed <c> "<basis>"` | An approach was chosen and why. |
+| `isolation` | `onto set isolation <c> branch\|worktree` | How build work is isolated. |
+| `verify-result` | `onto set verify-result <c> pass\|fail` | Overall verification outcome; `pass` captures source HEADs. |
+| `guides` | `onto set guides <c> updated\|waived:<reason>` | User docs kept current. |
+| `integration` | `onto set integration <c> merge\|pr` | How the branch lands. |
+| `close-confirmed` | `onto set close-confirmed <c> "<basis>"` | The close plan was validated. |
+
+The records are committed, so `git log` on the change folder shows who
+recorded each decision and when.
+
+## Changes without delta specs
+
+A documentation-only change, for example, has no requirements to alter. Declare
+each scenario once, on its own line, in `tasks.md` or `verification.md`:
+
+```markdown
+Scenario-ID: SC-fix-empty-query
+```
+
+## Uncommitted files
+
+`onto dirt <change>` classifies every uncommitted path:
+
+```console
+$ onto dirt add-search
+?? docs/changes/add-search/design.md (own)
+?? docs/changes/add-search/tasks.md (own)
+ M docs/changes/other-change/proposal.md (change)
+ M src/cache.go (source)
+3 uncommitted path(s), 2 blocking close
+```
+
+| Class | What | Blocks this change's close |
+|---|---|---|
+| `own` | this change's records | yes, until you commit them |
+| `change` | another change's records or the archive | no |
+| `source` | any other path in the selected checkout | yes, until resolved |
+
+Another change's records don't block yours, so you can keep two changes open at
+once. For source files the coordinator works out whose edits they are, and
+asks you if it can't tell.
+
+## Dependencies between changes
+
+```console
+$ onto set deps add-search --dep storage-v2
+$ onto graph
+$ onto graph --check     # non-zero on a cycle
+```
+
+Build entry requires dependencies complete and no cycle; close requires every
+dependency integrated. `supersedes` and `deviates-from` record other
+relationships, shown in `onto graph`.
+
+## Several repositories
+
+`onto new add-search --repo api --repo web` selects source repositories. With
+schema 2, each selected repository gets frozen base and target anchors,
+optional registered worktrees, and its own integration receipt. See
+[workspaces](workspaces.md).
+
+## The agents
+
+| Agent | Used in | How many at once |
+|---|---|---|
+| `onto-explorer` | open, design, triage | one per independent question |
+| `onto-implementer` | build, repairs | one per checkout; parallel across repositories or worktrees |
+| `onto-reviewer` | build, including the last task | one per task by default |
+| `onto-skeptic` | verify | configurable; two by default |
+
+## Emergency bypass
+
+`/onto-bypass` skips the checks. Agents use it only when you ask:
+
+```sh
+onto bypass add-search --to close --reason "hotfix shipped manually; record catch-up"
+```
+
+It skips transition, evidence, dependency, merge, and worktree checks, and
+appends an audit record to `.onto/bypass.json`. `--to archive` archives
+without merging specs or ADRs; it is not a successful close.
+
+## Upgrade an old "light" change
+
+Earlier releases had a shorter `light` variant of `onto`. If `onto next <change>`
+reports `workflow-upgrade`, the change still carries its settings. To upgrade one change:
 
 ```console
 $ onto migrate-light fix-empty-query
@@ -335,114 +460,13 @@ $ onto migrate-light --all
 ```
 
 The migration keeps existing artifacts, source work and repository bindings.
-A `light` change returns to design. Review the proposal, supply the design
-and plan, and verify again. A `full` change whose only legacy marker is the
-light verification scale keeps its design and build. It needs fresh verification
-and close decisions; a change at close returns to verify.
+A `light` change returns to design. Review the proposal, write the design and
+plan, and verify again. A `full` change that only used the light verification
+scale keeps its design and build but needs fresh verification and close
+decisions. If it was at close, it returns to verify.
 
 Completed archives and abandoned changes stay intact. If an old close was
 interrupted after moving the directory, `onto close` reports the paths to
 restore before upgrading. Never overwrite another change.
 
-## Changes without delta specs
-
-Changes **without delta specs** (for example, documentation-only changes) declare
-each scenario once, on its own line, in either `tasks.md` or
-`verification.md`:
-
-```markdown
-Scenario-ID: SC-fix-empty-query
-```
-
-## Who records what
-
-| Token | Recorded by | Meaning |
-|---|---|---|
-| `proposal-approved` | `onto set proposal-approved <c> "<basis>"` | The proposal was reviewed against the request. |
-| `approach-confirmed` | `onto set approach-confirmed <c> "<basis>"` | An approach was chosen and why. |
-| `isolation` | `onto set isolation <c> branch\|worktree` | How build work is isolated. |
-| `verify-result` | `onto set verify-result <c> pass\|fail` | Overall verification outcome; `pass` captures source HEADs. |
-| `guides` | `onto set guides <c> updated\|waived:<reason>` | User docs kept current. |
-| `integration` | `onto set integration <c> merge\|pr` | How the branch lands. |
-| `close-confirmed` | `onto set close-confirmed <c> "<basis>"` | The close plan was validated. |
-
-Who answered and when comes from Git: the state file and artifacts are
-committed, so `git log` over the change directory attributes each answer.
-
-## Specialists in onto
-
-| Agent | Used in | Concurrency |
-|---|---|---|
-| `onto-explorer` | open, design, triage | one per independent question |
-| `onto-implementer` | build, repairs | one per checkout; parallel across repositories or worktrees |
-| `onto-reviewer` | build, including the last task | one per task by default |
-| `onto-skeptic` | verify | configurable; two by default |
-
-## Working with a dirty tree
-
-`onto dirt <change>` classifies every uncommitted path:
-
-```console
-$ onto dirt add-search
-?? docs/changes/add-search/design.md (own)
-?? docs/changes/add-search/tasks.md (own)
- M docs/changes/other-change/proposal.md (change)
- M src/cache.go (source)
-3 uncommitted path(s), 2 blocking close
-```
-
-| Class | What | Blocks this change's close |
-|---|---|---|
-| `own` | this change's records | yes — commit them |
-| `change` | another change's records or the archive | no |
-| `source` | any other path in the selected checkout | yes, until resolved |
-
-So two changes can be in flight at once without blocking each other. The
-binary decides *what blocks*; the coordinator decides *whose* a source edit is
-and asks you when unclear.
-
-## Picking a change up cold
-
-| Question | Answer |
-|---|---|
-| Where is it really? | `onto state <c> --json` — `derived_phase` comes from the files; `phase_mismatch` flags a stale claim |
-| What's next? | `onto next <c>` — suggested skill, work step and first blocking gate |
-| Where did I stop? | `onto handoff <c>` — phase, pending gates, excerpts; the first unchecked task |
-| What's blocking? | `onto gate <c>` |
-| Was it decided or assumed? | evidence tokens and `notes.md` |
-| Did it really pass? | `verification.md`, `onto trace <c>`, `.onto/evidence.json` |
-| Is the workspace healthy? | `onto doctor` |
-
-`onto handoff <c> --write` persists a metadata-only pack under
-`.onto/handoff/` (no prose, so pasted secrets can't leak into it).
-
-## Dependencies between changes
-
-```console
-$ onto set deps add-search --dep storage-v2
-$ onto graph
-$ onto graph --check     # non-zero on a cycle
-```
-
-Build entry requires dependencies complete and no cycle; close requires every
-dependency integrated. `supersedes` and `deviates-from` record other
-relationships, shown in `onto graph`.
-
-## Emergency bypass
-
-Only when you explicitly ask, via `/onto-bypass`:
-
-```sh
-onto bypass add-search --to close --reason "hotfix shipped manually; record catch-up"
-```
-
-It skips transition, evidence, dependency, merge, and worktree checks, and
-appends an audit record to `.onto/bypass.json`. `--to archive` archives
-without merging specs or ADRs; it is not a successful close.
-
-## Multi-repository changes
-
-`onto new add-search --repo api --repo web` selects source repositories. With
-schema 2, each selected repository gets frozen base and target anchors,
-optional registered worktrees, and its own integration receipt. See
-[workspaces](workspaces.md).
+For all commands and checks, see the [`onto` reference](onto-reference.md).

@@ -69,8 +69,8 @@ of where you run the CLI. Compare [workflow root](#workflow-root).
 ### Coordinator
 
 The primary `homonto` agent. It decides which specialist to call, records
-workflow state and asks you for decisions. Standalone `/no` runs in your
-current agent. See [who does what](workflows.md#who-does-what).
+progress and asks you for decisions. Standalone `/no` runs in your
+current agent. See [who does what](engine-rules.md#who-does-what).
 
 ### Delta spec
 
@@ -93,10 +93,10 @@ example, you edited an installed setting by hand. `homonto status
 
 ### Engine
 
-The method for doing implementation work. Choose `no` for a reviewed edit,
-`to` for a resumable plan or `onto` for a formal record. The `h`
-[workflow](#workflow) can use any of them to implement a ticket.
-[Compare engines](workflows.md#at-a-glance).
+A method for changing code: `no` for a reviewed edit, `to` for a resumable
+plan or `onto` for a record others can audit. [`h`](#h) isn't an engine, but
+`/h-resolve-ticket` uses one to implement a ticket.
+[Compare the engines](workflows.md).
 
 ### Evidence token
 
@@ -123,7 +123,7 @@ the original task, its new `identity` distinguishes the two records.
 
 ### h
 
-The [planning, ticket and PR workflow](h-workflow.md). Its commands start
+The [planning, ticket and PR commands](h-workflow.md). They all start
 with `/h-`. Try `/h-grill` to discuss an idea or `/h-review-pr` to review
 a pull request. Only ticket implementation needs an engine.
 
@@ -150,7 +150,7 @@ into the destination repository. A [receipt](#receipt) records the result.
 ### MCP
 
 Model Context Protocol. It lets an assistant call tools exposed by a
-server. For example, Claude Code can start homonto's workflow server via
+server. For example, Claude Code can start homonto's own server via
 `.mcp.json`. Configure your own servers in the assistant's native files.
 
 ### no
@@ -169,7 +169,7 @@ to see which phase the change has reached.
 
 A group of related skills, commands and agents. Declaring
 `[engines.to]` with `source = "builtin:to"` selects a package. See
-[package types](concepts.md#packages-workflows-engines-and-experts).
+[package kinds](concepts.md#engines-h-and-experts).
 
 ### Pending
 
@@ -236,7 +236,7 @@ resources. For `to promote`, a preserved copy of the previous task.
 
 ### State
 
-`homonto` stores the last apply in `.homonto/state.json`. The workflow
+`homonto` stores the last apply in `.homonto/state.json`. The engine
 binaries keep task progress separately in `to-state.yaml` or
 `onto-state.yaml`. Use `homonto status` for the installation and
 `to status` or `onto status` for the work.
@@ -257,13 +257,19 @@ before the first table. [Configuration reference](configuration.md).
 
 ### Workflow
 
-A process for a user goal. The built-in `h` workflow covers planning,
-tickets and GitHub PRs. Declare it under `[workflows.h]`. Put the
-implementation method under `[engines.<name>]`. [Workflow examples](h-workflow.md).
+The word appears in three places in homonto:
+
+- **`[workflows.h]`** declares the workflow package [`h`](#h). It's the only
+  one built in. `no`, `to` and `onto` are [engines](#engine), so they go under
+  `[engines.<name>]`.
+- **`[workflow]`**, singular, configures the engines' [records](#workflow-root)
+  and final reviews.
+- **`homonto workflow`** and `--workflow onto|to` read or clean up engine
+  records. Here "workflow" means the engine.
 
 ### Workflow root
 
-The directory for workflow records. It defaults to `docs` under the
+The directory for engine records, set by `[workflow] root`. It defaults to `docs` under the
 [config root](#config-root). For `/work/app/homonto.toml`, the default
 `to` task directory is `/work/app/docs/tasks/`.
 

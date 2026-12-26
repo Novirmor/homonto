@@ -1,12 +1,9 @@
-# The no engine
+# The `no` engine: implement and review in one session
 
-`no` is the smallest engine: an implementer, reviewer, optional skeptic and a
-coordination contract. No binary, no phases, no lifecycle records. The model
-chooses how to break down and verify the work.
-
-Use it when you want an implement-and-review loop without a task directory
-under `docs/`. Choose `to` for a plan you can resume from disk, or `onto`
-when you need formal verification records. See [workflows](workflows.md).
+Use `no` when you want a change implemented and independently reviewed, and
+the commit is the only record you need. It has no phases, no binary and no
+task folder. To resume work in a later session, use [`to`](to-workflow.md)
+instead. [Compare the engines](workflows.md)
 
 ## Install
 
@@ -21,86 +18,88 @@ model = "anthropic/claude-sonnet-5-5"
 model = "anthropic/claude-opus-5-5"
 ```
 
-This installs the `no` and shared `homonto` skills, the `/no` command, and four agents.
-Without separate role models, `no-explorer` inherits the implementer's model
-and variant, and `no-skeptic` inherits the reviewer's. It does
-**not** install the `homonto` coordinator; `/no` runs in your current agent.
-Install `onto`, `to`, or `h` alongside to get the coordinator as well.
+Use model IDs your provider offers, then run `homonto plan` and
+`homonto apply`. On Claude Code, leave out the model blocks to inherit the
+session model.
 
-By default, `no-implementer` implements and `no-reviewer` reviews one task at
-a time: its diff, immediate consumers and evidence. Final skeptic passes are
-off unless configured or explicitly required, and with them off nothing reviews
-the integrated change. For a change with several tasks, ask for an independent
-review or set `final_skeptic = "auto"`. A shared
-`[workflow].final_skeptic` still applies. To enable one pass specifically
-for `no`, add:
+This installs the `/no` command and four agents. `no-explorer` inherits the
+implementer's model and `no-skeptic` inherits the reviewer's unless you set
+them. `no` doesn't install the `homonto` coordinator; `/no` runs in the agent
+you're using, called the *parent* below.
+
+## Your first request
+
+Say what should change and where to stop:
+
+```text
+/no Fix the crash on an empty search. An empty query should show all visible notes in their original order. Add a regression test. Use this checkout and stop at a local commit.
+```
+
+This request already settles the checkout and the endpoint, so in a clean
+checkout the parent can start without asking you anything. Expect a short
+report at the end: what changed, which checks and reviews ran, any gaps, and
+the commit.
+
+## What happens
+
+1. **Scope.** The parent reads the request and checks the affected
+   repositories. If you have uncommitted work, it
+   [asks what to do with it](engine-rules.md#your-uncommitted-work).
+2. **Checkout.** You choose between the existing checkout and a new worktree,
+   unless your request already says.
+3. **Implement.** `no-implementer` edits one repository and runs the checks.
+   The parent commits. Separate repositories can proceed in parallel.
+4. **Review.** `no-reviewer` checks the diff, the code that uses it and the
+   evidence. The implementer repairs defects and the reviewer checks again.
+5. **Integration checks.** If you configured
+   [`[integration.*]` checks](configuration.md#integration-checks--integrationname)
+   for these repositories, they must pass. No ad-hoc check can replace one
+   that fails.
+6. **Deliver.** The parent stops at your endpoint: a commit, a pushed branch
+   or a PR. It publishes only if you authorized that.
+
+[How engines run a task](engine-rules.md) covers the rules shared with `to`
+and `onto`.
+
+### Review the whole change
+
+The reviewer looks at one task at a time, and final skeptic passes are off by
+default. For a change with several tasks, nobody reviews the combined result
+unless you ask for it. To add a final pass:
 
 ```toml
 [workflow.final_skeptic_by_engine]
 no = "one"
 ```
 
-Check the effective setting with `homonto final-skeptic no`.
+A shared [`final_skeptic`](configuration.md#workflow-records--workflow)
+setting applies to `no` too. Run `homonto final-skeptic no` to see the
+setting in effect.
 
-## Use
+## Work on a ticket
 
-Give `/no` the behavior you want and where to stop. For example:
+Run `/h-resolve-ticket acme/cli#88` and choose `no`. The parent takes its
+goals from the ticket, and [`h`](h-workflow.md#delivery) determines where the
+result goes.
 
-```text
-/no Fix the crash on an empty search. An empty query should show all visible notes in their original order. Add a regression test. Use this checkout and stop at a local commit.
-```
+## Resume a task
 
-Here the checkout and delivery choices are already clear. The regression
-test should check visibility and ordering as well as the absence of a crash.
-With a clean checkout the parent can go straight to `no-implementer`, check
-the result, and dispatch `no-reviewer`. No plan or approval step is needed.
-The parent can reuse the implementer's test result if the candidate, inputs
-and coverage still match. If review leads to a fix, it rechecks the affected
-behavior and repeats required final reviews on the corrected candidate.
+`no` keeps its evidence in the session. In a new session, the parent works
+from what it can find:
 
-Expect a short report: what changed, which checks and reviews ran, any gaps,
-and the commit reached. If a check fails, the parent continues the repair or
-explains the blocker. A local commit is the endpoint here; no push is needed.
+| Where the work stopped | What happens next |
+|---|---|
+| Edits exist, no review | Match the diff to the request, verify it and review it. |
+| An integration check failed | Read the saved result, fix the cause and rerun the affected checks. |
+| The commit is verified and reviewed | Confirm the endpoint or continue delivery. |
+| Publishing was interrupted | Check the remote branch and existing PRs before retrying. |
 
-For a ticket, use `/h-resolve-ticket acme/cli#88` and choose `no`. The parent
-uses the ticket brief and acceptance criteria directly. The [h workflow](h-workflow.md)
-determines the delivery target. If a session ends after the commit but before
-a requested PR, the parent checks what reached the remote before retrying.
+If the test evidence is gone, the checks run again.
 
-## The flow
+### Remember checkouts across sessions
 
-```text
- request ─▶ inspect checkouts & dirty work ─▶ (ask once: existing checkout or worktree?)
-         ─▶ implementer (one per repository) ─▶ parent reviews evidence, commits
-         ─▶ no-reviewer on each repository's candidate ─▶ combined review / integration checks
-         ─▶ final skeptics if required ─▶ deliver to the requested endpoint
-```
-
-1. **Scope.** The parent reads the request, the declared roots, and every
-   affected checkout. Dirty paths are shown; you choose preserve, isolate, or a
-   specific cleanup once.
-2. **Isolation.** For a new task, you choose once between working in the
-   existing checkouts and creating worktrees (per-repository exceptions
-   allowed). A choice in the request or resumed task already answers this.
-3. **Implement.** `no-implementer` gets one writable repository, its absolute
-   checkout, the base, the task, and the verification to run. It returns edits
-   and evidence; the parent commits. Independent repositories run in
-   parallel; one writer per checkout.
-4. **Review.** `no-reviewer` reviews each repository's candidate (no writers
-   active there), then the parent reviews cross-repository interfaces.
-5. **Integration checks.** Configured `[integration.*]` checks run when their
-   repositories changed; a configured failure can't be replaced by an ad-hoc
-   check.
-6. **Skeptic review.** Apply the [final skeptic policy](configuration.md#workflow-records--workflow)
-   and record the outcome in session evidence and handoff. `off` skips only
-   `no-skeptic`, not verification or `no-reviewer`.
-7. **Deliver.** Stop at your endpoint: a commit, a pushed branch, a PR
-   (publication needs the caller's authority, e.g. `h-resolve-ticket`).
-
-## Shared task bookkeeping (schema 2)
-
-With `schema_version = 2` and declared `[repos]`, the parent records the task
-even for a single repository. This preserves checkout identities across restarts:
+With [`schema_version = 2`](workspaces.md) and declared `[repos]`, the parent
+also records which checkouts a task uses:
 
 ```sh
 homonto workspace task create rename-flag --engine no --repo cli --repo docs --isolation worktree
@@ -109,37 +108,15 @@ homonto workspace task check rename-flag --writers-paused
 homonto workspace task cleanup rename-flag --yes     # after integration
 ```
 
-Data lives under `.homonto/workspace-tasks/rename-flag/`. See
-[workspaces](workspaces.md#workspace-tasks).
-
-Without schema 2 and declared repositories, the parent uses only the session
-and handoff. In either case, missing verification evidence requires a fresh
-check. A checkout record alone cannot prove that tests passed.
-
-## Resume at the missing step
-
-| Where the session stopped | What happens next |
-|---|---|
-| Edits exist but review is missing | Match the diff to the assignment, verify it and request review. |
-| One integration check failed | Inspect `pending_checks` and `results`, fix the cause and rerun affected checks. |
-| Local commit is verified and reviewed | Confirm the requested local endpoint or continue authorized delivery. |
-| PR publication was interrupted | Check the remote ref and matching PRs before retrying. |
-
-For `h` tickets, the same review and checks carry into delivery if the candidate,
-inputs and coverage still match. If integration changes the tree, reverify it
-and repeat required reviews.
-
-## What no never does
-
-- invoke `onto` or `to`, or create their records;
-- stash, reset, or commit your work as setup;
-- continue past a configured check failure;
-- publish without the caller's authority.
+The data lives in `.homonto/workspace-tasks/rename-flag/`. It identifies the
+checkouts and stores integration check results. It isn't a plan.
+[Workspace tasks](workspaces.md#workspace-tasks)
 
 ## The agents
 
 | Agent | Can | Cannot |
 |---|---|---|
-| `no-implementer` | Edit files, run trusted shell (builds, tests, scripts) in its assigned repository | Push, `gh` publishing, run `onto`/`to`/`homonto`, delegate, ask you |
-| `no-reviewer` | Read files and the web | Edit, run shell, delegate, ask you |
-| `no-skeptic` | Challenge final claims and evidence | Edit, run shell, delegate, ask you |
+| `no-explorer` | Read files and the web | Edit, run shell commands, delegate, ask you |
+| `no-implementer` | Edit files and run builds, tests and scripts in its repository | Push, publish, run `onto`, `to` or `homonto`, delegate, ask you |
+| `no-reviewer` | Read files and the web | Edit, run shell commands, delegate, ask you |
+| `no-skeptic` | Read files and the web to challenge the final result | Edit, run shell commands, delegate, ask you |

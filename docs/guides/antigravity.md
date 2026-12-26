@@ -1,10 +1,10 @@
 # Antigravity (experimental)
 
-Use `agy` with the project plugin to run homonto workflows. Start with
+Use `agy` with the project plugin to run homonto's engines, `h` commands and experts. Start with
 [`to` and the session model](#quick-start), [pick a model for each role](#models),
-or [share role defaults across two engines](examples.md#26-antigravity-with-two-engines).
+or [share role defaults across two engines](examples.md#two-engines-on-antigravity).
 
-Install [homonto and the workflow binaries](installation.md) and Google
+Install [homonto and the binary for your engine](installation.md) and Google
 Antigravity CLI 1.5.22 or later. Named worker models (below) were verified on
 `agy` 1.6.3 and depend on how that version dispatches; use it or later for
 them. You can include `antigravity` alongside `opencode` and `claude` in
@@ -124,9 +124,9 @@ a model or you cannot find its name in the agent file.
 
 ## Database advice without an engine
 
-For a repository where you want advice but no workflow records, use this
+For a repository where you want advice but no task records, use this
 standalone `homonto.toml`. The coordinator, expert inventory and policy
-hook work without a workflow MCP server.
+hook work without the homonto MCP server.
 
 ```toml
 harnesses = ["antigravity"]
@@ -147,7 +147,7 @@ Ask the database expert to review the migration in this diff for lock contention
 - **Runtime plugin** (`.agents/plugins/homonto/`):
   - `plugin.json`: declares the `homonto` plugin.
   - `hooks.json`: wires `SessionStart`, `PreInvocation`, `PreToolUse`, `PostToolUse`, and `Stop` to `homonto runtime hook --harness antigravity`.
-  - `mcp_config.json`: starts `homonto runtime mcp --harness antigravity` when a workflow needs the server.
+  - `mcp_config.json`: starts `homonto runtime mcp --harness antigravity` when an installed package needs the server.
   - `rules/AGENTS.md`: coordinator instructions without touching your root `AGENTS.md`.
   - `skills/<command>/SKILL.md` and `agents/`: command skills and static agent definitions.
 

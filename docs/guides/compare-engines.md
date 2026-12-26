@@ -1,8 +1,8 @@
-# Compare `to` and `onto` in a terminal
+# Tutorial: `to` and `onto` in a terminal
 
-Start a search feature as a `to` task. Then move it to `onto` when the
-requirements change. You'll find your original plan and see which decision
-blocks the next phase. Use a disposable repository for this exercise.
+In this tutorial you start a search feature with the `to` engine, then move
+it to `onto` when the requirements grow. You'll see what each engine records
+and how `onto` refuses to skip a review. Use a disposable repository.
 
 You need Git and [all three binaries from the same release](installation.md#homonto-onto-and-to-together).
 Run the commands in a terminal. You don't need a running coding assistant.
@@ -114,6 +114,6 @@ before you proceed.
 | A proposal, design review, scenario evidence and a record of integration | [Take an `onto` change through its phases](onto-workflow.md#phase-by-phase) |
 | An implementation and review in one session, without a task directory | [Run `/no`](no-workflow.md#install) |
 
-You can delete `homonto-engines` when you're done. In a real repository,
-start one workflow for the change. Use `/to` or `/onto` inside your
-assistant and [let the coordinator handle the CLI steps](workflows.md#who-does-what).
+You can delete `homonto-engines` when you're done. In a real repository you
+rarely type these commands. Use `/to` or `/onto` in your assistant and
+[the coordinator runs the CLI steps](engine-rules.md#who-does-what).

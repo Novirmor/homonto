@@ -1,16 +1,29 @@
-# The h workflow: project tickets and GitHub PRs
+# `h`: planning, tickets and pull requests
 
-Start with an open question, an agreed design, a failure, a ticket or a PR. The ticket can
-live somewhere other than the code. See [project examples](project-context.md#ticket-intake-and-delivery-for-h)
-and [ADR 0109](../adr/0109-separate-ticket-intake-from-delivery.md).
-The five commands for reviewing, addressing feedback and resolving conflicts on
-existing PRs use GitHub. Only resolving a ticket requires an installed engine.
+`h` is a set of `/h-*` commands for the work around the code:
+
+- **Before coding:** discuss a design, write a spec, split it into tickets.
+- **When something breaks:** find the root cause.
+- **With tickets and PRs:** research or implement a ticket, review a PR,
+  address feedback, resolve conflicts.
+
+`h` has no phases and keeps no task records of its own, so it doesn't count as
+an engine.
+Only `/h-resolve-ticket` needs an [engine](workflows.md), because it implements
+a change.
+
+Tickets can live anywhere your agents can read them, such as Markdown files,
+GitHub issues or Jira. [Describe your tracker](project-context.md#ticket-intake-and-delivery-for-h)
+once and the commands follow it. The pull request commands work with GitHub.
+
+[Install](#install) · [Commands](#the-commands) · [Planning](#planning) ·
+[Root cause analysis](#root-cause-analysis) · [Tickets and PRs](#ticket-and-pr-commands) ·
+[Publication rules](#publication-rules)
 
 ## Install
 
 Choose **one** starting config for `homonto.toml`. Both install all 12
-commands. You can plan, diagnose failures, research a ticket or review a PR with just `h`.
-Add an engine when you want `/h-resolve-ticket` to implement a change.
+commands.
 
 **OpenCode 2:** replace the example model IDs with ones your provider offers.
 If an engine already declares `[subagents.homonto.opencode]`, reuse it rather
@@ -29,12 +42,8 @@ model = "anthropic/claude-sonnet-5-5"
 model = "anthropic/claude-opus-5-5"
 ```
 
-**Upgrading:** rename each `[subagents.h-spike.<tool>]` table to
-`[subagents.h-analyst.<tool>]` and keep its settings. The old name has no
-alias. The command is still `/h-spike-ticket`.
-
 **Claude Code:** agents inherit the session model. Put `harnesses` before
-the first table. To use both harnesses, add `harnesses = ["opencode", "claude"]`
+the first table. To use both assistants, add `harnesses = ["opencode", "claude"]`
 at the top of the OpenCode example instead.
 
 ```toml
@@ -45,9 +54,9 @@ source = "builtin:h"
 scope  = "project"
 ```
 
-**Optional: implement tickets with `to`.** If you already use `no`, `to`
-or `onto`, keep your engine. Otherwise install the matching `to` binary and
-append the following to your config. For Claude Code alone, stop after
+**Optional: add an engine for `/h-resolve-ticket`.** If you already have `no`,
+`to` or `onto`, keep it. Otherwise install the matching `to` binary and append
+the following. For Claude Code alone, stop after
 `scope = "project"`.
 
 ```toml
@@ -73,13 +82,13 @@ homonto apply
 homonto plan
 ```
 
-The second plan should report no changes. Open or reload your harness in
+The second plan should report no changes. Open or reload your assistant in
 that folder. For [Claude Code](claude-code.md#turn-it-on), trust the project
 to enable hooks and MCP.
 
 ### Try a first conversation
 
-Paste this into the harness, not your shell. No issue tracker, GitHub
+Paste this into your assistant, not your shell. No issue tracker, GitHub
 account or development engine is needed for this example.
 
 ```text
@@ -99,38 +108,39 @@ non-Git. Local Markdown needs no tracker tool. Other trackers use your
 existing reader. GitHub operations require authenticated `gh` and the matching
 checkout (renames and transfers are resolved by repository ID).
 
-### Upgrading from v0.38.x
-
-Keep `[workflows.h]`. Update shortcuts and project instructions before
-reapplying: the old command names have no aliases.
-
-| Previous command | v0.39.0 replacement |
-| --- | --- |
-| `/h-spike-issue` | `/h-spike-ticket` |
-| `/h-resolve-issue` | `/h-resolve-ticket` |
-| `/h-continue-pr` | `/h-address-feedback` |
-| `/h-continue-batch` | `/h-address-feedback-batch` |
-
-Run `homonto plan` to review the removed and added commands and skills.
-Run `homonto apply`, reload your harness and check that all 12 commands
-below are available.
-
 ## The commands
 
-| Command | Input | Endpoint | Writes code | Publishes |
-|---|---|---|---|---|
-| `/h-grill` | design or discussion | Decisions and glossary/ADR drafts | never | approved project doc edits |
-| `/h-wayfinder` | goal or map | Map or one decision | never | planning artifacts |
-| `/h-spec` | discussion, map or brief | Testable project spec | never | planning artifact |
-| `/h-tickets` | spec, plan or discussion | Implementation tickets with blockers | never | approved batch |
-| `/h-rca` | symptom, evidence or ticket | Root cause analysis in conversation | never | never |
-| `/h-spike-ticket` | ticket | Implementation brief | never | optional GitHub comment after draft approval |
-| `/h-resolve-ticket` | ticket | Verified local integration or PR/MR | yes, via an engine | remote delivery only, after verification |
-| `/h-review-pr` | PR | Review draft | never | review/comment, after you approve the shown draft |
-| `/h-address-feedback` | PR | Verified fixes on the same PR | yes, directly | push to the PR branch + one summary comment, after verification |
-| `/h-resolve-conflicts` | PR | Verified conflict resolution, or an evidenced no-op | conflicts only, directly | normal push to the same PR head; no comments by default |
-| `/h-review-batch` | repo or PR list | Drafts for every PR | never | after one decision over all drafts |
-| `/h-address-feedback-batch` | repo or PR list | Fixes or blocker for each PR | yes, directly | per-PR push and summary after verification |
+**Planning.** These commands never change code.
+
+| Command | Give it | You get |
+|---|---|---|
+| `/h-grill` | A design question | Decisions, plus glossary and ADR drafts you approve |
+| `/h-wayfinder` | A goal, or an existing map | A map of open decisions, or one of them settled |
+| `/h-spec` | A discussion, map or brief | A spec with testable criteria |
+| `/h-tickets` | A spec, plan or discussion | Tickets with their dependencies, after you approve the breakdown |
+
+**Diagnosis and research.** These don't change code either.
+
+| Command | Give it | You get |
+|---|---|---|
+| `/h-rca` | A symptom, evidence or ticket | A root cause analysis in the conversation |
+| `/h-spike-ticket` | A ticket | An implementation brief |
+
+**Implementing a ticket.** This command needs an engine.
+
+| Command | Give it | You get |
+|---|---|---|
+| `/h-resolve-ticket` | A ticket | A verified local change, or a PR/MR |
+
+**Pull requests on GitHub.** These need no engine.
+
+| Command | Give it | You get | Changes code? |
+|---|---|---|---|
+| `/h-review-pr` | A PR | A review draft, posted if you approve it | No |
+| `/h-review-batch` | A repository or list of PRs | Drafts for all of them, then one decision | No |
+| `/h-address-feedback` | A PR | Verified fixes pushed to the same PR | Yes |
+| `/h-address-feedback-batch` | A repository or list of PRs | Fixes, or the blocker, for each PR | Yes |
+| `/h-resolve-conflicts` | A PR | The merge conflicts resolved, and nothing else | Conflicts only |
 
 Ticket references: a project-relative Markdown path, a project-defined key
 or URL, `https://github.com/OWNER/REPO/issues/N` or `OWNER/REPO#N`. A bare
@@ -139,13 +149,13 @@ head branch.
 
 ## Planning
 
-These are independent commands. If you already have a spec, start with
+Use these commands in any order. If you already have a spec, start with
 `/h-tickets`. If you already have one actionable ticket, skip planning.
 No planning command opens a change, commits, pushes or starts implementation.
 
 Thanks to [Matt Pocock](https://github.com/mattpocock) for the
 [planning skills](https://github.com/mattpocock/skills/tree/7dd7987c1ed67ba8703b93955830fc755546ec21/skills/engineering)
-that inspired this workflow. In `h`, you can carry decisions from an interview
+that inspired these commands. In `h`, you can carry decisions from an interview
 into a spec, then keep the acceptance criteria and blockers with each ticket.
 
 ### One design question or a map?
@@ -217,7 +227,7 @@ Resolve checks the ticket's prerequisites and reports evidence per criterion.
 For a GitHub delivery, use the resulting URL with `/h-review-pr`. If you
 want fixes, pass that PR and any private findings to `/h-address-feedback`.
 It checks them against the current head before acting. A local delivery can
-end at verified local integration; no PR is required for the planning steps.
+end at verified local integration; the planning steps need no PR.
 
 ## Root cause analysis
 
@@ -252,12 +262,12 @@ Each proposed remedy comes with a measurable test. To revisit an RCA, supply
 the earlier report or use the same conversation and provide new evidence.
 The coordinator checks for a repeat of the same mechanism, identifies which
 build shipped and marks each criterion passed, failed or untested. A green
-test on a staging build cannot establish that production is fixed.
-The command stops at the report. Use `/h-spike-ticket` for an implementation brief.
+test on a staging build can't show that you fixed production.
+The command stops at the report. For an implementation brief, use `/h-spike-ticket`.
 
 ## Ticket and PR commands
 
-### `/h-spike-ticket` — research only
+### `/h-spike-ticket`
 
 ```text
 /h-spike-ticket acme/notes#42
@@ -270,13 +280,13 @@ The command stops at the report. Use `/h-spike-ticket` for an implementation bri
    Analysts return findings with file:line citations.
 4. Check every citation against the code.
 5. Present the brief: findings, candidate code paths, unknowns, risks, a
-   proposed approach, and which workflow fits.
+   proposed approach, and which engine fits.
 6. Only for GitHub, offer to post it as a comment after exact draft approval.
    Other tickets are read-only: the brief stays in the conversation.
 
-Never edits code, creates branches or workflow state, or pushes.
+Never edits code, creates branches or engine records, or pushes.
 
-### `/h-resolve-ticket` — ticket to verified change
+### `/h-resolve-ticket`
 
 ```text
 /h-resolve-ticket https://github.com/acme/notes/issues/42
@@ -288,13 +298,13 @@ spike → confirm delivery and engine → implement → review and verify
       → integrate locally or deliver a PR/MR → report evidence
 ```
 
-1. **Spike first**, always — "the issue looks tiny" is not a reason to skip.
+1. **Research first,** even when the ticket looks small, as in `/h-spike-ticket`.
    The brief isn't posted unless you separately ask.
 2. **Choose the engine.** An existing matching change resumes. Otherwise the
    coordinator recommends among the installed `no`, `to`,
    and `onto` paths and asks once.
-3. **Run it** under the chosen engine's full contract (see
-   [onto](onto-workflow.md), [to](to-workflow.md), [no](no-workflow.md)).
+3. **Run it** through the chosen engine: [`no`](no-workflow.md),
+   [`to`](to-workflow.md) or [`onto`](onto-workflow.md).
 4. **Deliver** under the agreed policy, preserving required records and receipts.
 
 #### From brief to checks
@@ -305,11 +315,11 @@ confirmation. The brief carries the spec revision, the decision to reuse the
 ID, both repositories and the expected result. The coordinator checks any
 prerequisites before starting and again on resume.
 
-| Path | Where AC2 goes |
+| Engine | Where AC2 goes |
 |---|---|
 | `no` | Writer and reviewer assignments, then session evidence. |
 | `to` | Task outcomes and `Verify:` in `plan.md`, with the combined check in `Final Verify:`. |
-| Full `onto` | Proposal acceptance scenarios, task outcomes and detailed plan checks. |
+| `onto` | Proposal acceptance scenarios, task outcomes and detailed plan checks. |
 
 Each repository gets its part. A final check exercises the duplicate request
 through the UI. Other criteria in the parent spec stay outside this ticket.
@@ -333,10 +343,10 @@ asks once. A resumed task keeps its recorded target.
   directive. For another host, supply an authenticated tool that can verify
   canonical repository IDs, enumerate all matches, create requests and read
   back their URL, head commit and base. Missing evidence blocks delivery;
-  the workflow won't silently switch hosts or finish locally. This is
+  the coordinator won't switch hosts or finish locally without telling you. This is
   project-provided tooling, not a built-in GitLab or Jira client.
 
-### `/h-review-pr` — review with full context
+### `/h-review-pr`
 
 ```text
 /h-review-pr acme/notes#57
@@ -345,7 +355,7 @@ asks once. A resumed task keeps its recorded target.
 1. Resolve the PR to its canonical identity; stop if it's closed or merged
    (unless you ask anyway).
 2. Build the **context pack**: metadata, every review thread (fully
-   paginated — incomplete pagination is a blocker), the diff, linked issues,
+   paginated; incomplete pagination is a blocker), the diff, linked issues,
    check results.
 3. Check out the PR only if needed to inspect surrounding code or confirm a
    suspicion, and only over a clean tree. Relevant tests may run under the
@@ -363,7 +373,7 @@ it blocks merge and why. Suggestions are optional and excluded from counts.
 A formal GitHub approval requires an explicit request and is unavailable for
 P0, P1 or any merge-blocking finding.
 
-### `/h-address-feedback` — act on feedback
+### `/h-address-feedback`
 
 ```text
 /h-address-feedback 57
@@ -374,13 +384,12 @@ P0, P1 or any merge-blocking finding.
    comments, failing in-scope checks, and linked-issue criteria. Feedback from
    unknown or untrusted authors needs your decision.
 3. Check out the exact head (matching OID), isolated if configured.
-4. Make the smallest fixes that answer the feedback. No engine is required;
-   one is used only if you select it.
+4. Make the smallest fixes that answer the feedback. You don't need an engine; the coordinator uses one only if you select it.
 5. Verify, re-check that the PR head hasn't moved, push to the same branch
    (no force, amend, or rebase), post one summary comment, and resolve only
-   the threads actually addressed.
+   the threads it addressed.
 
-### `/h-resolve-conflicts` — conflicts only
+### `/h-resolve-conflicts`
 
 ```text
 /h-resolve-conflicts 57
@@ -388,19 +397,19 @@ P0, P1 or any merge-blocking finding.
 
 Pins the open PR's head and current base, probes for actual merge conflicts, then
 merges the base into the head without rebasing or force-pushing. Reads both sides'
-intent, resolves only conflicts and directly necessary compatibility adaptations,
+intent, resolves only conflicts and the compatibility changes they need,
 verifies the merged tree, and pushes that exact commit to the same PR head.
-No engine or lifecycle record is required. If the pair is conflict-free, it
+No engine is required. If the pair is conflict-free, it
 reports that evidence without creating a commit or pushing.
 
 This does **not** request review-feedback fixes, pre-existing test hardening, or
 general cleanup. A disproportionate repair needs your scope approval through
-the native dialog before edits. Existing dirty work is preserved. Moving remote
+the native dialog before edits. Your uncommitted work stays in place. Moving remote
 refs or verification that cannot establish safety are blockers, not permission
 to widen scope. The skill does not merge the PR, post comments or resolve threads
 by default, and conflict-free does not mean CI is green.
 
-### `/h-review-batch` — many PRs, one decision
+### `/h-review-batch`
 
 ```text
 /h-review-batch https://github.com/acme/notes limit 20 author alice
@@ -409,21 +418,21 @@ by default, and conflict-free does not mean CI is green.
 
 Default limit 10; the author filter is applied server-side. One `h-review`
 worker per PR runs in bounded waves, with the same independent verification
-and priority rules as `/h-review-pr`. The workflow asks whether changes are
+and priority rules as `/h-review-pr`. The coordinator asks whether changes are
 independent or connected unless you already said; connected reviews include
 relevant cross-PR context and interactions. A PR that can't be fetched is reported as a
 failure without stopping the batch. All drafts are shown together, then one
 publication decision; the final table reports reviewed / failed / posted
 counts and URLs. "All open PRs" over ten asks about cost once.
 
-### `/h-address-feedback-batch` — address feedback across PRs
+### `/h-address-feedback-batch`
 
 ```text
 /h-address-feedback-batch acme/notes#57 acme/notes#58
 /h-address-feedback-batch https://github.com/acme/notes limit 5 author alice
 ```
 
-Selection follows the batch review rules. The workflow asks whether changes are
+Selection follows the batch review rules. The coordinator asks whether changes are
 independent or connected unless you already said. Connected PRs are handled in
 dependency order with shared context; a blocked prerequisite blocks its
 dependents, not unrelated PRs. Each PR retains the checkout, feedback,
@@ -445,11 +454,11 @@ verification, push and reporting safeguards of `/h-address-feedback`.
 
 ## GitHub draft tools
 
-With `h` installed, the workflow runtime provides
+With `h` installed, your assistant gets three extra tools:
 `homonto_github_draft`, `homonto_github_status`, and `homonto_github_publish`.
 The coordinator stages issue comments, PR comments, or formal reviews
 (`COMMENT` / `REQUEST_CHANGES`) and publishes only the items you approve. The
-approval is the harness's native question dialog, which shows the exact text to
+approval is the assistant's native question dialog, which shows the exact text to
 post; a permission reply alone never approves.
 
 Limits: memory-only, at most ten items per batch, 8 KiB per body, 32 KiB per

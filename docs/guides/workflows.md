@@ -1,268 +1,68 @@
-# Choose a workflow
+# Choose an engine
 
-Start with what you need after the session ends. For a reviewed edit,
-use [`no`](no-workflow.md). For a plan you can resume, use
-[`to`](to-workflow.md). For a change that needs formal approval and
-verification records, use [`onto`](onto-workflow.md).
+An engine is the method your agents follow to change code. homonto ships
+three. All of them implement, check and review the change. They differ in how
+much they write down.
 
-Use [`h`](h-workflow.md) to plan, work with tickets or review GitHub PRs.
-When a ticket needs implementation, choose one of the three engines above.
-You can [ask a domain expert](experts.md) for advice without starting a task.
+| | [`no`](no-workflow.md) | [`to`](to-workflow.md) | [`onto`](onto-workflow.md) |
+|---|---|---|---|
+| **Choose it when** | You'll finish in this session | You want a plan you can resume | Someone else must be able to audit the change |
+| **You start with** | `/no` | `/to` | `/onto` |
+| **Phases** | None | plan → do → done | open → design → build → verify → close |
+| **What stays in the repository** | The commits | One `plan.md` per change | Proposal, design, specs, tasks, verification and integration receipt |
+| **Final skeptic passes by default** | None | One | Two |
+| **Extra binary** | None | `to` | `onto` |
 
-## At a glance
+If you're unsure, start with `to`. It suits everyday development, and you can
+[promote a change to `onto`](compare-engines.md#3-move-the-task-to-onto) later
+without losing the plan.
 
-| | **onto** | **to** | **no** | **h** |
-|---|---|---|---|---|
-| Kind | engine | engine | engine | workflow |
-| Phases | `open → design → build → verify → close` | `plan → do → done` | none | per skill |
-| Binary | `onto` (owns state, enforces gates) | `to` (owns state, plan and completion gates) | — | — |
-| Records | Proposal, tasks, verification, evidence, design, detailed plan and applicable spec deltas | `tasks/<name>/plan.md` and state | session evidence and applicable workspace metadata | none of its own |
-| Verification | scenario evidence and receipts, two final skeptics by default | real checks, `--verified --evidence`, one final skeptic by default | checks + reviewer; final skeptic off by default | per engine used |
-| Best for | formal handoff or audit | ongoing product development with resumable plans | implementation and review without lifecycle records | project tickets and GitHub PRs |
-| Escalation | scope decision if requirements conflict | scope decision if requirements conflict | scope decision if requirements conflict | — |
+## Which engine fits this change?
 
-### Which path fits this change?
+Take a notes app:
 
-Consider a notes app. Choose by what you need to keep and what the change risks:
-
-| Request | Recommendation | Why |
+| Request | Engine | Why |
 |---|---|---|
-| Fix a typo and review the diff in this session. | `no` | No persistent development plan needed. |
-| Build my side project, starting with search across the API and UI. | `to` | A plan, decisions, checks and Git history are enough to continue development across sessions. |
-| Repair a sorting bug and provide formal regression evidence for handoff. | `onto` | The handoff needs recorded design and scenario evidence. |
-| Change who can read shared notes. | `onto` | A permission change needs close scrutiny even if the diff is one line. |
-| Turn a design for shared notes into tickets. | `h` | Review the proposed work before choosing how to implement it. |
+| Fix a typo in the help text. | `no` | Nobody needs a plan for it next week. |
+| Add search across the API and the UI. | `to` | The work spans sessions and needs a plan and checks. |
+| Fix a sorting bug and hand over regression evidence. | `onto` | The recipient needs recorded scenarios and results. |
+| Change who can read shared notes. | `onto` | A permission change deserves close scrutiny, even as a one-line diff. |
 
-If a `to` task grows to require a reviewed design, you can
-[promote it to `onto`](compare-engines.md#3-move-the-task-to-onto)
-without losing the original plan.
+Size alone doesn't decide it. Consider the risk and who will need the record.
 
-## How a request is routed
+## What if I'm not changing code?
 
-The following routing is for implementation. An expert-only analysis, design or
-review finishes at its requested deliverable without creating a lifecycle task.
+You don't need an engine.
 
-```mermaid
-flowchart TD
-    A[Your request or slash command] --> B{Existing task or change matches?}
-    B -- yes --> R[Resume in its recorded engine<br/>no new question]
-    B -- no --> C{Path chosen explicitly?}
-    C -- "/to, /no, /onto, /onto-open" --> E[Use that path]
-    C -- "no choice" --> G[Ask once: recommend among viable<br/>no, to, onto]
-    G --> E
-    E --> H[Load the engine's dispatcher<br/>drive to the endpoint]
-```
+| You want to… | Use |
+|---|---|
+| Think through a design, write a spec or split it into tickets | [`/h-grill`, `/h-spec`, `/h-tickets`](h-workflow.md#planning) |
+| Find out why something failed | [`/h-rca`](h-workflow.md#root-cause-analysis) |
+| Review a pull request | [`/h-review-pr`](h-workflow.md#h-review-pr) |
+| Get architecture, UI, database or security advice | [An expert](experts.md) |
 
-Rules behind the diagram:
+Starting from a ticket? `/h-resolve-ticket` reads the ticket and then runs the
+engine you choose.
 
-- The coordinator asks **once** before creating a task, using OpenCode's
-  `question`, Claude Code's `AskUserQuestion` or Antigravity's `ask_question`.
-  Resuming the task or changing phases keeps the same engine.
-- The recommendation follows inspected scope and risk, not "shortest path".
-- Options that can't be used are excluded with a reason (engine not
-  installed or repository policy). Answering never installs an
-  engine or waives a gate.
-- An informational question ("how does onto verify work?") never starts a
-  change.
+## Installing more than one
 
-### One engine per task
+You can install all three engines side by side. Each task uses one engine from
+start to finish.
 
-All engines can be installed together. A task uses exactly one and keeps it
-for its whole life. The coordinator never mixes artifacts or silently
-switches engines; if new obligations don't fit the chosen engine, it asks you
-for a scope decision. [Promotion](to-reference.md#to-promote) and
-[demotion](onto-reference.md#onto-demote-change---as-name---yes) are explicit
-manual conversions for eligible active changes. Both require `--yes` and
-refuse registered worktree bindings.
+- Type `/no`, `/to` or `/onto` to choose the engine yourself.
+- Describe new work without naming an engine, and the coordinator recommends
+  one and asks you once.
+- Resume a task, and it continues with the engine it started with.
 
-## What counts as a completed task?
+To move an active change between engines, run
+[`to promote`](to-reference.md#to-promote) or
+[`onto demote`](onto-reference.md#onto-demote-change---as-name---yes)
+yourself. Neither works on a change with registered worktrees.
 
-`no`, `to`, and `onto` use the same [task loop](../adr/0112-review-each-task-outcome.md).
-The unit of review is an observable outcome. For example, an empty-query
-fix and its regression test go to review together, once the test passes.
+## Next steps
 
-1. The writer implements the outcome. The coordinator checks the actual diff
-   and the verification results against the original request.
-2. With edits paused, the engine's reviewer checks correctness and completeness.
-   Direct implementation still gets review. If the reviewer is unavailable,
-   the coordinator records the gap and checks directly. An explicit requirement
-   for independent review still blocks completion.
-3. If the writer repairs a defect, the coordinator reruns affected checks and
-   the reviewer rechecks the repair. Only then can dependent work start.
-
-The coordinator follows these instructions even when no CLI tracks the work.
-`no` keeps the result in the session, `to` checks off `plan.md`, and `onto`
-checks off `tasks.md`. Final verification and any configured skeptic passes
-assess the whole change after task review.
-
-### What happens after a finding?
-
-`Status: complete` means the reviewer finished the assigned check. A completed
-review can still identify a blocking defect. The coordinator tracks each
-defect by ID and records the evidence for fixing or dismissing it.
-
-- **Missing evidence:** supply the requested output and retry the blocked
-  pass. Keep other completed reviews if the candidate and their conclusions
-  still hold.
-- **Changed implementation or tests:** verify and review the fix, including
-  affected interfaces and adjacent regressions. If the final candidate changed,
-  repeat final verification and every [required skeptic pass](configuration.md#workflow-records--workflow)
-  on the new candidate. Reassess `auto` against the whole diff.
-
-## Who does what
-
-```text
-                 ┌──────────────────────────────┐
-  you ──────────▶│ homonto (coordinator)        │  owns: engine choice, state changes,
-                 │ loads onto / to / no / h-*   │  commits, integration, publication,
-                 └──────┬───────────────┬───────┘  every question to you
-                        │ delegates     │ delegates
-          ┌─────────────▼───┐   ┌───────▼──────────────────────────────┐
-          │ implementers    │   │ explorers · reviewers · skeptics ·   │
-          │ (write code,    │   │ h-analyst · h-review                 │
-          │ run checks)     │   │ (read-only, many in parallel)        │
-          └─────────────────┘   └──────────────────────────────────────┘
-```
-
-- Specialists never ask you anything. They return `Questions:` and
-  `Evidence requests:`; the coordinator investigates, runs the probe, or asks
-  you once.
-- Implementers return edits and evidence; the coordinator verifies and
-  commits.
-- Only the coordinator runs `onto`, `to`, and `homonto` mutations.
-- `/no` and the standalone commands run in whatever agent you're using; the
-  rest run in `homonto`.
-
-## Shared behavior
-
-These policies live in the shared `homonto` skill and apply to every engine.
-
-### Drive to the endpoint
-
-A command continues through implementation, verification, review triage,
-repair, re-verification, archive, integration, and authorized publication in
-one invocation. A checked-off task list, a passing test, or a phase boundary
-is a checkpoint, not completion. The coordinator returns to you only for:
-
-- the success endpoint;
-- an endpoint you named ("plan only", "stop before PR");
-- a decision only you can make (product intent, scope, a waiver,
-  destructive ambiguity);
-- a hard blocker after permitted recovery, reported with evidence and the
-  next action.
-
-### Permission blocks come back to the coordinator
-
-When a worker's tool call is denied, or you reject one of its prompts, the
-worker stops and returns the exact command and why it needs it. The coordinator
-checks whether the action is needed, runs what its own authority covers, and
-asks you once about the rest. You can let it run the command, send it the
-output or the missing information, continue without it, or change scope. The
-work then resumes with a fresh worker. A prompt you rejected is never re-run
-without your answer ([ADR 0077](../adr/0077-hand-worker-permission-blocks-to-the-coordinator.md)).
-
-### Decide before asking
-
-Technical choices with safe, reversible defaults are made from repository
-evidence: where to work, how to isolate, which checks to run. Questions are
-reserved for intent, scope, authorization, and dirty work no earlier answer
-covers.
-
-### Explore before guessing
-
-The coordinator dispatches the engine's **explorer** for meaningful
-discovery — unfamiliar code before planning, unclear impact before
-implementing, disputed finding origin during triage — with independent
-questions in parallel and cited answers checked. Trivial, already-grounded
-work stays direct.
-
-### Parallel by write scope
-
-Read-only agents run concurrently wherever work is independent. Writers are
-limited to **one per checkout**; independent repositories can each have one
-implementer at the same time. Workflow-record edits are serial and belong to
-the coordinator.
-
-### Dirty work is classified, never swept away
-
-Before writing, the coordinator inspects status, staged and unstaged diffs,
-and untracked files, and shows you the exact paths. You choose once:
-
-- **Preserve** — leave edits in place; work around them (clean-tree gates
-  still apply).
-- **Isolate** — work in a registered worktree from a committed base; the
-  dirty checkout is untouched.
-- **Specific cleanup** — an approved, named action on named paths.
-
-Nothing is stashed, reset, deleted, committed, or copied (`.env`, secrets)
-automatically. The choice carries into delegated tasks and handoffs.
-
-### Review findings are triaged, proportionately
-
-Every skeptic or reviewer finding gets a disposition: repair, evidence probe,
-justified dismissal, or a blocking decision for you. Repairs are judged
-against **your current request**, including their cumulative size: routine
-in-scope repairs proceed without asking; a repair that materially widens
-behavior, scope, or risk needs your approval first. For a conflict-resolution
-request, only regressions caused by the resolution are in scope. Optional
-improvements are recorded as follow-ups. A reviewer's severity label does not
-expand the acceptance criteria; real data loss and credential exposure stay
-blocking.
-
-### Verification is bound to a candidate
-
-Evidence describes an exact commit. A code change after verification
-invalidates the result and the skeptic verdict; both are redone on the new
-candidate. Recheck after a repair is bounded to the affected claims and
-adjacent risks.
-
-### Publication is explicit
-
-- `h-resolve-ticket` delivers locally or publishes a verified PR/MR according
-  to project policy. `h-address-feedback` pushes verified changes and a summary.
-- `h-resolve-conflicts` resolves only merge conflicts and authorizes its verified
-  same-PR push; no comments, thread resolution or PR merge by default.
-- Review comments and spike briefs are posted only after you approve the
-  exact draft shown. Shell permission and past approvals are never consent.
-- A requested **review-ready PR** means: open, not draft, required checks
-  passing on the delivered head, no confirmed in-scope blocking findings.
-  Local `done` or a PR receipt alone doesn't prove it.
-
-### Context loss is survivable
-
-All ground truth is on disk: state files, `tasks.md`/`plan.md`, notes, and
-evidence. A fresh session re-derives the phase and resumes at the first
-unchecked task. `onto handoff`, `to handoff`, `homonto workflow handoff`, and
-the harness's workflow context help the coordinator resume.
-
-### Finished work is cleaned up by the binaries
-
-After an onto or to change closes, the coordinator reads
-`<engine> cleanup list`, previews the generation it just finished, and runs
-`cleanup apply` without asking: closing authorizes it. That removes the
-change's worktrees (branches are kept, so an unmerged PR loses nothing) and its
-scratch folder. It never deletes workflow directories, edits registries, or
-force-removes checkouts itself. A blocked cleanup is reported
-as blocked. See [cleaning up terminal workflows](workflow-cleanup.md).
-
-## Driving workflows by hand
-
-The binaries work without an agent. That's useful for scripting, CI checks,
-and understanding what the coordinator does:
-
-```sh
-onto status                      # active onto changes and derived phases
-onto gate add-search             # blockers, decisions and warnings
-to status --all                  # to and onto changes together
-homonto workflow snapshot --json # both workflows, machine-readable
-onto doctor --quiet; echo $?     # exit status only, for hooks
-homonto workflow cleanup list    # what finished work can be cleaned up
-```
-
-## Further reading
-
-- [onto workflow](onto-workflow.md) · [onto reference](onto-reference.md)
-- [to workflow](to-workflow.md) · [to reference](to-reference.md)
-- [no engine](no-workflow.md)
-- [h workflow](h-workflow.md)
-- [Principles](principles.md) — YAGNI and KISS as the skills apply them
+- Install one: [`no`](no-workflow.md#install), [`to`](to-workflow.md#install)
+  or [`onto`](onto-workflow.md#install).
+- [Try `to` and `onto` in a terminal](compare-engines.md), without a model.
+- Read [how engines run a task](engine-rules.md): who does what, when the
+  coordinator asks you, and what happens after a review finding.

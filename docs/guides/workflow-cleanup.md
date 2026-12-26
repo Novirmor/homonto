@@ -1,84 +1,97 @@
-# Clean up terminal workflows
+# Clean up finished changes
 
-The binaries own cleanup eligibility and safety checks. No agent is needed.
-Cleanup does not finish or abandon active work, infer completion from age, or
-delete archives.
+When a `to` or `onto` change is over, its worktrees and scratch files are left
+behind. An abandoned `onto` change also keeps its name reserved. Cleanup removes
+those leftovers. It never touches active work, and it keeps archives and
+branches.
 
-Closing a change authorizes its cleanup
-([ADR 0086](../adr/0086-clean-up-at-close.md)): the coordinator runs it at
-close without asking. A PR delivery is cleaned at once, before the merge; its
-branch is retained, so no commit is lost.
+The coordinator cleans up when it closes a change, without asking
+([ADR 0086](../adr/0086-clean-up-at-close.md)). Follow this guide when you work
+without an agent or when a safety check blocked the cleanup.
 
-## Inventory and preview
+## Clean up a change
 
-```bash
-homonto workflow cleanup list --config /work/control/homonto.toml --json
-onto cleanup list --dir /work/control --json
-to cleanup list --dir /work/control --json
-onto cleanup preview old-change --dir /work/control --json
+Run these from the directory containing `homonto.toml`. This example cleans up
+an `onto` change; for `to`, use `to cleanup` with the same arguments.
+
+1. Find the change and its identity:
+
+   ```sh
+   onto cleanup list
+   ```
+
+2. Preview the cleanup:
+
+   ```sh
+   onto cleanup preview old-change
+   ```
+
+   If several changes used that name, the preview asks you to choose. Add
+   `--identity <identity>` from the list.
+
+3. Apply it. The preview prints the exact command:
+
+   ```sh
+   onto cleanup apply old-change --identity <identity> --yes
+   ```
+
+`--yes` confirms the command. It doesn't override any safety check.
+
+To see both engines in one list, run `homonto workflow cleanup list --json`.
+From another directory, add `--dir <path>` to `onto` and `to`, or
+`--config <path>/homonto.toml` to `homonto`.
+
+## Read the status
+
+| Status | Meaning | What to do |
+|---|---|---|
+| `ineligible` | The change is active, or its integration isn't recorded. | Finish it, or abandon it with its engine. |
+| `blocked` | A safety check failed. | Fix the blocker shown, then preview again. |
+| `cleanup-pending` | There is something to clean up. | Apply it. |
+| `cleanup-complete` | Nothing is left. | Nothing. |
+
+Common blockers:
+
+- The change's record has uncommitted files. Commit them.
+- A worktree has uncommitted or ignored files.
+- A worktree's latest commit is neither integrated nor on its kept branch.
+- Two changes share the name. Pass `--identity`.
+
+## If cleanup was interrupted
+
+Run the same `apply` command again with the same identity. homonto keeps a
+receipt in `<workflow-root>/.workflow/cleanup/` and continues from there. If it
+reports a pending checkpoint, run `homonto workspace recover` first.
+
+If homonto [commits your records for you](workspaces.md#records-history-managed-mode),
+it commits the cleanup too. Otherwise, commit the moved files yourself.
+
+A cleaned-up change isn't necessarily merged. If you delivered it as a PR, its
+branch stays until you delete it.
+
+## Clean up after `no`
+
+`no` keeps no task folder. If the task has
+[registered checkouts](workspaces.md#workspace-tasks), run:
+
+```sh
+homonto workspace task cleanup <task> --yes
 ```
 
-These commands are read-only. JSON has `schema_version: 1`. Inventory contains
-`config_path`, `workflow_root`, `items` and diagnostic `findings`. Each item names
-its workflow, change, generation `identity`, native `lifecycle`, record path,
-proposed archive destination, assessed worktrees, blockers and cleanup `status`:
-
-| Status | Meaning |
-|---|---|
-| `ineligible` | Native work is active or integration is incomplete. Resume it, or explicitly abandon it using its engine. |
-| `blocked` | A safety check or metadata validation failed. Inspect the reported blocker; confirmation cannot bypass it. |
-| `cleanup-pending` | Terminal resources remain, or an interrupted cleanup receipt needs completion. |
-| `cleanup-complete` | No registered worktree or active terminal record remains for this generation. |
-
-Several generations can share a name. Select `--identity` from the inventory;
-preview refuses an ambiguous name rather than choosing the newest record.
-
-## Apply and retry
-
-```bash
-onto cleanup apply old-change --identity <identity> --yes --dir /work/control --json
-to cleanup apply old-change --identity <identity> --yes --dir /work/control --json
-homonto workflow cleanup apply old-change --workflow onto --identity <identity> --yes --config /work/control/homonto.toml --json
-```
-
-Apply rechecks the live generation and every selected binding. `--yes` is not a
-force option. Dirty or ignored worktree content, hidden index flags, a HEAD that
-is neither integrated nor on the retained branch, changed ownership and
-ambiguous generations prevent removal. When `[tmp]` is declared, apply also
-deletes the change's scratch folder `<tmp>/<engine>/<change>/` while holding
-the lifecycle/name lock. When multiple generations share that name, scratch
-ownership is ambiguous and the folder is retained; use `tmp clean` once no
-generation is live. Active records must also be clean before moving to an unused dated archive directory.
-Native state bytes are preserved; an abandoned workflow stays abandoned.
-
-Versioned receipts live under `<workflow-root>/.workflow/cleanup/`, outside the
-archives. After interruption, inspect the same identity and repeat apply. A
-recorded `removing` worktree is reconciled only when Git confirms removal; a
-replacement checkout is never adopted. If managed history reports a pending
-checkpoint, inspect and use `homonto workspace recover` before retrying cleanup.
-
-Managed history checkpoints the receipt and selected record move. Existing Git
-history leaves those edits for your normal commit. Native branches are retained;
-cleanup does not prove remote delivery or authorize branch deletion.
-
-For `no` task-created checkouts, continue using
-`homonto workspace task cleanup <task> --yes --config <config>`. That command
-retains task metadata, removes its clean owned allocations, and releases task
-branches already integrated; an unmerged PR delivery keeps its branch. It does
-not create an engine lifecycle.
+This removes its clean worktrees and the branches that are already integrated.
 
 ## Scratch
 
-```bash
-homonto tmp clean --config /work/control/homonto.toml          # preview
-homonto tmp clean --yes --config /work/control/homonto.toml    # remove
+Cleanup deletes the change's own scratch folder, `<tmp>/<engine>/<change>/`, if
+you declared [`[tmp]`](configuration.md#scratch-directory--tmp). If several
+changes used the same name, it keeps the folder. To empty the
+rest of the scratch directory:
+
+```sh
+homonto tmp clean          # preview
+homonto tmp clean --yes    # remove
 ```
 
-`tmp clean` empties the declared `[tmp]` directory except the scratch folders
-of live onto and to changes (`<tmp>/onto/<change>/`, `<tmp>/to/<change>/`). A
-change is live while it is active or interrupted, or when its record cannot be
-read. Everything else — finished changes' folders, other workflows' scratch,
-loose files — is removed. `--json` emits `schema_version: 1` with `kept` and
-`removed` lists. An incomplete workflow inventory refuses the sweep rather
-than treating unseen changes as inactive. The lifecycle/name lock excludes
-new changes between the inventory and deletion.
+This keeps the folders of active and interrupted changes, and of any change
+whose record can't be read. It removes everything else, including loose files.
+If homonto can't list all changes, it removes nothing.

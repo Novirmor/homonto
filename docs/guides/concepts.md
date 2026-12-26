@@ -1,74 +1,114 @@
-# Concepts
+# How homonto fits together
 
-Why does a new clone need `homonto apply` when the repository already
-contains the commands? The config describes what belongs in the project.
-Git can store links to those commands, but each checkout has its own local
-catalog and installation history.
+homonto does two separate jobs:
 
-[Sources](#sources) · [Scope](#scope) · [Packages](#packages-workflows-engines-and-experts) ·
-[Coordinator and specialists](#the-coordinator-and-its-specialists) · [Glossary](glossary.md)
+1. **It installs things.** You list commands, skills and agents in
+   `homonto.toml`. `homonto apply` writes them into the files your coding
+   assistant reads.
+2. **It ships things worth installing.** The binary carries a catalog of
+   ready-made packages: engines that change code, commands for tickets and
+   pull requests, and domain experts.
 
-## One config, projected
+You can use the first without the second.
+
+## The pieces
+
+| Piece | What it is | Examples |
+|---|---|---|
+| **Assistant** (or *harness*) | The program that runs your agents | OpenCode, Claude Code, Antigravity |
+| **`homonto.toml`** | The list of what to install, for which assistants | `[engines.to]`, `[commands.handoff]` |
+| **Engine** | A method for changing code | `no`, `to`, `onto` |
+| **`h`** | Commands for planning, tickets and GitHub pull requests | `/h-spec`, `/h-review-pr` |
+| **Expert** | Domain advice and review | `architecture`, `database` |
+| **Coordinator** | The agent you talk to. It hands work to specialists. | `homonto` |
+
+An engine changes code. `h` deals with the work around the code. An expert
+gives an opinion. You can install any combination.
+
+## Engines, `h` and experts
+
+homonto calls each of these a **package**: a set of skills, commands and
+agents that belong together. Declaring one table installs the whole set.
+
+| Package kind | Table | Built in | What you get |
+|---|---|---|---|
+| Engine | `[engines.<name>]` | `no`, `to`, `onto` | Plan, implement, review and verify a change |
+| Workflow | `[workflows.<name>]` | `h` | Design discussions, specs, tickets, root cause analysis, PR review |
+| Expert | `[experts.<name>]` | `architecture`, `ui-ux`, `database`, `security` | An analyst and a reviewer for one domain |
+
+These guides say **engine** for `no`, `to` and `onto`, and **`h`** for the
+one built-in workflow package. In the config, the similar-looking
+`[workflow]` table (singular) sets where engines store their records.
+
+The three kinds meet in one place. `/h-resolve-ticket` implements a ticket,
+so it needs an engine to do the coding:
 
 ```text
-homonto.toml ──plan──▶ diff ──apply──▶ harness files
-     ▲                                     │
-     └────────── status / doctor ◀─────────┘
+/h-resolve-ticket APP-123
+   │
+   ├─ h        reads the ticket, researches it, delivers the result
+   ├─ engine   plans, implements, reviews and verifies the change
+   └─ expert   advises, if you installed one and the task calls for it
 ```
 
-You describe the desired state of your AI tooling in **`homonto.toml`**:
-workflow packages, builtin skills and slash commands, agents, plugins, and
-settings. homonto **projects** that description into the tool's own files.
-MCP servers and skills you write yourself are bring-your-own: they live in
-the harness's own files. On Claude Code, homonto adds its own MCP server
-alongside yours.
+Every other `h` command works without an engine, and every engine works
+without `h`. [Choose an engine](workflows.md) ·
+[Use the `h` commands](h-workflow.md) · [Consult an expert](experts.md)
 
-- **`plan`** computes the diff and prints it. It writes nothing and resolves
-  no secrets.
-- **`apply`** shows the same diff, asks `[y/N]`, resolves secrets, and writes.
-- **`status`** compares disk against the last apply (drift) and the config
-  against the last apply (pending).
-- **`doctor`** checks the environment: secret backends, tool directories,
-  links, declared repositories, tooling providers.
+## The coordinator and the specialists
 
-[OpenCode 2](opencode.md) is the default. Set `harnesses` above the first
-TOML table to choose [Claude Code](claude-code.md) or
-[Antigravity](antigravity.md) instead, or to target several assistants.
-For example, `harnesses = ["opencode", "claude"]` installs the same
-declarations in two different file formats.
+Installing `to`, `onto`, `h` or an expert also installs one agent named
+`homonto`, the **coordinator**. The `/to`, `/onto` and `/h-*` commands run in
+it. The coordinator talks to you, records progress, commits and publishes. It
+gives bounded assignments to specialists and checks what they return:
 
-## Managed, not owned
+| Specialists | Edit files? | How many at once |
+|---|---|---|
+| Implementers | Yes | One per checkout |
+| Explorers, reviewers, skeptics, analysts | No | As many as the work needs |
 
-homonto writes **only the keys it manages** and leaves the rest of a file
-alone. Your hand-written settings in `opencode.jsonc` survive every apply.
-State in `.homonto/state.json` remembers what homonto wrote, so:
+`/no` is the exception: it runs in whichever agent you're using.
+For the full rules, see [how engines run a task](engine-rules.md).
 
-- removing a resource from the config **prunes** exactly what homonto wrote;
-- a hand-made resource that exactly matches a declaration is **adopted** into
-  state silently;
-- a managed value changed outside homonto is reported as **drift** and reset
-  on the next apply.
+## From `homonto.toml` to your assistant
 
-OpenCode commands and skills link to their source directory. Other resources
-can be copies or generated files. For the paths and ownership rules, see
-[projection and state](projection-and-state.md#what-lands-where).
+```text
+homonto.toml ──plan──▶ differences ──apply──▶ assistant files
+```
+
+| Command | What it does |
+|---|---|
+| `homonto plan` | Shows what would change. Writes nothing. |
+| `homonto apply` | Shows the same differences, asks, then writes. |
+| `homonto status` | Reports edits made outside homonto and config you haven't applied. |
+| `homonto doctor` | Checks the environment, links and tools. |
+
+homonto manages only the settings and files it wrote. Your own settings in
+`opencode.jsonc` survive each apply, and removing a declaration removes only
+what homonto installed for it. Your own MCP servers, skills and commands
+[stay in the assistant's files](configuration.md#bring-your-own-mcp-servers-skills-and-commands).
+
+You share `homonto.toml` through Git, but each clone keeps its own catalog
+and apply history in `.homonto/`. That is why a fresh clone needs
+`homonto apply` once. See [projection and state](projection-and-state.md) for
+paths, drift and undo.
 
 ## Sources
 
-Every skill, command, agent, and package names where its content comes from:
+Each declaration names where its content comes from:
 
 | Source | Meaning |
 |---|---|
-| `builtin:<name>` | Shipped inside the binary (the *catalog*), materialized to `.homonto/catalog/`. |
-| `local:<name>` | Your agent under `homonto/` or a package path relative to `homonto.toml`. |
-| `remote:<url>` | A fetched archive pinned by `digest = "sha256:…"`, verified before use. |
-| `external:<agent-id>` | An expert reference to a native agent you already manage. No files are installed for that agent. |
+| `builtin:<name>` | The [catalog](catalog.md) inside the binary. After upgrading the binary, run `homonto update`. |
+| `local:<name>` | Your own agent under `homonto/`, or a package path relative to `homonto.toml` |
+| `remote:<url>` | A downloaded archive [pinned by digest](remote-sources.md) |
+| `external:<agent-id>` | An agent you already manage, registered as an expert. homonto installs nothing. |
 
 ## Scope
 
-`scope = "project"` installs in the repository. `scope = "user"` affects
-other projects you open with that assistant. Skills, commands and packages
-require an explicit scope. Agents default to `project`.
+`scope = "project"` installs into the repository. `scope = "user"` installs
+for all projects you open with that assistant. Skills, commands and packages
+must state a scope; agents default to `project`.
 
 | Assistant | Project files | User files |
 |---|---|---|
@@ -76,116 +116,34 @@ require an explicit scope. Agents default to `project`.
 | Claude Code | `.claude/` | `~/.claude/` |
 | Antigravity | `.agents/` | `~/.gemini/config/skills/` for user skills |
 
-Some integrations also write files outside those directories. For example,
-Claude Code reads its project MCP server entry from `.mcp.json`.
+Some integrations write elsewhere too. Claude Code, for example, reads its
+project MCP server from `.mcp.json`.
 
-## The catalog
+OpenCode 2 is the default target. Set
+[`harnesses`](configuration.md#general-rules) at the top of `homonto.toml` to
+choose others:
 
-The catalog is the set of `builtin:` content compiled into the binary:
-packages, skills, slash commands, agents, and plugins. It is versioned with
-the binary. After upgrading the binary, `homonto update` re-materializes it.
-The [catalog guide](catalog.md) describes every item.
+```toml
+harnesses = ["opencode", "claude"]
+```
 
-## Packages: workflows, engines and experts
+## Records and state
 
-A **package** bundles skills, commands, agents, and plugins that only make
-sense together. Declaring one installs all of it. Packages come in three roles:
+`to` and `onto` each come with a binary of the same name. The binary tracks
+which phase a change is in and refuses to skip a required step. Agents never
+edit that state by hand. `no`, `h` and the experts have no binary.
 
-| Role | Table | Builtin | What it provides |
-|---|---|---|---|
-| **Engine** | `[engines.<name>]` | `onto`, `to`, `no` | A work model for implementing changes. `onto` and `to` also have a binary that owns lifecycle state. |
-| **Workflow** | `[workflows.<name>]` | `h` | User-facing coordination that uses engines, e.g. GitHub issue and PR work. |
-| **Expert** | `[experts.<name>]` | `architecture`, `ui-ux`, `database`, `security` | A domain skill, analyst and reviewer for [advice and review](experts.md). |
-
-Engines can coexist. Each **implementation task** uses one engine and keeps it on
-resume. `h` needs no engine to research issues or review PRs; resolving an
-issue needs one installed.
-
-## Component ownership
-
-homonto separates projection machinery from development methodology and harness
-adapters ([ADR 0093](../adr/0093-separate-core-projection-from-development-engines.md)):
-
-- **Core (`Projector`)** resolves packages, plans and applies managed files,
-  and owns shared coordination and workspace contracts.
-- **Engines** (`onto`, `to`, `no`) own development methods, their skills, and
-  their specialist workers.
-- **Workflows** (`h`) coordinate project tickets and GitHub PRs.
-- **Integrations** translate packages into native files, diagnostics and
-  runtime plugins for OpenCode 2, Claude Code and Antigravity.
-- **Independent skills** (`grilling`, `handoff`) install without an engine or
-  workflow and can read optional user-owned [project context](project-context.md)
-  instead of a built-in tracker integration
-  ([ADR 0094](../adr/0094-read-project-context-instead-of-owning-tracker-providers.md)).
-- **Domain experts** apply a skill to
-  [project facts and evidence](project-context.md#project-context-skill-or-expert).
-  They advise or review. They do not choose an engine, define phases, or
-  replace required checks ([ADR 0106](../adr/0106-keep-domain-experts-advisory.md)).
-
-## The coordinator and its specialists
-
-The `onto`, `to`, `h` and expert packages all install the same primary agent,
-**`homonto`** — the coordinator. Every `/onto*`, `/to*`, and `/h-*` slash
-command runs in it. The coordinator:
-
-- chooses the engine with you (once, for new work), then follows that engine's
-  dispatcher skill;
-- owns every workflow state change, commit, integration, and publication;
-- delegates bounded work to **specialists** and checks what they return.
-
-Specialists come in two kinds:
-
-| Kind | Agents | Permissions | Concurrency |
-|---|---|---|---|
-| Read-only | explorers, reviewers, skeptics, managed experts, `h-analyst`, `h-review` | no edits, no shell | many in parallel |
-| Writers | `onto-implementer`, `to-implementer`, `no-implementer` | edits + trusted shell; no push/publish/workflow commands | one per checkout; parallel across repositories |
-
-Subagents never ask you questions. They return `Questions:` or
-`Evidence requests:` to the coordinator, which investigates or asks you once.
-
-## Lifecycle state belongs to binaries
-
-`onto` and `to` keep each change's phase in a state file (`onto-state.yaml`,
-`to-state.yaml`) that only the binary writes. The binary also refuses
-transitions whose requirements are missing. Skills carry the *process*; the
-binary carries the *state and gates*. No agent hand-edits state.
-
-The **install gate**: mutating `onto`/`to` commands refuse to run until
-`homonto.toml` declares the matching `[engines.*]` table and `homonto apply`
-has materialized it.
-
-## Workflow root and records
-
-`[workflow] root` (default `docs`) is where lifecycle records live:
+Both engines store their records in the repository, under `docs/` unless you
+change [`[workflow] root`](configuration.md#workflow-records--workflow):
 
 ```text
 docs/
-├── changes/           onto: active changes and archive/
-├── specs/             onto: living capability specs
-├── adr/               onto: accepted decisions
-├── guides/            onto: user guides a change must keep current
-└── tasks/             to: active changes and archive/
+├── tasks/      to:   one folder per change, plus archive/
+├── changes/    onto: one folder per change, plus archive/
+├── specs/      onto: current specifications
+├── adr/        onto: accepted decisions
+└── guides/     onto: user guides that a change must keep current
 ```
 
-`no` writes no lifecycle records.
-
-## Schema 1 vs schema 2 workspaces
-
-A plain config (no `schema_version`, or `1`) treats the config's own Git
-checkout as the source repository; `[repos]` adds siblings. With
-`schema_version = 2`, every source repository is declared in `[repos]`, the
-config directory need not be Git, records can live in their own repository,
-and changes can run in registered worktrees. See [workspaces](workspaces.md).
-
-## Tooling providers
-
-The workflows can use a token-saving shell proxy (`rtk`) and a
-code-intelligence index (`graphify`, `okf`). Declare them in `[tooling]`;
-homonto renders instructions that name only what you declared. It never
-installs or runs them.
-
-## Glossary
-
-See the [full glossary](glossary.md), including [drift](glossary.md#drift)
-versus [pending](glossary.md#pending) and [config root](glossary.md#config-root)
-versus [workflow root](glossary.md#workflow-root).
+To coordinate several repositories or keep records in their own repository,
+see [workspaces](workspaces.md).

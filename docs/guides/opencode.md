@@ -1,4 +1,7 @@
-# OpenCode integration
+# OpenCode
+
+homonto targets OpenCode 2 by default. This page covers setup, the runtime
+plugin and OpenCode's limits.
 
 ## Quick start
 
@@ -6,7 +9,7 @@ To run `/to`, install [homonto and to](installation.md#homonto-and-to).
 Make sure **OpenCode 2** can find both binaries on its `PATH`.
 
 1. In a new Git project, run `homonto init` and add the
-   [OpenCode `to` configuration](examples.md#5-solo-developer-on-to)
+   [OpenCode `to` configuration](examples.md#solo-developer-on-to)
    to `homonto.toml`. Substitute model IDs your provider offers.
 2. Run `homonto plan`. Look for `command.to` and `subagent.homonto`.
    Run `homonto apply` and confirm the changes.
@@ -18,10 +21,11 @@ If the panel is missing, [check the service and plugin](troubleshooting.md#openc
 For scripted runs, check the [background service](#opencode-version)
 before invoking `opencode run`.
 
-## The workflow plugin
+## The runtime plugin
 
-Targeting OpenCode with `builtin:onto`, `builtin:to`, or `builtin:h` installs the
-`homonto-workflow` plugin as a project-local link:
+The plugin shows you and your agents which `to` and `onto` changes are in
+progress. Installing `onto`, `to` or `h` for OpenCode adds it as a link in the
+project:
 
 ```text
 .opencode/plugins/homonto-workflow-context -> ../../.homonto/catalog/plugins/homonto-workflow
@@ -33,21 +37,21 @@ subdirectory still uses the right `homonto.toml`.
 
 The plugin is a thin relay
 ([ADR 0097](../adr/0097-run-opencodes-workflow-plugin-on-the-go-runtime.md)):
-it starts one `homonto runtime opencode` process, the same workflow runtime
+it starts one `homonto runtime opencode` process, the same runtime
 Claude Code uses, and forwards tool calls and OpenCode events to it. The
 runtime asks the plugin back for each OpenCode permission. `homonto` must be
 on `PATH` inside OpenCode; if the process stops, the next request starts it
 again, and drafts staged before that are gone.
 
-What it provides — all **read-only** toward workflow state:
+It can read the state of a change but never modifies it:
 
 | Feature | What you see |
 |---|---|
-| Model context | Bounded workflow snapshot (phase, tasks, pending decisions) injected into model requests and compaction, for sessions inside the bound config root. Up to three in-flight changes; 16 KiB budget; 1.5 s deadline; truncation is stated explicitly. |
+| Model context | Bounded snapshot of active changes (phase, tasks, pending decisions) injected into model requests and compaction, for sessions inside the bound config root. Up to three in-flight changes; 16 KiB budget; 1.5 s deadline; truncation is stated explicitly. |
 | Status panel | Command palette → **Open workflow status**: a fresh snapshot with health findings and recovery pointers. Press `r` to refresh. |
 | Coordinator tools | `homonto_status` (the snapshot) and `homonto_handoff` (exact-generation recovery artifacts), coordinator only. |
 | Notifications | Session-scoped notices on idle observation. |
-| GitHub draft tools | With `h` only — [below](#github-draft-tools). |
+| GitHub draft tools | With `h` only. See [GitHub draft tools](#github-draft-tools). |
 
 It never advances a phase, records evidence, writes state, runs `doctor`, or
 blocks a session. Injected context is data, not authorization or proof that
@@ -62,7 +66,7 @@ enabled = false   # opt out (default on with onto/to/h)
 ```
 
 ```toml
-# No builtin workflow package, but you still want the panel and context:
+# No engine or `h`, but you still want the panel and context:
 [plugins.opencode.homonto]
 ```
 
@@ -91,7 +95,7 @@ $ homonto workflow handoff --workflow onto --change add-search --identity <id> -
 
 `snapshot` lists onto and to changes with identities, phase, checklist
 progress, pending decisions and integration, and findings for malformed
-state. A missing workflow is empty; unreadable state is a finding, not "done".
+state. A missing change is empty; unreadable state is a finding, not "done".
 `handoff` returns config and records roots, validated execution directories,
 decisions, bounded artifact excerpts (64 KiB per file, 12 KiB combined), and
 the next skill. Neither writes anything.
@@ -211,9 +215,9 @@ external edits.
 
 ## Gates vs. observers
 
-The `onto` binary's gates are hard **when it's invoked** — nothing forces an
+The `onto` binary's gates are hard **when it's invoked:** Nothing forces an
 inattentive agent to invoke it. The plugin makes progress and problems
-visible; it does not make the workflow non-skippable.
+visible; it does not make the steps non-skippable.
 
 For scripted diagnostics, both binaries have a quiet doctor:
 
@@ -228,10 +232,9 @@ artifacts are missing, unresolved dependencies, archived-but-active changes,
 three or more failed verify rounds while still failing, and binary/catalog
 version skew.
 
-## Not implemented yet
+## Current limits
 
-- One independently verified V2 preview → approve → publish transaction
-  (today: bound-service permission plus native question).
-- Worktree-aware sessions bound to a specific workflow generation and
-  checkout.
-- Filesystem-watcher notifications (today: idle notifications).
+- Publishing a GitHub draft relies on the background service's permission check
+  plus the native question dialog.
+- A session isn't bound to one change or worktree.
+- Notifications arrive when a session goes idle, not when files change.

@@ -197,7 +197,8 @@ input[type=search] {flex:1; min-width:0; font-size:16px; outline:none}
   h2 {font-size:25px}
   article {font-size:15px}
   th,td {padding:9px}
-  table {min-width:0; overflow-wrap:anywhere}
+  table {min-width:0; overflow-wrap:break-word}
+  td code {overflow-wrap:break-word}
   td:first-child {min-width:105px}
   table:has(th:nth-child(3)) {min-width:490px}
   footer a {font-size:13px}

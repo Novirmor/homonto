@@ -74,7 +74,7 @@ error: env var OPENAI_API_KEY is not set          # nothing was written
 
 ## What isn't covered
 
-The resolved value **is** written into OpenCode's config file — OpenCode
+The resolved value **is** written into OpenCode's config file, because OpenCode
 needs it there. Settings land in your global `~/.config/opencode/opencode.jsonc`.
 The guarantee covers the files you commit and share: `homonto.toml` and
 `.homonto/state.json`. Treat `~/.config/opencode/` accordingly.

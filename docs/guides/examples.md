@@ -1,183 +1,46 @@
-# Examples
+# Example configurations
 
-Pick one example for your project. Unless a block names another file, put
-the TOML in `homonto.toml`. Use model IDs your provider offers. In an
-existing config, merge matching tables instead of declaring them twice.
-Run `homonto plan` before `homonto apply` to check the destinations.
+Complete setups you can copy, grouped by what you want to do. Unless a block
+names another file, put the TOML in `homonto.toml`. Replace the model IDs with
+ones your provider offers, and run `homonto plan` before `homonto apply`.
 
-## Find an example
+If you already have a config, merge the matching tables. TOML doesn't allow the
+same table twice.
 
-| I want to… | Examples |
+| Goal | Examples |
 |---|---|
-| Start a coding workflow | [Solo `to`](#5-solo-developer-on-to) · [Team `onto`](#6-audited-team-on-onto) · [Just `no`](#8-just-no) · [All four packages](#7-everything-onto--to--no--h) |
-| Plan or review work | [GitHub review with `h`](#9-github-review-only) · [Prompt examples](#22-prompts-that-drive-the-workflows) · [Standalone skills with project context](#25-standalone-portable-skills-with-project-context) |
-| Choose agent models | [Tune costs per role](#10-cost-tuned-models) · [Antigravity with two engines](#26-antigravity-with-two-engines) · [Claude Code defaults](claude-code.md#turn-it-on) |
-| Keep my existing tools | [MCP servers and skills](#1-bring-your-own-mcp-servers-and-skills) · [Personal dotfiles](#2-personal-global-setup-dotfiles) · [Team secrets](#3-team-repository-with-secrets) · [Local agents and commands](#4-your-own-skills-commands-and-agents) |
-| Customize what gets installed | [Catalog agent](#15-a-catalog-agent-on-its-own) · [Remote agent](#16-a-pinned-remote-agent) · [Plugins](#17-plugins) · [Disable the workflow plugin](#18-opting-out-of-the-workflow-plugin) |
-| Set up a workspace | [Tools and scratch space](#11-tooling-and-a-scratch-directory) · [Sibling repositories](#12-sibling-repositories-legacy-layout) · [Combined layout](#13-schema-2-combined-layout) · [Separate records and integration checks](#14-schema-2-control-directory-managed-records-worktrees-integration-checks) |
-| Reproduce a setup in CI | [Pin versions with mise](#19-pinning-tools-with-mise-in-the-project) · [Check a fresh clone](#20-ci-drift-check) · [Script workflow state](#23-scripting-workflow-state) |
-| Recover or clean up | [Undo an apply](#21-undoable-applies) · [Clean up finished work](#24-cleaning-up-finished-work) |
+| [Set up an engine](#set-up-an-engine) | [Reviewed edits with `no`](#reviewed-edits-with-no) · [Solo developer on `to`](#solo-developer-on-to) · [Team on `onto`](#team-on-onto) · [All engines and `h`](#all-engines-and-h) · [Two engines on Antigravity](#two-engines-on-antigravity) |
+| [Plan and review without an engine](#plan-and-review-without-an-engine) | [Tickets and PR review with `h`](#tickets-and-pr-review-with-h) · [Standalone skills with project context](#standalone-skills-with-project-context) |
+| [Keep your own tools](#keep-your-own-tools) | [Your own MCP servers and skills](#your-own-mcp-servers-and-skills) · [Your own skills, commands and agents](#your-own-skills-commands-and-agents) · [Team secrets](#team-secrets) · [Personal setup for all projects](#personal-setup-for-all-projects) |
+| [Customize what gets installed](#customize-what-gets-installed) | [Different models per role](#different-models-per-role) · [One catalog agent on its own](#one-catalog-agent-on-its-own) · [A pinned remote agent](#a-pinned-remote-agent) · [OpenCode plugins](#opencode-plugins) · [Turn off the runtime plugin](#turn-off-the-runtime-plugin) · [Shell proxy, code index and scratch directory](#shell-proxy-code-index-and-scratch-directory) |
+| [Work across repositories](#work-across-repositories) | [Records inside the code repository](#records-inside-the-code-repository) · [Separate control directory and records](#separate-control-directory-and-records) · [Sibling repositories without schema 2](#sibling-repositories-without-schema-2) |
+| [Share a setup with a team](#share-a-setup-with-a-team) | [Pin versions with mise](#pin-versions-with-mise) · [Check a fresh clone in CI](#check-a-fresh-clone-in-ci) |
+| [Everyday commands](#everyday-commands) | [Prompts for engines and `h`](#prompts-for-engines-and-h) · [Check change status from a script](#check-change-status-from-a-script) · [Undo an apply](#undo-an-apply) · [Clean up finished work](#clean-up-finished-work) |
 
----
+## Set up an engine
 
-## 1. Bring your own MCP servers and skills
+### Reviewed edits with `no`
 
-homonto doesn't manage MCP servers or skills you write yourself. Put them
-where OpenCode looks; `apply` never touches them.
-
-```jsonc
-// ~/.config/opencode/opencode.jsonc (every project) or ./opencode.jsonc (this one)
-{
-  "$schema": "https://opencode.ai/config.json",
-  "mcp": {"servers": {
-    "codegraph": {"type": "local", "command": ["codegraph", "serve", "--mcp"]}
-  }}
-}
-```
-
-```text
-~/.config/opencode/skills/house-style/SKILL.md   ← every project
-.opencode/skills/house-style/SKILL.md            ← this project
-```
-
-homonto manages what it ships: workflow packages, builtin skills and commands,
-agents, plugins and settings.
-
-## 2. Personal global setup (dotfiles)
-
-Keep one config in a dotfiles repository and project it into your global
-OpenCode config. Everything is `scope = "user"`.
+`/no` runs in your current agent and keeps no records. In this example `no-explorer` inherits the implementer's
+model and variant, and `no-skeptic` inherits the reviewer's. The installer
+sets all four OpenCode models explicitly.
 
 ```toml
-# ~/dotfiles/ai/homonto.toml
-[skills.handoff]
-source = "builtin:handoff"
-scope  = "user"
-
-[skills.grilling]
-source = "builtin:grilling"
-scope  = "user"
-
-[commands.handoff]
-source = "builtin:handoff"
-scope  = "user"
-
-[commands.grill]
-source = "builtin:grill"
-scope  = "user"
-
-[settings.opencode]
-model       = "anthropic/claude-sonnet-5-5"
-agents.title.model = "anthropic/claude-haiku-5-5"
-update = "disable"
-
-[tui.opencode]
-theme  = { name = "gruvbox", mode = "system" }
-scroll = { speed = 3, acceleration = false }
-
-[tui.opencode.keybinds]
-"app.exit" = ["ctrl+c", "<leader>q"]
-```
-
-```console
-$ homonto apply --config ~/dotfiles/ai/homonto.toml
-```
-
-You now have `/handoff` and `/grill` in every project.
-
-## 3. Team repository with secrets
-
-Your MCP servers live in the repository's `opencode.jsonc`, which you own.
-Reference secrets with OpenCode's own `{env:…}` substitution so the committed
-file never holds a value; each developer supplies them.
-
-```jsonc
-// opencode.jsonc — committed
-{
-  "$schema": "https://opencode.ai/config.json",
-  "mcp": {"servers": {
-    "github": {
-      "type": "local",
-      "command": ["github-mcp-server", "stdio"],
-      "environment": {"GITHUB_PERSONAL_ACCESS_TOKEN": "{env:GITHUB_TOKEN}"}
-    }
-  }}
-}
-```
-
-```sh
-# .env.example — committed
-GITHUB_TOKEN=
-```
-
-homonto's own `${ENV}` and `${pass:}` references still work in values it
-manages, such as `[settings.opencode]`; see [secrets](secrets.md).
-
-## 4. Your own skills, commands, and agents
-
-Skills and commands are bring-your-own: write them straight into OpenCode's
-directories. Agents can still come from your own content through `local:`.
-
-```text
-.opencode/
-├── skills/release/SKILL.md
-└── command/changelog.md
-homonto/
-└── subagents/security-review.md
-```
-
-```toml
-[subagents.security-review]
-source = "local:security-review"
+[engines.no]
+source = "builtin:no"
 scope  = "project"
+
+[subagents.no-implementer.opencode]
+model = "anthropic/claude-sonnet-5-5"
+[subagents.no-reviewer.opencode]
+model = "anthropic/claude-opus-5-5"
 ```
 
-`.opencode/skills/release/SKILL.md`:
-
-```markdown
----
-name: release
-description: Use when cutting a release — bump the version, update CHANGELOG.md, tag, and push.
----
-
-# Release
-
-1. Run `task check`; stop on failure.
-2. Move "Unreleased" entries in CHANGELOG.md under the new version heading.
-3. Commit "release vX.Y.Z", tag `vX.Y.Z`, push the tag.
+```text
+/no replace the hand-rolled retry loop in client.go with the backoff package we already vendor
 ```
 
-`.opencode/command/changelog.md`:
-
-```markdown
----
-description: Draft a CHANGELOG entry for the current branch.
----
-
-Read `git log main..HEAD` and draft an "Unreleased" entry grouped by
-Added / Changed / Fixed. $ARGUMENTS
-```
-
-`homonto/subagents/security-review.md` (projected verbatim — set its model
-here, not in `homonto.toml`):
-
-```markdown
----
-name: security-review
-description: Use to audit a diff for injection, authorization, and secret handling; returns ranked findings.
-mode: subagent
-model: anthropic/claude-opus-5-5
-permissions:
-  - {action: edit, resource: "*", effect: deny}
-  - {action: shell, resource: "*", effect: deny}
-  - {action: subagent, resource: "*", effect: deny}
----
-
-Review the supplied diff. For each finding give file:line, severity, and the
-smallest fix. Do not edit files.
-```
-
-## 5. Solo developer on `to`
+### Solo developer on `to`
 
 Use `homonto` and `to` from the same release. This setup keeps the plan
 under `docs/tasks/` and sets models for the OpenCode agents in this
@@ -218,7 +81,7 @@ In a new OpenCode session in the project, try:
 Run `to status` in a terminal to see active work. See the
 [task lifecycle](to-workflow.md#the-flow) for where completed tasks go.
 
-## 6. Audited team on onto
+### Team on `onto`
 
 Records live in `docs/`, committed with the code. In a new repository, run
 `homonto init` first so `.homonto/` stays ignored. Put the following in
@@ -260,9 +123,9 @@ $ git add -A && git commit -m "Adopt onto"
 /onto login fails when the email has uppercase letters
 ```
 
-## 7. Everything: onto + to + no + h
+### All engines and `h`
 
-All engines installed; the coordinator asks once per new task which fits.
+The coordinator asks once per new task which engine fits, unless you name one.
 
 ```toml
 [engines.onto]
@@ -317,29 +180,62 @@ model = "anthropic/claude-opus-5-5"
 $ homonto apply --yes && onto init && to init
 ```
 
-## 8. Just `no`
+### Two engines on Antigravity
 
-Implementation and review with no records and no coordinator; `/no` runs in
-your current agent. In this example `no-explorer` inherits the implementer's
-model and variant, and `no-skeptic` inherits the reviewer's. The installer
-sets all four OpenCode models explicitly.
+Use `to` for a small fix and `onto` for a change that needs a design and
+verification record. Share the same workers' model choices, then increase
+review effort for `onto` alone.
 
 ```toml
-[engines.no]
-source = "builtin:no"
+# homonto.toml
+harnesses = ["antigravity"]
+
+[engines.to]
+source = "builtin:to"
 scope  = "project"
 
-[subagents.no-implementer.opencode]
-model = "anthropic/claude-sonnet-5-5"
-[subagents.no-reviewer.opencode]
-model = "anthropic/claude-opus-5-5"
+[engines.onto]
+source = "builtin:onto"
+scope  = "project"
+
+# Both engines use these defaults.
+[subagents.engine.explorer.antigravity]
+model  = "Gemini Hydrogen"
+effort = "low"
+
+[subagents.engine.implementer.antigravity]
+model  = "Gemini Neon"
+effort = "high"
+
+[subagents.engine.reviewer.antigravity]
+model  = "Gemini Carbon"
+effort = "medium"
+
+# Keep Carbon, but give the onto reviewer more reasoning effort.
+[subagents.engine.onto.reviewer.antigravity]
+effort = "high"
 ```
 
-```text
-/no replace the hand-rolled retry loop in client.go with the backoff package we already vendor
+| Role | `to` | `onto` |
+|---|---|---|
+| Explorer | Hydrogen (Low) | Hydrogen (Low) |
+| Implementer | Neon (High) | Neon (High) |
+| Reviewer | Carbon (Medium) | Carbon (High) |
+| Skeptic | Carbon (Medium) | Carbon (High) |
+
+The skeptic inherits its own engine's reviewer settings. To give it a
+different model, see [Override one role](antigravity.md#override-one-role).
+
+```sh
+homonto plan
+homonto apply
+agy plugin validate .agents/plugins/homonto --json
+agy
 ```
 
-## 9. GitHub review only
+## Plan and review without an engine
+
+### Tickets and PR review with `h`
 
 Spike issues and review or continue PRs without installing an engine.
 (`/h-resolve-ticket` additionally needs an engine.)
@@ -366,7 +262,224 @@ model = "anthropic/claude-opus-5-5"
 /h-address-feedback-batch https://github.com/acme/notes limit 15
 ```
 
-## 10. Cost-tuned models
+### Standalone skills with project context
+
+Use `grilling` and `handoff` (plus their `/grill` and `/handoff` slash
+commands) without installing an engine, `h`, the coordinator or model blocks.
+Optional domain and tracker conventions live in your own Markdown files:
+
+```toml
+# homonto.toml
+[skills.grilling]
+source = "builtin:grilling"
+scope  = "project"
+
+[skills.handoff]
+source = "builtin:handoff"
+scope  = "project"
+
+[commands.grill]
+source = "builtin:grill"
+scope  = "project"
+
+[commands.handoff]
+source = "builtin:handoff"
+scope  = "project"
+```
+
+```markdown
+<!-- AGENTS.md -->
+## Project context
+
+- Domain and terminology: docs/agents/domain.md
+- Issue tracker and ticket references: docs/agents/issue-tracker.md
+- Triage labels (when used): docs/agents/triage-labels.md
+```
+
+```markdown
+<!-- docs/agents/domain.md -->
+# Domain context
+
+Glossary and architecture decisions live in `docs/adr/`.
+
+<!-- docs/agents/issue-tracker.md -->
+# Issue tracker
+
+Tickets are Linear IDs (for example `APP-123`). Read the ticket with the
+project's configured Linear tool; do not modify ticket state from generic
+skills.
+```
+
+```text
+/grill stress-test the billing retry design against APP-123
+/handoff APP-123 — summarize open questions and next steps
+```
+
+`homonto init`, `plan`, and `apply` never generate, modify, or prune
+`AGENTS.md` or `docs/agents/*.md`. See [project context](project-context.md).
+
+## Keep your own tools
+
+### Your own MCP servers and skills
+
+homonto doesn't manage MCP servers or skills you write yourself. Put them
+where OpenCode looks; `apply` never touches them.
+
+```jsonc
+// ~/.config/opencode/opencode.jsonc (every project) or ./opencode.jsonc (this one)
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {"servers": {
+    "codegraph": {"type": "local", "command": ["codegraph", "serve", "--mcp"]}
+  }}
+}
+```
+
+```text
+~/.config/opencode/skills/house-style/SKILL.md   ← every project
+.opencode/skills/house-style/SKILL.md            ← this project
+```
+
+homonto manages what it ships: engines, `h`, experts, builtin skills and
+commands, agents, plugins and settings.
+
+### Your own skills, commands and agents
+
+Skills and commands are bring-your-own: write them straight into OpenCode's
+directories. Agents can still come from your own content through `local:`.
+
+```text
+.opencode/
+├── skills/release/SKILL.md
+└── command/changelog.md
+homonto/
+└── subagents/security-review.md
+```
+
+```toml
+[subagents.security-review]
+source = "local:security-review"
+scope  = "project"
+```
+
+`.opencode/skills/release/SKILL.md`:
+
+```markdown
+---
+name: release
+description: Use when cutting a release — bump the version, update CHANGELOG.md, tag, and push.
+---
+
+# Release
+
+1. Run `task check`; stop on failure.
+2. Move "Unreleased" entries in CHANGELOG.md under the new version heading.
+3. Commit "release vX.Y.Z", tag `vX.Y.Z`, push the tag.
+```
+
+`.opencode/command/changelog.md`:
+
+```markdown
+---
+description: Draft a CHANGELOG entry for the current branch.
+---
+
+Read `git log main..HEAD` and draft an "Unreleased" entry grouped by
+Added / Changed / Fixed. $ARGUMENTS
+```
+
+`homonto/subagents/security-review.md` (copied as is; set its model
+here, not in `homonto.toml`):
+
+```markdown
+---
+name: security-review
+description: Use to audit a diff for injection, authorization, and secret handling; returns ranked findings.
+mode: subagent
+model: anthropic/claude-opus-5-5
+permissions:
+  - {action: edit, resource: "*", effect: deny}
+  - {action: shell, resource: "*", effect: deny}
+  - {action: subagent, resource: "*", effect: deny}
+---
+
+Review the supplied diff. For each finding give file:line, severity, and the
+smallest fix. Do not edit files.
+```
+
+### Team secrets
+
+Your MCP servers live in the repository's `opencode.jsonc`, which you own.
+Reference secrets with OpenCode's own `{env:…}` substitution so the committed
+file never holds a value; each developer supplies them.
+
+```jsonc
+// opencode.jsonc — committed
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {"servers": {
+    "github": {
+      "type": "local",
+      "command": ["github-mcp-server", "stdio"],
+      "environment": {"GITHUB_PERSONAL_ACCESS_TOKEN": "{env:GITHUB_TOKEN}"}
+    }
+  }}
+}
+```
+
+```sh
+# .env.example — committed
+GITHUB_TOKEN=
+```
+
+homonto's own `${ENV}` and `${pass:}` references still work in values it
+manages, such as `[settings.opencode]`; see [secrets](secrets.md).
+
+### Personal setup for all projects
+
+Keep one config in a dotfiles repository and project it into your global
+OpenCode config. Everything is `scope = "user"`.
+
+```toml
+# ~/dotfiles/ai/homonto.toml
+[skills.handoff]
+source = "builtin:handoff"
+scope  = "user"
+
+[skills.grilling]
+source = "builtin:grilling"
+scope  = "user"
+
+[commands.handoff]
+source = "builtin:handoff"
+scope  = "user"
+
+[commands.grill]
+source = "builtin:grill"
+scope  = "user"
+
+[settings.opencode]
+model       = "anthropic/claude-sonnet-5-5"
+agents.title.model = "anthropic/claude-haiku-5-5"
+update = "disable"
+
+[tui.opencode]
+theme  = { name = "gruvbox", mode = "system" }
+scroll = { speed = 3, acceleration = false }
+
+[tui.opencode.keybinds]
+"app.exit" = ["ctrl+c", "<leader>q"]
+```
+
+```console
+$ homonto apply --config ~/dotfiles/ai/homonto.toml
+```
+
+You now have `/handoff` and `/grill` in every project.
+
+## Customize what gets installed
+
+### Different models per role
 
 Mix providers by role: cheap and fast where an agent reads, strong where it
 judges.
@@ -393,7 +506,77 @@ variant = "high"
 
 Changing a model and re-applying re-renders only the agents that use it.
 
-## 11. Tooling and a scratch directory
+### One catalog agent on its own
+
+Use a shipped agent without installing its engine. Here the `onto` reviewer
+becomes a general reviewer named `audit`:
+
+```toml
+[subagents.audit]
+source = "builtin:onto-reviewer"
+scope  = "project"
+
+[subagents.audit.opencode]
+model = "anthropic/claude-opus-5-5"
+steps = 180
+```
+
+Not valid alongside `[engines.onto]`, which already installs
+`onto-reviewer`; tune that one instead.
+
+### A pinned remote agent
+
+```toml
+[subagents.reviewer]
+source = "remote:https://example.com/agents/reviewer.tar.gz"
+digest = "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+scope  = "project"
+```
+
+Apply fetches, validates, and checks the digest before writing anything; a
+mismatch aborts. Roll back by restoring an earlier digest (served from
+cache); reclaim cache with `homonto cache gc`. See
+[remote sources](remote-sources.md).
+
+### OpenCode plugins
+
+```toml
+[plugins.opencode.opencode-quota]
+source = "@slkiser/opencode-quota"
+
+[plugins.opencode.permission-observer]
+source = "permission-observer"           # bundled
+
+[plugins.opencode.experimental]
+source  = "@acme/opencode-experiment"
+enabled = false
+```
+
+### Turn off the runtime plugin
+
+Keep the engine, but without the status panel and injected context:
+
+```toml
+[engines.to]
+source = "builtin:to"
+scope  = "project"
+
+[plugins.opencode.homonto]
+enabled = false
+
+[subagents.homonto.opencode]
+model = "anthropic/claude-sonnet-5-5"
+[subagents.to-explorer.opencode]
+model = "anthropic/claude-haiku-5-5"
+[subagents.to-implementer.opencode]
+model = "anthropic/claude-sonnet-5-5"
+[subagents.to-reviewer.opencode]
+model = "anthropic/claude-sonnet-5-5"
+[subagents.to-skeptic.opencode]
+model = "anthropic/claude-opus-5-5"
+```
+
+### Shell proxy, code index and scratch directory
 
 ```toml
 [engines.onto]
@@ -431,50 +614,9 @@ Run `rtk --version`. On success, all subsequent shell operations in every
 workflow phase go through rtk …
 ```
 
-## 12. Sibling repositories (legacy layout)
+## Work across repositories
 
-No `schema_version`: the config checkout is the implicit main source.
-
-```toml
-[repos]
-api    = "../api"
-shared = "../libs/shared"
-
-[engines.onto]
-source = "builtin:onto"
-scope  = "project"
-
-# Installed into ../api only
-[skills.handoff]
-source = "builtin:handoff"
-scope  = "project"
-repo   = "api"
-
-[subagents.homonto.opencode]
-model = "anthropic/claude-opus-5-5"
-[subagents.onto-explorer.opencode]
-model = "anthropic/claude-haiku-5-5"
-[subagents.onto-implementer.opencode]
-model = "anthropic/claude-sonnet-5-5"
-[subagents.onto-reviewer.opencode]
-model = "anthropic/claude-opus-5-5"
-[subagents.onto-skeptic.opencode]
-model = "anthropic/claude-opus-5-5"
-```
-
-```console
-$ homonto plan
-repos (repo-tagged project resources project only into their named repo):
-  api  /work/api
-  shared  /work/libs/shared
-opencode:
-  …
-opencode@api:
-  + skill.handoff = …
-$ onto new add-pagination --repo api
-```
-
-## 13. Schema 2, combined layout
+### Records inside the code repository
 
 The config repository is also a source and holds the records.
 
@@ -514,7 +656,7 @@ $ homonto worktree create add-search --workflow to --repo app --base main --bran
 $ homonto worktree create add-search --workflow to --repo api --base main --branch to/add-search --json
 ```
 
-## 14. Schema 2: control directory, managed records, worktrees, integration checks
+### Separate control directory and records
 
 ```text
 /work/control/   homonto.toml (not Git)
@@ -591,7 +733,7 @@ $ homonto workspace task create versioned-api --engine onto --change versioned-a
 $ homonto workspace task check versioned-api --writers-paused
 $ homonto workspace checkpoint --path changes/versioned-api/notes.md --message "Record decisions"
 
-# A record-free no task in parallel, on another repository
+# A `no` task in parallel, on another repository
 $ homonto workspace task create tidy-logs --engine no --repo web --isolation existing
 ```
 
@@ -599,77 +741,52 @@ $ homonto workspace task create tidy-logs --engine no --repo web --isolation exi
 when `api` changed. Each command reads `$HOMONTO_INTEGRATION_CONTEXT` for the
 checkout paths.
 
-## 15. A catalog agent on its own
+### Sibling repositories without schema 2
 
-Use a shipped agent without installing its engine — here the onto reviewer as
-a general reviewer named `audit`:
+No `schema_version`: the config checkout is the implicit main source.
 
 ```toml
-[subagents.audit]
-source = "builtin:onto-reviewer"
+[repos]
+api    = "../api"
+shared = "../libs/shared"
+
+[engines.onto]
+source = "builtin:onto"
 scope  = "project"
 
-[subagents.audit.opencode]
-model = "anthropic/claude-opus-5-5"
-steps = 180
-```
-
-Not valid alongside `[engines.onto]`, which already installs
-`onto-reviewer`; tune that one instead.
-
-## 16. A pinned remote agent
-
-```toml
-[subagents.reviewer]
-source = "remote:https://example.com/agents/reviewer.tar.gz"
-digest = "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+# Installed into ../api only
+[skills.handoff]
+source = "builtin:handoff"
 scope  = "project"
-```
-
-Apply fetches, validates, and checks the digest before writing anything; a
-mismatch aborts. Roll back by restoring an earlier digest (served from
-cache); reclaim cache with `homonto cache gc`. See
-[remote sources](remote-sources.md).
-
-## 17. Plugins
-
-```toml
-[plugins.opencode.opencode-quota]
-source = "@slkiser/opencode-quota"
-
-[plugins.opencode.permission-observer]
-source = "permission-observer"           # bundled
-
-[plugins.opencode.experimental]
-source  = "@acme/opencode-experiment"
-enabled = false
-```
-
-## 18. Opting out of the workflow plugin
-
-Keep the engines but no OpenCode plugin (no panel, no injected context):
-
-```toml
-[engines.to]
-source = "builtin:to"
-scope  = "project"
-
-[plugins.opencode.homonto]
-enabled = false
+repo   = "api"
 
 [subagents.homonto.opencode]
-model = "anthropic/claude-sonnet-5-5"
-[subagents.to-explorer.opencode]
+model = "anthropic/claude-opus-5-5"
+[subagents.onto-explorer.opencode]
 model = "anthropic/claude-haiku-5-5"
-[subagents.to-implementer.opencode]
+[subagents.onto-implementer.opencode]
 model = "anthropic/claude-sonnet-5-5"
-[subagents.to-reviewer.opencode]
-model = "anthropic/claude-sonnet-5-5"
-[subagents.to-skeptic.opencode]
+[subagents.onto-reviewer.opencode]
+model = "anthropic/claude-opus-5-5"
+[subagents.onto-skeptic.opencode]
 model = "anthropic/claude-opus-5-5"
 ```
 
-## 19. Pinning tools with mise in the project
+```console
+$ homonto plan
+repos (repo-tagged project resources project only into their named repo):
+  api  /work/api
+  shared  /work/libs/shared
+opencode:
+  …
+opencode@api:
+  + skill.handoff = …
+$ onto new add-pagination --repo api
+```
+
+## Share a setup with a team
+
+### Pin versions with mise
 
 Commit both files so every developer and CI run the same binaries and the
 same projection:
@@ -698,10 +815,10 @@ $ homonto update
 $ git commit -am "Upgrade homonto to latest"
 ```
 
-## 20. CI drift check
+### Check a fresh clone in CI
 
-For the [team `onto` setup](#6-audited-team-on-onto), commit the projected
-files and the [pinned `mise.toml`](#19-pinning-tools-with-mise-in-the-project).
+For the [team `onto` setup](#team-on-onto), commit the projected
+files and the [pinned `mise.toml`](#pin-versions-with-mise).
 On a fresh checkout, Git restores the links but not their targets in
 `.homonto/` or empty directories under `docs/`. Rebuild them before checking
 the plan. Check Git separately so `apply` cannot hide changes to the
@@ -734,19 +851,9 @@ developer's global settings. Use `homonto status --exit-code` in a workspace
 that has already been applied (`2` pending, `3` drift). `homonto plan
 --exit-code` returns `2` when another apply is pending.
 
-## 21. Undoable applies
+## Everyday commands
 
-```console
-$ homonto apply --snapshot --yes
-$ homonto snapshot list
-$ homonto snapshot undo <apply-id>
-undo apply <apply-id>? [y/N] y
-```
-
-Undo refuses without changing anything if a managed value was edited after
-the apply.
-
-## 22. Prompts that drive the workflows
+### Prompts for engines and `h`
 
 From OpenCode, with the packages installed:
 
@@ -778,7 +885,7 @@ From OpenCode, with the packages installed:
 /handoff focus on the remaining verify findings
 ```
 
-## 23. Scripting workflow state
+### Check change status from a script
 
 ```console
 $ onto status
@@ -792,7 +899,19 @@ $ onto graph --json | jq '.cycles'
 $ onto doctor --quiet && echo healthy
 ```
 
-## 24. Cleaning up finished work
+### Undo an apply
+
+```console
+$ homonto apply --snapshot --yes
+$ homonto snapshot list
+$ homonto snapshot undo <apply-id>
+undo apply <apply-id>? [y/N] y
+```
+
+Undo refuses without changing anything if a managed value was edited after
+the apply.
+
+### Clean up finished work
 
 An abandoned onto change keeps its record in `changes/` and reserves its
 name. Cleanup archives it and removes any clean, integrated worktrees; it
@@ -817,122 +936,12 @@ $ onto new spike-x
 created change "spike-x" at …/docs/changes/spike-x
 ```
 
-Across both engines, from a control directory:
+Across `to` and `onto`, from a control directory:
 
 ```sh
 homonto workflow cleanup list --json --config /work/control/homonto.toml \
   | jq -r '.items[] | select(.status == "cleanup-pending") | "\(.workflow) \(.change) \(.identity)"'
 ```
 
-The coordinator runs the same inventory after it delivers a change and asks
-before `cleanup apply`. Full contract:
-[cleaning up terminal workflows](workflow-cleanup.md).
-
-## 25. Standalone portable skills with project context
-
-Use `grilling` and `handoff` (plus their `/grill` and `/handoff` slash
-commands) without installing an engine, workflow, coordinator, or model blocks.
-Optional domain and tracker conventions live in your own Markdown files:
-
-```toml
-# homonto.toml
-[skills.grilling]
-source = "builtin:grilling"
-scope  = "project"
-
-[skills.handoff]
-source = "builtin:handoff"
-scope  = "project"
-
-[commands.grill]
-source = "builtin:grill"
-scope  = "project"
-
-[commands.handoff]
-source = "builtin:handoff"
-scope  = "project"
-```
-
-```markdown
-<!-- AGENTS.md -->
-## Project context
-
-- Domain and terminology: docs/agents/domain.md
-- Issue tracker and ticket references: docs/agents/issue-tracker.md
-- Triage labels (when used): docs/agents/triage-labels.md
-```
-
-```markdown
-<!-- docs/agents/domain.md -->
-# Domain context
-
-Glossary and architecture decisions live in `docs/adr/`.
-
-<!-- docs/agents/issue-tracker.md -->
-# Issue tracker
-
-Tickets are Linear IDs (for example `APP-123`). Read the ticket with the
-project's configured Linear tool; do not modify ticket state from generic
-skills.
-```
-
-```text
-/grill stress-test the billing retry design against APP-123
-/handoff APP-123 — summarize open questions and next steps
-```
-
-`homonto init`, `plan`, and `apply` never generate, modify, or prune
-`AGENTS.md` or `docs/agents/*.md`. See [project context](project-context.md).
-
-## 26. Antigravity with two engines
-
-Use `to` for a small fix and `onto` for a change that needs a design and
-verification record. Share the same workers' model choices, then increase
-review effort for `onto` alone.
-
-```toml
-# homonto.toml
-harnesses = ["antigravity"]
-
-[engines.to]
-source = "builtin:to"
-scope  = "project"
-
-[engines.onto]
-source = "builtin:onto"
-scope  = "project"
-
-# Both engines use these defaults.
-[subagents.engine.explorer.antigravity]
-model  = "Gemini Hydrogen"
-effort = "low"
-
-[subagents.engine.implementer.antigravity]
-model  = "Gemini Neon"
-effort = "high"
-
-[subagents.engine.reviewer.antigravity]
-model  = "Gemini Carbon"
-effort = "medium"
-
-# Keep Carbon, but give the onto reviewer more reasoning effort.
-[subagents.engine.onto.reviewer.antigravity]
-effort = "high"
-```
-
-| Role | `to` | `onto` |
-|---|---|---|
-| Explorer | Hydrogen (Low) | Hydrogen (Low) |
-| Implementer | Neon (High) | Neon (High) |
-| Reviewer | Carbon (Medium) | Carbon (High) |
-| Skeptic | Carbon (Medium) | Carbon (High) |
-
-The skeptic inherits its own engine's reviewer settings. To give it a
-different model, see [Override one role](antigravity.md#override-one-role).
-
-```sh
-homonto plan
-homonto apply
-agy plugin validate .agents/plugins/homonto --json
-agy
-```
+The coordinator does this for you when it closes a change. For blockers and
+retries, see [clean up finished changes](workflow-cleanup.md).

@@ -1,7 +1,7 @@
-# Subagents and permissions
+# Agent models and permissions
 
-A **subagent** is an agent definition — a Markdown file with YAML frontmatter
-— that homonto installs in a harness's agent directory. This page covers
+An agent is a Markdown file with YAML frontmatter that homonto installs in your
+assistant's agent directory. The config calls it a **subagent**. This page covers
 declaring them, the file format, how homonto renders permissions, and what the
 shipped agents are allowed to do. What each shipped agent is *for* is in the
 [catalog](catalog.md#subagents).
@@ -37,15 +37,15 @@ digest = "sha256:<64 hex>"
 | `targets` | `harnesses` or `["opencode"]` | `"opencode"`, `"claude"` or both. Claude Code uses `.claude/agents/` or `~/.claude/agents/`. |
 
 Packages install their own agents; never redeclare a package agent in a
-`[subagents.<name>]` table with a `source` — the names collide. Tune it
+`[subagents.<name>]` table with a `source`; the names collide. Tune it
 instead (below).
 
 ### Link vs. copy
 
-- **`link`** — the agent file is a symlink. Edits to the source are live.
+- **`link`:** The agent file is a symlink. Edits to the source are live.
   Apply never replaces a real file or a foreign symlink at the target; it
   reports a conflict.
-- **`copy`** — the agent is written as a real file you may edit in place.
+- **`copy`:** The agent is written as a real file you may edit in place.
   Apply keeps it in sync, detects drift by content hash, and **backs your edit
   up to `<path>.bak`** before overwriting. Removing the declaration deletes
   the file.
@@ -53,7 +53,7 @@ instead (below).
 ## Models
 
 Set [engine role defaults](configuration.md#engine-role-defaults) once per
-harness, then override only the fields that differ. A block without a
+assistant, then override only the fields that differ. A block without a
 `source` tunes an installed agent.
 
 For **Antigravity**, use the worker model's display name and a separate
@@ -96,7 +96,7 @@ Keep `model` and `variant` separate in TOML. OpenCode receives a single
 no effort setting; declaring one is an error.
 
 `local:` and `remote:` agents are projected **verbatim** and may not carry
-this block — put `model:` in the agent file's own frontmatter.
+this block; put `model:` in the agent file's own frontmatter.
 
 Agents bundled in managed [expert packages](experts.md), including local/remote
 packages, are catalog-rendered. They require model routes on OpenCode and
@@ -190,7 +190,7 @@ command-pattern checks; they do not inspect what a script does.
 Trusted workspace shell: inspection, setup, cloning, builds, tests, scripts
 (Python, Node, …), pipes, and chains run without prompts, including on
 checked-out PR code. Local Git operations, ordinary pushes, raw `gh api`,
-routine PR/issue publication, and CI reruns are allowed — within the task's
+routine PR/issue publication, and CI reruns are allowed within the task's
 authority and after required verification and draft approval.
 
 These still **ask**: forced or deleting pushes, `--mirror`; `gh pr merge`,
@@ -210,7 +210,7 @@ Same trusted baseline for building and testing within their assigned
 repository. **Asked:** destructive commands (`rm -r/-f`, `sudo`, `dd`, …) and
 history-rewriting or work-discarding Git (`reset`, `clean`, `rebase`,
 `commit --amend`, `checkout -- …`/`-f`/`.`, `restore`, `branch -d/-D`,
-`worktree remove/prune`). **Denied:** `onto`, `to`, `homonto` (workflow state
+`worktree remove/prune`). **Denied:** `onto`, `to`, `homonto` (engine state
 is the coordinator's), any `git push`, `gh api`, and every `gh` command that
 publishes or administers (PR/issue comment, create, review, edit, close, merge;
 releases; workflow runs; repository admin).
@@ -231,7 +231,7 @@ model = "provider/model"
 variant = "high" # optional; choose a variant the model supports
 ```
 
-Run `homonto apply`. Only the selected harness gets the retry instructions.
+Run `homonto apply`. Only the selected assistant gets the retry instructions.
 Every model safeguard takes the same route, in three attempts:
 
 1. The original worker.
@@ -249,9 +249,9 @@ The coordinator runs the checks after each attempt and resumes the
 interrupted flow at the blocked step. Dismissing the dialog or just saying
 “try again” does not start a third attempt.
 
-With the workflow runtime enabled, `homonto_safeguard` records each attempt
+With the homonto runtime enabled, `homonto_safeguard` records each attempt
 before dispatch. The dialog's `[SF-…]` prefix links the answer to that task.
-Check `homonto_status` or the OpenCode workflow panel for pending attempts.
+Check `homonto_status` or the OpenCode status panel for pending attempts.
 The same session can recover its reservations after restart. A reserved
 attempt may already have changed files: inspect them before continuing.
 
@@ -261,14 +261,14 @@ place when the provider sends one. The code only labels the case. For a
 policy block the second attempt also states who authorized the work, who
 owns the repository and its purpose. On Claude Code and Antigravity the
 coordinator needs an explicit block report from the worker. All three
-runtimes correlate the native dialog. Without a workflow runtime, only the
+runtimes correlate the native dialog. Without the homonto runtime, only the
 conversation tracks retries. `/no` uses the current agent, so run it in
 `homonto` to use this route. User refusals, denied tools, failed checks and
-workflow gates follow their usual handling.
+engine checks follow their usual handling.
 
 #### Provider errors and retries
 
-The workflow runtime sees harness events, not every provider response. It
+The homonto runtime sees assistant events, not every provider response. It
 does not retry HTTP requests. Let the client handle transient errors with a
 bounded delay and attempt count. After an interrupted stream, check what the
 worker already changed before continuing.
@@ -295,7 +295,7 @@ wrappers, and OpenCode may evaluate parsed commands separately. Saved OpenCode
 approvals can satisfy an `ask` but never override a `deny`; homonto neither
 imports nor deletes them. Shell permission is not publication authority: the
 skills still require verification and explicit approval of shown review
-drafts. For stricter execution in a local agent, use the harness's native
+drafts. For stricter execution in a local agent, use the assistant's native
 permissions, for example a `shell` rule that asks by default followed by
 specific exceptions.
 
@@ -305,7 +305,7 @@ When `[repos]` is declared, apply gives each builtin coordinator and
 implementer an OpenCode `external_directory` rule: deny every external path
 first, then allow the declared repositories, their namespaces under
 `worktrees.dir`, and the selected skill roots. The coordinator and read-only
-specialists can read workflow records. Implementers are **denied** edits there,
+specialists can read engine records. Implementers are **denied** edits there,
 even when records sit inside an allowed repository. Read-only specialists may
 read declared paths. Custom agents receive no rules.
 
@@ -328,4 +328,4 @@ declared repository can lead outside it. Declare only trusted repositories.
 - `explain subagent <name>` shows its origin and last change.
 
 Remote agents follow the [remote source](remote-sources.md) pipeline: fetch,
-validate, digest match, revocation check, cache — all before any write.
+validate, digest match, revocation check, cache. All of it happens before any write.

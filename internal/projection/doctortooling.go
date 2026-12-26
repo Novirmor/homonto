@@ -57,7 +57,7 @@ func toolingFindings(t config.Tooling, projectRoot string, repoDirs map[string]s
 		}
 		out = append(out, fmt.Sprintf(
 			"warn: tooling.%s declares %q but it was not detected (checked %s) — the workflow will warn and fall back; install it or set the key to \"none\"",
-			slot.key, slot.provider, describeToolingProbe(probe)))
+			slot.key, slot.provider, describeToolingProbe(probe, repoDirs)))
 	}
 	return out
 }
@@ -84,13 +84,19 @@ func detectToolingProvider(p toolingProbe, projectRoot string, repoDirs map[stri
 	return "", false
 }
 
-func describeToolingProbe(p toolingProbe) string {
+func describeToolingProbe(p toolingProbe, repoDirs map[string]string) string {
 	var parts []string
 	if len(p.binaries) > 0 {
 		parts = append(parts, "PATH: "+strings.Join(p.binaries, ", "))
 	}
 	if len(p.markers) > 0 {
-		parts = append(parts, "dirs: "+strings.Join(p.markers, ", "))
+		dirs := strings.Join(p.markers, ", ")
+		for _, alias := range sortedRepoNames(repoDirs) {
+			for _, m := range p.markers {
+				dirs += ", " + alias + "/" + m
+			}
+		}
+		parts = append(parts, "dirs: "+dirs)
 	}
 	return strings.Join(parts, "; ")
 }

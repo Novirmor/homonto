@@ -101,14 +101,15 @@ func TestToolingFindings_MultiRepoIndexDirectoryCountsAsPresent(t *testing.T) {
 }
 
 func TestToolingFindings_AbsentListsCheckedTargets(t *testing.T) {
-	got := toolingFindings(config.Tooling{ShellProxy: "rtk", CodeIntel: "graphify"}, t.TempDir(), nil, absentPath)
+	repos := map[string]string{"web": t.TempDir(), "api": t.TempDir()}
+	got := toolingFindings(config.Tooling{ShellProxy: "rtk", CodeIntel: "graphify"}, t.TempDir(), repos, absentPath)
 	if len(got) != 2 {
 		t.Fatalf("expected 2 findings, got %v", got)
 	}
 	if !strings.Contains(got[0], "checked PATH: rtk") {
 		t.Errorf("rtk warning missing checked PATH target: %v", got[0])
 	}
-	if !strings.Contains(got[1], "checked PATH: graphify; dirs: graphify-out, .codegraph") {
+	if !strings.Contains(got[1], "checked PATH: graphify; dirs: graphify-out, .codegraph, api/graphify-out, api/.codegraph, web/graphify-out, web/.codegraph") {
 		t.Errorf("graphify warning missing checked targets: %v", got[1])
 	}
 }

@@ -1,14 +1,14 @@
-# Workspaces: multiple repositories, worktrees, and records
+# Work across several repositories
 
 One `homonto.toml` can coordinate work across several Git repositories, keep
-workflow records in their own repository, and run each change in an isolated
+engine records in their own repository, and run each change in an isolated
 worktree. This page covers the **schema 2** layout that enables that, plus
 workspace tasks, checkpoints, and recovery.
 
 Existing configs without `schema_version = 2` keep the legacy behavior:
 the config root's Git checkout is the source, `[repos]` adds siblings, and
 records live under it. Changing the schema of a config that already has
-workflow records is guarded, not migrated: homonto has no migration path
+engine records is guarded, not migrated: homonto has no migration path
 ([ADR 0081](../adr/0081-support-only-the-live-version.md)).
 
 ## Four locations
@@ -143,7 +143,7 @@ $ onto new add-search --repo app --repo api --base app=develop --base api=main -
 $ to new tune-cache --repo api --base api=main --dir /work/control
 ```
 
-The workflow skills ask which branch to start from and pull it first:
+The coordinator asks which branch to start from and pulls it first:
 
 ```console
 $ homonto workspace pull --repo api --branch main --config /work/control/homonto.toml
@@ -179,8 +179,8 @@ $ homonto worktree list --config /work/control/homonto.toml
 - Repeating an identical call returns the existing ready binding.
 - Use the returned `path`; don't guess it from `worktrees.dir`.
 
-One execution binding per workflow/change/repository. Same-repository tasks
-run serially. Don't substitute a raw `git worktree add` — the gates audit
+One execution binding per engine, change and repository. Same-repository tasks
+run serially. Don't substitute a raw `git worktree add`; the gates audit
 registered bindings.
 
 ### Integration receivers
@@ -210,7 +210,7 @@ $ homonto worktree remove add-search --workflow onto --repo app --role receiver 
 Requires: terminal state (onto archived/abandoned, to done/abandoned); no
 tracked, untracked, ignored, or submodule changes; no `assume-unchanged` or
 `skip-worktree` entries; and the worktree HEAD contained in the recorded
-target branch locally. A PR receipt alone isn't enough — squash or rebase
+target branch locally. A PR receipt alone isn't enough: squash or rebase
 merges may not satisfy the ancestry check. The branch is kept. `--yes`
 confirms; it bypasses nothing.
 
@@ -221,14 +221,14 @@ To do this for every worktree of a finished change at once, and to archive an
 abandoned onto record, use `onto cleanup` / `to cleanup` (or
 `homonto workflow cleanup`). They apply the same removal checks, keep a receipt
 so an interrupted run can be retried, and keep branches:
-[cleaning up terminal workflows](workflow-cleanup.md).
+[cleaning up finished changes](workflow-cleanup.md).
 
 ## Workspace tasks
 
 `homonto workspace task` records which engine and isolation a task uses and
 runs [integration checks](configuration.md#integration-checks--integrationname)
 against the task's actual checkouts. It works for all three engines and is
-what `no` uses instead of lifecycle records.
+what `no` uses instead of a task folder.
 
 ```console
 $ homonto workspace task create api-contract --engine no --repo api --repo web --isolation worktree --config /work/control/homonto.toml
@@ -276,11 +276,11 @@ branch is never adopted, even a leftover.
 Before any write, the coordinator shows exact dirty paths and asks once
 (unless you already decided):
 
-- **Preserve** — leave them; work within agreed scope (clean-tree gates still
+- **Preserve:** Leave them; work within agreed scope (clean-tree gates still
   apply).
-- **Isolate** — use a registered worktree from a committed base; transferring
+- **Isolate:** Use a registered worktree from a committed base; transferring
   dirty content is a separate decision, and `.env`/secrets are never copied.
-- **Specific cleanup** — an approved action on named paths. "Make it clean"
+- **Specific cleanup:** An approved action on named paths. "Make it clean"
   doesn't authorize stashing, resetting, deleting, or committing your work.
 
 ## Records history (managed mode)
@@ -324,7 +324,7 @@ $ homonto workspace recover --config /work/control/homonto.toml
   pre-operation snapshot, as `Recover interrupted operation: <label>`. That
   preserves partial progress; it doesn't prove the operation completed.
 
-Then inspect workflow state before re-running anything. Don't delete the
+Then inspect the change's state before re-running anything. Don't delete the
 journal.
 
 ## Limits

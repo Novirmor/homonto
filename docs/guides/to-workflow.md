@@ -1,38 +1,20 @@
-# The to workflow
+# The `to` engine: a plan you can resume
 
-`to` is the minimal engine: three phases, one artifact, and a small
-bookkeeper binary. It keeps onto's coding standards — grounded plans,
-reviewed diffs and real verification, with configurable adversarial review — without onto's
-evidence gates, spec deltas, or dependency graph.
+Use `to` for everyday development. Each change gets one file, `plan.md`, that
+holds the goal, the tasks, the decisions and the final test results. You can
+close the session, come back next week and continue from the first unchecked
+task. [Compare the engines](workflows.md)
 
-Use `to` as the everyday development engine for an entire product. For example,
-you can build a side project from the first feature through later releases
-with one plan per change. A feature can span repositories and sessions.
-Comparison: [workflows](workflows.md). Command details:
-[to reference](to-reference.md). Design rationale:
-[to-framework-design.md](../to-framework-design.md).
-
-## Two halves
-
-| | Owns |
-|---|---|
-| **`to` binary** | `to-state.yaml`, the one forward transition, archiving, status, handoff, doctor. |
-| **`to-*` skills** | Planning, implementation loops, review, verification, delivery. |
-
-The binary [checks the completion record](to-reference.md#to-done) before
-archiving. The `to-done` skill requires a real
-verification run and the configured final-skeptic policy. The default is one
-completed pass; disabling it does not bypass explicit review requirements.
+`to` has two parts. The **agents** plan, write and review the code. The
+**`to` binary** tracks the phase and archives finished work.
 
 ## Install
 
+Install the [`homonto` and `to` binaries](installation.md#homonto-and-to) from
+the same release. If the project has no `homonto.toml`, run `homonto init`
+to create it and the Git ignore rules. Add this to `homonto.toml`:
+
 ```toml
-[workflow]
-final_skeptic = "auto" # optional shared fallback for to, onto, and no
-
-[workflow.final_skeptic_by_engine]
-to = "one" # optional override for to
-
 [engines.to]
 source = "builtin:to"
 scope  = "project"
@@ -49,37 +31,48 @@ model = "anthropic/claude-opus-5-5"
 model = "anthropic/claude-opus-5-5"
 ```
 
+For OpenCode, use model IDs your provider offers. For Claude Code alone,
+put `harnesses = ["claude"]` **before the first table** and omit the
+`[subagents.*.opencode]` blocks to inherit the session model.
+
 ```sh
+homonto plan
 homonto apply
 to init          # creates docs/tasks/ and docs/tasks/archive/
 ```
 
-## The flow
+## Your first request
 
-```text
- to new ─▶ plan ──to phase──▶ do ──to done --verified --evidence "…"──▶ done (archived)
-            │                  │
-            │                  └ tasks implemented, reviewed, committed, checked off
-            └ plan.md written
-
- any phase ──to abandon──▶ abandoned (archived)
-```
-
-From OpenCode:
+Type this in your assistant, not in the terminal:
 
 ```text
 /to cap the note cache at 100 entries
 ```
 
-The coordinator runs plan, do, and done in one invocation, through
-verification, archive, integration, and authorized publication, stopping only
-for an endpoint you named, a real decision, or a hard blocker.
+The coordinator runs all three phases. To stop earlier, say so: "plan only",
+for example.
+
+## The flow
+
+```text
+plan ──────▶ do ──────▶ done (archived)
+write        implement  verify the whole change,
+plan.md      and review then deliver
+             each task
+```
+
+| Phase | Command to run it | It ends when |
+|---|---|---|
+| plan | `/to-plan` | `plan.md` is written |
+| do | `/to-do` | Every task is implemented, reviewed, committed and ticked |
+| done | `/to-done` | The final check passes, the record is archived and the result delivered |
+
+You can abandon a change in any phase with `to abandon`. It's archived too.
 
 ## The plan contract
 
-`plan.md` is the change's single durable record — planning, decisions, review
-outcomes, and final evidence all live here. For a larger feature, group tasks
-by independently testable outcome and keep the final check end to end.
+`docs/tasks/<name>/plan.md` is the only document `to` keeps for a change. The
+agents write it, and you can edit it.
 
 ```markdown
 # tune-cache
@@ -105,30 +98,27 @@ Final Verify: `go test ./... && go vet ./...` — both exit 0
 ## Verification
 ```
 
-Rules:
+- **Tasks are outcomes.** Code and its tests belong to the same task. Each one
+  has `Files:`, `Change:` and `Verify:`, the exact command and its passing
+  result. In a change across repositories, tasks also name `Repo:` and an
+  absolute `Cwd:`.
+- **The list grows during `do`.** The coordinator adds newly discovered work before
+  `Final Verify:`, marked `(discovered <date>)`, before anyone codes it.
+- **Unneeded tasks stay visible.** They become `- [x] SUPERSEDED: <reason>`.
+- **`## Notes`** holds decisions and declined review findings.
+- **`## Verification`** holds the result of `Final Verify:`, any coverage gaps,
+  the skeptic's verdict and the verified commit and tree IDs.
 
-- One concrete outcome per task. Code and its focused tests stay in the same
-  task.
-- Every task has `Files:`, `Change:`, and `Verify:` (exact command and passing
-  signal). Multi-repository tasks also name `Repo:` and an absolute `Cwd:`.
-- **The list is live during `do`.** Discovered work is appended with the same
-  contract, suffixed `(discovered <date>)`, before `Final Verify:` and
-  before its code is written.
-- A task made unnecessary is checked as `- [x] SUPERSEDED: <reason>`, never
-  deleted.
-- Each task is checked off in the commit that completes it.
-- Declined review findings and decisions go under `## Notes`.
-- `## Verification` gets the literal `Final Verify:` result, coverage gaps,
-  the skeptic verdict, and the verified commit and tree IDs.
-
-More task examples ship in the `to-plan` skill's `references/task-examples.md`.
+The `to-plan` skill includes more examples in `references/task-examples.md`.
 
 ## Phase by phase
 
-### plan (`/to-plan`)
+The examples show the commands the coordinator runs for you.
 
-The coordinator grounds the approach in the code (dispatching `to-explorer`
-for multi-file questions), writes `plan.md`, de-slops it, and advances:
+### plan
+
+The coordinator reads the code, sends `to-explorer` to answer larger
+questions, and writes the plan:
 
 ```console
 $ to new tune-cache
@@ -139,39 +129,24 @@ $ to phase tune-cache
 change "tune-cache" advanced plan → do
 ```
 
-If planning starts growing design documents, cross-change dependencies, or
-evidence tables, that's onto-shaped work — the skill says so rather than
-rebuilding onto inside a plan.
+If the plan starts to need design documents or dependencies on other changes,
+the coordinator suggests [`onto`](onto-workflow.md).
 
-### do (`/to-do`)
+### do
 
-For each unchecked task:
+Each unchecked task goes through the [task loop](engine-rules.md#the-task-loop):
+`to-implementer` edits and runs `Verify:`, the coordinator checks the result,
+and `to-reviewer` reviews it. The coordinator then commits the code together
+with the ticked box, so you resume at the first unchecked box.
 
-1. `to-implementer` makes the change in **one repository** and runs the
-   task's `Verify:`; it returns edits and evidence, never commits.
-2. The coordinator re-runs the check against the repository.
-3. One `to-reviewer` checks the task contract, immediate consumers and
-   whether the test would catch an incorrect result.
-4. Findings are fixed or declined in writing (`## Notes`).
-5. The coordinator commits the code and the checkoff together.
+### done
 
-Independent repositories run in parallel; each checkout has one writer.
-
-### done (`/to-done`)
-
-1. Run `Final Verify:` on the final candidate (reusing earlier output only if
-   inputs are unchanged).
-2. Apply the [final-skeptic policy](configuration.md#workflow-records--workflow)
-   to that exact candidate: `off`, `one` (default), `two`, or risk-based
-   `auto`. Give each dispatched skeptic a complete evidence pack. If dispatch
-   is unavailable, record a direct review as such — never label it a skeptic
-   pass. Explicit independent-review requirements still apply.
-3. Triage findings. An in-scope defect becomes a new task, and the flow goes
-   back to `do` in the same invocation; any code change invalidates the
-   previous verification and verdict.
-4. Record the policy, selected and completed pass counts, candidate identity,
-   rationale where applicable, and outcomes under `## Verification`.
-5. Finish:
+1. The coordinator runs `Final Verify:` on the finished change.
+2. `to-skeptic` tries to refute the result. The default is one pass;
+   [change it with `final_skeptic`](configuration.md#workflow-records--workflow).
+3. A defect becomes a new task and the work returns to `do`. After the repair,
+   verification and the skeptic pass run again.
+4. The coordinator records the results in `plan.md` and archives the change:
 
 ```console
 $ to done tune-cache --verified --evidence "go test ./... && go vet ./... ok; to-skeptic: no blocking findings"
@@ -179,37 +154,31 @@ change "tune-cache" done, archived at docs/tasks/archive/2026-10-27-tune-cache
 delivery unknown; check the requested endpoint (to status --delivery)
 ```
 
-6. Complete authorized integration and publication. An archived task may
-   still owe a merge or PR; the dispatcher detects that on the next `/to` and
-   resumes the first missing action without re-archiving.
+5. It completes the merge or PR you authorized.
 
-## Specialists in to
+Archived doesn't mean merged. If the session ends between steps 4 and 5, the
+next `/to` detects the unfinished delivery and picks it up.
 
-| Agent | Role | Concurrency |
-|---|---|---|
-| `to-explorer` | Read-only codebase questions with cited conclusions | one per question |
-| `to-implementer` | One repository assignment; returns edits and evidence | parallel across repos, serial per checkout |
-| `to-reviewer` | Focused task review | one per task by default |
-| `to-skeptic` | Fresh-context attempt to refute "it works" | configured policy; one completed by default |
+`--verified` records the coordinator's claim. The binary
+[checks that the record is complete](to-reference.md#to-done) but doesn't run
+your tests.
 
-Bookkeeping — `plan.md` edits, checkoffs, commits — stays with the
-coordinator and is never concurrent.
-
-## Multi-repository changes
+## Several repositories
 
 ```console
 $ to new release-2 --repo api --repo web --dir /work/control
 ```
 
-State and `plan.md` live in the records root; tasks name their `Repo:` and
-`Cwd:`. Before `to done`, every selected repository must be clean and its Git
-state readable. Schema 2 adds frozen bases (`--base api=main`) and
-registered worktrees. See [workspaces](workspaces.md).
+There is still one plan; its tasks name the repository they change. Every
+selected repository must be clean before `to done`. In a config without
+`schema_version = 2` and without `--repo`, `to done` records the current commit
+if there is one and skips that check.
 
-For schema 0/1 without `--repo`, `to done` records the current commit if
-available and skips the cleanliness check.
+[Workspaces](workspaces.md) covers base branches and worktrees.
 
 ## Recovering
+
+To continue a change, type `/to` in a new session. To look at it yourself:
 
 ```console
 $ to status
@@ -226,21 +195,22 @@ plan.md:
 …
 ```
 
-The pack contains the plan head, every unchecked task contract, `Final
-Verify:`, and bounded notes/verification. Check dependencies before selecting
-the first executable task.
+`to handoff` prints the start of the plan, each unchecked task, `Final Verify:`
+and excerpts of the notes and verification.
 
-If the session stopped during `to done` or delivery, look up the task across
-active and archived generations. Run both commands from the config root:
+### If `to done` or delivery was interrupted
+
+Look for the task among active and archived changes. Run both commands from
+the directory containing `homonto.toml`:
 
 ```sh
 to status --delivery --json
 homonto workflow handoff --workflow to --change tune-cache --identity "$ID" --json
 ```
 
-Set `ID` to the `identity` matching the original task. A name can be
+Set `ID` to the `identity` of the original task, because a name can be
 reused. Read the plan at `workflowRoot` + `change.path` to confirm the source,
-candidate and destination. Treat `completionHeads` as a cross-check only.
+commit and destination. Use `completionHeads` only as a cross-check.
 
 | Observation | Next step |
 |---|---|
@@ -248,36 +218,52 @@ candidate and destination. Treat `completionHeads` as a cross-check only.
 | `recoveryAction: complete-archive` | Recover pending managed history first, inspect `to doctor`, then run `to done tune-cache --verified` to finish the interrupted move. |
 | `recoveryAction: reconcile-delivery` | Check the archive commit, receiving tree and requested destination. Resume only the first missing authorized step. |
 
-For abandoned or bypassed history use `homonto workflow snapshot --json`.
-These records are excluded from `--delivery`.
+How to read the output:
 
-`completed` describes the archive. `verifyResult: asserted` records the caller's
-claim. Local records leave `delivery: unknown` even if a PR has already merged.
-After a lost creation response, check the known PR number or search all states
-and compare repository IDs, refs and the pinned delivery commit before retrying.
-If the requested endpoint is already satisfied, report what you observed.
+- `completed` means archived. `verifyResult: asserted` means the caller claimed
+  that verification passed.
+- `delivery: unknown` is normal. Local records can't tell whether a PR merged.
+- Before creating a PR again, search open, closed and merged PRs for the same
+  repository, branches and commit. The first attempt may have succeeded.
+- `--delivery` leaves out abandoned and bypassed changes. Find those with
+  `homonto workflow snapshot --json`.
 
-## Growing out of to
+## Move a change to `onto`
 
-Keep using `to` as the project grows. If a change requires onto's formal
-record, the coordinator asks for a scope decision. For an eligible active
-change without registered worktree bindings, you can convert explicitly:
+If a change turns out to need a formal record, convert it:
 
 ```console
 $ to promote tune-cache --yes
 ```
 
-The whole to workspace is preserved under the new onto change's
-`.workflow/snapshots/`, and a fresh proposal-only onto change starts at
-`open`. `onto demote` converts back.
+A new `onto` change opens with a proposal to fill in. The original `to` folder
+is kept under its `.workflow/snapshots/`. This works for active changes without
+registered worktrees. `onto demote` goes the other way.
+[Try it in the tutorial](compare-engines.md#3-move-the-task-to-onto)
+
+## The agents
+
+| Agent | Job | How many at once |
+|---|---|---|
+| `to-explorer` | Answers questions about the code, with citations | One per question |
+| `to-implementer` | Makes one change in one repository | One per checkout |
+| `to-reviewer` | Reviews one finished task | One per task by default |
+| `to-skeptic` | Tries to refute the finished change | Set by `final_skeptic` |
+
+The coordinator alone edits `plan.md` and commits.
 
 ## Emergency bypass
 
-Only when you ask, via `/to-bypass`:
+`/to-bypass` skips the checks. Agents use it only when you ask:
 
 ```sh
 to bypass tune-cache --to done --reason "released manually during outage"
 ```
 
-`done` and `archive` record `verified: false`; every use is logged in
+`done` and `archive` then record `verified: false`, and `to` logs each use in
 `.to/bypass.json`.
+
+## See also
+
+[`to` command reference](to-reference.md) ·
+[Why `to` works this way](../to-framework-design.md)

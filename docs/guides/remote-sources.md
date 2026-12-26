@@ -1,6 +1,6 @@
 # Remote sources
 
-Agents and packages can come from a `remote:` source — content homonto
+Agents and packages can come from a `remote:` source, which homonto
 fetches over the network. Remote content is untrusted, so every remote install
 is **pinned, verified, and fail-closed**: nothing reaches OpenCode until the
 fetched content matches its declared digest and passes every safety check.
@@ -35,15 +35,15 @@ Plain `http://` is rejected. A `remote:` source without a valid
 Every resolve runs the same steps, and any failure stops before a cache or
 target write:
 
-1. **Cache lookup** — a digest already in `.homonto/cache/remote/` resolves
+1. **Cache lookup:** A digest already in `.homonto/cache/remote/` resolves
    offline.
-2. **Fetch** — bounded by redirect count, timeout, and size.
-3. **Validate the archive** — reject absolute paths, `..`, symlinks,
+2. **Fetch:** Bounded by redirect count, timeout, and size.
+3. **Validate the archive:** Reject absolute paths, `..`, symlinks,
    hardlinks, devices; cap entry size, total size, and entry count.
-4. **Canonical digest** — sha256 over a deterministic tree serialization,
+4. **Canonical digest:** Sha256 over a deterministic tree serialization,
    independent of transport.
-5. **Pin match** — must equal `digest`.
-6. **Revocation** — the digest must not be listed in `.homonto/revoked.json`.
+5. **Pin match:** Must equal `digest`.
+6. **Revocation:** The digest must not be listed in `.homonto/revoked.json`.
 
 Provenance goes into `.homonto/remote.lock.json` (locator, transport,
 digest, size).

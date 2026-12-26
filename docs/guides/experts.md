@@ -1,14 +1,14 @@
-# Experts — standalone knowledge and engine-assisted implementation
+# Domain experts: advice and review
 
-Experts provide domain knowledge and review. Engines (`onto`, `to`, `no`) own
-implementation; workflows such as `h` own an external process. Install only the
-pieces you need. An expert-only workspace can be an ordinary non-Git folder.
+An expert gives your agents domain knowledge and reviews work in that domain.
+It doesn't change code: an [engine](workflows.md) does that, and can use the
+expert's advice. Install only the experts you need. An expert-only workspace can be an ordinary non-Git folder.
 
-**Experts do not define the flow of work.** A consultation adds no phase or
+**Experts only advise.** A consultation adds no phase or
 approval and cannot replace a required review, skeptic or verification step.
 For project facts such as company standards or system history, point agents
 to [project context](project-context.md#project-context-skill-or-expert).
-Use a skill directly for a reusable method. Consult an analyst or reviewer
+Use a skill for a reusable method. Consult an analyst or reviewer
 when you need a judgment about specific evidence.
 
 ## Built-ins
@@ -47,25 +47,25 @@ model = "provider/model"
 model = "provider/model"
 ```
 
-Run `homonto plan`, then `homonto apply`. In either harness:
+Run `homonto plan`, then `homonto apply`. In either assistant:
 
 ```text
 /architecture propose the boundaries for our billing service; design only
 /expert architecture review this proposal against the existing system
 ```
 
-Each harness's coordinator sees only its own configured experts. It loads
+Each assistant's coordinator sees only its own configured experts. It loads
 the relevant domain knowledge and delegates bounded analysis or review. It
 writes requested artifacts from advisory returns. Analysis/design does not
-create lifecycle records or initialize Git. The requested endpoint controls
+create task records or initialize Git. The requested endpoint controls
 whether the work ends at a proposal or proceeds into implementation.
 
 On Claude Code, an expert-only installation selects the `homonto` agent and
 adds its `PreToolUse` policy hook. A conflicting project agent is reported
-rather than overwritten. Experts alone enable neither the workflow MCP server
-nor the OpenCode workflow plugin.
+rather than overwritten. Experts alone enable neither the homonto MCP server
+nor the OpenCode runtime plugin.
 
-### UI implementation with no
+### Build a UI with an expert and the `no` engine
 
 ```toml
 [engines.no]
@@ -95,10 +95,9 @@ follow our design system and verify the rendered mobile and desktop layouts
 The expert develops domain criteria; `no-implementer` receives the skill and
 design handoff and writes the application. General review remains with
 `no-reviewer`, and the final skeptic policy still applies. Corrections go through the writer.
-Use the same expertise with `to`, `onto` or a GitHub workflow without installing
-an engine-specific copy of the expert.
+The same expert works with `to`, `onto` and `h`.
 
-Browser/image tools are provided by the host or your integrations, not installed
+The host or your integrations provide browser and image tools; they aren't installed
 by the expert. If rendering or inspection is unavailable, the result names that
 gap. A passing build is not visual validation. Package and prompt tests do not
 establish reasoning quality or host tool availability.
@@ -181,7 +180,7 @@ managed projections and dispatch access, leaving package source files alone.
 
 ## Reference an existing native expert
 
-For an agent and skill you already manage directly in OpenCode:
+For an agent and skill you already manage in OpenCode:
 
 ```toml
 [experts.performance]
@@ -195,7 +194,7 @@ reviewer = "team/perf-reviewer"          # optional native agent ID
 model = "provider/model"
 ```
 
-Use IDs that do not collide with managed agents or skills on the same harness.
+Use IDs that do not collide with managed agents or skills on the same assistant.
 This registers metadata and exact dispatch IDs. It does not install, adopt,
 edit, tune or delete native agents/skills. Their models, permissions and directory
 access remain user-managed. The coordinator checks native availability when

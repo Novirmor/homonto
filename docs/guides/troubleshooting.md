@@ -107,7 +107,7 @@ developer's machine. A pending apply here can mean missing local files.
 3. Run `homonto plan --exit-code` again. Expect exit `0`. Review
    `git status --short` for changed or new files.
 
-For automation, use the [CI example](examples.md#20-ci-drift-check) to
+For automation, use the [CI example](examples.md#check-a-fresh-clone-in-ci) to
 catch missing files even when `apply` recreates them.
 
 ## Scripting
@@ -158,7 +158,7 @@ branch. Squash, rebase, and fast-forward merges don't qualify. Merge with
 interrupted, rerun `onto close <change>` first.
 
 **`evidence record`: unknown Scenario-ID.** Declare it once: in a delta spec
-under a scenario, or — with no delta files — on its own line in `tasks.md` or
+under a scenario, or (with no delta files) on its own line in `tasks.md` or
 `verification.md`. Delta files live at `specs/<capability>.md`.
 
 **Repeated verify failures.** Three or more failed rounds while still failing
@@ -212,9 +212,9 @@ entries, and whether the target branch locally contains the worktree HEAD.
 ## Planning and tickets
 
 **`/h-continue-pr` disappeared.** Use `/h-address-feedback`. Four commands
-were [renamed in v0.39.0](h-workflow.md#upgrading-from-v038x). If you only
+were [renamed in v0.39.0](installation.md#renamed-h-commands). If you only
 see the old names, check `homonto version`, run `homonto plan` and
-`homonto apply` in the config root, then reload the harness.
+`homonto apply` in the config root, then reload the assistant.
 
 **`/h-grill` works but `/h-resolve-ticket` asks for an engine.** Only
 implementation needs `no`, `to` or `onto`. [Add an engine](h-workflow.md#install)
@@ -264,7 +264,7 @@ Choose which value should control the session, or disable the corresponding
 and its workers can have different model choices. For example, in a Gemini
 session on `agy` 1.6.3, the CLI listed `Claude Sonnet 5.5 (Medium)` but
 rejected it for a worker. Pick a name from the dispatch error's choices,
-then run `homonto plan` and `homonto apply`. Homonto does not pick a
+then run `homonto plan` and `homonto apply`. homonto does not pick a
 replacement for you.
 
 **The worker's Markdown file has no `model:` line.** For a named model,

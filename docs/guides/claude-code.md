@@ -1,6 +1,6 @@
 # Claude Code
 
-Use Claude Code's project commands, hooks and MCP server to run a workflow.
+Run homonto's engines, `h` commands and experts in Claude Code.
 This guide covers Claude Code 2.1.
 
 ## Turn it on
@@ -27,7 +27,7 @@ homonto status
 Confirm the apply. Expect `No drift.` and a command at
 `.claude/commands/to.md`. Start `claude` in the project and
 [trust the config root](#trust-the-config-root) to load the hooks and
-workflow server. If the tools don't appear, see
+the homonto MCP server. If the tools don't appear, see
 [Claude Code troubleshooting](troubleshooting.md#claude-code).
 
 ### Choose models
@@ -40,12 +40,6 @@ different model for review, add this block and run `homonto apply` again:
 model = "opus"
 ```
 
-`harnesses` fills every declaration that has no `targets` of its own. Without
-it, nothing changes: declarations go to OpenCode alone. A declaration can
-still name its own `targets = ["claude"]`. To install on both, put
-`harnesses = ["opencode", "claude"]` at the top of a config that already
-declares the [OpenCode agent models](configuration.md#agent-models--subagentsnameopencode).
-
 A Claude Code agent without a `[subagents.<name>.claude]` model inherits the
 session's model. The block takes a `model` (an alias such as `sonnet`, `opus`,
 `haiku` or `inherit`, or a model id such as `claude-sonnet-5-5`), an `effort`
@@ -54,14 +48,26 @@ OpenCode's `variant`, which is rejected here), `steps` (rendered as
 `maxTurns`) and `bash_allow_add`. As on OpenCode, `no-skeptic` without its
 own model inherits `no-reviewer`'s model and effort.
 
-Skills, commands and agents are the same catalog content on both harnesses,
-and their text names both harnesses' tools. Commands carry OpenCode's
-`agent: homonto` routing, which Claude Code ignores: the session itself runs
-as the coordinator, so `/onto`, `/to`, `/no` and `/h-*` reach it either way.
+### Use Claude Code and OpenCode together
+
+Put both at the top of a config that already declares the
+[OpenCode agent models](configuration.md#agent-models--subagentsnameopencode):
+
+```toml
+harnesses = ["opencode", "claude"]
+```
+
+`harnesses` applies to each declaration without its own `targets`. If you omit
+it, declarations go to OpenCode alone. To install one item only on Claude Code,
+set `targets = ["claude"]` on it.
+
+Both assistants get the same skills, commands and agents. On Claude Code the
+session itself runs as the coordinator when `to`, `onto`, `h` or an expert is
+installed.
 
 ## What apply writes
 
-Claude Code and OpenCode use the [same workflow runtime](../adr/0097-run-opencodes-workflow-plugin-on-the-go-runtime.md).
+Claude Code and OpenCode use the [same runtime](../adr/0097-run-opencodes-workflow-plugin-on-the-go-runtime.md).
 The [Claude Code integration](../adr/0095-support-claude-code-as-an-experimental-harness.md)
 uses Claude's native configuration files:
 
@@ -98,7 +104,7 @@ The same two plugins as on OpenCode
 projected into the config root's `.claude/settings.json` and `.mcp.json`:
 
 ```toml
-[plugins.claude.homonto]   # the workflow runtime; on by default with onto, to or h
+[plugins.claude.homonto]   # the homonto runtime; on by default with onto, to or h
 enabled = true             # false keeps only the policy hook
 config = { status_line = false, permission_suggestions = false }
 
@@ -108,14 +114,14 @@ config = { status_line = false, permission_suggestions = false }
 - `homonto` is the runtime described below: hooks, the `homonto` MCP server
   and the coordinator session. It needs `onto`, `to` or `h` targeting Claude
   Code; `plan` warns when it is declared without one.
-- `status_line` adds the workflow row to the status line: the active changes
+- `status_line` adds a row to the status line: the active changes
   with their phase and task counts, and the health findings.
 - `permission_suggestions` matches OpenCode's permission-observer: after you
   approve the same exact shell command twice for one agent, never refusing
   it, homonto shows a reviewed `bash_allow_add` snippet for that agent's
   `[subagents.<name>.claude]` block. Nothing is written.
 - `hud` adds the row `homonto hud (preview)` to the status line, with or
-  without a workflow package.
+  without an engine or `h`.
 
 With `status_line` or `hud`, homonto projects `homonto runtime statusline`.
 It first runs the status line from your own `~/.claude/settings.json` (a HUD
@@ -140,16 +146,16 @@ pending approval. homonto never trusts a folder for you.
   `homonto_policy` value. homonto's `PreToolUse` hook evaluates them for the
   running agent with the same rules OpenCode renders: last-match-wins shell
   rules, and, outside the project, only the declared repositories and
-  worktrees, installed skills and workflow records (never records for
+  worktrees, installed skills and engine records (never records for
   writers). Writers may not edit records inside the project either.
 - **Coordinator-only tools.** `mcp__homonto__*` tools are denied to every
   worker and to a session running as another agent.
 - **Context.** At startup, resume, `/clear` and after compaction the hook
   injects a short map from OpenCode's tool names to Claude Code's, the
-  continuation policy, the workflow snapshot and the session's
+  continuation policy, a snapshot of active changes and the session's
   GitHub draft state. Each prompt re-injects them when they changed since,
   as OpenCode refreshes them on every request.
-- **Notifications.** When a turn ends, the hook shows the same workflow
+- **Notifications.** When a turn ends, the hook shows the same
   notifications OpenCode shows on idle: a change whose status, phase, tasks
   or health moved, a change that disappeared, new health findings.
 - **Publication.** Drafts hold up to ten items, as on OpenCode.

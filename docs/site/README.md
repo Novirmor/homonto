@@ -34,6 +34,30 @@ and their objects first. A checkout without tags builds `main` alone.
 For glossary entries, use a `###` term followed by a definition paragraph
 under its alphabetical group. Include a practical example or a related link.
 
+## Write a guide
+
+Give each page one job, following [Diátaxis](https://diataxis.fr/):
+
+| Page type | It answers | Examples |
+|---|---|---|
+| Tutorial | "Show me, step by step" | `getting-started`, `compare-engines` |
+| How-to | "How do I do X?" | `no-workflow`, `to-workflow`, `workflow-cleanup` |
+| Explanation | "How does this work, and why?" | `concepts`, `engine-rules` |
+| Reference | "What does this flag do?" | `configuration`, `*-reference` |
+
+Link to the other types; don't repeat them. Use the same words
+everywhere:
+
+- **Engine**: `no`, `to` or `onto`. Don't call an engine a workflow.
+- **`h`**: the `/h-*` commands. It isn't an engine.
+- **Workflow**: only for `[workflows.h]`, `[workflow]`, `homonto workflow` and
+  other literal names.
+- **Assistant**: OpenCode, Claude Code or Antigravity. Keep "harness" for the
+  `harnesses` key and the glossary.
+
+Write to "you", put conditions before instructions and use sentence case in
+headings. Run each command you document and paste its real output.
+
 ## Publish
 
 In the repository's **Settings → Pages**, select **GitHub Actions** as the

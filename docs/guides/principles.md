@@ -1,10 +1,10 @@
 # Principles: YAGNI and KISS
 
-Both engines encode two rules in their mechanics, so you can lean on the
-process instead of on discipline:
+The `to` and `onto` engines build two rules into their steps, so you don't
+have to enforce them yourself:
 
-- **YAGNI** — build only what the change needs now. It bounds *what*.
-- **KISS** — build it the simplest way that works. It bounds *how*.
+- **YAGNI:** Build only what the change needs now. It bounds *what*.
+- **KISS:** Build it the simplest way that works. It bounds *how*.
 
 Speculative or clever code is doubly expensive in agent workflows: it's
 written without a requirement, reviewed without a spec, and every future
@@ -14,9 +14,9 @@ session pays to understand it from scratch.
 
 ### Choosing the engine
 
-Putting a change through onto when it doesn't need evidence gates, spec
-deltas, or a dependency graph is itself a YAGNI violation. Start with the
-simplest path that meets the real obligations.
+Running a change through `onto` when nobody needs its records is itself a
+YAGNI violation. [Choose the simplest engine](workflows.md) that meets the real
+obligations.
 
 ### In onto
 
@@ -31,20 +31,20 @@ simplest path that meets the real obligations.
 
 ### In to
 
-- **The engine is applied YAGNI:** three phases, one artifact. When a plan
+- **The engine applies YAGNI:** three phases, one artifact. When a plan
   starts sprouting design docs, cross-change dependencies, or evidence
-  tables, it's onto-shaped work — `to-plan` says so instead of rebuilding
+  tables, it's onto-shaped work, and `to-plan` says so instead of rebuilding
   onto inside `plan.md`.
 - **Every plan opens with its boundary.** Breaking it needs your
   confirmation.
-- **Docs tasks only when a promise changes** — when the implementation
+- **Docs tasks only when a promise changes:** When the implementation
   contradicts an existing guide or ADR.
 - **Implementers do exactly the handed task.** Adjacent work is reported;
   reviewers treat silent scope creep as a finding.
 
 ### In review triage
 
-Repairs are judged against your **current request**. Optional improvements
+The coordinator judges repairs against your **current request**. Optional improvements
 become recorded follow-ups, not code; a materially broader repair waits for
 your approval.
 
@@ -64,7 +64,7 @@ your approval.
 ### In onto
 
 - **Simplest design that meets the requirements,** with the rejected
-  alternatives recorded — an ADR documenting declined complexity is a KISS
+  alternatives recorded. An ADR documenting declined complexity is a KISS
   artifact.
 - **Bite-sized tasks, one commit each.** One outcome per task; no "and" in a
   task title; a commit that's hard to review gets split.
@@ -81,7 +81,7 @@ your approval.
   `plan.md`; no sidecar documents.
 - **One writer per checkout.** Read-only agents run as concurrently as the
   work justifies; writing stays serialized per tree.
-- **Match the surrounding code** — style, naming, idiom, comment density.
+- **Match the surrounding code:** Style, naming, idiom, comment density.
 
 ### In code
 

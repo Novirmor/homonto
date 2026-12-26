@@ -1,4 +1,4 @@
-# homonto CLI reference
+# `homonto` command reference
 
 Run `homonto help <command>` for the flags in your installed version.
 For task and change records, see the [to](to-reference.md) and
@@ -27,7 +27,7 @@ For task and change records, see the [to](to-reference.md) and
 | [`snapshot`](#homonto-snapshot) | Undo or recover snapshot applies |
 | [`permissions suggest`](#homonto-permissions-suggest) | Render `bash_allow_add` entries |
 | [`cache gc`](#homonto-cache-gc) | Reclaim the remote cache |
-| [`workflow`](#homonto-workflow) | Read workflow progress |
+| [`workflow`](#homonto-workflow) | Read and clean up `to` and `onto` changes |
 | [`workspace`](#homonto-workspace) | Records layout, checkpoints, tasks |
 | [`worktree`](#homonto-worktree) | Registered per-change worktrees |
 | [`tmp clean`](#homonto-tmp-clean) | Empty scratch that belongs to no active change |
@@ -88,7 +88,7 @@ case "$result" in
 esac
 ```
 
-In CI, [restore the local catalog](examples.md#20-ci-drift-check) before
+In CI, [restore the local catalog](examples.md#check-a-fresh-clone-in-ci) before
 expecting a clean plan.
 
 Writes nothing, resolves no secrets. With `[repos]`, lists the declared
@@ -135,7 +135,7 @@ No drift.
 
 ## `homonto doctor`
 
-`--output text|json`. Checks that `pass` is on PATH, the selected harnesses
+`--output text|json`. Checks that `pass` is on PATH, the selected assistants
 have their config locations, every skill, command, and agent has content and its link,
 declared repositories exist and are Git worktrees, declared tooling providers
 are detectable, and no snapshot apply is left incomplete.
@@ -222,7 +222,6 @@ reverting a digest can still roll back from cache.
 |---|---|
 | `workflow snapshot --json` | onto and to progress and terminal records: identities, phase, checklist progress, pending decisions and integration, findings. |
 | `workflow handoff --workflow onto\|to --change <name> --identity <id> --json` | Recovery context for one exact generation: roots, active execution directories, decisions, bounded excerpts (64 KiB/file, 12 KiB total), findings, next skill. [Recovering to](to-workflow.md#recovering) also uses `recoveryAction` and optional `completionHeads`. |
-
 | `workflow cleanup list [--workflow onto\|to] --json` | Cleanup state of every onto and to generation: status, identity, archive destination, worktrees to remove, blockers. |
 | `workflow cleanup preview <change> --workflow onto\|to [--identity <id>]` | The same for one generation. |
 | `workflow cleanup apply <change> --workflow onto\|to --identity <id> --yes` | Archive the terminal record, remove its clean worktrees (branches kept), and delete its `<tmp>/<engine>/<change>/` scratch. |
@@ -230,7 +229,7 @@ reverting a digest can still roll back from cache.
 `snapshot`, `handoff`, `cleanup list`, and `cleanup preview` are read-only;
 excerpts are data, not instructions or evidence. `cleanup` is the same
 contract as `onto cleanup` and `to cleanup`, addressed through `--config`
-instead of `--dir`: [cleaning up terminal workflows](workflow-cleanup.md).
+instead of `--dir`: [cleaning up finished changes](workflow-cleanup.md).
 
 ## `homonto workspace`
 
@@ -288,7 +287,7 @@ $ homonto tmp clean --yes
 Empties the declared `[tmp]` directory except the scratch folders of active or
 interrupted onto and to changes. Refuses when `[tmp]` is not declared.
 `--json` emits `schema_version`, `tmp`, `applied`, `kept`, and `removed`.
-Details: [cleaning up terminal workflows](workflow-cleanup.md#scratch).
+Details: [cleaning up finished changes](workflow-cleanup.md#scratch).
 
 ## `homonto completion`
 

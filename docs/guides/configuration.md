@@ -1,4 +1,4 @@
-# Configuration reference — `homonto.toml`
+# `homonto.toml` reference
 
 Every table and field, with defaults, rules, and an example for each. For
 complete configs by situation, see [examples](examples.md).
@@ -22,18 +22,18 @@ shell's working directory.
 | [`[subagents.<name>.opencode]`](#agent-models--subagentsnameopencode) | Each agent's model, variant, step budget, extra allowed commands |
 | [`[subagents.<name>.claude]`](claude-code.md#turn-it-on) | Optional model, effort, step budget and extra allowed commands |
 | [`[subagents.<name>.antigravity]`](antigravity.md#models) | Worker model and effort at dispatch |
-| [`[engines.<name>]`](#engines--enginesname) | Work-model packages: `onto`, `to`, `no` |
-| [`[workflows.<name>]`](#workflows--workflowsname) | User-facing packages: `h` |
+| [`[engines.<name>]`](#engines--enginesname) | Engines, the methods for changing code: `onto`, `to`, `no` |
+| [`[workflows.<name>]`](#workflows--workflowsname) | Workflow packages. `h` (planning, tickets, PRs) is the only built-in one. |
 | [`[experts.<name>]`](experts.md#configuration-fields) | Domain analysis and review, including references to native agents |
 | [`[plugins.opencode.<name>]`](#plugins--pluginsopencodename) | OpenCode plugins, and homonto's own `homonto` and `hud` |
 | [`[plugins.claude.<name>]`](claude-code.md#homontos-plugins) | homonto's own plugins on Claude Code |
 | [`[settings.opencode]`](#settings--settingsopencode) | OpenCode settings |
 | [`[settings.claude]`](claude-code.md#what-apply-writes) | Claude Code user settings |
 | [`[tui.opencode]`](#terminal-settings--tuiopencode) | OpenCode terminal settings |
-| [`[integrations.opencode]`](#integrations--integrationsopencode) | The bundled workflow plugin |
+| [`[integrations.opencode]`](#integrations--integrationsopencode) | Older switch for the homonto runtime plugin |
 | [`[tooling]`](#tooling--tooling) | Shell proxy and code-intelligence providers |
 | [`[tmp]`](#scratch-directory--tmp) | One shared scratch directory |
-| [`[workflow]`](#workflow-records--workflow) | Where lifecycle records live |
+| [`[workflow]`](#workflow-records--workflow) | Where engines keep records, and how many final skeptic passes they run |
 | [`[repos]`](#repositories--repos) | Source repositories |
 | [`[worktrees]`](#worktrees--worktrees) | Parent directory for registered worktrees |
 | [`[integration.<name>]`](#integration-checks--integrationname) | Cross-repository checks |
@@ -101,12 +101,12 @@ schema_version = 2
 | `2` | Explicit layout: `[repos]` lists every source; config root need not be Git; records may live elsewhere; `workflow.git` and `[worktrees]` are available. |
 
 A version newer than the binary supports fails at load: upgrade the binary.
-Changing the version of a config that already has workflow records is
+Changing the version of a config that already has engine records is
 guarded, not migrated. See [workspaces](workspaces.md) before switching.
 
 ## Bring your own MCP servers, skills and commands
 
-Manage your own MCP servers, skills and commands directly in the harness.
+Manage your own MCP servers, skills and commands directly in the assistant.
 For OpenCode, put servers under `mcp.servers` in `opencode.jsonc` (global or per project),
 skills in `.opencode/skills/` or `~/.config/opencode/skills/`, commands in
 `.opencode/command/` or `~/.config/opencode/command/`. `apply` never touches
@@ -140,8 +140,8 @@ scope  = "user"                # available in every project
 Skills are **symlinked** from the materialized catalog. Changing `scope`
 relocates the link.
 
-Builtin skills you can declare on their own: `handoff`, `grilling` (both
-can read optional user-owned [project context](project-context.md)). Package
+Builtin skills you can declare on their own: `homonto-test`, and `handoff` and
+`grilling`, which can read optional [project context](project-context.md). Package
 skills (`onto-*`, `to-*`, `h-*`, `homonto`, `no`) come with their package;
 don't declare them individually.
 
@@ -156,8 +156,8 @@ scope  = "project"
 Same fields as skills. A command lands at `.opencode/command/<name>.md` (or
 the user-scope equivalent). Packages bring their own commands (`/onto`,
 `/to`, `/h-*`, `/no`, …); don't redeclare them. Builtin standalone commands:
-`grill`, `handoff` (both carry the same [project context](project-context.md)
-guidance in command-only fallback).
+`homonto-test`, and `grill` and `handoff`, which also work without their skill
+and can read [project context](project-context.md).
 
 ## Subagents — `[subagents.<name>]`
 
@@ -190,7 +190,7 @@ copy-mode subagent.
 
 ## Engine role defaults
 
-Configure each harness separately. OpenCode uses `model` and `variant`;
+Configure each assistant separately. OpenCode uses `model` and `variant`;
 Claude Code and [Antigravity](antigravity.md#models) use `model` and `effort`.
 For a named Antigravity model, set `model` to its display name.
 
@@ -206,12 +206,12 @@ from its engine's implementer. A skeptic inherits from the reviewer the same
 way. Both keep any variant or effort set for their own role. See the
 [layered Antigravity example](subagents.md#models).
 
-Configure workflow and expert agents separately. Step budgets and permission
+Configure the `h` and expert agents separately. Step budgets and permission
 changes belong in the per-agent block.
 
 ## Agent models — `[subagents.<name>.opencode]`
 
-**Every builtin agent targeting OpenCode needs a resolved model** — whether a
+**Every builtin agent targeting OpenCode needs a resolved model:** Whether a
 package installs it or you declare it with a `builtin:` source. An
 [engine role default](#engine-role-defaults) can supply that model.
 
@@ -270,6 +270,9 @@ model = "anthropic/claude-opus-5-5"
 steps = 180
 ```
 
+This shows only the block that matters. OpenCode still needs a model for the
+other `onto` agents.
+
 Tuning an agent nothing installs is an error:
 
 ```text
@@ -310,6 +313,8 @@ cannot gain additions at all.
 
 ## Engines — `[engines.<name>]`
 
+A method for changing code. To pick one, see [choose an engine](workflows.md).
+
 ```toml
 [engines.onto]
 source = "builtin:onto"
@@ -324,10 +329,13 @@ source = "builtin:no"
 scope  = "project"
 ```
 
+On OpenCode, also [set models](#engine-role-defaults) for the agents listed
+here:
+
 | Builtin | Installs | OpenCode agents |
 |---|---|---|
-| `builtin:onto` | 9 skills, 9 commands, workflow plugin | `homonto`, `onto-explorer`, `onto-implementer`, `onto-reviewer`, `onto-skeptic` |
-| `builtin:to` | 6 skills, 6 commands, workflow plugin | `homonto`, `to-explorer`, `to-implementer`, `to-reviewer`, `to-skeptic` |
+| `builtin:onto` | 8 skills, 8 commands, runtime plugin | `homonto`, `onto-explorer`, `onto-implementer`, `onto-reviewer`, `onto-skeptic` |
+| `builtin:to` | 6 skills, 6 commands, runtime plugin | `homonto`, `to-explorer`, `to-implementer`, `to-reviewer`, `to-skeptic` |
 | `builtin:no` | `no` and `homonto` skills, `/no` command | `no-explorer`, `no-implementer`, `no-reviewer`, `no-skeptic` |
 
 Engines coexist; `homonto` is declared once even when several packages
@@ -336,6 +344,10 @@ install it. The full inventory is in the [catalog](catalog.md). A `local:` or
 content. `remote:` requires `digest`.
 
 ## Workflows — `[workflows.<name>]`
+
+A workflow package covers the work around the code. The only built-in one is
+[`h`](h-workflow.md). Don't confuse this table with
+[`[workflow]`](#workflow-records--workflow), which configures engine records.
 
 ```toml
 [workflows.h]
@@ -352,8 +364,8 @@ model = "anthropic/claude-opus-5-5"
 
 `builtin:h` installs the `homonto` skill and coordinator, twelve `h-*` commands
 and their skills, the internal `h-analysis` skill, and two read-only workers:
-`h-analyst` and `h-review`. The OpenCode workflow plugin
-(`[plugins.opencode.homonto]`) supplies the GitHub draft tools. The workflow
+`h-analyst` and `h-review`. The OpenCode runtime plugin
+(`[plugins.opencode.homonto]`) supplies the GitHub draft tools. `h`
 installs **no** engine. Only `/h-resolve-ticket` needs one to implement a change.
 
 **Upgrading:** rename `[subagents.h-spike.<tool>]` to
@@ -401,14 +413,14 @@ approvals of the same exact command, suggests adding it with
 
 ### homonto's own plugins — `homonto` and `hud`
 
-homonto ships two plugins under the same names on every harness
+homonto ships two plugins under the same names on every assistant
 ([ADR 0096](../adr/0096-declare-homontos-runtime-and-hud-as-plugins.md)).
 `source` may be left out: the declaration name is the plugin. homonto decides
 where each is installed (the config root's project files) and needs no
 marketplace.
 
 ```toml
-[plugins.opencode.homonto]   # the workflow runtime; on by default with onto, to or h
+[plugins.opencode.homonto]   # the homonto runtime; on by default with onto, to or h
 enabled = false              # turn it off
 
 [plugins.opencode.hud]       # the heads-up display: a placeholder for now
@@ -419,8 +431,8 @@ enabled = false              # turn it off
 | `homonto` | The `homonto-workflow` plugin: context, status panel, coordinator tools, notifications, GitHub drafts | The hooks, the `homonto` MCP server and the coordinator session ([guide](claude-code.md#homontos-plugins)) |
 | `hud` | `.opencode/plugins/homonto-hud`: palette → **Open homonto HUD** | A status line row |
 
-On OpenCode, `[plugins.opencode.homonto]` can enable the runtime without a
-workflow package. On Claude Code it needs `onto`, `to` or `h` targeting
+On OpenCode, `[plugins.opencode.homonto]` can enable the runtime without
+an engine or `h`. On Claude Code it needs `onto`, `to` or `h` targeting
 Claude Code. `[plugins.opencode.homonto]`
 supersedes `[integrations.opencode] workflow_context`, which keeps working;
 declaring both with different values fails at load. The HUD shows only
@@ -477,11 +489,11 @@ Unknown fields and invalid values fail before projection.
 ## Integrations — `[integrations.opencode]`
 
 `workflow_context` is an alias for `[plugins.opencode.homonto] enabled`.
-Use the [plugin declaration](opencode.md#the-workflow-plugin) in new configs.
+Use the [plugin declaration](opencode.md#the-runtime-plugin) in new configs.
 
 ## Tooling — `[tooling]`
 
-Declares which optional developer tools the workflow skills should use.
+Declares which optional developer tools the engines and `h` should use.
 
 ```toml
 [tooling]
@@ -491,7 +503,7 @@ code_intel  = "graphify"   # graphify | okf | none
 
 | Key | Values | Default | Effect |
 |---|---|---|---|
-| `shell_proxy` | `rtk`, `none` | `none` | Workflows route shell commands through rtk, a token-optimizing CLI proxy. The coordinator also gets an `rtk *` allow. |
+| `shell_proxy` | `rtk`, `none` | `none` | Agents route shell commands through rtk, a token-optimizing CLI proxy. The coordinator also gets an `rtk *` allow. |
 | `code_intel` | `graphify`, `okf`, `none` | `none` | Open/design phases ground code claims in that index ([okf](https://github.com/UmairBaig8/okf-generator)). |
 
 homonto **never installs, updates, or runs** a provider. Apply writes a
@@ -533,6 +545,31 @@ tmp.path ".tmp" is an unknown key — [tmp] takes only dir
 ```
 
 ## Workflow records — `[workflow]`
+
+This table configures the engines: where `to` and `onto` keep their records,
+and how many final reviews each engine runs.
+
+```toml
+[workflow]
+root = "docs"        # default
+final_skeptic = "auto"
+```
+
+### Where records live
+
+| Field | Default | Notes |
+|---|---|---|
+| `root` | `docs` | Relative to the config root. Schema 2 also accepts external and absolute paths. |
+| `git` | `existing` | Schema 2 only. `existing`: records use their Git owner's normal commit policy. `managed`: a homonto-owned records repository with automatic, path-scoped checkpoints. |
+| `final_skeptic` | `off` for `no`, `one` for `to`, `two` for `onto` | `off`, `one`, `two`, or `auto`; shared fallback for engines without an override. |
+| `final_skeptic_by_engine` | unset | Optional `to`, `onto`, and `no` overrides; each accepts the same values as `final_skeptic`. |
+
+In schema 0/1 the root must stay below the config root (no absolute paths, no
+`..`, no escaping symlinks). Schema 2 rules and the managed mode are in
+[workspaces](workspaces.md). Changing `root`, `git`, or the schema while
+records exist fails closed rather than moving anything.
+
+### Final skeptic passes
 
 In `to`, `onto`, and `no`, a task reviewer checks the immediate change.
 Final skeptics review the integrated result before delivery. `"off"` skips
@@ -579,23 +616,6 @@ Overrides are optional and accept the same four values. In this example each
 engine uses its override; any omitted override falls back to `auto`, or to
 its engine default when the shared setting is also omitted. Unknown engine
 keys and invalid values are rejected.
-
-```toml
-[workflow]
-root = "docs"        # default
-```
-
-| Field | Default | Notes |
-|---|---|---|
-| `root` | `docs` | Relative to the config root. Schema 2 also accepts external and absolute paths. |
-| `git` | `existing` | Schema 2 only. `existing`: records use their Git owner's normal commit policy. `managed`: a homonto-owned records repository with automatic, path-scoped checkpoints. |
-| `final_skeptic` | `off` for `no`, `one` for `to`, `two` for `onto` | `off`, `one`, `two`, or `auto`; shared fallback for engines without an override. |
-| `final_skeptic_by_engine` | unset | Optional `to`, `onto`, and `no` overrides; each accepts the same values as `final_skeptic`. |
-
-In schema 0/1 the root must stay below the config root (no absolute paths, no
-`..`, no escaping symlinks). Schema 2 rules and the managed mode are in
-[workspaces](workspaces.md). Changing `root`, `git`, or the schema while
-records exist fails closed rather than moving anything.
 
 ## Repositories — `[repos]`
 

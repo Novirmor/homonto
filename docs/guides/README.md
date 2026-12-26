@@ -1,77 +1,66 @@
 # homonto documentation
 
-Use `homonto.toml` to choose commands, skills and workflows for a project.
-Run `homonto plan` to preview changes and `homonto apply` to install them.
-In these guides, **harness** means the coding assistant that loads those files.
+homonto sets up AI coding agents in OpenCode, Claude Code and Antigravity. You
+list what you want in `homonto.toml`, and `homonto apply` installs it. It also
+ships the agents and commands themselves: engines that change code, commands
+for tickets and pull requests, and domain experts.
 
-**New here?** [Install the CLI](installation.md#just-homonto), then
-[add your first command](getting-started.md). If a teammate already
-committed `homonto.toml`, [start from their checkout](installation.md#join-an-existing-project).
-For unfamiliar terms, open the [glossary](glossary.md).
+## Start here
 
-## Learn by doing
+1. [Install the CLI](installation.md#just-homonto).
+2. [Install your first command](getting-started.md). It takes a terminal and a
+   test repository, no model account.
+3. Read [how homonto fits together](concepts.md) to learn the terms.
+4. [Choose an engine](workflows.md) and try it on a real change.
 
-| Tutorial | What you'll see | What you need |
-|---|---|---|
-| [Install and remove `/handoff`](getting-started.md) | How a TOML entry becomes a command and how to undo it | Git, `homonto` |
-| [Move a task from `to` to `onto`](compare-engines.md) | Where your plan goes and why a missing review blocks progress | Git, `homonto`, `to`, `onto` |
-
-Both use disposable repositories. You can finish them in a terminal
-without sending a request to a model.
+Did a teammate already commit a `homonto.toml`?
+[Join the existing project](installation.md#join-an-existing-project).
 
 ## Set up your assistant
 
-| I use… | Start here | Check the integration |
+| Assistant | Setup | If it doesn't load |
 |---|---|---|
-| OpenCode 2 | [Configure `to` and its models](examples.md#5-solo-developer-on-to) | [Version and background service](opencode.md#opencode-version) |
-| Claude Code | [Enable Claude Code](claude-code.md#turn-it-on) | [Trust the project and load hooks](claude-code.md#trust-the-config-root) |
-| Antigravity (experimental) | [Start with the session model](antigravity.md#quick-start) | [Plugin files and hooks](antigravity.md#what-gets-projected) |
+| OpenCode 2 | [Configure `to` and its models](examples.md#solo-developer-on-to) | [Version and background service](opencode.md#opencode-version) |
+| Claude Code | [Turn it on](claude-code.md#turn-it-on) | [Trust the project](claude-code.md#trust-the-config-root) |
+| Antigravity (experimental) | [Quick start](antigravity.md#quick-start) | [Plugin files and hooks](antigravity.md#what-gets-projected) |
 
-For guided setup on Linux and macOS, use the [interactive installer](installation.md#interactive-installer).
-For Windows, see [PowerShell installation](installation.md#windows-powershell).
+## Change code with an engine
 
-## Get work done
-
-| I want to… | Follow this guide |
+| I want to… | Engine |
 |---|---|
-| Decide how much of a record to keep | [Compare workflows on the same project](workflows.md#which-path-fits-this-change) |
-| Make a small edit and review it in one session | [Use `/no`](no-workflow.md) |
-| Keep a plan and resume later | [Use `/to`](to-workflow.md) |
-| Review a design and verify each scenario | [Use `/onto`](onto-workflow.md) |
-| Explore a design, write a spec and split it into tickets | [Plan with `h`](h-workflow.md#planning) |
-| Diagnose a failure before changing code | [Investigate with `/h-rca`](h-workflow.md#root-cause-analysis) |
-| Implement a ticket or review a GitHub PR | [Ticket and PR commands](h-workflow.md#ticket-and-pr-commands) |
-| Ask for architecture, UI, database or security advice | [Consult a domain expert](experts.md#install-and-use) |
-| Teach agents project terminology and ticket conventions | [Add project context](project-context.md) |
-| Work across repositories | [Choose a workspace layout](workspaces.md#choose-a-layout) |
-| Archive abandoned work or remove finished worktrees | [Clean up workflow records](workflow-cleanup.md) |
+| Make a small change and have it reviewed | [`no`](no-workflow.md) |
+| Keep a plan and resume later | [`to`](to-workflow.md) |
+| Leave a record others can audit | [`onto`](onto-workflow.md) |
 
-## Maintain a project
+[Compare them](workflows.md), [try `to` and `onto` in a terminal](compare-engines.md),
+or read [how engines run a task](engine-rules.md).
 
-- [Choose models and permissions](subagents.md) · [Share model settings between engines](configuration.md#engine-role-defaults)
-- [Reference secrets](secrets.md) · [Pin a remote source](remote-sources.md)
-- [Pin binaries for a team](examples.md#19-pinning-tools-with-mise-in-the-project) · [Check a fresh clone in CI](examples.md#20-ci-drift-check)
-- [Upgrade the CLI and installed content](installation.md#upgrade) · [Migrate from v0.38.x](installation.md#upgrading-to-v0390)
-- [Undo an apply](projection-and-state.md#snapshots-undoable-applies) · [Diagnose a problem](troubleshooting.md)
+## Plan, investigate and review
 
-## Look up a command or setting
-
-| Reference | Use it to find… |
+| I want to… | Guide |
 |---|---|
-| [homonto CLI](cli-reference.md) | Config, installation, snapshots and workspace commands |
-| [to CLI](to-reference.md) | Task state, verification and promotion |
-| [onto CLI](onto-reference.md) | Phase gates, evidence and integration |
-| [Configuration](configuration.md) | `homonto.toml` tables, fields and defaults |
-| [Catalog](catalog.md) | Built-in skills, commands, agents and plugins |
-| [Glossary](glossary.md) | Definitions, examples and the differences between similar terms |
-| [Examples](examples.md) | Complete configurations and command sessions by task |
+| Discuss a design, write a spec, create tickets | [Planning with `h`](h-workflow.md#planning) |
+| Find out why something failed | [Root cause analysis](h-workflow.md#root-cause-analysis) |
+| Implement a ticket or review a GitHub PR | [Tickets and PRs](h-workflow.md#ticket-and-pr-commands) |
+| Get architecture, UI, database or security advice | [Domain experts](experts.md) |
+| Teach agents our terms and ticket conventions | [Project context](project-context.md) |
 
-## Understand how it works
+## Configure and maintain
 
-- [Concepts](concepts.md): packages, scope, sources and ownership.
-- [Projection and state](projection-and-state.md): which files change, what Git tracks and how homonto detects drift.
-- [Workflow roles](workflows.md#who-does-what): what the coordinator, implementers and reviewers can do.
-- [Design principles](principles.md) and [the design of `to`](../to-framework-design.md).
+- [Example configurations](examples.md), from one command to several repositories
+- [Models and permissions](subagents.md) · [Secrets](secrets.md) · [Remote sources](remote-sources.md)
+- [Work across repositories](workspaces.md) · [Clean up finished changes](workflow-cleanup.md)
+- [Pin versions for a team](examples.md#pin-versions-with-mise) · [Check a fresh clone in CI](examples.md#check-a-fresh-clone-in-ci)
+- [Upgrade](installation.md#upgrade) · [Undo an apply](projection-and-state.md#snapshots-undoable-applies) · [Troubleshooting](troubleshooting.md)
+
+## Look something up
+
+| Reference | Contents |
+|---|---|
+| [`homonto.toml`](configuration.md) | Tables, fields and defaults |
+| [`homonto`](cli-reference.md), [`to`](to-reference.md) and [`onto`](onto-reference.md) | Terminal commands and exit codes |
+| [Catalog](catalog.md) | Built-in packages, skills, slash commands and agents |
+| [Glossary](glossary.md) | Terms, with examples |
 
 ## Contribute to homonto
 

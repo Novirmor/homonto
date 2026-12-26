@@ -1,6 +1,7 @@
-# to reference
+# `to` command reference
 
-Every `to` command and its behavior. Concepts: [to workflow](to-workflow.md).
+Commands, flags and checks of the `to` binary. To learn how to work with it, see
+[the `to` engine](to-workflow.md).
 
 ## Conventions
 
@@ -220,7 +221,7 @@ $ to cleanup list
 to/add-flag	cleanup-complete	identity=d7a6bb36	tasks/archive/2026-10-27-add-flag
 ```
 
-Details: [cleaning up terminal workflows](workflow-cleanup.md).
+Details: [cleaning up finished changes](workflow-cleanup.md).
 
 ## Source cleanliness
 
@@ -255,7 +256,7 @@ each source checkout, keyed by alias (`""` for the implicit config source).
 An unscoped task without a Git commit omits this field. Compare these IDs
 with the verification record before resuming delivery.
 
-## What to deliberately doesn't do
+## What `to` deliberately leaves out
 
 No automatic test execution, spec deltas, dependency graph, or automatic integration.
 Escalation is an explicit conversion (`to promote`), never a phase.

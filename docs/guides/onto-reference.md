@@ -1,7 +1,7 @@
-# onto reference
+# `onto` command reference
 
-Every `onto` command, flag, and gate. Concepts and a worked example:
-[onto workflow](onto-workflow.md).
+Commands, flags and checks of the `onto` binary. To learn how to work with it,
+see [the `onto` engine](onto-workflow.md).
 
 ## Conventions
 
@@ -240,7 +240,7 @@ $ onto complete-integration add-search --repo api --receipt squash-pr:https://gi
 
 ## `onto abandon <change>`
 
-Marks the change abandoned — the unsuccessful terminal state. The record stays
+Marks the change abandoned, the unsuccessful terminal state. The record stays
 in `changes/<change>/` and keeps reserving the name until
 [`onto cleanup`](#onto-cleanup) archives it:
 
@@ -273,7 +273,7 @@ preserved under `.workflow/snapshots/` of the new change.
   matching `## Task N.M` contract with concrete `Owner:`, `Repo:`, absolute
   `Cwd:`, `Files:`, `Do:`, and `Verify:` fields (`Do:` becomes `Change:`;
   `Final Verify:` is carried or taken from the last task). Otherwise restarts
-  at `plan` with a stub — no invented detail.
+  at `plan` with a stub and no invented detail.
 - `DEFERRED TO CLOSE:` tasks transfer unchecked.
 - Closed, abandoned, or archived changes are refused, as are changes with
   registered worktree bindings.
@@ -326,7 +326,7 @@ SHA-256 and 1-based inclusive line ranges of at most 8 KiB each. An oversized
 line must be split into readable sections. Use the same ranges for every lens.
 
 The check uses the workflow records root, including when it is separate from
-the source. It neither grants access nor tests harness permissions. Confirm
+the source. It neither grants access nor tests assistant permissions. Confirm
 that each worker consumed the evidence. If the records cannot be shared,
 supply the permitted evidence inline. Preserve any finalized report.
 
@@ -338,13 +338,13 @@ onto evidence record <change> --task N --scenario <Scenario-ID> --exec <name>
 ```
 
 Appends one claim to `.onto/evidence.json`: the command is named and hashed,
-the output file hashed — never stored — and the claim is anchored to the
+the output file hashed and never stored, and the claim is anchored to the
 checkout's current commit. **onto never runs the command**; run it yourself
 (so your permission rules apply), finalize `verification.md`, then record.
 
 - `--task` is the numeric trace ID from `[trace #N]`.
-- `--scenario` must be declared exactly once: in a delta spec, or — when the
-  change has no delta files — on its own line in `tasks.md` or
+- `--scenario` must be declared exactly once: in a delta spec, or (when the
+  change has no delta files) on its own line in `tasks.md` or
   `verification.md`. Unknown or duplicate IDs are rejected.
 - `--artifact` defaults to `verification.md`, whose hash makes a claim stale
   if the report later changes.
@@ -509,7 +509,7 @@ onto/spike-x	cleanup-complete	identity=13a7e345	changes/archive/2026-10-27-spike
 ```
 
 Statuses, blockers, receipts, and retrying:
-[cleaning up terminal workflows](workflow-cleanup.md).
+[cleaning up finished changes](workflow-cleanup.md).
 
 ## Source cleanliness
 

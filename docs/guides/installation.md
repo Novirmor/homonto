@@ -10,8 +10,8 @@ contains `homonto.toml`, [join the existing project](#join-an-existing-project).
 |---|---|
 | Standalone commands, `/no`, planning or PR review with `h` | `homonto` |
 | `/to` for resumable tasks | [`homonto`, `to`](#homonto-and-to) |
-| `/onto` for reviewed proposals and verification records | `homonto`, `onto` |
-| Both engines or the [engine comparison tutorial](compare-engines.md) | `homonto`, `to`, `onto` |
+| `/onto` for changes others can audit | `homonto`, `onto` |
+| Both `to` and `onto`, or [the tutorial that uses them](compare-engines.md) | `homonto`, `to`, `onto` |
 
 For `/h-resolve-ticket`, include the binary your chosen engine needs.
 Install the same release of each binary.
@@ -142,7 +142,7 @@ Check that both report the same release, then [configure `to`](../../README.md#q
 ### Pin a version
 
 mise versions drop the tag's leading `v`. Pin all binaries to the same
-release — a workflow binary and the homonto that installed its skills should
+release. The `to` or `onto` binary and the `homonto` that installed its skills should
 match (`onto doctor` and `to doctor` report skew). For all three binaries,
 keep the [three aliases](#homonto-onto-and-to-together) and replace `[tools]`:
 
@@ -193,7 +193,7 @@ run `homonto update` (or `homonto apply`). Read the release's
 
 Commit the project `mise.toml` with pinned versions so CI and every developer
 use the same binaries. On a fresh checkout, `.homonto/` is missing. Follow the
-[CI drift check](examples.md#20-ci-drift-check) to rebuild the local catalog
+[CI drift check](examples.md#check-a-fresh-clone-in-ci) to rebuild the local catalog
 and compare the resulting files with Git.
 
 ## Interactive installer
@@ -210,9 +210,9 @@ bash "$installer"
 
 It asks:
 
-1. **Which release** — latest by default.
-2. **Which workflow binaries** — `onto`, `to`, both (default), or none.
-3. **Where to install** — `~/.local/bin` by default.
+1. **Which release:** Latest by default.
+2. **Which engine binaries**: `onto`, `to`, both (default), or none.
+3. **Where to install**: `~/.local/bin` by default.
 
 It downloads the archives, verifies each against the release `SHA256SUMS`
 (refusing on a mismatch), installs, and **prints** the `export PATH=…` line
@@ -221,12 +221,12 @@ for you to add. It never edits your shell profile.
 Then it offers to run `homonto init` in the current directory. Only if you
 confirm, and only for a newly created `homonto.toml`, it also asks:
 
-- which lifecycle engines to configure (`onto`, `to`, both or neither);
+- which of those engines to configure (`onto`, `to`, both or neither);
 - whether to add `/no` for implementation and review without records, and
   `h` for project tickets and GitHub PRs;
-- for the selected packages, which harnesses to use: OpenCode (default),
+- for the selected packages, which assistants to use: OpenCode (default),
   Claude Code, experimental Antigravity, or a combination;
-- where workflow records live (`[workflow] root`, default `docs`) and whether
+- where engines keep their records (`[workflow] root`, default `docs`) and whether
   to declare a scratch directory (`[tmp]`);
 - if you selected OpenCode, one `provider/model` for `[settings.opencode]`
   and every installed OpenCode agent. Claude Code and Antigravity inherit
@@ -237,22 +237,22 @@ confirm, and only for a newly created `homonto.toml`, it also asks:
 > apply, so it affects every project. Review the generated file before
 > `homonto apply`.
 
-For a minimal setup, select `none` for both binaries and lifecycle engines,
-then enable [only `/no`](examples.md#8-just-no) or
+For a minimal setup, select `none` for both the binaries and the engines,
+then enable [only `/no`](examples.md#reviewed-edits-with-no) or
 [only `h`](h-workflow.md#install). Review `homonto.toml`, run `homonto plan`,
-then `homonto apply`. Configure your own MCP servers in the harness.
+then `homonto apply`. Configure your own MCP servers in the assistant.
 
 An existing `homonto.toml` is never modified. Prompts use
 [gum](https://github.com/charmbracelet/gum) when installed, then `dialog`,
 then plain text. With no stdin every answer takes its default (latest
-release, both workflow binaries, `~/.local/bin`, no init):
+release, both engine binaries, `~/.local/bin`, no init):
 
 ```sh
 bash "$installer" </dev/null
 ```
 
 If you pipe answers to the guided setup, include the `/no` confirmation
-before the `h` confirmation and the harness selection before the records
+before the `h` confirmation and the assistant selection before the records
 directory when you enable any package.
 
 ## Release archives
@@ -348,7 +348,7 @@ instead: `go build -o ./bin/homonto .`.
 
    | If you use… | What to check |
    |---|---|
-   | `h` | Keep `[workflows.h]`. Update [four renamed commands](h-workflow.md#upgrading-from-v038x) in shortcuts and project instructions. |
+   | `h` | Keep `[workflows.h]`. Update the [four renamed commands](#renamed-h-commands) in shortcuts and project instructions. |
    | OpenCode plugins | [Convert entries with options](opencode.md#other-plugins) before moving to `plugins`. |
    | A custom agent that publishes GitHub drafts | Hand publication to the coordinator. Workers can prepare drafts for review. |
    | Claude Code | [Enable Claude Code](claude-code.md#turn-it-on) if desired. Existing configs still default to OpenCode. |
@@ -364,8 +364,23 @@ instead: `go build -o ./bin/homonto .`.
 
    Review the first plan before confirming. For `h`, removal of the old
    command names is expected. The second plan should report no changes.
-   Reload the harness. If it still shows old commands, see
+   Reload the assistant. If it still shows old commands, see
    [Planning and tickets](troubleshooting.md#planning-and-tickets).
+
+### Renamed `h` commands
+
+The old names have no aliases.
+
+| Before v0.39.0 | Now |
+|---|---|
+| `/h-spike-issue` | `/h-spike-ticket` |
+| `/h-resolve-issue` | `/h-resolve-ticket` |
+| `/h-continue-pr` | `/h-address-feedback` |
+| `/h-continue-batch` | `/h-address-feedback-batch` |
+
+Since v0.41.0 the `h-spike` agent is also called `h-analyst`. Rename each
+`[subagents.h-spike.<tool>]` table to `[subagents.h-analyst.<tool>]` and keep
+its settings.
 
 ## Verify
 
@@ -397,7 +412,7 @@ to completion fish      > ~/.config/fish/completions/to.fish
 ## Uninstall
 
 1. Remove projected content from a workspace: delete the packages and
-   resources from `homonto.toml` and run `homonto apply` — homonto prunes what
+   resources from `homonto.toml` and run `homonto apply`. homonto prunes what
    it installed. Delete `.homonto/` afterwards if you no longer need state.
 2. Remove the binaries: `mise uninstall homonto onto to` (alias setup) and
    delete their entries from `mise.toml`, or delete the files from the

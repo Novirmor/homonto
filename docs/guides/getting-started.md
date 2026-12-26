@@ -79,7 +79,7 @@ Look for `source=builtin:handoff` and a `dst:` path ending in
 `.opencode/command/handoff.md`.
 
 **Optional:** Start OpenCode in `homonto-demo`. Ask it to describe the
-files you just created, then type `/handoff` in the session. Look for a
+files you created, then type `/handoff` in the session. Look for a
 summary of what you did and what to do next. In this example you get the
 handoff in the conversation.
 
@@ -102,6 +102,7 @@ to date.` You can now delete the test repository.
 
 ## Next steps
 
-- [Compare two ways to track a change](compare-engines.md) in a terminal.
-- [Set up a workflow in your own repository](../../README.md#quick-start).
+- Learn [how homonto fits together](concepts.md): engines, `h` and experts.
+- [Choose an engine](workflows.md) for your own repository.
+- [Try `to` and `onto` in a terminal](compare-engines.md), without a model.
 - [Fix install or apply problems](troubleshooting.md).

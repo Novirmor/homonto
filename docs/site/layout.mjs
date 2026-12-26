@@ -7,28 +7,32 @@ export const url = page => page === 'README' ? 'index.html' : `${page}.html`
 export const nav = [
   {name: 'Start here', items: [
     ['README', 'Overview', 'compass'], ['installation', 'Installation', 'download'],
-    ['getting-started', 'First command', 'square-terminal'], ['compare-engines', 'Compare engines', 'git-branch'],
-    ['glossary', 'Glossary', 'book-a'], ['troubleshooting', 'Troubleshooting', 'life-buoy'],
+    ['getting-started', 'First command', 'square-terminal'], ['concepts', 'How it fits together', 'layers'],
   ]},
   {name: 'Coding assistants', items: [
     ['opencode', 'OpenCode'], ['claude-code', 'Claude Code'], ['antigravity', 'Antigravity'],
   ]},
-  {name: 'Workflows', items: [
-    ['workflows', 'Choosing a workflow'], ['to-workflow', 'to', null, 'Resumable tasks'],
-    ['onto-workflow', 'onto', null, 'Verified changes'], ['no-workflow', 'no', null, 'Direct edits'],
-    ['h-workflow', 'h', null, 'Tickets and PRs'], ['experts', 'Domain experts'],
-    ['workspaces', 'Workspaces'], ['workflow-cleanup', 'Cleanup'],
+  {name: 'Engines: change code', items: [
+    ['workflows', 'Choose an engine'], ['no-workflow', 'no', null, 'Reviewed edit'],
+    ['to-workflow', 'to', null, 'Resumable plan'], ['onto-workflow', 'onto', null, 'Auditable record'],
+    ['compare-engines', 'Tutorial: to and onto'], ['engine-rules', 'How engines run a task'],
+    ['principles', 'Design principles'],
   ]},
-  {name: 'Configuration', items: [
-    ['examples', 'Examples'], ['configuration', 'homonto.toml'], ['catalog', 'Catalog'],
-    ['subagents', 'Agents and permissions'], ['project-context', 'Project context'],
+  {name: 'Plan, review and advise', items: [
+    ['h-workflow', 'h', null, 'Tickets and PRs'], ['experts', 'Domain experts'],
+    ['project-context', 'Project context'],
+  ]},
+  {name: 'Configure', items: [
+    ['examples', 'Examples'], ['subagents', 'Models and permissions'], ['workspaces', 'Several repositories'],
     ['secrets', 'Secrets'], ['remote-sources', 'Remote sources'],
   ]},
-  {name: 'CLI reference', items: [
-    ['cli-reference', 'homonto'], ['to-reference', 'to'], ['onto-reference', 'onto'],
+  {name: 'Maintain', items: [
+    ['troubleshooting', 'Troubleshooting'], ['projection-and-state', 'Files, drift and undo'],
+    ['workflow-cleanup', 'Clean up changes'],
   ]},
-  {name: 'How it works', items: [
-    ['concepts', 'Concepts'], ['projection-and-state', 'Projection and state'], ['principles', 'Principles'],
+  {name: 'Reference', items: [
+    ['configuration', 'homonto.toml'], ['cli-reference', 'homonto CLI'], ['to-reference', 'to CLI'],
+    ['onto-reference', 'onto CLI'], ['catalog', 'Catalog'], ['glossary', 'Glossary'],
   ]},
 ]
 
@@ -38,25 +42,25 @@ function icon(name) {
 }
 
 const flows = [
-  ['to', 'Resumable tasks', 'Add a --json flag to the list command. Keep the default output unchanged.',
-    'Keep a plan and verification results in docs/tasks/ so you can pick up the work in another session.'],
-  ['onto', 'Verified changes', 'Switch to cursor pagination. Verify that no notes are skipped between pages.',
-    'Review a proposal and design, verify individual scenarios and record how the change was integrated.'],
-  ['no', 'Direct edits', 'Fix the typo in the CLI help text and review the diff.',
-    'Make a focused change with an implementer and reviewer, without creating a task directory.'],
+  ['no', 'Reviewed edit', 'Fix the typo in the CLI help text and review the diff.',
+    'Engine. One agent makes the change and another reviews it. The commit is the only record.'],
+  ['to', 'Resumable plan', 'Add a --json flag to the list command. Keep the default output unchanged.',
+    'Engine. Keeps a plan and test results in docs/tasks/ so you can pick up the work in another session.'],
+  ['onto', 'Auditable record', 'Switch to cursor pagination. Verify that no notes are skipped between pages.',
+    'Engine. Records the proposal, design, test evidence and integration of a change for others to check.'],
   ['h', 'Tickets and PRs', 'How should search work when a note contains more than one language?',
-    'Explore a decision before coding. Use the h commands to turn a design into tickets or review a GitHub pull request.'],
+    'Not an engine. Commands to discuss a design, write tickets, find a root cause or review a GitHub pull request.'],
 ]
 
 function overview(assets) {
   return `<section class="intro">
     <div><h1>homonto docs</h1>
-    <p>Set up coding agents, choose a workflow and track changes across OpenCode, Claude Code and Antigravity.</p>
+    <p>Set up AI coding agents in OpenCode, Claude Code and Antigravity from one config file. Choose an engine to change code, and add commands for planning, tickets and pull requests.</p>
     <div class="actions"><a class="primary" href="getting-started.html">Get started ${icon('arrow-right')}</a>
     <a href="installation.html">${icon('download')} Install CLI</a></div></div>
     <img src="${assets}stack.svg" alt="" width="420" height="300"></section>
-    <section class="picker"><h2>Choose a workflow</h2>
-    <div class="flows"><div class="choices" aria-label="Workflow examples" role="group">
+    <section class="picker"><h2>What do you want to do?</h2>
+    <div class="flows"><div class="choices" aria-label="Example requests" role="group">
       ${flows.map(([key, name], i) => `<button aria-pressed="${!i}" aria-controls="flow-${key}"><code>/${key === 'h' ? 'h-*' : key}</code>${name}${icon('chevron-right')}</button>`).join('')}
     </div><div class="preview">
     ${flows.map(([key, , prompt, desc], i) => `<section id="flow-${key}" ${i ? 'hidden' : ''}>

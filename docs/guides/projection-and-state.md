@@ -1,4 +1,4 @@
-# Projection and state
+# Files, drift and undo
 
 How `plan` and `apply` turn `homonto.toml` into files, and how homonto keeps
 track of what it wrote.
@@ -9,13 +9,13 @@ track of what it wrote.
 homonto.toml ─▶ desired state ─▶ adapter: Read ─▶ Plan (diff) ─▶ confirm ─▶ resolve secrets ─▶ Apply ─▶ state
 ```
 
-1. **Load** — parse and validate the whole config; any error stops here.
-2. **Read** — each adapter reads its harness's current files.
-3. **Plan** — compute `+` create, `~` update, `-` delete, `>` release.
-4. **Confirm** — `[y/N]` unless `--yes`.
-5. **Resolve** — every `${…}` secret, before any write. One failure aborts.
-6. **Apply** — write each file atomically (temp file + rename).
-7. **Record** — save state.
+1. **Load:** Parse and validate the whole config; any error stops here.
+2. **Read:** Each adapter reads its assistant's current files.
+3. **Plan:** Compute `+` create, `~` update, `-` delete, `>` release.
+4. **Confirm:** `[y/N]` unless `--yes`.
+5. **Resolve:** Every `${…}` secret, before any write. One failure aborts.
+6. **Apply:** Write each file atomically (temp file + rename).
+7. **Record:** Save state.
 
 One apply lock covers the whole plan, including every declared repository.
 
@@ -25,7 +25,7 @@ The table below lists **OpenCode 2** paths. For other assistants:
 
 - [Claude Code](claude-code.md#what-apply-writes) uses `.claude/` and
   `~/.claude/`, with project hooks in `.claude/settings.json` and the
-  workflow server in `.mcp.json`.
+  homonto MCP server in `.mcp.json`.
 - [Antigravity](antigravity.md#what-gets-projected) uses `.agents/skills/`
   and the project plugin under `.agents/plugins/homonto/`.
 
@@ -37,7 +37,7 @@ The table below lists **OpenCode 2** paths. For other assistants:
 | Skill | `.opencode/skills/<name>` → link | `~/.config/opencode/skills/<name>` |
 | Command | `.opencode/command/<name>.md` → link | `~/.config/opencode/command/<name>.md` |
 | Agent | `.opencode/agent/<name>.md` → link or copy | `~/.config/opencode/agent/<name>.md` |
-| Workflow plugin | `.opencode/plugins/homonto-workflow-context` → link | — |
+| Runtime plugin | `.opencode/plugins/homonto-workflow-context` → link | — |
 | Catalog content | `.homonto/catalog/` | — |
 | State | `.homonto/state.json` (+ `state.<alias>.json` per declared repo) | — |
 
@@ -53,7 +53,7 @@ appear here. On upgrade, entries an earlier release projected show once as
 homonto writes **only keys it manages**:
 
 - your MCP servers, hand-added settings, and plugins survive every apply;
-- a file is rewritten only when a managed key inside it changes — a
+- a file is rewritten only when a managed key inside it changes; a
   skills-only apply leaves `opencode.jsonc` byte-for-byte untouched;
 - an unparseable file makes that adapter stop and report; homonto never
   overwrites what it can't read.
@@ -78,7 +78,7 @@ normal confirm step.
 ## State
 
 `.homonto/state.json` records, per resource, the unresolved desired value and
-a sha256 hash of what was written — never a secret value. It also records:
+a sha256 hash of what was written, never a secret value. It also records:
 
 - the binary, catalog, and package versions behind each apply (used by
   `homonto update` and by `onto doctor`/`to doctor` skew checks);
@@ -113,7 +113,7 @@ Declared-repository findings are labelled `opencode@<alias>`.
 ## Adoption
 
 If a declared resource already exists on disk **exactly** as homonto would
-write it — a setting you added by hand — apply records it in state
+write it, such as a setting you added by hand, apply records it in state
 without writing:
 
 ```text
@@ -127,7 +127,7 @@ re-applied so the resolved value is checked.
 ## Pruning
 
 Remove a resource from `homonto.toml` and the next apply removes it from
-the selected harness. Only resources recorded in state are pruned. An
+the selected assistant. Only resources recorded in state are pruned. An
 adopted resource is managed, so removing its declaration prunes it.
 Claude Code's project permissions and hooks are tracked by value;
 [pre-existing matching entries stay](claude-code.md#what-apply-writes).
@@ -169,5 +169,5 @@ $ homonto update
 
 Re-materializes the catalog embedded in the running binary and re-projects
 it, printing the version transition, through the same plan → confirm → apply
-flow. It does not download binaries — install those first (see
+flow. It does not download binaries; install those first (see
 [installation](installation.md#upgrade)).

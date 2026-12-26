@@ -383,29 +383,38 @@ type ProjectionContext struct {
 	adapter.ProjectionContext
 }
 
-// RenderContexts returns generic's coordinator render context when needed.
+// RenderContexts renders agents for the generic harness: installed aliases,
+// model overrides, and workspace directory rules.
 func (p ProjectionContext) RenderContexts(targets map[string]map[string]bool) (map[string]agentfm.RenderContext, error) {
-	if !targets[Tool]["homonto"] {
+	if p.Cfg == nil {
 		return nil, nil
 	}
-	b := BindingFor(p.Cfg)
-	coord := b.Coordinator
-	if coord == "" {
-		coord = "homonto"
-	}
-	ctx := agentfm.RenderContext{
-		Names: map[string]string{"homonto": coord},
-	}
-	if p.Cfg != nil {
-		if entries, err := p.Cfg.ExpandedSubagentEntriesForTool(Tool); err == nil {
-			for _, e := range entries {
-				if name, ok := config.SubagentCatalogName(e.Resource.Source); ok && e.Repo == "" {
-					ctx.Names[name] = e.Name
-				}
+	names := map[string]string{}
+	installed := map[string]bool{}
+	if entries, err := p.Cfg.ExpandedSubagentEntriesForTool(Tool); err == nil {
+		for _, e := range entries {
+			if source, ok := config.SubagentCatalogName(e.Resource.Source); ok {
+				names[source] = e.Name
+				installed[source] = true
 			}
 		}
 	}
-	return map[string]agentfm.RenderContext{Tool: ctx}, nil
+	overrides := map[string]agentfm.ModelSpec{}
+	for name, r := range p.Cfg.SubagentOverridesFor(Tool, installed) {
+		overrides[name] = agentfm.ModelSpec{Model: r.Model, Variant: r.Variant, Effort: r.Effort, Steps: r.Steps, BashAllowAdd: r.BashAllowAdd}
+	}
+	scope, err := baseadapter.ScopeFor(p.ProjectionContext, Tool)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]agentfm.RenderContext{Tool: {
+		Names:                          names,
+		Overrides:                      overrides,
+		ShellProxy:                     p.Cfg.ResolvedTooling().ShellProxy,
+		ExternalDirectoriesByAgent:     scope.AllowByAgent,
+		ExternalDirectoryDeniesByAgent: scope.DenyByAgent,
+		Targets:                        targets[Tool],
+	}}, nil
 }
 
 // ConfigDiagnostics reports generic harness config notes.

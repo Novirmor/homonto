@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 )
@@ -127,79 +129,149 @@ func GenericPolicyOf(content []byte) (GenericPolicy, bool, error) {
 	return GenericPolicy{}, false, nil
 }
 
-// Evaluate judges one generic harness tool call against the policy.
+// Generic harness tool names, lower-cased, mapped to capability classes.
+var (
+	genericShellTools    = []string{"bash", "run_command", "shell", "exec", "exec_command", "execute_command", "powershell"}
+	genericEditTools     = []string{"write", "edit", "write_file", "edit_file", "multiedit", "multi_edit", "notebookedit", "notebook_edit", "apply_patch", "patch"}
+	genericReadTools     = []string{"read", "read_file"}
+	genericSearchTools   = []string{"grep", "glob", "ls", "list", "find"}
+	genericNetworkTools  = []string{"websearch", "web_search", "webfetch", "web_fetch", "search_web", "fetch"}
+	genericQuestionTools = []string{"question", "askuserquestion", "ask_question"}
+	genericSpawnTools    = []string{"task", "agent", "invoke_subagent", "subagent", "spawn_agent"}
+	// genericNeutralTools touch no file, process or network.
+	genericNeutralTools = []string{"todo", "todowrite", "todo_write", "todoread", "todo_read", "update_plan", "skill", "send_message"}
+
+	genericPathKeys  = []string{"path", "file_path", "filePath", "Path", "TargetFile", "notebook_path", "notebookPath"}
+	genericPatchFile = regexp.MustCompile(`(?m)^\*\*\* (?:(?:Add|Update|Delete) File|Move to): (.+?)\s*$`)
+)
+
+// Evaluate judges one generic harness tool call against the policy. Tool names
+// match case-insensitively. A worker may use only tools homonto can classify:
+// an unknown one could edit, execute or dispatch without being checked.
 func (p GenericPolicy) Evaluate(tool string, args map[string]any, cwd, root string) Decision {
-	str := func(keys ...string) string {
-		for _, k := range keys {
-			if v, ok := args[k].(string); ok && v != "" {
-				return v
-			}
+	name := strings.ToLower(tool)
+	is := func(class []string) bool { return slices.Contains(class, name) }
+	switch {
+	case strings.HasPrefix(name, "homonto_"), strings.HasPrefix(name, "mcp__homonto__"), strings.HasPrefix(name, "mcp_homonto_"):
+		if !p.Coordinator {
+			return Decision{"deny", "only the homonto coordinator may call homonto runtime tools"}
 		}
-		return ""
-	}
-	switch tool {
-	case "bash", "Bash", "run_command", "shell":
+		return Decision{}
+	case is(genericShellTools):
 		if p.NoBash {
 			return Decision{"deny", "homonto policy denies shell execution for this agent"}
 		}
 		if len(p.Bash) == 0 {
 			return Decision{}
 		}
-		cmd := str("command", "cmd", "CommandLine")
+		cmd := firstString(args, "command", "cmd", "CommandLine")
 		if cmd == "" {
 			return Decision{"ask", "command is missing"}
 		}
 		return evalGenericBash(p.Bash, cmd)
-	case "write", "edit", "Write", "Edit", "write_file", "edit_file":
+	case is(genericEditTools):
 		if p.ReadOnly {
 			return Decision{"deny", "homonto policy denies edits for this read-only agent"}
 		}
-		path := str("path", "file_path", "Path", "TargetFile")
-		if d := evalDeny(p.EditDeny, path, cwd, root); d.Action != "" {
-			return d
+		return p.evalPaths(genericEditPaths(args), true, cwd, root)
+	case is(genericReadTools):
+		return p.evalPaths(genericPaths(args), false, cwd, root)
+	case is(genericSearchTools):
+		paths := genericPaths(args)
+		base := "."
+		if len(paths) > 0 {
+			base = paths[0]
+		} else {
+			paths = []string{base}
 		}
-		if p.Scoped {
-			return evalScope(p.External, path, cwd, root)
+		// A file pattern can itself leave the search directory. Grep's
+		// pattern is a regular expression, not a path.
+		if name != "grep" {
+			if pattern := firstString(args, "pattern", "glob"); pattern != "" {
+				if i := strings.IndexAny(pattern, "*?[{"); i >= 0 {
+					pattern = pattern[:i]
+				}
+				if !filepath.IsAbs(pattern) && !strings.HasPrefix(pattern, "~") {
+					pattern = filepath.Join(base, pattern)
+				}
+				paths = append(paths, pattern)
+			}
 		}
-		return Decision{}
-	case "read", "Read", "read_file", "grep", "Grep", "glob", "Glob", "ls", "find":
-		path := str("path", "file_path", "Path")
-		if path == "" {
-			return Decision{}
-		}
-		if d := evalDeny(p.ExternalDeny, path, cwd, root); d.Action != "" {
-			return d
-		}
-		if p.Scoped {
-			return evalScope(p.External, path, cwd, root)
-		}
-		return Decision{}
-	case "websearch", "WebSearch", "WebFetch", "search_web", "fetch":
+		return p.evalPaths(paths, false, cwd, root)
+	case is(genericNetworkTools):
 		if p.NoNetwork {
 			return Decision{"deny", "homonto policy denies network tools for this agent"}
 		}
 		return Decision{}
-	case "question", "AskUserQuestion", "ask_question":
+	case is(genericQuestionTools):
 		if p.NoDialogs {
 			return Decision{"deny", "homonto policy denies user dialogs for this agent"}
 		}
 		return Decision{}
-	case "task", "Agent", "invoke_subagent", "subagent":
-		if p.NoSpawn {
-			return Decision{"deny", "homonto policy denies subagent dispatch for this agent"}
-		}
-		if p.Spawn == nil {
-			return Decision{}
-		}
-		target := str("agent", "subagent_type", "TypeName", "name")
-		if target == "" || !slices.Contains(*p.Spawn, target) {
-			return Decision{"deny", fmt.Sprintf("homonto policy denies dispatching %q (allowed: %s)", target, strings.Join(*p.Spawn, ", "))}
-		}
+	case is(genericSpawnTools):
+		return p.evalSpawn(args)
+	case is(genericNeutralTools), p.Coordinator:
 		return Decision{}
 	}
-	if strings.HasPrefix(tool, "homonto_") || strings.HasPrefix(tool, "mcp__homonto__") {
-		if !p.Coordinator {
-			return Decision{"deny", "only the homonto coordinator may call homonto runtime tools"}
+	return Decision{"deny", fmt.Sprintf("homonto policy: tool %q is not available to workers", tool)}
+}
+
+func firstString(args map[string]any, keys ...string) string {
+	for _, k := range keys {
+		if v, ok := args[k].(string); ok && v != "" {
+			return v
+		}
+	}
+	return ""
+}
+
+// genericPaths returns every path argument, not just the first: a call naming
+// two different paths must not pass on the harmless one.
+func genericPaths(args map[string]any) []string {
+	var out []string
+	for _, k := range genericPathKeys {
+		if v, ok := args[k].(string); ok && v != "" {
+			out = append(out, v)
+		}
+	}
+	return out
+}
+
+func genericEditPaths(args map[string]any) []string {
+	out := genericPaths(args)
+	if edits, ok := args["edits"].([]any); ok {
+		for _, raw := range edits {
+			edit, _ := raw.(map[string]any)
+			out = append(out, genericPaths(edit)...)
+		}
+	}
+	for _, k := range []string{"patch", "patchText", "input"} {
+		text, _ := args[k].(string)
+		for _, m := range genericPatchFile.FindAllStringSubmatch(text, -1) {
+			out = append(out, m[1])
+		}
+	}
+	return out
+}
+
+func (p GenericPolicy) evalSpawn(args map[string]any) Decision {
+	if p.NoSpawn || p.Spawn == nil {
+		return Decision{"deny", "homonto policy denies subagent dispatch for this agent"}
+	}
+	var specs []any
+	for _, k := range []string{"tasks", "chain", "Subagents"} {
+		batch, _ := args[k].([]any)
+		specs = append(specs, batch...)
+	}
+	targetKeys := []string{"agent", "subagent_type", "TypeName", "name"}
+	if len(specs) == 0 || firstString(args, targetKeys...) != "" {
+		specs = append(specs, args)
+	}
+	for _, raw := range specs {
+		spec, _ := raw.(map[string]any)
+		target := firstString(spec, targetKeys...)
+		if target == "" || !slices.Contains(*p.Spawn, target) {
+			return Decision{"deny", fmt.Sprintf("homonto policy denies dispatching %q (allowed: %s)", target, strings.Join(*p.Spawn, ", "))}
 		}
 	}
 	return Decision{}
@@ -222,53 +294,52 @@ func evalGenericBash(rules []PolicyRule, command string) Decision {
 	}
 }
 
-func evalDeny(deny []string, path, cwd, root string) Decision {
-	if path == "" || len(deny) == 0 {
-		return Decision{}
+// evalPaths applies the directory limits to each path, following symlinks so a
+// link inside the project cannot reach outside it.
+func (p GenericPolicy) evalPaths(paths []string, edit bool, cwd, root string) Decision {
+	if len(paths) == 0 {
+		return Decision{"deny", "homonto policy: missing file path"}
 	}
-	resolved := resolvePath(path, cwd, root)
-	for _, dir := range deny {
-		if pathWithin(resolved, dir) {
-			return Decision{"deny", "homonto policy denies access to " + filepath.ToSlash(dir)}
+	for _, path := range paths {
+		if d := p.evalPath(path, edit, cwd, root); d.Action != "" {
+			return d
 		}
 	}
 	return Decision{}
 }
 
-func evalScope(allow []string, path, cwd, root string) Decision {
-	if path == "" {
-		return Decision{}
-	}
-	resolved := resolvePath(path, cwd, root)
-	if root != "" && pathWithin(resolved, root) {
-		return Decision{}
-	}
-	for _, dir := range allow {
-		if pathWithin(resolved, dir) {
-			return Decision{}
+func (p GenericPolicy) evalPath(path string, edit bool, cwd, root string) Decision {
+	if path == "~" || strings.HasPrefix(path, "~/") {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return Decision{"deny", "homonto policy: cannot resolve the home directory"}
 		}
+		path = filepath.Join(home, path[1:])
 	}
-	return Decision{"deny", "homonto policy restricts access to declared project and external directories"}
-}
-
-func resolvePath(path, cwd, root string) string {
-	if filepath.IsAbs(path) {
-		return filepath.Clean(path)
+	if !filepath.IsAbs(path) {
+		if cwd == "" {
+			cwd = root
+		}
+		path = filepath.Join(cwd, path)
 	}
-	base := cwd
-	if base == "" {
-		base = root
+	path = filepath.Clean(path)
+	real := canonical(path)
+	in := func(dirs []string) bool {
+		return slices.ContainsFunc(dirs, func(d string) bool {
+			return within(d, path) || within(d, real) || within(canonical(d), real)
+		})
 	}
-	if base == "" {
-		return filepath.Clean(path)
+	if edit && in(p.EditDeny) {
+		return Decision{"deny", "homonto policy: this agent may not edit coordinator-owned workflow records"}
 	}
-	return filepath.Clean(filepath.Join(base, path))
-}
-
-func pathWithin(target, dir string) bool {
-	rel, err := filepath.Rel(filepath.Clean(dir), filepath.Clean(target))
-	if err != nil {
-		return false
+	if root != "" && within(canonical(filepath.Clean(root)), real) {
+		return Decision{}
 	}
-	return rel == "." || (rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)))
+	if in(p.ExternalDeny) {
+		return Decision{"deny", "homonto policy: this agent may not reach coordinator-owned workflow records outside the project"}
+	}
+	if p.Scoped && !slices.ContainsFunc(p.External, func(d string) bool { return within(canonical(d), real) }) {
+		return Decision{"deny", "homonto policy restricts access to declared project and external directories"}
+	}
+	return Decision{}
 }

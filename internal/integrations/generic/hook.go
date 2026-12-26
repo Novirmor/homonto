@@ -28,9 +28,11 @@ Workflow context is re-added when it changes; call ` + "`homonto_status`" + ` fo
 type HookInput struct {
 	Event       string          `json:"event"`
 	HookEvent   string          `json:"hookEventName"`
+	HookEventSC string          `json:"hook_event_name"`
 	SessionID   string          `json:"session_id"`
 	SessionIDCC string          `json:"sessionId"`
 	AgentID     string          `json:"agent_id"`
+	AgentIDCC   string          `json:"agentId"`
 	AgentType   string          `json:"agent_type"`
 	AgentCamel  string          `json:"agentType"`
 	ToolName    string          `json:"tool_name"`
@@ -47,7 +49,17 @@ func (h HookInput) event() string {
 	if h.Event != "" {
 		return h.Event
 	}
-	return h.HookEvent
+	if h.HookEvent != "" {
+		return h.HookEvent
+	}
+	return h.HookEventSC
+}
+
+func (h HookInput) agentID() string {
+	if h.AgentID != "" {
+		return h.AgentID
+	}
+	return h.AgentIDCC
 }
 
 func (h HookInput) session() string {
@@ -110,67 +122,103 @@ func agentPolicy(dirs []string, agent string) (agentfm.GenericPolicy, bool, erro
 	return agentfm.GenericPolicy{}, false, nil
 }
 
+// runtimeTool strips the MCP server prefix a harness may add to homonto's own
+// tools; ok reports whether the call is one of them.
+func runtimeTool(tool string) (name string, ok bool) {
+	for _, prefix := range []string{"mcp__homonto__", "mcp_homonto_"} {
+		if rest, found := strings.CutPrefix(tool, prefix); found {
+			return rest, true
+		}
+	}
+	return tool, strings.HasPrefix(tool, "homonto_")
+}
+
+// checkPolicy judges a tool call by its agent's policy. A worker whose role or
+// policy cannot be established never gets more than read access. A call with no
+// agent identity at all is the main session's.
+func checkPolicy(hi HookInput, deps HookDeps, root, tool string, args map[string]any) agentfm.Decision {
+	agent := hi.agent()
+	worker := hi.agentID() != "" || (agent != "" && agent != deps.Coordinator)
+	deny := func(reason string) agentfm.Decision { return agentfm.Decision{Action: "deny", Reason: reason} }
+	switch {
+	case agent == "" && !worker:
+		return agentfm.Decision{}
+	case agent == "":
+		return agentfm.GenericPolicy{
+			ReadOnly: true, Scoped: true, NoBash: true, NoNetwork: true, NoDialogs: true, NoSpawn: true,
+		}.Evaluate(tool, args, hi.Cwd, root)
+	case worker && agent == deps.Coordinator:
+		return deny("worker cannot act as coordinator")
+	}
+	p, ok, err := agentPolicy(deps.AgentDirs, agent)
+	if err != nil || !ok || p.Coordinator == worker {
+		return deny("[policy_unavailable] missing or inconsistent agent policy; re-run homonto apply")
+	}
+	return p.Evaluate(tool, args, hi.Cwd, root)
+}
+
 // RunHook reads one hook event from in and writes a JSON decision/context reply
 // to out.
 func RunHook(in io.Reader, out io.Writer, configPath string, deps HookDeps) error {
+	deny := func(reason string) error {
+		return writeJSON(out, map[string]any{"decision": "deny", "reason": reason})
+	}
 	raw, err := io.ReadAll(io.LimitReader(in, maxHookInput+1))
 	if err != nil {
 		return err
 	}
 	if len(raw) > maxHookInput {
-		return writeJSON(out, map[string]any{"decision": "deny", "reason": "homonto hook input exceeds size limit"})
+		return deny("homonto hook input exceeds size limit")
 	}
 	var hi HookInput
 	if err := json.Unmarshal(raw, &hi); err != nil {
-		return writeJSON(out, map[string]any{"decision": "deny", "reason": "invalid homonto hook input"})
+		return deny("invalid homonto hook input")
 	}
 
 	evName := hi.event()
-	agent := hi.agent()
-	tool := hi.tool()
-	var args map[string]any
-	if len(hi.rawInput()) > 0 {
-		_ = json.Unmarshal(hi.rawInput(), &args)
+	tool, runtimeCall := runtimeTool(hi.tool())
+	toolInput := hi.rawInput()
+	var policy agentfm.Decision
+	switch evName {
+	case "PreToolUse":
+		args := map[string]any{}
+		if len(toolInput) > 0 {
+			if err := json.Unmarshal(toolInput, &args); err != nil {
+				return deny("invalid tool input")
+			}
+		} else {
+			toolInput = json.RawMessage("{}")
+		}
+		if tool == "" {
+			return deny("missing tool name")
+		}
+		if policy = checkPolicy(hi, deps, filepath.Dir(configPath), tool, args); policy.Action == "deny" {
+			return deny(policy.Reason)
+		}
+	case "SessionStart", "PreInvocation", "PostToolUse", "Stop":
+	default:
+		// A tool call under an event name homonto does not know would
+		// otherwise pass unchecked.
+		if tool != "" {
+			return deny("unrecognized hook event for a tool call")
+		}
+		return nil
 	}
 
-	if evName == "PreToolUse" {
-		if (strings.HasPrefix(tool, "homonto_") || strings.HasPrefix(tool, "mcp__homonto__")) &&
-			deps.Coordinator != "" && agent != "" && agent != deps.Coordinator {
-			return writeJSON(out, map[string]any{
-				"decision": "deny",
-				"reason":   "only the homonto coordinator may call homonto runtime tools",
-			})
-		}
-		if agent != "" {
-			policy, ok, err := agentPolicy(deps.AgentDirs, agent)
-			if err != nil {
-				return writeJSON(out, map[string]any{
-					"decision": "deny",
-					"reason":   "homonto policy unreadable: " + err.Error(),
-				})
-			}
-			if ok {
-				d := policy.Evaluate(tool, args, hi.Cwd, filepath.Dir(configPath))
-				if d.Action == "deny" || d.Action == "ask" {
-					return writeJSON(out, map[string]any{
-						"decision": d.Action,
-						"reason":   d.Reason,
-					})
-				}
-			}
-		}
+	agentID := hi.agentID()
+	if agentID == "" && hi.agent() != "" && hi.agent() != deps.Coordinator {
+		agentID = hi.agent()
 	}
-
 	var reply hostruntime.HookReply
-	if deps.Relay != nil && (evName == "SessionStart" || evName == "PreInvocation" || evName == "Stop" || evName == "PreToolUse" || evName == "PostToolUse") {
+	if deps.Relay != nil {
 		r, err := deps.Relay(configPath, hostruntime.HookEvent{
 			Event:     evName,
 			SessionID: hi.session(),
-			AgentID:   hi.AgentID,
-			AgentType: agent,
+			AgentID:   agentID,
+			AgentType: hi.agent(),
 			ToolName:  tool,
 			ToolUseID: hi.toolUseID(),
-			ToolInput: hi.rawInput(),
+			ToolInput: toolInput,
 			Response:  hi.ToolResp,
 		})
 		if err == nil {
@@ -179,10 +227,25 @@ func RunHook(in io.Reader, out io.Writer, configPath string, deps HookDeps) erro
 	}
 
 	if reply.Deny != "" {
+		return deny(reply.Deny)
+	}
+	if evName == "PreToolUse" && runtimeCall {
+		// The MCP server serves every session of this config, so each call
+		// must carry the one-time token that binds it to its session.
+		if reply.CallToken == "" {
+			return deny("homonto runtime unavailable; cannot bind this call to its session")
+		}
+		decision := "allow"
+		if strings.HasSuffix(tool, "_publish") {
+			decision = "ask"
+		}
 		return writeJSON(out, map[string]any{
-			"decision": "deny",
-			"reason":   reply.Deny,
+			"decision":  decision,
+			"overwrite": map[string]any{hostruntime.CallTokenKey: reply.CallToken},
 		})
+	}
+	if policy.Action == "ask" {
+		return writeJSON(out, map[string]any{"decision": "ask", "reason": policy.Reason})
 	}
 
 	resp := map[string]any{}

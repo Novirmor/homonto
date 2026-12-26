@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/Novirmor/homonto/internal/agentfm"
+	"github.com/Novirmor/homonto/internal/hostruntime"
 	"github.com/Novirmor/homonto/internal/integrations/generic"
 )
 
@@ -87,6 +88,9 @@ func runGenericHookDecision(t *testing.T, root, agentsDir, agent, tool, argsJSON
 	err := generic.RunHook(strings.NewReader(in), &out, filepath.Join(root, "homonto.toml"), generic.HookDeps{
 		AgentDirs:   []string{agentsDir},
 		Coordinator: "homonto",
+		Relay: func(string, hostruntime.HookEvent) (hostruntime.HookReply, error) {
+			return hostruntime.HookReply{CallToken: "token"}, nil
+		},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -94,11 +98,11 @@ func runGenericHookDecision(t *testing.T, root, agentsDir, agent, tool, argsJSON
 	if out.Len() == 0 {
 		return "allow"
 	}
-	var reply map[string]string
+	var reply struct{ Decision string }
 	if err := json.Unmarshal(out.Bytes(), &reply); err != nil {
 		t.Fatalf("decode hook reply %q: %v", out.String(), err)
 	}
-	return reply["decision"]
+	return reply.Decision
 }
 
 func quoteJSON(s string) string {

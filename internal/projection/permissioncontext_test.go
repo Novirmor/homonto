@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -324,5 +325,24 @@ func TestNativeFrameworkNameMismatchDoesNotPublish(t *testing.T) {
 	}
 	if got, err := os.ReadFile(filepath.Join(fw, "native.md")); err != nil || string(got) != bad {
 		t.Fatalf("failed validation mutated author source: %q, %v", got, err)
+	}
+}
+
+func TestGenericContextCarriesOverridesAndDirectoryScope(t *testing.T) {
+	root := t.TempDir()
+	cfg := writeClaudeConfig(t, root, "harnesses = [\"generic\"]\n[engines.to]\nsource = \"builtin:to\"\nscope = \"project\"\n[subagents.to-implementer.generic]\nmodel = \"x\"\nbash_allow_add = [\"make lint\"]\n")
+	p, err := Build(context.Background(), cfg, t.TempDir(), "homonto")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := mustSubagentRenderContext(t, p)["generic"]
+	if got := ctx.Overrides["to-implementer"]; got.Model != "x" || !slices.Contains(got.BashAllowAdd, "make lint") {
+		t.Errorf("override = %+v", got)
+	}
+	if _, scoped := ctx.ExternalDirectoriesByAgent["to-implementer"]; !scoped {
+		t.Error("implementer has no directory scope")
+	}
+	if !slices.Contains(ctx.ExternalDirectoryDeniesByAgent["to-implementer"], filepath.Join(root, "docs")) {
+		t.Errorf("workflow records not protected: %v", ctx.ExternalDirectoryDeniesByAgent["to-implementer"])
 	}
 }

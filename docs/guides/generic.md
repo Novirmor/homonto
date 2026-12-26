@@ -55,3 +55,25 @@ When a runtime-enabled package (`onto`, `to`, or `h`) targets `generic`:
   agent's `homonto_policy` on `PreToolUse` (read-only edit blocks, bash rules,
   directory scope, spawn allowlist, and coordinator-only `homonto_*` tools) and
   injects workflow context on `SessionStart` and `PreInvocation`.
+
+### What the harness must send and honor
+
+The hook reads one JSON object on stdin, in snake_case or camelCase:
+`hook_event_name` (or `event`), `session_id`, `tool_name`, `tool_use_id`,
+`tool_input`, `cwd`, and for subagents `agent_type` and `agent_id`. Its reply may
+contain:
+
+- `decision`: `allow`, `ask`, or `deny`, with a `reason`. No output means allow.
+- `overwrite`: arguments to merge into the tool call. `homonto_*` tools need
+  this; without it the MCP server refuses the call.
+- `systemMessage`: context to add to the session.
+
+Checks fail closed for workers:
+
+- An agent without a `homonto_policy` in the installed agents directory is denied
+  every tool. This includes your own agents.
+- A call with `agent_id` but no `agent_type` gets read-only access to the project.
+- A worker may use only tools homonto recognizes. Other MCP tools are denied.
+
+A call with neither field counts as the main session and is not limited by an
+agent policy, so the harness must label its subagents.

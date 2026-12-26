@@ -38,7 +38,7 @@ func TestAntigravityValidatesPlugin(t *testing.T) {
 	if err := json.Unmarshal([]byte(report), &checked); err != nil {
 		t.Fatal(err)
 	}
-	for key, min := range map[string]int{"agents": len(agents), "skills": 2, "hooks": 2, "mcpServers": 1, "rules": 1} {
+	for key, min := range map[string]int{"agents": len(agents), "skills": 1, "hooks": 2, "mcpServers": 1, "rules": 1} {
 		if checked.Components[key] < min {
 			t.Fatalf("agy did not load %s: %s", key, report)
 		}
@@ -51,6 +51,12 @@ func TestAntigravityValidatesPlugin(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(h.Repo, ".agents/skills/expert-database/SKILL.md")); err != nil {
 		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(h.Repo, plugin, "skills/to-bypass/SKILL.md")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(h.Repo, plugin, "skills/to/SKILL.md")); !os.IsNotExist(err) {
+		t.Fatalf("expected shadowed command skill to/SKILL.md to be omitted, got err=%v", err)
 	}
 }
 

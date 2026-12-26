@@ -127,9 +127,30 @@ func (a *Adapter) pluginHash(st *state.State, key, want string) (string, error) 
 	return got, nil
 }
 
+// expand loads declared resources and omits commands shadowed by a skill of
+// the same name: Antigravity exposes every skill in the same namespace as
+// plugin command skills, so projecting both creates duplicate entries.
+func (a *Adapter) expand(c *config.Config) error {
+	if err := a.Expand(c); err != nil {
+		return err
+	}
+	skills := make(map[string]bool, len(a.Skills))
+	for _, s := range a.Skills {
+		skills[s.Name] = true
+	}
+	kept := a.Commands[:0]
+	for _, cmd := range a.Commands {
+		if !skills[cmd.Name] {
+			kept = append(kept, cmd)
+		}
+	}
+	a.Commands = kept
+	return nil
+}
+
 // Plan diffs the desired Antigravity files against disk and state.
 func (a *Adapter) Plan(c *config.Config, st *state.State) (adapter.ChangeSet, error) {
-	if err := a.Expand(c); err != nil {
+	if err := a.expand(c); err != nil {
 		return adapter.ChangeSet{}, err
 	}
 	cs := adapter.ChangeSet{Tool: a.Name()}
@@ -277,7 +298,7 @@ func (a *Adapter) ObserveHashes(st *state.State) (map[string]string, error) {
 
 // Apply writes the planned changes.
 func (a *Adapter) Apply(cfg *config.Config, cs adapter.ChangeSet, res *secret.Resolver, st *state.State) error {
-	if err := a.Expand(cfg); err != nil {
+	if err := a.expand(cfg); err != nil {
 		return err
 	}
 	desiredPlugin := a.desiredPlugin(cfg)
@@ -306,7 +327,23 @@ func (a *Adapter) Apply(cfg *config.Config, cs adapter.ChangeSet, res *secret.Re
 	}
 	roots := a.ManagedRoots()
 	for prefix, dir := range map[string]func(string) string{"skill.": a.SkillsDir, "command.": a.CommandsDir, "subagent.": a.SubagentsDir} {
-		if err := fileproj.ApplyState(Tool, baseadapter.FilterChanges(cs.Changes, prefix), st, roots, func(k string) []string {
+		changes := baseadapter.FilterChanges(cs.Changes, prefix)
+		var deletedCommandDirs []string
+		if prefix == "command." {
+			for _, c := range changes {
+				if c.Action != adapter.ActionDelete {
+					continue
+				}
+				if e, ok := st.Get(Tool, c.Key); ok {
+					if d, found := fileproj.RecordedDst(e.Desired); found {
+						deletedCommandDirs = append(deletedCommandDirs, filepath.Dir(d))
+					}
+				}
+				name := strings.TrimPrefix(c.Key, prefix)
+				deletedCommandDirs = append(deletedCommandDirs, filepath.Join(dir("user"), name), filepath.Join(dir("project"), name))
+			}
+		}
+		if err := fileproj.ApplyState(Tool, changes, st, roots, func(k string) []string {
 			name := strings.TrimPrefix(k, prefix)
 			switch prefix {
 			case "command.":
@@ -317,6 +354,9 @@ func (a *Adapter) Apply(cfg *config.Config, cs adapter.ChangeSet, res *secret.Re
 			return []string{filepath.Join(dir("user"), name), filepath.Join(dir("project"), name)}
 		}); err != nil {
 			return err
+		}
+		for _, d := range deletedCommandDirs {
+			_ = os.Remove(d)
 		}
 	}
 	for _, links := range [][]fileproj.Link{a.SkillFileLinks(), a.CommandFileLinks(), a.SubagentFileLinks()} {
@@ -381,7 +421,7 @@ func (a *Adapter) Apply(cfg *config.Config, cs adapter.ChangeSet, res *secret.Re
 
 // Describe enumerates the keys this adapter projects, for explain.
 func (a *Adapter) Describe(c *config.Config) []adapter.ManagedResource {
-	if err := a.Expand(c); err != nil {
+	if err := a.expand(c); err != nil {
 		return nil
 	}
 	var out []adapter.ManagedResource

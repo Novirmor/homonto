@@ -172,3 +172,71 @@ func TestPluginOwnershipAndRuntimeDiagnostics(t *testing.T) {
 		t.Fatal("lost ownership record on conflict")
 	}
 }
+
+func TestAntigravityDeduplicatesCommandsShadowedBySkills(t *testing.T) {
+	t.Parallel()
+	proj := t.TempDir()
+	content := t.TempDir()
+	cmdCat := t.TempDir()
+	for _, name := range []string{"onto", "onto-bypass"} {
+		if err := os.WriteFile(filepath.Join(cmdCat, name+".md"), []byte("---\ndescription: "+name+"\n---\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// Simulate an older apply that already projected command.onto on disk.
+	oldCmdLink := filepath.Join(proj, ".agents", "plugins", "homonto", "skills", "onto", "SKILL.md")
+	if err := os.MkdirAll(filepath.Dir(oldCmdLink), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	oldTarget := filepath.Join(cmdCat, "onto.md")
+	if err := os.Symlink(oldTarget, oldCmdLink); err != nil {
+		t.Fatal(err)
+	}
+
+	a := New(t.TempDir(), content).WithProjectRoot(proj).WithCatalogRoot(content).WithCommandCatalogRoot(cmdCat).WithSubagentCatalogRoot(t.TempDir())
+	st := &state.State{Managed: map[string]map[string]state.Entry{}}
+	st.Set(Tool, "command.onto", oldCmdLink+" -> "+oldTarget, "h")
+
+	if err := os.MkdirAll(filepath.Join(content, "onto"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(content, "onto", "SKILL.md"), []byte("---\nname: onto\n---\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	cfg := &config.Config{
+		Skills: map[string]config.Resource{
+			"onto": {Source: "builtin:onto", Scope: "project", Targets: []string{Tool}},
+		},
+		Commands: map[string]config.Resource{
+			"onto":        {Source: "builtin:onto", Scope: "project", Targets: []string{Tool}},
+			"onto-bypass": {Source: "builtin:onto-bypass", Scope: "project", Targets: []string{Tool}},
+		},
+	}
+	res := secret.NewResolver()
+	cs, err := a.Plan(cfg, st)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := a.Apply(cfg, cs, res, st); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := os.Lstat(filepath.Join(proj, ".agents", "skills", "onto")); err != nil {
+		t.Fatalf("expected .agents/skills/onto to exist: %v", err)
+	}
+	if _, err := os.Lstat(filepath.Join(proj, ".agents", "plugins", "homonto", "skills", "onto-bypass", "SKILL.md")); err != nil {
+		t.Fatalf("expected onto-bypass command skill to exist: %v", err)
+	}
+	if _, err := os.Lstat(filepath.Dir(oldCmdLink)); !os.IsNotExist(err) {
+		t.Fatalf("expected shadowed command dir %s to be pruned, got err=%v", filepath.Dir(oldCmdLink), err)
+	}
+	if _, ok := st.Get(Tool, "command.onto"); ok {
+		t.Fatal("expected command.onto to be removed from state")
+	}
+	for _, r := range a.Describe(cfg) {
+		if r.Key == "command.onto" {
+			t.Fatalf("expected command.onto to be omitted from Describe: %+v", r)
+		}
+	}
+}

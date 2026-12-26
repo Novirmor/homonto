@@ -2,8 +2,10 @@
 
 The `generic` harness projects portable Markdown/YAML skills, commands/prompts,
 subagents, `mcp.json`, `hooks.json`, and `AGENTS.md` into configurable project
-directories. Use it to run homonto workflows on coding assistants without a
-built-in harness adapter, such as `pi`.
+directories. The `pi` preset selects paths only. To run a workflow, your host
+or an extension must load the projected agents, start the MCP server and
+implement the hook contract below. `homonto apply` does not install a Pi
+extension. A successful projection alone does not enforce agent policies.
 
 ## Quick start (`pi` preset)
 
@@ -33,7 +35,10 @@ homonto projects:
 Without `preset`, `generic` projects under `.agents/` (`.agents/skills`,
 `.agents/commands`, `.agents/agents`, `.agents/mcp.json`, `.agents/hooks.json`,
 `.agents/AGENTS.md`). Any key can be overridden individually with a relative
-path inside the project root:
+path inside the project root. Keep the six paths distinct and non-nested.
+Homonto owns the entire generated MCP, hooks and rules files. Use dedicated
+paths if your host already has its own files. Changing the layout relocates
+managed files on the next apply; resolve local edits before moving them.
 
 ```toml
 [settings.generic]
@@ -60,13 +65,20 @@ When a runtime-enabled package (`onto`, `to`, or `h`) targets `generic`:
 
 The hook reads one JSON object on stdin, in snake_case or camelCase:
 `hook_event_name` (or `event`), `session_id`, `tool_name`, `tool_use_id`,
-`tool_input`, `cwd`, and for subagents `agent_type` and `agent_id`. Its reply may
-contain:
+`tool_input`, `cwd`, and for subagents `agent_type` and `agent_id`. Use a stable
+session ID and a unique tool use ID per call. Send the same IDs on `PreToolUse`
+and `PostToolUse` (or `PostToolUseFailure`). Include the result in
+`tool_response` on success. Its reply may contain:
 
 - `decision`: `allow`, `ask`, or `deny`, with a `reason`. No output means allow.
 - `overwrite`: arguments to merge into the tool call. `homonto_*` tools need
   this; without it the MCP server refuses the call.
 - `systemMessage`: context to add to the session.
+
+For publication approvals, report the question tool as `question`,
+`ask_question` or `AskUserQuestion`. Pass the draft's `questions` unchanged
+and return `{"answers":{"<exact question>":"<selected option>"}}` in
+`tool_response`. Send `SessionEnd` when the session closes.
 
 Checks fail closed for workers:
 

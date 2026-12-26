@@ -18,6 +18,7 @@ import (
 	"github.com/Novirmor/homonto/internal/hostruntime"
 	"github.com/Novirmor/homonto/internal/integrations/antigravity"
 	"github.com/Novirmor/homonto/internal/integrations/claude"
+	"github.com/Novirmor/homonto/internal/integrations/generic"
 	"github.com/Novirmor/homonto/internal/workflowstatus"
 	"github.com/spf13/cobra"
 )
@@ -146,6 +147,12 @@ func runtimeMCPCmd() *cobra.Command {
 				opts.Dialect = hostruntime.DialectAntigravity
 				opts.MultiSession = true
 				l, err = hostruntime.ListenConfig(configPath)
+			case "generic":
+				opts.Fallback = runtimeFallback(configPath, "generic")
+				opts.SessionID = "multi"
+				opts.Dialect = hostruntime.DialectGeneric
+				opts.MultiSession = true
+				l, err = hostruntime.ListenConfig(configPath)
 			default:
 				return fmt.Errorf("unknown runtime harness %q", harness)
 			}
@@ -161,7 +168,7 @@ func runtimeMCPCmd() *cobra.Command {
 		},
 	}
 	c.Flags().StringVar(&configPath, "config", "", "absolute path of the selected homonto config")
-	c.Flags().StringVar(&harness, "harness", "claude", "target harness (claude or antigravity)")
+	c.Flags().StringVar(&harness, "harness", "claude", "target harness (claude, antigravity, or generic)")
 	c.Flags().StringArrayVar(&hosts, "host", nil, "hosting provider to serve (github); repeatable")
 	c.Flags().BoolVar(&suggest, "suggest-permissions", false, "count approved shell commands for bash_allow_add suggestions")
 	return c
@@ -193,13 +200,20 @@ func runtimeHookCmd() *cobra.Command {
 					AgentDirs:   agentDirs,
 					Coordinator: coordinator,
 				})
+			case "generic":
+				return generic.RunHook(cmd.InOrStdin(), cmd.OutOrStdout(), configPath, generic.HookDeps{
+					Snapshot:    snapshotJSON,
+					Relay:       hostruntime.RelayConfigSocket,
+					AgentDirs:   agentDirs,
+					Coordinator: coordinator,
+				})
 			default:
 				return fmt.Errorf("unknown runtime harness %q", harness)
 			}
 		},
 	}
 	c.Flags().StringVar(&configPath, "config", "", "absolute path of the selected homonto config")
-	c.Flags().StringVar(&harness, "harness", "claude", "target harness (claude or antigravity)")
+	c.Flags().StringVar(&harness, "harness", "claude", "target harness (claude, antigravity, or generic)")
 	c.Flags().StringVar(&coordinator, "coordinator", "", "agent the runtime tools belong to")
 	c.Flags().StringArrayVar(&agentDirs, "agents-dir", nil, "directory of rendered agents whose homonto policies apply; repeatable")
 	return c

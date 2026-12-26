@@ -185,6 +185,8 @@ func Render(name string, content []byte, tool string, ctx *RenderContext) ([]byt
 		extra, err = renderClaude(name, h, spec, ctx, dirs)
 	case "antigravity":
 		extra, err = renderAntigravity(name, h, spec, ctx, dirs)
+	case "generic":
+		extra, err = renderGeneric(name, h, spec, ctx, dirs)
 	default:
 		return nil, fmt.Errorf("agentfm: unknown tool %q", tool)
 	}
@@ -288,7 +290,7 @@ func sharedFrontmatter(fm []byte, name, tool string, ctx *RenderContext) []strin
 		}
 		kept = append(kept, ln)
 	}
-	if (tool == "claude" || tool == "antigravity") && ctx != nil && ctx.ExpertWorkers[name] && !hasName {
+	if (tool == "claude" || tool == "antigravity" || tool == "generic") && ctx != nil && ctx.ExpertWorkers[name] && !hasName {
 		// Native agents require a name even if the package only
 		// names its advisory roles in the manifest.
 		kept = append(kept, fmt.Sprintf("name: %q", name))

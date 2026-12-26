@@ -86,6 +86,20 @@ func validateModelSpec(tool, label string, r ModelRoute, resolved bool) error {
 				return err
 			}
 		}
+	case HarnessGeneric:
+		if variant != "" {
+			return fmt.Errorf("parse config: %s sets variant %q; generic harness does not use variants (use effort)", label, variant)
+		}
+		switch effort {
+		case "", "low", "medium", "high", "xhigh":
+		default:
+			return fmt.Errorf("parse config: %s effort %q is not a supported effort level (low, medium, high, xhigh)", label, effort)
+		}
+		for _, add := range r.BashAllowAdd {
+			if err := bashAllowAddToken(label, add); err != nil {
+				return err
+			}
+		}
 	}
 	return nil
 }

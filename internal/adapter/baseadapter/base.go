@@ -49,6 +49,13 @@ type Base struct {
 	// render) over the shared verbatim <name>.md.
 	VariantSuffix string
 
+	// ProjectSkillsDir, ProjectCommandsDir, and ProjectSubagentsDir optionally
+	// override project-scope destinations relative to ProjectRoot (used by
+	// configurable harnesses such as generic).
+	ProjectSkillsDir    string
+	ProjectCommandsDir  string
+	ProjectSubagentsDir string
+
 	Home                string
 	Content             string
 	ProjectRoot         string // directory of homonto.toml; used for project-scope resources
@@ -102,6 +109,9 @@ func (b *Base) ManagedRoots() []string {
 
 // SkillsDir is the directory owned-skill symlinks live in for the given scope.
 func (b *Base) SkillsDir(scope string) string {
+	if scope == "project" && b.ProjectSkillsDir != "" {
+		return filepath.Join(b.ProjectRoot, b.ProjectSkillsDir)
+	}
 	return resourcepath.Dir(resourcepath.Skill, b.Tool, scope, b.Home, b.ProjectRoot)
 }
 
@@ -201,6 +211,9 @@ func (b *Base) skillSource(entry config.NamedResource) string {
 
 // CommandsDir is the directory owned-command symlinks live in for the scope.
 func (b *Base) CommandsDir(scope string) string {
+	if scope == "project" && b.ProjectCommandsDir != "" {
+		return filepath.Join(b.ProjectRoot, b.ProjectCommandsDir)
+	}
 	return resourcepath.Dir(resourcepath.Command, b.Tool, scope, b.Home, b.ProjectRoot)
 }
 
@@ -256,6 +269,9 @@ func (b *Base) CommandFileLinks() []fileproj.Link {
 
 // SubagentsDir is the directory owned-subagent symlinks live in for the scope.
 func (b *Base) SubagentsDir(scope string) string {
+	if scope == "project" && b.ProjectSubagentsDir != "" {
+		return filepath.Join(b.ProjectRoot, b.ProjectSubagentsDir)
+	}
 	return resourcepath.Dir(resourcepath.Subagent, b.Tool, scope, b.Home, b.ProjectRoot)
 }
 

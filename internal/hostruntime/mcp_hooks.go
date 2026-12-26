@@ -404,6 +404,8 @@ func ToolDefinitionsFor(p Provider, dialect Dialect) []map[string]any {
 		submit = "Submit the returned question arguments unchanged to native question"
 	case DialectAntigravity:
 		submit = "Submit the returned question arguments unchanged to ask_question"
+	case DialectGeneric:
+		submit = "Submit the returned question arguments unchanged to your harness's native question tool"
 	}
 	return []map[string]any{
 		{"name": prefix + "draft", "description": "Stage an immutable, memory-only " + label + " batch. PR bodies gain reviewed OIDs before preview. Formal reviews support COMMENT/REQUEST_CHANGES only. " + submit + "; approval is workflow confirmation, not human-only attestation. New batches invalidate earlier session drafts.", "inputSchema": schema(draftArgs, "items")},

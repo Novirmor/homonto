@@ -18,6 +18,7 @@ safety     internal/agentfm/antigravity_test.go
 safety     internal/agentfm/bashallow_test.go
 safety     internal/agentfm/bashdefault_test.go
 safety     internal/agentfm/claude_test.go
+safety     internal/agentfm/generic_test.go
 unit       internal/agentfm/hostshape_test.go
 unit       internal/agentfm/workspace_test.go
 unit       internal/applylock/applylock_test.go
@@ -97,6 +98,7 @@ projection internal/config/config_test.go
 projection internal/config/engine_models_test.go
 projection internal/config/experts_test.go
 projection internal/config/final_skeptic_test.go
+projection internal/config/generic_test.go
 projection internal/config/framework_source_test.go
 projection internal/config/harness_test.go
 projection internal/config/integration_test.go
@@ -201,6 +203,8 @@ safety     internal/integrations/antigravity/hook_test.go
 projection internal/integrations/claude/binding_test.go
 safety     internal/integrations/claude/hook_test.go
 unit       internal/integrations/claude/settingscodec_test.go
+projection internal/integrations/generic/generic_test.go
+safety     internal/integrations/generic/hook_test.go
 projection internal/integrations/opencode/adopt_test.go
 projection internal/integrations/opencode/builtin_test.go
 projection internal/integrations/opencode/cli_snapshot_test.go
@@ -326,5 +330,6 @@ projection test/projection/refusal_test.go
 safety     test/safety/agents_test.go
 safety     test/safety/antigravity_test.go
 safety     test/safety/boundaries_test.go
+safety     test/safety/generic_test.go
 safety     test/safety/project_test.go
 safety     test/safety/publication_test.go

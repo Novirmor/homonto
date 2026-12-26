@@ -38,6 +38,8 @@ func (c *Config) pluginsFor(harness string) map[string]Plugin {
 		return c.Plugins.Claude
 	case HarnessAntigravity:
 		return c.Plugins.Antigravity
+	case HarnessGeneric:
+		return c.Plugins.Generic
 	}
 	return nil
 }
@@ -90,6 +92,14 @@ func validateAntigravityPlugins(c *Config) error {
 		PluginHomonto: nil,
 		PluginHUD:     nil,
 	}, "homonto manages only its own Antigravity plugins (\"homonto\", \"hud\")")
+}
+
+// validateGenericPlugins accepts only homonto's own plugins on generic harnesses.
+func validateGenericPlugins(c *Config) error {
+	return validateOwnPluginsOnly("plugins.generic", c.Plugins.Generic, map[string][]string{
+		PluginHomonto: nil,
+		PluginHUD:     nil,
+	}, "homonto manages only its own generic plugins (\"homonto\", \"hud\")")
 }
 
 func validateOwnPluginsOnly(prefix string, plugins map[string]Plugin, options map[string][]string, foreignMsg string) error {

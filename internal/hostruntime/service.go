@@ -456,7 +456,7 @@ func (s *Service) view(d *draft) string {
 	switch s.dialect {
 	case DialectOpenCode:
 		v.Question = openCodeQuestionsOf(d)
-	case DialectAntigravity:
+	case DialectAntigravity, DialectGeneric:
 		v.Question = antigravityQuestionsOf(d)
 	default:
 		v.Batches = questionBatches(d)

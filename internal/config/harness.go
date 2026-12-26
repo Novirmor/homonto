@@ -10,10 +10,11 @@ const (
 	HarnessOpenCode    = "opencode"
 	HarnessClaude      = "claude"
 	HarnessAntigravity = "antigravity"
+	HarnessGeneric     = "generic"
 )
 
 // harnessIDs lists every harness a declaration can target, OpenCode first.
-var harnessIDs = []string{HarnessOpenCode, HarnessClaude, HarnessAntigravity}
+var harnessIDs = []string{HarnessOpenCode, HarnessClaude, HarnessAntigravity, HarnessGeneric}
 
 // HarnessIDs lists every harness a declaration can target, OpenCode first.
 func HarnessIDs() []string { return slices.Clone(harnessIDs) }
@@ -38,6 +39,9 @@ func (c *Config) TargetsHarness(h string) bool {
 		return true
 	}
 	if h == HarnessAntigravity && (len(c.Settings.Antigravity) > 0 || len(c.Plugins.Antigravity) > 0) {
+		return true
+	}
+	if h == HarnessGeneric && (len(c.Settings.Generic) > 0 || len(c.Plugins.Generic) > 0) {
 		return true
 	}
 	targets := func(t []string) bool { return slices.Contains(t, h) }
@@ -104,7 +108,7 @@ func validateHarnesses(c *Config) error {
 	seen := map[string]bool{}
 	for _, h := range c.Harnesses {
 		if !slices.Contains(harnessIDs, h) {
-			return fmt.Errorf("parse config: harnesses names unknown harness %q; valid harnesses are \"opencode\", \"claude\", and \"antigravity\"", h)
+			return fmt.Errorf("parse config: harnesses names unknown harness %q; valid harnesses are \"opencode\", \"claude\", \"antigravity\", and \"generic\"", h)
 		}
 		if seen[h] {
 			return fmt.Errorf("parse config: harnesses lists %q twice; list each harness once", h)
@@ -115,6 +119,12 @@ func validateHarnesses(c *Config) error {
 		return err
 	}
 	if err := validateAntigravityPlugins(c); err != nil {
+		return err
+	}
+	if err := validateGenericPlugins(c); err != nil {
+		return err
+	}
+	if err := validateGenericSettings(c); err != nil {
 		return err
 	}
 	if len(c.Marketplaces.Claude) > 0 {

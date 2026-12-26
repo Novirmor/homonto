@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/Novirmor/homonto/internal/adapter"
@@ -52,11 +53,11 @@ func (e *Projector) ApplySnapshot(ctx context.Context, sets []adapter.ChangeSet)
 
 	// Run the ordinary apply, tracking per-changeset progress. On failure,
 	// roll back everything reversible and mark the journal.
-	applyErr := e.applyTracked(ctx, sets, j)
+	applyErr := e.applyTracked(sets, j)
 	if applyErr != nil {
 		rbErr := e.RollbackSnapshot(applyID)
 		if rbErr != nil {
-			return applyID, fmt.Errorf("apply failed (%v) and rollback failed (%v); run `homonto recover %s`", applyErr, rbErr, applyID)
+			return applyID, fmt.Errorf("apply failed (%w) and rollback failed (%w); run `homonto recover %s`", applyErr, rbErr, applyID)
 		}
 		return applyID, applyErr
 	}
@@ -112,16 +113,13 @@ func recordDiskBefore(e *Projector, sets []adapter.ChangeSet, blobs *snapshot.Bl
 		for _, c := range cs.Changes {
 			switch {
 			case strings.HasPrefix(c.Key, "skill."), strings.HasPrefix(c.Key, "command."), strings.HasPrefix(c.Key, "subagent."):
-				dst, _ := recordedLinkDst(e, cs.Tool, c.Key)
-				op := snapshot.DiskOp{Kind: snapshot.MutLink, Path: dst}
-				if dst != "" {
+				for _, dst := range linkDsts(e, cs.Tool, c) {
 					tgt, err := os.Readlink(dst)
 					if err != nil && !errors.Is(err, os.ErrNotExist) {
 						return fmt.Errorf("snapshot: checkpoint link: %w", err)
 					}
-					op.Fact = tgt
+					j.Disk = append(j.Disk, snapshot.DiskOp{Kind: snapshot.MutLink, Path: dst, Fact: tgt})
 				}
-				j.Disk = append(j.Disk, op)
 			case strings.HasPrefix(c.Key, "subagentcopy."):
 				dst := c.Old
 				if dst == "" {
@@ -181,6 +179,19 @@ func stateFor(e *Projector, tool string) (*state.State, string) {
 	return e.State, tool
 }
 
+// linkDsts names every place a link change writes: where the link is recorded
+// now, and where a create or a scope switch puts it.
+func linkDsts(e *Projector, tool string, c adapter.Change) []string {
+	var out []string
+	if dst, ok := recordedLinkDst(e, tool, c.Key); ok {
+		out = append(out, dst)
+	}
+	if dst, _, ok := strings.Cut(c.New, " -> "); ok && !slices.Contains(out, dst) {
+		out = append(out, dst)
+	}
+	return out
+}
+
 // recordedLinkDst recovers a link key's recorded destination from state.
 func recordedLinkDst(e *Projector, tool, key string) (string, bool) {
 	st, stateTool := stateFor(e, tool)
@@ -200,7 +211,7 @@ func recordedLinkDst(e *Projector, tool, key string) (string, bool) {
 
 // applyTracked runs the per-adapter apply loop, marking each changeset
 // prepared before and committed after its adapter writes.
-func (e *Projector) applyTracked(ctx context.Context, sets []adapter.ChangeSet, j *snapshot.Journal) error {
+func (e *Projector) applyTracked(sets []adapter.ChangeSet, j *snapshot.Journal) error {
 	byName := map[string]adapter.Adapter{}
 	for _, a := range e.Adapters {
 		byName[a.Name()] = a
@@ -374,6 +385,15 @@ func (e *Projector) UndoSnapshot(applyID string) error {
 			return fmt.Errorf("snapshot: %s changed since the apply; refusing to undo over a user edit", p.Path)
 		}
 	}
+	// The state still names this apply's values; the files must hold them too.
+	findings, failed := e.observeDrift()
+	if err := errors.Join(failed...); err != nil {
+		return fmt.Errorf("snapshot: cannot check for user edits: %w", err)
+	}
+	if len(findings) > 0 {
+		f := findings[0]
+		return fmt.Errorf("snapshot: %s %s was edited or removed since the apply; refusing to undo over a user edit (`homonto status` lists every change)", f.adapter, f.key)
+	}
 	if err := restoreAll(e, j, true); err != nil {
 		return err
 	}
@@ -415,6 +435,20 @@ func stateAt(e *Projector, path string) *state.State {
 // values, which is why partitions are restored LAST), then partitions.
 func restoreAll(e *Projector, j *snapshot.Journal, structured bool) error {
 	blobs := snapshot.NewBlobStore(snapshot.BlobDir(e.StateDir, j.ApplyID))
+	// A real file where a link is restored is the user's. Check every link
+	// before the first write, so a refusal changes nothing.
+	for _, op := range j.Disk {
+		if op.Kind != snapshot.MutLink || op.Path == "" {
+			continue
+		}
+		info, err := os.Lstat(op.Path)
+		if err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+		if err == nil && info.Mode()&os.ModeSymlink == 0 {
+			return fmt.Errorf("snapshot: %s is no longer a symlink; move it away and retry", op.Path)
+		}
+	}
 	// Disk facts first.
 	for _, op := range j.Disk {
 		switch op.Kind {
@@ -433,7 +467,7 @@ func restoreAll(e *Projector, j *snapshot.Journal, structured bool) error {
 		}
 	}
 	if structured {
-		if err := e.reverseApplyStructured(j); err != nil {
+		if err := e.reverseApplyStructured(); err != nil {
 			return err
 		}
 	}
@@ -499,7 +533,7 @@ func restoreFile(blobs *snapshot.BlobStore, op snapshot.DiskOp, mode os.FileMode
 // structured keys (mcp./setting./tui./plugin.) through the adapter's own
 // Apply — the same deterministic writer that made the change, now with the
 // before-state restored.
-func (e *Projector) reverseApplyStructured(j *snapshot.Journal) error {
+func (e *Projector) reverseApplyStructured() error {
 	// Journal changesets do not carry keys, so reconstruct the reverse from the
 	// restored state: its drift from the current disk is the reverse plan.
 	// The reverse surface is the restored state vs the current disk: plan and

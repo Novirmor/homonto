@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/Novirmor/homonto/internal/applylock"
+	"github.com/Novirmor/homonto/internal/gitenv"
 )
 
 // ProtocolVersion is the MCP revision the server speaks.
@@ -397,6 +398,10 @@ func runCommand(parent context.Context, exe, dir string, argv []string, stdin *s
 	}
 	cmd := exec.CommandContext(ctx, name, argv[1:]...)
 	cmd.Dir = dir
+	if name == "git" {
+		// Origins authorize publication; a caller's GIT_DIR must not supply them.
+		cmd.Env = gitenv.Isolated()
+	}
 	if stdin != nil {
 		cmd.Stdin = strings.NewReader(*stdin)
 	}

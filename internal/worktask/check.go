@@ -201,6 +201,11 @@ func (s *Store) RunCheck(ctx context.Context, t *Task, name string, output io.Wr
 	copied := make(chan error, 1)
 	go func() {
 		_, err := io.Copy(io.MultiWriter(log, output), read)
+		if err != nil {
+			// Keep reading after a failed write, or the check blocks on a full
+			// pipe until its timeout instead of reporting this error.
+			_, _ = io.Copy(io.Discard, read)
+		}
 		copied <- err
 	}()
 	cmd.Stdout, cmd.Stderr = write, write

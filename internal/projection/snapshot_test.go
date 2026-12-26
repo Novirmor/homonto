@@ -492,6 +492,89 @@ func TestSnapshotLinkUndo(t *testing.T) {
 	}
 }
 
+// commandSnapshot applies a project-scoped command under a snapshot, starting
+// from an empty project, and returns where its link lives.
+func commandSnapshot(t *testing.T) (e *Projector, id, link string) {
+	t.Helper()
+	repo := t.TempDir()
+	cfg := filepath.Join(repo, "homonto.toml")
+	if err := os.WriteFile(cfg, []byte("[commands.handoff]\nsource = \"builtin:handoff\"\nscope = \"project\"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	e, err := Build(t.Context(), cfg, t.TempDir(), filepath.Join(repo, "homonto"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if id, err = e.ApplySnapshot(t.Context(), mustPlan(t, e)); err != nil {
+		t.Fatal(err)
+	}
+	link, _ = recordedLinkDst(e, "opencode", "command.handoff")
+	if _, err := os.Readlink(link); err != nil {
+		t.Fatalf("apply created no link: %v", err)
+	}
+	return e, id, link
+}
+
+func TestSnapshotUndoRemovesCreatedLink(t *testing.T) {
+	e, id, link := commandSnapshot(t)
+	if err := e.UndoSnapshot(id); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Lstat(link); !os.IsNotExist(err) {
+		t.Fatalf("undo left the link it created: %v", err)
+	}
+}
+
+func TestSnapshotUndoKeepsFileThatReplacedLink(t *testing.T) {
+	e, id, link := commandSnapshot(t)
+	if err := os.Remove(link); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(link, []byte("mine"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.UndoSnapshot(id); err == nil {
+		t.Error("undo over a user's file must refuse")
+	}
+	// Recovery has no after-image to compare, so the restore guards itself.
+	j, _, err := snapshot.Load(e.StateDir, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := restoreAll(e, j, false); err == nil {
+		t.Error("restore over a user's file must refuse")
+	}
+	if data, err := os.ReadFile(link); err != nil || string(data) != "mine" {
+		t.Fatalf("user's file was touched: %q, %v", data, err)
+	}
+}
+
+func TestSnapshotUndoRefusesEditedHarnessFile(t *testing.T) {
+	home, _, e := snapSetup(t)
+	id, err := e.ApplySnapshot(t.Context(), mustPlan(t, e))
+	if err != nil {
+		t.Fatal(err)
+	}
+	file := filepath.Join(home, ".config", "opencode", "opencode.jsonc")
+	data, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	edited := strings.Replace(string(data), "opencode-dark", "user-edited", 1)
+	if edited == string(data) {
+		t.Fatalf("theme not projected: %s", data)
+	}
+	if err := os.WriteFile(file, []byte(edited), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.UndoSnapshot(id); err == nil {
+		t.Error("undo over an edited setting must refuse")
+	}
+	if got, err := os.ReadFile(file); err != nil || string(got) != edited {
+		t.Fatalf("user's edit was changed: %s, %v", got, err)
+	}
+}
+
 func hasRealChanges(sets []adapter.ChangeSet) bool {
 	for _, cs := range sets {
 		for _, c := range cs.Changes {

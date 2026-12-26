@@ -9,8 +9,10 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/Novirmor/homonto/internal/adapter"
 	"github.com/Novirmor/homonto/internal/catalog"
 	"github.com/Novirmor/homonto/internal/remote"
+	"github.com/Novirmor/homonto/internal/state"
 )
 
 // Status reports two independent facts about the managed surface:
@@ -32,61 +34,22 @@ func (e *Projector) Status() (drift []string, pending int, err error) {
 		return nil, 0, err
 	}
 
-	// drifted tracks tool -> key -> true for every key reported as drift, so the
-	// pending count can exclude them (a drifted key's Plan change is a reset, not
-	// pending config work).
+	// A drifted key's Plan change is a reset, not pending config work.
+	findings, failed := e.observeDrift()
 	drifted := map[string]map[string]bool{}
-	mark := func(tool, key string) {
-		if drifted[tool] == nil {
-			drifted[tool] = map[string]bool{}
+	for _, f := range findings {
+		if f.missing {
+			drift = append(drift, fmt.Sprintf("%s %s missing (deleted out of band)", f.adapter, f.key))
+		} else {
+			drift = append(drift, fmt.Sprintf("%s %s drifted (will reset on apply)", f.adapter, f.key))
 		}
-		drifted[tool][key] = true
+		if drifted[f.adapter] == nil {
+			drifted[f.adapter] = map[string]bool{}
+		}
+		drifted[f.adapter][f.key] = true
 	}
-
-	for _, a := range e.Adapters {
-		observed, oerr := a.ObserveHashes(e.State)
-		if oerr != nil {
-			e.Warnings = append(e.Warnings, fmt.Sprintf("%s drift skipped: %v", a.Name(), oerr))
-			continue
-		}
-		for _, key := range e.State.Keys(a.Name()) {
-			h, ok := observed[key]
-			if !ok {
-				drift = append(drift, fmt.Sprintf("%s %s missing (deleted out of band)", a.Name(), key))
-				mark(a.Name(), key)
-				continue
-			}
-			entry, _ := e.State.Get(a.Name(), key)
-			if h != entry.Applied {
-				drift = append(drift, fmt.Sprintf("%s %s drifted (will reset on apply)", a.Name(), key))
-				mark(a.Name(), key)
-			}
-		}
-	}
-	// Per-repo attribution (ADR 0024 stage 2): each declared repository's
-	// partition is observed and labeled with its adapter's name, so drift and
-	// pending report WHICH repository a finding belongs to. State keys inside a
-	// partition live under the plain tool id; the partition file is the scope.
-	for _, t := range e.RepoTargets {
-		observed, oerr := t.Adapter.ObserveHashes(t.State)
-		if oerr != nil {
-			e.Warnings = append(e.Warnings, fmt.Sprintf("%s drift skipped: %v", t.Adapter.Name(), oerr))
-			continue
-		}
-		tool, _, _ := strings.Cut(t.Adapter.Name(), "@")
-		for _, key := range t.State.Keys(tool) {
-			h, ok := observed[key]
-			if !ok {
-				drift = append(drift, fmt.Sprintf("%s %s missing (deleted out of band)", t.Adapter.Name(), key))
-				mark(t.Adapter.Name(), key)
-				continue
-			}
-			entry, _ := t.State.Get(tool, key)
-			if h != entry.Applied {
-				drift = append(drift, fmt.Sprintf("%s %s drifted (will reset on apply)", t.Adapter.Name(), key))
-				mark(t.Adapter.Name(), key)
-			}
-		}
+	for _, err := range failed {
+		e.Warnings = append(e.Warnings, err.Error())
 	}
 
 	for _, cs := range sets {
@@ -103,6 +66,42 @@ func (e *Projector) Status() (drift []string, pending int, err error) {
 
 	sort.Strings(drift)
 	return drift, pending, nil
+}
+
+// driftFinding is one recorded key whose disk value is not the one last applied.
+type driftFinding struct {
+	adapter, key string
+	missing      bool
+}
+
+// observeDrift compares every partition's recorded keys with the disk. A repo
+// partition is labeled with its adapter's name (ADR 0024 stage 2), so a finding
+// says which repository it belongs to; inside the partition its keys live under
+// the plain tool id. An adapter that cannot be observed is reported in failed,
+// and its keys are skipped.
+func (e *Projector) observeDrift() (findings []driftFinding, failed []error) {
+	observe := func(a adapter.Adapter, st *state.State, tool string) {
+		observed, err := a.ObserveHashes(st)
+		if err != nil {
+			failed = append(failed, fmt.Errorf("%s drift skipped: %w", a.Name(), err))
+			return
+		}
+		for _, key := range st.Keys(tool) {
+			hash, ok := observed[key]
+			entry, _ := st.Get(tool, key)
+			if !ok || hash != entry.Applied {
+				findings = append(findings, driftFinding{adapter: a.Name(), key: key, missing: !ok})
+			}
+		}
+	}
+	for _, a := range e.Adapters {
+		observe(a, e.State, a.Name())
+	}
+	for _, t := range e.RepoTargets {
+		tool, _, _ := strings.Cut(t.Adapter.Name(), "@")
+		observe(t.Adapter, t.State, tool)
+	}
+	return findings, failed
 }
 
 // Doctor runs environment health checks.

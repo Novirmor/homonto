@@ -79,4 +79,27 @@ func TestFetchGit(t *testing.T) {
 	if len(tree.Files) != 1 || tree.Files[0].Path != "agent.md" {
 		t.Fatalf("unexpected tree: %+v", tree.Files)
 	}
+
+	// From a Git hook, GIT_DIR names the caller's repository. The clone must
+	// not be built there: its checkout would detach the user's HEAD.
+	user := t.TempDir()
+	if out, err := exec.Command("git", "init", "--quiet", user).CombinedOutput(); err != nil {
+		t.Fatalf("git init: %v: %s", err, out)
+	}
+	gitDir := filepath.Join(user, ".git")
+	read := func(name string) string {
+		data, err := os.ReadFile(filepath.Join(gitDir, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(data)
+	}
+	head, config := read("HEAD"), read("config")
+	t.Setenv("GIT_DIR", gitDir)
+	if _, _, err := Fetch(context.Background(), src, DefaultLimits); err != nil {
+		t.Fatalf("git fetch under GIT_DIR: %v", err)
+	}
+	if read("HEAD") != head || read("config") != config {
+		t.Fatalf("fetch changed the caller's repository: HEAD %q, config %q", read("HEAD"), read("config"))
+	}
 }

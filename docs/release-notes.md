@@ -11,55 +11,52 @@ Three binaries, `homonto` (configuration projector), `onto` (evidence-gated
 workflow), and `to` (minimal workflow bookkeeper), for Linux, macOS, and
 Windows on amd64 and arm64. Each binary is a separate archive, and one
 `SHA256SUMS` covers them all. Install with mise or the installer:
-[installation guide](https://github.com/Novirmor/homonto/blob/v0.42.0/docs/guides/installation.md).
+[installation guide](https://github.com/Novirmor/homonto/blob/v0.42.1/docs/guides/installation.md).
 Earlier releases: [CHANGELOG.md](https://github.com/Novirmor/homonto/blob/main/CHANGELOG.md).
 
-### v0.42.0 — Root cause analysis, guided setup and versioned docs
+### v0.42.1 — Post-install checks and safeguard dialog fixes
 
-All three binaries are stamped v0.42.0. The embedded catalog is 0.42.0
+All three binaries are stamped v0.42.1. The embedded catalog is 0.42.1
 (onto 0.31.0, to 0.28.0, h 0.20.0, no 0.6.0 and four experts at 0.1.0).
 
-- Use `/h-rca` to investigate a failure before editing code. Compare a
-  failing example with a working one and get a read-only report in the
-  conversation. Enable `[workflows.h]` to use it.
-- Preview legacy `onto` changes with `onto migrate-light --all --dry-run`.
-  Upgrade one with `onto migrate-light <change>` or all active changes
-  with `onto migrate-light --all`. Completed archives stay intact.
-- Choose OpenCode, Claude Code, experimental Antigravity or a combination
-  in the installer. Enable `/no` or `h` without companion binaries. Scripts
-  that answer guided setup prompts must include the `/no` question before
-  `h`, then the harness choice when any package is selected.
-- Worker safeguard stops now use a bounded, session-scoped reassessment
-  process. A further attempt requires user clarification.
-- Search the [documentation](https://novirmor.github.io/homonto/), switch
-  release editions or look up a term in the glossary. Stable releases
-  refresh GitHub Pages after publication.
+- Opt in to `/homonto-test` to check a project after installation. Run
+  `/homonto-test help` for the integration, release and behavioral suites.
+  Results include a Markdown table and JSON. No package enables it by default.
+- A safeguard question can no longer bind to two assignments in the same
+  session when requests arrive concurrently.
+- The guides now distinguish engines, the `h` workflow and tasks, and
+  correct the `onto` walkthrough.
 
-Upgrade all installed binaries together, run `homonto plan` and
-`homonto apply` in each project, then restart your coding assistant.
+Upgrade all installed binaries together. To enable the checks, add the
+[standalone command and skill](https://github.com/Novirmor/homonto/blob/v0.42.1/docs/guides/catalog.md#standalone)
+to `homonto.toml`. Run `homonto plan` and `homonto apply`, then restart
+your coding assistant.
 
-### Verification for v0.42.0
+### Verification for v0.42.1
 
 Docker compatibility checks passed with OpenCode 2.6.7 and Claude Code
 2.1.358 using a scripted model. Antigravity plugin validation passed on the
-host with `agy` 1.6.4. In disposable OpenCode and Claude Code projects the
-CLI installed `/h-rca`, produced a clean plan after reapplying and preserved
-user settings when removing the packages.
+host with `agy` 1.6.4. In a disposable project, the CLI installed the
+standalone command and skill for all three harnesses. Reapplying left a
+clean plan, and removal preserved the existing Claude Code settings.
 
-**Owner-approved exceptions for v0.42.0 only:** the free provider rejected
-all 24 online OpenCode scenarios on `opencode/deepseek-v4.1-flash-free`
-because of its usage limit. No scenario produced a score. We did not run
-Claude Code model evaluations or the following manual checks:
+**Owner-approved evaluation exception for v0.42.1 only.** The online
+OpenCode run (`opencode/deepseek-v4.1-flash-free`) did not pass. Five of
+24 scenarios completed before the one-hour timeout. The log shows 3/3 for
+each engine's context recovery and 3/3 for leaving the commit to the
+coordinator. The denied record edit check demonstrated the rule in 2/3
+runs; the other run never triggered a denial. No final report was generated.
 
-- OpenCode's interactive panel, plugin lifecycle, tools, context, compaction,
-  notifications and permission observer.
-- Native GitHub draft approval, denial, cancellation, permission prompts
-  and service, session, directory and binding mismatches.
-- Live GitHub sandbox publication and receipts, changed identity,
-  destination and PR commits, and uncertain-send reconciliation.
-- Full apply, reapply and removal checks in trusted OpenCode and Claude Code
-  sessions, including permission order, model variants, plugins, terminal
-  settings, hooks, MCP and the status line.
+The bounded integer counterexample (0–255) timed out. The provider's free
+usage limit interrupted the other 18 scenarios before they could be scored:
+
+- Matching and stale worker evidence before verification; matching and
+  stale untracked inputs after repair.
+- Unbounded integer counterexample, final skeptic allocation and recheck
+  selection, inline evidence, missing command output and shared draft review.
+- Ticket-to-plan transfer, lost PR response recovery, preserving the assigned
+  writer, cross-module planning, unfamiliar ownership delegation in both
+  `to` and `onto`, denied push and a single local edit with `no`.
 
 ## Known limitations
 

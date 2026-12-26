@@ -129,6 +129,60 @@ func TestSnapshotRefusesNonFileBeforeApply(t *testing.T) {
 	}
 }
 
+func TestSnapshotUndoGenericLayoutChange(t *testing.T) {
+	root := t.TempDir()
+	cfg := writeClaudeConfig(t, root, `harnesses = ["generic"]
+[engines.to]
+source = "builtin:to"
+scope = "project"
+`)
+	e, err := Build(t.Context(), cfg, t.TempDir(), "homonto")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sets, err := e.Plan()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := e.Apply(t.Context(), sets); err != nil {
+		t.Fatal(err)
+	}
+	old := filepath.Join(root, ".agents", "hooks.json")
+	before, err := os.ReadFile(old)
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.Cfg.Settings.Generic = map[string]any{"preset": "pi"}
+	sets, err = e.Plan()
+	if err != nil || len(e.Warnings) != 0 {
+		t.Fatalf("plan failed: %v, %v", err, e.Warnings)
+	}
+	id, err := e.ApplySnapshot(t.Context(), sets)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(old, []byte("user file"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.UndoSnapshot(id); err == nil {
+		t.Fatal("undo accepted a reoccupied hooks path")
+	}
+	if err := os.Remove(old); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.UndoSnapshot(id); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := os.ReadFile(old); err != nil || string(got) != string(before) {
+		t.Fatalf("original hooks not restored: %v", err)
+	}
+	for _, name := range []string{"hooks.json", "mcp.json", "AGENTS.md"} {
+		if _, err := os.Lstat(filepath.Join(root, ".pi", name)); !os.IsNotExist(err) {
+			t.Errorf("undo left .pi/%s: %v", name, err)
+		}
+	}
+}
+
 func TestRecoverSnapshotAcrossPartitionReplacement(t *testing.T) {
 	for _, beforeWrite := range []bool{true, false} {
 		_, _, e := snapSetup(t)

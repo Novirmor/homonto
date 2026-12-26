@@ -122,13 +122,18 @@ func recordDiskBefore(e *Projector, sets []adapter.ChangeSet, blobs *snapshot.Bl
 					op.Fact = tgt
 					j.Disk = append(j.Disk, op)
 				}
-			case strings.HasPrefix(c.Key, "subagentcopy."):
-				dst := c.Old
-				if dst == "" {
-					dst = c.New
+			case strings.HasPrefix(c.Key, "subagentcopy."), strings.HasPrefix(c.Key, "genfile."):
+				// Generic owns complete generated files. A layout change
+				// touches both the vacated path and the new destination.
+				if c.Action == adapter.ActionAdopt || c.Action == adapter.ActionNoop {
+					continue
 				}
-				if err := recordFileBefore(j, blobs, snapshot.MutCopy, dst); err != nil {
-					return err
+				for _, dst := range slices.Compact([]string{c.Old, c.New}) {
+					if dst != "" {
+						if err := recordFileBefore(j, blobs, snapshot.MutCopy, dst); err != nil {
+							return err
+						}
+					}
 				}
 			case c.Key == "remote.lock" || strings.HasPrefix(c.Key, "remote."):
 				// The remote lock file is the revocation/activation record.
@@ -398,6 +403,17 @@ func (e *Projector) UndoSnapshot(applyID string) error {
 		cur := snapshot.PartitionState(st)
 		if !snapshot.EqualEntries(cur, p.After) {
 			return fmt.Errorf("snapshot: %s changed since the apply; refusing to undo over a user edit", p.Path)
+		}
+		// Drift checks only see current destinations, not files that
+		// reappeared at a removed or relocated generic path.
+		for key, old := range p.Before[config.HarnessGeneric] {
+			if !(strings.HasPrefix(key, "genfile.") || strings.HasPrefix(key, "subagentcopy.")) ||
+				old.Desired == p.After[config.HarnessGeneric][key].Desired {
+				continue
+			}
+			if _, err := os.Lstat(old.Desired); !errors.Is(err, os.ErrNotExist) {
+				return fmt.Errorf("snapshot: expected %s to be absent; refusing to undo over a user edit", old.Desired)
+			}
 		}
 	}
 	// The state still names this apply's values; the files must hold them too.

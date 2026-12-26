@@ -423,13 +423,10 @@ type draftView struct {
 	Batches   []claudeQuestions `json:"questionBatches,omitempty"`
 }
 
-func marshal(v any, indent bool) string {
+func marshal(v any) string {
 	var b bytes.Buffer
 	e := json.NewEncoder(&b)
 	e.SetEscapeHTML(false)
-	if indent {
-		e.SetIndent("", "  ")
-	}
 	_ = e.Encode(v)
 	return strings.TrimSuffix(b.String(), "\n")
 }
@@ -462,7 +459,7 @@ func (s *Service) view(d *draft) string {
 		v.Batches = questionBatches(d)
 		v.Question = v.Batches[0]
 	}
-	return marshal(v, false)
+	return marshal(v)
 }
 
 func (s *Service) get(c Call, args any) (*draft, error) {
@@ -552,7 +549,7 @@ func (s *Service) DraftContext(sessionID string) string {
 	}
 	return marshal(struct {
 		Drafts []entry `json:"drafts"`
-	}{drafts}, false)
+	}{drafts})
 }
 
 // Tool returns the handler for one of this provider's tool names.

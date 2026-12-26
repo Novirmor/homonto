@@ -2,6 +2,8 @@ package hostruntime
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -269,3 +271,35 @@ func contextBlocks(snapshot *WorkflowSnapshot, configPath, handback string, room
 	}
 	return out
 }
+
+// WorkflowContextDigest identifies the workflow context a harness limited to
+// limit bytes would inject, so the runtime can tell when it changed.
+func WorkflowContextDigest(snapshot *WorkflowSnapshot, configPath string, limit int) string {
+	sum := sha256.Sum256([]byte(joinBlocks(ContextBlocksWithin(snapshot, configPath, "", limit))))
+	return hex.EncodeToString(sum[:12])
+}
+
+// SessionContext is what one main-thread hook event injects, within limit
+// bytes: on a refresh, the harness notice (session start only), the policy,
+// the snapshot and the draft state; otherwise only a pending handback notice.
+func SessionContext(event, notice string, snapshot *WorkflowSnapshot, configPath string, reply HookReply, limit int) string {
+	if !reply.Refresh && event != "SessionStart" {
+		return reply.Context
+	}
+	var head, drafts []string
+	if event == "SessionStart" {
+		head = append(head, notice)
+	}
+	for _, d := range reply.Drafts {
+		if d != "" && d != `{"drafts":[]}` {
+			drafts = append(drafts, d)
+		}
+	}
+	room := limit
+	for _, b := range slices.Concat(head, drafts) {
+		room -= len(b) + 2
+	}
+	return joinBlocks(slices.Concat(head, ContextBlocksWithin(snapshot, configPath, reply.Context, room), drafts))
+}
+
+func joinBlocks(blocks []string) string { return strings.Join(blocks, "\n\n") }

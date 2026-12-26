@@ -119,8 +119,11 @@ func (h *Handoff) loadDecisions(dir, identity string) error {
 	var id, name, created string
 	if h.Change.Workflow == "onto" {
 		s, class, err := ontostate.Classify(dir)
+		if err != nil {
+			return fmt.Errorf("workflow handoff: selected record became %s: %w", class, err)
+		}
 		if class != "valid" {
-			return fmt.Errorf("workflow handoff: selected record became %s: %v", class, err)
+			return fmt.Errorf("workflow handoff: selected record became %s", class)
 		}
 		id, name, created = s.ID, s.Change, s.Created
 		if h.Change.Status == "active" {

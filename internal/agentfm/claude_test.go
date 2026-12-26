@@ -146,6 +146,12 @@ func TestWildcardMatch(t *testing.T) {
 		{"go ?est", "go test", true},
 		{"a*b*c", "axxbyyc", true},
 		{"a*b*c", "axxbyy", false},
+		// A literal star in the command is text, not a wildcard.
+		{"rm *", "rm * -rf", true},
+		{"git push *", "git push * origin", true},
+		{"a*b", "a*xb", true},
+		{"a?c", "a*c", true},
+		{"a*b", "a*x", false},
 	} {
 		if got := WildcardMatch(tc.p, tc.s); got != tc.want {
 			t.Errorf("WildcardMatch(%q, %q) = %v", tc.p, tc.s, got)

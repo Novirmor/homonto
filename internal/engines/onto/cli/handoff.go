@@ -61,12 +61,9 @@ func handoffCmd() *cobra.Command {
 			if !ontostate.ValidPhase(st.Phase) {
 				return fmt.Errorf("onto handoff: %q has an unknown phase %q; refusing to build a handoff path from it", name, st.Phase)
 			}
-			pack, err := buildHandoff(dir, name, changeDir, st)
-			if err != nil {
-				return err
-			}
+			pack := buildHandoff(dir, name, changeDir, st)
 			if asJSON {
-				rec, err := buildRecovery(cmd, dir, name, changeDir, st, pack.gates)
+				rec, err := buildRecovery(dir, name, changeDir, st, pack.gates)
 				if err != nil {
 					return err
 				}
@@ -89,7 +86,7 @@ func handoffCmd() *cobra.Command {
 				return nil
 			}
 			if doWrite {
-				rec, err := buildRecovery(cmd, dir, name, changeDir, st, pack.gates)
+				rec, err := buildRecovery(dir, name, changeDir, st, pack.gates)
 				if err != nil {
 					return err
 				}
@@ -127,7 +124,7 @@ type textPack struct {
 	artifactsHash string
 }
 
-func buildHandoff(root, name, changeDir string, st ontostate.State) (*textPack, error) {
+func buildHandoff(root, name, changeDir string, st ontostate.State) *textPack {
 	var b strings.Builder
 	fmt.Fprintf(&b, "# onto handoff: %s\n\n", name)
 	fmt.Fprintf(&b, "- **id**: %s\n- **workflow**: %s\n- **phase**: %s\n", nonEmpty(st.ID, "(none)"), nonEmpty(st.Workflow, "full"), st.Phase)
@@ -185,13 +182,13 @@ func buildHandoff(root, name, changeDir string, st ontostate.State) (*textPack, 
 	}
 	fmt.Fprintf(&b, "\n**artifacts-hash**: sha256:%x\n", h.Sum(nil))
 	b.WriteString("\nRecover the phase from file state (the onto dispatcher's derivation); this pack is the *content* recovery. Re-read an artifact above if its excerpt is not enough.\n")
-	return &textPack{text: b.String(), gates: gates, artifactsHash: hex.EncodeToString(h.Sum(nil))}, nil
+	return &textPack{text: b.String(), gates: gates, artifactsHash: hex.EncodeToString(h.Sum(nil))}
 }
 
 // buildRecovery assembles the persisted-view envelope: identity, phases,
 // deps, aliases, commits, gate IDs with argv templates, artifact digests, and
 // a safe next argv. Free-form state stays out by construction.
-func buildRecovery(cmd *cobra.Command, root, name, changeDir string, st ontostate.State, gates []pendingGate) (handoff.Recovery, error) {
+func buildRecovery(root, name, changeDir string, st ontostate.State, gates []pendingGate) (handoff.Recovery, error) {
 	root, err := filepath.Abs(root)
 	if err != nil {
 		return handoff.Recovery{}, err
@@ -207,7 +204,7 @@ func buildRecovery(cmd *cobra.Command, root, name, changeDir string, st ontostat
 		Deps:          st.Deps,
 		RepoAliases:   st.Repos,
 		BaseRef:       st.BaseRef,
-		HeadCommit:    headCommit(cmd, root),
+		HeadCommit:    headCommit(root),
 	}
 	if st.RepoMode == "explicit" {
 		dirs, err := stateSourceDirs(root, st)
@@ -247,7 +244,7 @@ func buildRecovery(cmd *cobra.Command, root, name, changeDir string, st ontostat
 		rec.PendingGates = append(rec.PendingGates, handoff.GateRef{ID: g.ID, Header: g.Header, SetArgv: argv})
 	}
 	rec.Artifacts = digestArtifacts(changeDir)
-	rec.NextArgv = nextArgv(name, st, rec.PendingGates)
+	rec.NextArgv = nextArgv(name, rec.PendingGates)
 	if len(rec.PendingGates) == 0 || len(rec.PendingGates[0].SetArgv) == 0 {
 		rec.NextArgv = append(rec.NextArgv, "--dir", root)
 	}
@@ -302,18 +299,11 @@ func hashTree(root, rel string) []handoff.ArtifactDigest {
 // nextArgv picks the safest command a fresh session should run: the first
 // pending gate's recording template when a decision blocks, else the
 // read-only phase re-ground.
-func nextArgv(name string, st ontostate.State, gates []handoff.GateRef) []string {
+func nextArgv(name string, gates []handoff.GateRef) []string {
 	if len(gates) > 0 && len(gates[0].SetArgv) > 0 {
 		return gates[0].SetArgv
 	}
 	return []string{"onto", "state", name, "--json"}
-}
-
-// headCommit resolves the workspace's current commit, read-only. Empty when
-// git is absent or the root is not a repository — the envelope omits the
-// field rather than failing the pack.
-func headCommit(cmd *cobra.Command, root string) string {
-	return headCommitAt(cmd, root)
 }
 
 func nonEmpty(v, fallback string) string {

@@ -217,7 +217,7 @@ func TestRecoverSnapshotRetriesPartialDiskRestore(t *testing.T) {
 	link := filepath.Join(home, "link")
 	j.Disk = []snapshot.DiskOp{
 		{Kind: snapshot.MutCopy, Path: copyPath},
-		{Kind: snapshot.MutLink, Path: link},
+		{Kind: snapshot.MutLink, Path: link, LinkAfter: "new"},
 		{Kind: snapshot.MutRemoteLock, Path: lock},
 		{Kind: snapshot.MutCopy, Path: filepath.Join(home, "restored"), Blob: id},
 		{Kind: snapshot.MutLink, Path: filepath.Join(home, "restored-link"), Fact: "../original"},
@@ -265,7 +265,8 @@ func TestRecoverSnapshotRetriesPartialDiskRestore(t *testing.T) {
 // journal is marked rolled-back.
 func TestSnapshotApplyUndoRestores(t *testing.T) {
 	home, cfg, e := snapSetup(t)
-	if err := e.Apply(context.Background(), mustPlan(t, e)); err != nil {
+	first, err := e.ApplySnapshot(t.Context(), mustPlan(t, e))
+	if err != nil {
 		t.Fatalf("baseline apply: %v", err)
 	}
 	stateFile := filepath.Join(filepath.Dir(cfg), ".homonto", "state.json")
@@ -310,13 +311,22 @@ share = "manual"
 	if !equalPartitions(beforeEntries, restoredEntries) {
 		t.Fatalf("undo did not restore the prior managed state")
 	}
-	_ = before
+	file := filepath.Join(home, ".config", "opencode", "opencode.jsonc")
+	if got, err := os.ReadFile(file); err != nil || !strings.Contains(string(got), "opencode-dark") {
+		t.Fatalf("undo did not restore the theme on disk: %s, %v", got, err)
+	}
 	// The journal is rolled back; a second undo refuses.
 	if j, _, _ := snapshot.Load(e2.StateDir, id); j.Status != snapshot.StatusRolledBack {
 		t.Fatalf("journal not rolled back: %s", j.Status)
 	}
 	if err := e2.UndoSnapshot(id); err == nil {
 		t.Fatal("undo of a rolled-back journal must refuse")
+	}
+	if err := e2.UndoSnapshot(first); err != nil {
+		t.Fatalf("undo of the preceding snapshot: %v", err)
+	}
+	if got, err := os.ReadFile(file); err != nil || strings.Contains(string(got), "theme") || strings.Contains(string(got), "share") {
+		t.Fatalf("undo left settings it created: %s, %v", got, err)
 	}
 }
 
@@ -489,6 +499,224 @@ func TestSnapshotLinkUndo(t *testing.T) {
 	targetAfter, _ := os.Readlink(link)
 	if targetAfter != targetBefore {
 		t.Fatalf("undo changed the link target: %q -> %q", targetBefore, targetAfter)
+	}
+}
+
+func commandProjector(t *testing.T, repo, home, scope string) *Projector {
+	t.Helper()
+	cfg := filepath.Join(repo, "homonto.toml")
+	if err := os.WriteFile(cfg, []byte("[commands.handoff]\nsource = \"builtin:handoff\"\nscope = \""+scope+"\"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	e, err := Build(t.Context(), cfg, home, filepath.Join(repo, "homonto"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return e
+}
+
+func commandSnapshot(t *testing.T) (*Projector, string, string) {
+	t.Helper()
+	e := commandProjector(t, t.TempDir(), t.TempDir(), "project")
+	id, err := e.ApplySnapshot(t.Context(), mustPlan(t, e))
+	if err != nil {
+		t.Fatal(err)
+	}
+	link, _ := recordedLinkDst(e, "opencode", "command.handoff")
+	if _, err := os.Readlink(link); err != nil {
+		t.Fatalf("apply created no link: %v", err)
+	}
+	return e, id, link
+}
+
+func TestRecoverSnapshotRefusesForeignLinkBeforeApply(t *testing.T) {
+	repo := t.TempDir()
+	e := commandProjector(t, repo, t.TempDir(), "project")
+	j := snapshot.Journal{
+		SchemaVersion: snapshot.SchemaVersion, ApplyID: "interrupted", Status: snapshot.StatusPrepared,
+		Partitions: []snapshot.Partition{{Path: stateFileName(e.StateDir, ""), Before: snapshot.PartitionState(e.State)}},
+	}
+	blobs := snapshot.NewBlobStore(snapshot.BlobDir(e.StateDir, j.ApplyID))
+	if err := recordDiskBefore(e, mustPlan(t, e), blobs, &j); err != nil {
+		t.Fatal(err)
+	}
+	if err := j.Save(e.StateDir); err != nil {
+		t.Fatal(err)
+	}
+	// The process stopped after preparing the journal but before Apply.
+	link := filepath.Join(repo, ".opencode", "command", "handoff.md")
+	if err := os.MkdirAll(filepath.Dir(link), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("mine", link); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.RecoverSnapshot(j.ApplyID); err == nil {
+		t.Fatal("recovery accepted a foreign link")
+	}
+	if got, err := os.Readlink(link); err != nil || got != "mine" {
+		t.Fatalf("recovery touched the foreign link: %q, %v", got, err)
+	}
+}
+
+func TestSnapshotUndoScopeSwitchRefusesNewLinkAtOldPath(t *testing.T) {
+	home, repo := t.TempDir(), t.TempDir()
+	e := commandProjector(t, repo, home, "project")
+	if err := e.Apply(t.Context(), mustPlan(t, e)); err != nil {
+		t.Fatal(err)
+	}
+	old, _ := recordedLinkDst(e, "opencode", "command.handoff")
+	e = commandProjector(t, repo, home, "user")
+	id, err := e.ApplySnapshot(t.Context(), mustPlan(t, e))
+	if err != nil {
+		t.Fatal(err)
+	}
+	current, _ := recordedLinkDst(e, "opencode", "command.handoff")
+	if err := os.Symlink("mine", old); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.UndoSnapshot(id); err == nil {
+		t.Fatal("undo accepted a new link at the vacated path")
+	}
+	if got, err := os.Readlink(old); err != nil || got != "mine" {
+		t.Fatalf("undo touched the new link: %q, %v", got, err)
+	}
+	if _, err := os.Readlink(current); err != nil {
+		t.Fatalf("undo already removed the active link: %v", err)
+	}
+	if err := os.Remove(old); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.UndoSnapshot(id); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Readlink(old); err != nil {
+		t.Fatalf("old link not restored: %v", err)
+	}
+	if _, err := os.Lstat(current); !os.IsNotExist(err) {
+		t.Fatalf("new link not removed: %v", err)
+	}
+}
+
+func TestSnapshotUndoRemovesCreatedLink(t *testing.T) {
+	e, id, link := commandSnapshot(t)
+	if err := e.UndoSnapshot(id); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Lstat(link); !os.IsNotExist(err) {
+		t.Fatalf("undo left the link it created: %v", err)
+	}
+}
+
+func TestSnapshotUndoKeepsFileThatReplacedLink(t *testing.T) {
+	e, id, link := commandSnapshot(t)
+	if err := os.Remove(link); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(link, []byte("mine"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.UndoSnapshot(id); err == nil {
+		t.Error("undo over a user's file must refuse")
+	}
+	// Recovery has no after-image to compare, so the restore guards itself.
+	j, _, err := snapshot.Load(e.StateDir, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := restoreAll(e, j, false); err == nil {
+		t.Error("restore over a user's file must refuse")
+	}
+	if data, err := os.ReadFile(link); err != nil || string(data) != "mine" {
+		t.Fatalf("user's file was touched: %q, %v", data, err)
+	}
+}
+
+func TestSnapshotUndoRefusesEditedHarnessFile(t *testing.T) {
+	home, _, e := snapSetup(t)
+	id, err := e.ApplySnapshot(t.Context(), mustPlan(t, e))
+	if err != nil {
+		t.Fatal(err)
+	}
+	file := filepath.Join(home, ".config", "opencode", "opencode.jsonc")
+	data, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	edited := strings.Replace(string(data), "opencode-dark", "user-edited", 1)
+	if edited == string(data) {
+		t.Fatalf("theme not projected: %s", data)
+	}
+	if err := os.WriteFile(file, []byte(edited), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.UndoSnapshot(id); err == nil {
+		t.Error("undo over an edited setting must refuse")
+	}
+	if got, err := os.ReadFile(file); err != nil || string(got) != edited {
+		t.Fatalf("user's edit was changed: %s, %v", got, err)
+	}
+}
+
+func TestSnapshotUndoChecksVacatedSettingBeforeWriting(t *testing.T) {
+	home, cfg, e := snapSetup(t)
+	if err := e.Apply(t.Context(), mustPlan(t, e)); err != nil {
+		t.Fatal(err)
+	}
+	// Applying a command in place of the settings removes both managed keys.
+	e = commandProjector(t, filepath.Dir(cfg), home, "project")
+	id, err := e.ApplySnapshot(t.Context(), mustPlan(t, e))
+	if err != nil {
+		t.Fatal(err)
+	}
+	link, _ := recordedLinkDst(e, "opencode", "command.handoff")
+	file := filepath.Join(home, ".config", "opencode", "opencode.jsonc")
+	const edited = `{"theme":"user-edited","unmanaged":true}`
+	if err := os.WriteFile(file, []byte(edited), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.UndoSnapshot(id); err == nil {
+		t.Fatal("undo accepted a new value at the vacated key")
+	}
+	if got, err := os.ReadFile(file); err != nil || string(got) != edited {
+		t.Fatalf("undo changed the user's settings: %s, %v", got, err)
+	}
+	if _, err := os.Readlink(link); err != nil {
+		t.Fatalf("undo already removed the command: %v", err)
+	}
+	if err := os.WriteFile(file, []byte(`{"unmanaged":true}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.UndoSnapshot(id); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := os.ReadFile(file); err != nil || !strings.Contains(string(got), "opencode-dark") || !strings.Contains(string(got), "unmanaged") {
+		t.Fatalf("undo did not merge the original settings: %s, %v", got, err)
+	}
+	if _, err := os.Lstat(link); !os.IsNotExist(err) {
+		t.Fatalf("undo left the command behind: %v", err)
+	}
+}
+
+func TestSnapshotUndoLeavesAdoptedSetting(t *testing.T) {
+	home, _, e := snapSetup(t)
+	file := filepath.Join(home, ".config", "opencode", "opencode.jsonc")
+	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(file, []byte(`{"theme":"opencode-dark"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	id, err := e.ApplySnapshot(t.Context(), mustPlan(t, e))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := e.UndoSnapshot(id); err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile(file)
+	if err != nil || !strings.Contains(string(got), "opencode-dark") || strings.Contains(string(got), "share") {
+		t.Fatalf("undo must keep the adopted theme and remove only the created key: %s, %v", got, err)
 	}
 }
 

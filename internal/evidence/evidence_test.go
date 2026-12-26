@@ -1,6 +1,7 @@
 package evidence
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -113,8 +114,12 @@ func TestSidecarRoundTripAndForeignRefusal(t *testing.T) {
 		t.Fatalf("symlinked parent must be refused: %v", err)
 	}
 	// Newer schema: refused.
-	if err := ValidateSchema(SchemaVersion + 1); err == nil {
-		t.Fatal("newer schema must be refused")
+	newer := filepath.Join(t.TempDir(), "evidence.json")
+	if err := os.WriteFile(newer, []byte(fmt.Sprintf(`{"schemaVersion":%d,"change":"feat-a","records":[]}`, SchemaVersion+1)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := Load("feat-a", newer); err == nil || !strings.Contains(err.Error(), "newer than this binary") {
+		t.Fatalf("newer schema must be refused: %v", err)
 	}
 	// Missing file: legacy, not an error.
 	if _, ok, err := Load("feat-a", filepath.Join(t.TempDir(), "absent.json")); ok || err != nil {

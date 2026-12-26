@@ -70,8 +70,15 @@ func WriteAtomic(path string, data []byte) error {
 	if fi, err := os.Stat(path); err == nil {
 		mode = fi.Mode().Perm()
 	}
+	return replaceFile(path, ".homonto-*", data, mode)
+}
+
+// replaceFile writes data to a new temp file beside path, named by pattern, and
+// renames it over path once its bytes are on disk.
+func replaceFile(path, pattern string, data []byte, mode os.FileMode) error {
+	dir := filepath.Dir(path)
 	writepoint.Before("create-temp", dir)
-	f, err := os.CreateTemp(dir, ".homonto-*")
+	f, err := os.CreateTemp(dir, pattern)
 	if err != nil {
 		return err
 	}
@@ -130,32 +137,7 @@ func WriteControlPlane(path string, data []byte, mode os.FileMode) error {
 	if err := writepoint.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	writepoint.Before("create-temp", dir)
-	f, err := os.CreateTemp(dir, fmt.Sprintf(".homonto-write-%x-*.tmp", sha256.Sum256(data)))
-	if err != nil {
-		return err
-	}
-	tmp := f.Name()
-	defer os.Remove(tmp) // no-op once renamed
-	if err := f.Chmod(mode); err != nil {
-		f.Close()
-		return err
-	}
-	if _, err := f.Write(data); err != nil {
-		f.Close()
-		return err
-	}
-	if err := f.Sync(); err != nil {
-		f.Close()
-		return err
-	}
-	if err := f.Close(); err != nil {
-		return err
-	}
-	if err := writepoint.Rename(tmp, path); err != nil {
-		return err
-	}
-	return syncDirectory(dir)
+	return replaceFile(path, fmt.Sprintf(".homonto-write-%x-*.tmp", sha256.Sum256(data)), data, mode)
 }
 
 // RequireRealParents confines dir to root and refuses symlinks or non-directory

@@ -570,7 +570,7 @@ func (c *Catalog) validateCapabilities() error {
 	provided := map[string]bool{}
 	for name, fw := range c.frameworks {
 		for _, cap := range fw.Provides {
-			if _, _, err := parseCapability(cap); err != nil {
+			if err := validateCapability(cap); err != nil {
 				return fmt.Errorf("catalog: framework %q provides malformed capability %q: %w", name, cap, err)
 			}
 			provided[cap] = true
@@ -578,7 +578,7 @@ func (c *Catalog) validateCapabilities() error {
 	}
 	for name, fw := range c.frameworks {
 		for _, req := range fw.RequiredCapabilities {
-			if _, _, err := parseCapability(req); err != nil {
+			if err := validateCapability(req); err != nil {
 				return fmt.Errorf("catalog: framework %q requires malformed capability %q: %w", name, req, err)
 			}
 			if !provided[req] {

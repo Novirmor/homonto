@@ -140,7 +140,7 @@ func bypassArchive(cmd *cobra.Command, root, changeDir string, st ontostate.Stat
 	st.Archived = true
 	if err := ontostate.Save(filepath.Join(archiveDir, "onto-state.yaml"), st); err != nil {
 		if rollbackErr := writepoint.Rename(archiveDir, changeDir); rollbackErr != nil {
-			return fmt.Errorf("onto bypass: recording archived flag failed (%v) and move rollback failed (%v)", err, rollbackErr)
+			return fmt.Errorf("onto bypass: recording archived flag failed (%w) and move rollback failed (%w)", err, rollbackErr)
 		}
 		return fmt.Errorf("onto bypass: recording archived flag: %w", err)
 	}

@@ -8,7 +8,6 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
-	"strconv"
 	"strings"
 
 	"github.com/Novirmor/homonto/internal/engines/onto/state"
@@ -106,7 +105,7 @@ func evidenceRecordCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			commit := headCommitAt(cmd, source)
+			commit := headCommit(source)
 			if st.RepoMode == "explicit" || alias != "" {
 				commit, err = resolveCommit(source, "HEAD")
 				if err != nil {
@@ -180,9 +179,9 @@ func traceCmd() *cobra.Command {
 		Args:  cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			changesDir := changesDir(dir)
-			names, err := activeChangeNames(dir, changesDir)
+			names, err := activeChangeNames(changesDir)
 			if err != nil {
-				return fmt.Errorf("onto trace: retired migration record: %w", err)
+				return fmt.Errorf("onto trace: listing changes: %w", err)
 			}
 			if len(args) == 1 {
 				if err := ontoFramework.ValidChangeName(args[0]); err != nil {
@@ -190,7 +189,7 @@ func traceCmd() *cobra.Command {
 				}
 				names = []string{args[0]}
 			}
-			g := buildTrace(cmd, dir, changesDir, names)
+			g := buildTrace(changesDir, names)
 			if asJSON {
 				b, err := json.MarshalIndent(g, "", "  ")
 				if err != nil {
@@ -228,7 +227,7 @@ type traceEdge struct {
 	Kind string `json:"kind"` // contains | requires | verified-by | recorded-at | executed-by | affects
 }
 
-func buildTrace(cmd *cobra.Command, root, changesDir string, names []string) traceGraph {
+func buildTrace(changesDir string, names []string) traceGraph {
 	g := traceGraph{}
 	addNode := func(kind, id, label string) {
 		g.Nodes = append(g.Nodes, traceNode{Kind: kind, ID: id, Label: label})
@@ -373,11 +372,14 @@ func renderTrace(cmd *cobra.Command, g traceGraph) {
 }
 
 // activeChangeNames lists change directories under docs/changes (excluding
-// archive) that look like changes; best-effort for trace.
-func activeChangeNames(root, changesDir string) ([]string, error) {
+// archive) that hold a state file. A missing directory has no changes.
+func activeChangeNames(changesDir string) ([]string, error) {
 	entries, err := os.ReadDir(changesDir)
-	if err != nil {
+	if os.IsNotExist(err) {
 		return nil, nil
+	}
+	if err != nil {
+		return nil, err
 	}
 	var out []string
 	for _, e := range entries {
@@ -393,8 +395,9 @@ func activeChangeNames(root, changesDir string) ([]string, error) {
 	return out, nil
 }
 
-// headCommitAt resolves HEAD in root, read-only; empty when git is absent.
-func headCommitAt(cmd *cobra.Command, root string) string {
+// headCommit resolves HEAD in root, read-only; empty when git is absent or root
+// is not a repository.
+func headCommit(root string) string {
 	head, _ := resolveCommit(root, "HEAD")
 	return head
 }
@@ -422,5 +425,3 @@ func hashFile(path string) (string, error) {
 	sum := sha256.Sum256(data)
 	return hex.EncodeToString(sum[:]), nil
 }
-
-var _ = strconv.Itoa

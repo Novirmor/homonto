@@ -76,7 +76,7 @@ func siblingDuplicates(root, siblingDir string) ([]string, error) {
 	if err := validateWorkflowDir(root, filepath.Join(wf, siblingDir)); err != nil {
 		return nil, err
 	}
-	theirs, err := activeOntoNames(wf, filepath.Join(wf, siblingDir))
+	theirs, err := activeOntoNames(filepath.Join(wf, siblingDir))
 	if err != nil {
 		return nil, err
 	}
@@ -109,10 +109,9 @@ func activeNames(dir string) (map[string]bool, error) {
 	return names, nil
 }
 
-// activeOntoNames excludes receipt-listed retired records while retaining
-// malformed records as active names so a broken state cannot silently release a
-// duplicate-name reservation.
-func activeOntoNames(workflowRoot, dir string) (map[string]bool, error) {
+// activeOntoNames lists every active change directory, readable or not, so a
+// broken state cannot silently release its name.
+func activeOntoNames(dir string) (map[string]bool, error) {
 	entries, err := os.ReadDir(dir)
 	if os.IsNotExist(err) {
 		return map[string]bool{}, nil

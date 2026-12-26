@@ -58,7 +58,8 @@ type section struct {
 	verification bool
 }
 
-func (s *section) next(line string) (string, bool) {
+// next returns line, or "" when it is not plan content.
+func (s *section) next(line string) string {
 	text := strings.TrimSpace(line)
 	switch {
 	case s.fence != "":
@@ -72,12 +73,12 @@ func (s *section) next(line string) (string, bool) {
 	case s.verification:
 		if strings.HasPrefix(text, "# ") || strings.HasPrefix(text, "## ") {
 			s.verification = false
-			return line, true
+			return line
 		}
 	default:
-		return line, true
+		return line
 	}
-	return "", true
+	return ""
 }
 
 // Lines preserves line numbers for diagnostics and excerpts.
@@ -85,11 +86,7 @@ func Lines(plan string) []string {
 	lines := strings.Split(plan, "\n")
 	var s section
 	for i, line := range lines {
-		content, ok := s.next(line)
-		if !ok {
-			return lines[:i]
-		}
-		lines[i] = content
+		lines[i] = s.next(line)
 	}
 	return lines
 }
@@ -129,11 +126,7 @@ func Scan(r io.Reader) (Progress, error) {
 	var s section
 	sc := bufio.NewScanner(r)
 	for n := 1; sc.Scan(); n++ {
-		line, ok := s.next(sc.Text())
-		if !ok {
-			break
-		}
-		p.observe(line, n)
+		p.observe(s.next(sc.Text()), n)
 	}
 	if sc.Err() != nil {
 		return Progress{}, sc.Err()

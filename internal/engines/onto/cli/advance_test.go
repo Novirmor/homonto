@@ -138,9 +138,9 @@ func seedBaseBranch(t *testing.T, root string) string {
 	return base
 }
 
-// --- worktreeDirty ---
+// --- worktreeDirt ---
 
-func TestWorktreeDirty_CleanRepo(t *testing.T) {
+func TestWorktreeDirt_CleanRepo(t *testing.T) {
 	dir := t.TempDir()
 	runGit(t, dir, "init")
 	runGit(t, dir, "config", "user.email", "test@example.com")
@@ -149,16 +149,16 @@ func TestWorktreeDirty_CleanRepo(t *testing.T) {
 	runGit(t, dir, "add", "-A")
 	runGit(t, dir, "commit", "-m", "init")
 
-	dirty, determinable := worktreeDirty(dir)
+	entries, determinable := worktreeDirt(dir, "")
 	if !determinable {
-		t.Fatal("worktreeDirty() determinable = false, want true")
+		t.Fatal("worktreeDirt() determinable = false, want true")
 	}
-	if dirty {
-		t.Error("worktreeDirty() dirty = true, want false")
+	if len(entries) != 0 {
+		t.Errorf("worktreeDirt() = %v, want none", entries)
 	}
 }
 
-func TestWorktreeDirty_DirtyRepo(t *testing.T) {
+func TestWorktreeDirt_DirtyRepo(t *testing.T) {
 	dir := t.TempDir()
 	runGit(t, dir, "init")
 	runGit(t, dir, "config", "user.email", "test@example.com")
@@ -169,21 +169,21 @@ func TestWorktreeDirty_DirtyRepo(t *testing.T) {
 
 	writeFile(t, filepath.Join(dir, "b.txt"), "b\n")
 
-	dirty, determinable := worktreeDirty(dir)
+	entries, determinable := worktreeDirt(dir, "")
 	if !determinable {
-		t.Fatal("worktreeDirty() determinable = false, want true")
+		t.Fatal("worktreeDirt() determinable = false, want true")
 	}
-	if !dirty {
-		t.Error("worktreeDirty() dirty = false, want true")
+	if len(entries) == 0 {
+		t.Error("worktreeDirt() found nothing, want b.txt")
 	}
 }
 
-func TestWorktreeDirty_NonRepo(t *testing.T) {
+func TestWorktreeDirt_NonRepo(t *testing.T) {
 	dir := t.TempDir()
 
-	_, determinable := worktreeDirty(dir)
+	_, determinable := worktreeDirt(dir, "")
 	if determinable {
-		t.Error("worktreeDirty() determinable = true, want false for a non-repo dir")
+		t.Error("worktreeDirt() determinable = true, want false for a non-repo dir")
 	}
 }
 

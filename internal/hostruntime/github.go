@@ -193,11 +193,11 @@ func (GitHub) Payload(i *Item) (string, error) {
 			CommitID string `json:"commit_id"`
 			Event    string `json:"event"`
 			Body     string `json:"body"`
-		}{i.HeadOID, i.ReviewEvent, i.Body}, false), nil
+		}{i.HeadOID, i.ReviewEvent, i.Body}), nil
 	}
 	return marshal(struct {
 		Body string `json:"body"`
-	}{i.Body}, false), nil
+	}{i.Body}), nil
 }
 
 func githubEndpoint(i *Item) string {

@@ -148,10 +148,10 @@ func TestScenarioDeclarationsIgnoreReferencesAndExamples(t *testing.T) {
 			if _, err := runOnto(t, "evidence", "record", "unique", "--dir", root, "--task", "1", "--scenario", "SC-unique", "--exec", "go", "--cmd-hash", cmdHash); err != nil {
 				t.Fatal(err)
 			}
-			if findings, _ := evidenceFindings(NewRootCmd(), root, changeDir, "unique"); len(findings) != 0 {
+			if findings, _ := evidenceFindings(root, changeDir, "unique"); len(findings) != 0 {
 				t.Fatalf("unique contract got findings: %v", findings)
 			}
-			graph := buildTrace(NewRootCmd(), root, changesDir(root), []string{"unique"})
+			graph := buildTrace(changesDir(root), []string{"unique"})
 			if len(graph.Findings) != 0 {
 				t.Fatalf("trace flagged references: %v", graph.Findings)
 			}
@@ -182,7 +182,7 @@ func TestScenarioFullNoDeltaDoctorRejectsUnknownTask(t *testing.T) {
 	if _, err := runOnto(t, "evidence", "record", "unknown-task", "--dir", root, "--task", "9", "--scenario", "SC-docs", "--exec", "go", "--cmd-hash", cmdHash); err != nil {
 		t.Fatal(err)
 	}
-	if findings, _ := evidenceFindings(NewRootCmd(), root, changeDir, "unknown-task"); len(findings) != 1 || !strings.Contains(findings[0], "task #9 not in tasks.md") {
+	if findings, _ := evidenceFindings(root, changeDir, "unknown-task"); len(findings) != 1 || !strings.Contains(findings[0], "task #9 not in tasks.md") {
 		t.Fatalf("unknown task diagnosis: %v", findings)
 	}
 	before, err := os.ReadFile(evidence.Path(changeDir))
@@ -226,10 +226,10 @@ func TestScenarioFullNoDeltaPreservesExistingEvidence(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if findings, _ := evidenceFindings(NewRootCmd(), root, changeDir, "existing"); len(findings) != 0 {
+	if findings, _ := evidenceFindings(root, changeDir, "existing"); len(findings) != 0 {
 		t.Fatalf("existing no-delta evidence rejected: %v", findings)
 	}
-	graph := buildTrace(NewRootCmd(), root, changesDir(root), []string{"existing"})
+	graph := buildTrace(changesDir(root), []string{"existing"})
 	covered := false
 	for _, edge := range graph.Edges {
 		covered = covered || edge == (traceEdge{From: "scenario:handoff-content", To: "evidence:existing/e1", Kind: "verified-by"})

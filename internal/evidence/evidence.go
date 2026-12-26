@@ -246,15 +246,3 @@ func requireRealParents(root, dir string) error {
 	}
 	return nil
 }
-
-// ValidateSchema is the envelope check shared with loaders that receive a
-// bare version.
-func ValidateSchema(v int) error {
-	if v <= 0 {
-		return fmt.Errorf("evidence: no schemaVersion")
-	}
-	if v > SchemaVersion {
-		return fmt.Errorf("evidence: schemaVersion %d is newer than this binary supports (%d)", v, SchemaVersion)
-	}
-	return nil
-}

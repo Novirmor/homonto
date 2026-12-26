@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/Novirmor/homonto/internal/engines/onto/state"
 )
 
 // TestScopedWorktreeDirt audits only the config repo and aliases recorded on
@@ -29,7 +31,7 @@ func TestScopedWorktreeDirt(t *testing.T) {
 	commitAll(t, root, "repos")
 	dirtyWorktree(t, web) // declared, but not selected for this change.
 
-	repos, err := scopedWorktreeDirt(root, "change", []string{"api"})
+	repos, err := stateWorktreeDirt(root, ontostate.State{Change: "change", Phase: "open", Repos: []string{"api"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -37,7 +39,7 @@ func TestScopedWorktreeDirt(t *testing.T) {
 		t.Fatalf("unselected dirty repo blocked scope: %s", got)
 	}
 	dirtyWorktree(t, api)
-	repos, err = scopedWorktreeDirt(root, "change", []string{"api"})
+	repos, err = stateWorktreeDirt(root, ontostate.State{Change: "change", Phase: "open", Repos: []string{"api"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -46,13 +48,13 @@ func TestScopedWorktreeDirt(t *testing.T) {
 	}
 }
 
-// TestScopeDirsRejectsRemovedAlias keeps stored names fail-closed rather than
+// TestScopeNamesRejectsRemovedAlias keeps stored names fail-closed rather than
 // silently dropping a repository from a close gate.
-func TestScopeDirsRejectsRemovedAlias(t *testing.T) {
+func TestScopeNamesRejectsRemovedAlias(t *testing.T) {
 	root := t.TempDir()
 	writeFile(t, filepath.Join(root, "homonto.toml"), "[repos]\n")
-	_, _, err := scopeDirs(root, []string{"gone"})
+	_, err := scopeNames(root, []string{"gone"})
 	if err == nil || !strings.Contains(err.Error(), "no longer declared") {
-		t.Fatalf("scopeDirs removed alias = %v, want a declaration error", err)
+		t.Fatalf("scopeNames removed alias = %v, want a declaration error", err)
 	}
 }

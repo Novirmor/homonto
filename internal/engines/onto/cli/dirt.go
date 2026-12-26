@@ -110,13 +110,6 @@ func ensureSlash(p string) string {
 	return p + "/"
 }
 
-// worktreeDirty is the coarse yes/no view of worktreeDirt, kept for callers
-// (and gates) that only care whether ANYTHING is uncommitted.
-func worktreeDirty(root string) (dirty bool, determinable bool) {
-	entries, ok := worktreeDirt(root, "")
-	return len(entries) > 0, ok
-}
-
 // blockingDirt filters to the entries that block closing the change the
 // classification was computed against.
 func blockingDirt(entries []dirtEntry) []dirtEntry {

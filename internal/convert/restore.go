@@ -267,7 +267,7 @@ func authenticateRestore(stg string, m manifest, e event) error {
 // resumeRestore continues an interrupted restore whose staging directory
 // holds a matching manifest. Returns ("", nil) when the staging does not
 // match, letting the caller fall through to preconditions.
-func resumeRestore(spec directionSpec, root, wfRoot, srcDir, source, target string, ops opid.Supplier) (bool, string, error) {
+func resumeRestore(spec directionSpec, root, wfRoot, srcDir, source, target string) (bool, string, error) {
 	base := stagingRoot(spec, wfRoot)
 	entries, err := os.ReadDir(base)
 	if err != nil {

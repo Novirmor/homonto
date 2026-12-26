@@ -205,7 +205,7 @@ func Run(direction, root, source, target string, ops opid.Supplier) (created str
 
 	// An interrupted restore resumes before anything else: its source may
 	// already live inside the staging directory.
-	if resumed, created, err := resumeRestore(spec, root, wfRoot, srcDir, source, target, ops); err != nil {
+	if resumed, created, err := resumeRestore(spec, root, wfRoot, srcDir, source, target); err != nil {
 		return "", err
 	} else if resumed {
 		return created, nil

@@ -87,20 +87,17 @@ func parseDep(entry string) (name, constraint string) {
 	return entry, ""
 }
 
-// parseCapability splits a capability "name@major" into its name and integer
-// major version. The name must be non-empty and major a non-negative integer;
-// anything else is an error so a malformed capability fails loud.
-func parseCapability(s string) (name string, major int, err error) {
+// validateCapability requires "name@major": a non-empty name and a non-negative
+// integer major version.
+func validateCapability(s string) error {
 	i := strings.LastIndex(s, "@")
 	if i <= 0 || i == len(s)-1 {
-		return "", 0, fmt.Errorf("capability %q is not name@major", s)
+		return fmt.Errorf("capability %q is not name@major", s)
 	}
-	name = s[:i]
-	n, e := strconv.Atoi(s[i+1:])
-	if e != nil || n < 0 {
-		return "", 0, fmt.Errorf("capability %q has a non-integer major", s)
+	if n, err := strconv.Atoi(s[i+1:]); err != nil || n < 0 {
+		return fmt.Errorf("capability %q has a non-integer major", s)
 	}
-	return name, n, nil
+	return nil
 }
 
 // SatisfiesLoose is satisfies after stripping any pre-release ("-…") or build

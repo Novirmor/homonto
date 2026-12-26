@@ -53,7 +53,7 @@ func TestAuditNoSpecRepeatedVerificationAndUnchangedCompletion(t *testing.T) {
 		writeFile(t, filepath.Join(changeDir, "verification.md"), fmt.Sprintf("Result: fail\nAttempt %d failed regression.\n", round))
 		record("a", 1)
 		run("set", "verify-result", name, "fail")
-		if findings, _ := evidenceFindings(NewRootCmd(), root, changeDir, name); len(findings) != 0 {
+		if findings, _ := evidenceFindings(root, changeDir, name); len(findings) != 0 {
 			t.Fatalf("superseded reports stayed stale: %v", findings)
 		}
 	}
@@ -63,7 +63,7 @@ func TestAuditNoSpecRepeatedVerificationAndUnchangedCompletion(t *testing.T) {
 	writeFile(t, filepath.Join(l.Repos["a"], "feature"), "corrected and verified\n")
 	commitAll(t, l.Repos["a"], "correct defect")
 	writeFile(t, filepath.Join(changeDir, "verification.md"), "Result: pass\nRegression passed; b needs no source edits.\n")
-	if findings, _ := evidenceFindings(NewRootCmd(), root, changeDir, name); len(findings) == 0 {
+	if findings, _ := evidenceFindings(root, changeDir, name); len(findings) == 0 {
 		t.Fatal("changed report accepted before fresh evidence")
 	}
 	record("a", 0)
@@ -122,11 +122,11 @@ func TestAuditEvidenceSupersessionDoesNotHideOtherClaims(t *testing.T) {
 	record("2")
 	writeFile(t, filepath.Join(changeDir, "verification.md"), "Result: pass\nNew report\n")
 	record("2")
-	if findings, _ := evidenceFindings(NewRootCmd(), root, changeDir, "ev"); len(findings) != 1 || !strings.Contains(findings[0], "evidence[1]") {
+	if findings, _ := evidenceFindings(root, changeDir, "ev"); len(findings) != 1 || !strings.Contains(findings[0], "evidence[1]") {
 		t.Fatalf("unrefreshed claim disappeared: %v", findings)
 	}
 	record("1")
-	if findings, _ := evidenceFindings(NewRootCmd(), root, changeDir, "ev"); len(findings) != 0 {
+	if findings, _ := evidenceFindings(root, changeDir, "ev"); len(findings) != 0 {
 		t.Fatalf("refreshed claims stay stale: %v", findings)
 	}
 }
@@ -206,7 +206,7 @@ func TestAuditScenarioContractSources(t *testing.T) {
 						t.Fatal(err)
 					}
 				}
-				if findings, _ := evidenceFindings(NewRootCmd(), root, changeDir, "contract"); len(findings) != 0 {
+				if findings, _ := evidenceFindings(root, changeDir, "contract"); len(findings) != 0 {
 					t.Fatalf("declared evidence rejected: %v", findings)
 				}
 				if len(want) == 0 {

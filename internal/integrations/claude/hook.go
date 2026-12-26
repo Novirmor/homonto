@@ -1,8 +1,6 @@
 package claude
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io"
@@ -158,7 +156,7 @@ func RunHook(in io.Reader, out io.Writer, configPath string, deps HookDeps) erro
 		}
 	}
 	if mainContext {
-		ev.ContextDigest = contextDigest(snap, configPath)
+		ev.ContextDigest = hostruntime.WorkflowContextDigest(snap, configPath, ContextLimit)
 	}
 	if input.Event == "Stop" {
 		ev.Snapshot = json.RawMessage(rawSnapshot)
@@ -178,7 +176,7 @@ func RunHook(in io.Reader, out io.Writer, configPath string, deps HookDeps) erro
 		if !mainContext {
 			return nil
 		}
-		return writeHook(out, input.Event, sessionContext(input.Event, snap, configPath, reply), "")
+		return writeHook(out, input.Event, hostruntime.SessionContext(input.Event, HarnessNotice, snap, configPath, reply, ContextLimit), "")
 	case "Stop":
 		return writeNotice(out, reply.Notice)
 	case "PreToolUse":
@@ -197,37 +195,6 @@ func RunHook(in io.Reader, out io.Writer, configPath string, deps HookDeps) erro
 		}
 		return writeOutput(out, input.Event, reply.Context, "", message)
 	}
-}
-
-// contextDigest identifies the rendered workflow context.
-func contextDigest(snap *hostruntime.WorkflowSnapshot, configPath string) string {
-	sum := sha256.Sum256([]byte(joinContext(hostruntime.ContextBlocksWithin(snap, configPath, "", ContextLimit))))
-	return hex.EncodeToString(sum[:12])
-}
-
-// sessionContext is what one main-thread context event injects: on a
-// refresh, the tool map (session start only), the policy, the snapshot and
-// the draft state; otherwise only a pending handback notice.
-func sessionContext(event string, snap *hostruntime.WorkflowSnapshot, configPath string, reply hostruntime.HookReply) string {
-	if !reply.Refresh && event != "SessionStart" {
-		return reply.Context
-	}
-	var head []string
-	if event == "SessionStart" {
-		head = append(head, HarnessNotice)
-	}
-	var drafts []string
-	for _, d := range reply.Drafts {
-		if d != "" && d != `{"drafts":[]}` {
-			drafts = append(drafts, d)
-		}
-	}
-	room := ContextLimit
-	for _, b := range append(append([]string(nil), head...), drafts...) {
-		room -= len(b) + 2
-	}
-	blocks := append(head, hostruntime.ContextBlocksWithin(snap, configPath, reply.Context, room)...)
-	return joinContext(append(blocks, drafts...))
 }
 
 // writeNotice shows idle notifications to the user.
@@ -249,8 +216,6 @@ func writeDecision(out io.Writer, action string) error {
 		"permissionDecisionReason": "homonto policy for this agent",
 	}})
 }
-
-func joinContext(blocks []string) string { return strings.Join(blocks, "\n\n") }
 
 // writeHook emits the hook's JSON output, or nothing when there is nothing to say.
 func writeHook(out io.Writer, event, context, deny string) error {

@@ -21,7 +21,7 @@ type relayPeer struct {
 }
 
 func activeSnapshot() string {
-	return marshal(sampleSnapshot(sampleChange("fix")), false)
+	return marshal(sampleSnapshot(sampleChange("fix")))
 }
 
 func newRelayPeer(t *testing.T, snapshot func() (string, error), p Provider) *relayPeer {
@@ -167,7 +167,7 @@ func TestRelayContextWithoutSnapshotSaysUnavailable(t *testing.T) {
 func TestRelayPanelAndIdleNotices(t *testing.T) {
 	var mu sync.Mutex
 	snap := sampleSnapshot(sampleChange("fix"))
-	p := newRelayPeer(t, func() (string, error) { mu.Lock(); defer mu.Unlock(); return marshal(snap, false), nil }, nil)
+	p := newRelayPeer(t, func() (string, error) { mu.Lock(); defer mu.Unlock(); return marshal(snap), nil }, nil)
 	if text := p.request("panel", map[string]any{"sessionID": "ses"})["text"].(string); !strings.HasPrefix(text, "## Homonto workflow context") {
 		t.Fatalf("active panel: %q", text)
 	}

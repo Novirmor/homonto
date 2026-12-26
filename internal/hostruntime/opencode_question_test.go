@@ -33,7 +33,7 @@ func newOpenCodeFixture(t *testing.T) *openCodeFixture {
 	if err := json.Unmarshal([]byte(out), &v); err != nil {
 		t.Fatal(err)
 	}
-	o.draftID, o.question = v.DraftID, f.args(marshal(v.Question, false)).(map[string]any)
+	o.draftID, o.question = v.DraftID, f.args(marshal(v.Question)).(map[string]any)
 	return o
 }
 
@@ -63,7 +63,7 @@ func (o *openCodeFixture) form(mutate func(map[string]any)) {
 	o.s.QuestionBefore("ses", "call-v2", o.question)
 	fields := []any{}
 	for _, f := range openCodeFormFields(o.s.draftByID(o.draftID)) {
-		fields = append(fields, o.args(marshal(f, false)))
+		fields = append(fields, o.args(marshal(f)))
 	}
 	form := map[string]any{
 		"id": "frm_1", "sessionID": "ses", "fields": fields,

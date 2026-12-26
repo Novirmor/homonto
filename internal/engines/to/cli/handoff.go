@@ -216,7 +216,7 @@ func runHandoff(cmd *cobra.Command, root, name string, jsonMode, doWrite bool) e
 			"schemaVersion": handoff.SchemaVersion,
 			"tool":          "to",
 			"change":        name,
-			"operationId":   recOperationID(name, st, plan),
+			"operationId":   opid.New().NewID(),
 			"generated":     opid.New().Now().Format(time.RFC3339),
 			"phase":         st.Phase,
 			"progress":      progress,
@@ -303,9 +303,4 @@ func toNextArgv(name, phase, plan string) []string {
 		return []string{"to", "doctor"}
 	}
 	return []string{"to", "status", "--json"}
-}
-
-// recOperationID derives a stable per-invocation ID for the interactive view.
-func recOperationID(name string, st tostate.State, plan string) string {
-	return opid.New().NewID()
 }

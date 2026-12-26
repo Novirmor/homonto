@@ -21,32 +21,32 @@ type scopedDirt struct {
 	Entries []dirtEntry `json:"entries"`
 }
 
-// scopeDirs resolves the stored [repos] aliases at the moment they are used.
+// scopeNames sorts the stored [repos] aliases and checks that each is still
+// declared at the moment it is used.
 // A missing or renamed alias is a close-gate failure, never silently omitted.
-func scopeDirs(root string, repos []string) ([]string, map[string]string, error) {
+func scopeNames(root string, repos []string) ([]string, error) {
 	names := append([]string(nil), repos...)
 	sort.Strings(names)
 	seen := map[string]bool{}
 	for _, name := range names {
 		if name == "" || seen[name] {
-			return nil, nil, fmt.Errorf("invalid cross-repo scope")
+			return nil, fmt.Errorf("invalid cross-repo scope")
 		}
 		seen[name] = true
 	}
 	if len(names) == 0 {
-		return names, nil, nil
+		return names, nil
 	}
 	cfg, err := workspace.LoadRoot(root)
 	if err != nil {
-		return nil, nil, fmt.Errorf("load declared repos: %w", err)
+		return nil, fmt.Errorf("load declared repos: %w", err)
 	}
-	dirs := cfg.Repos
 	for _, name := range names {
-		if _, ok := dirs[name]; !ok {
-			return nil, nil, fmt.Errorf("repo %q is no longer declared under [repos]", name)
+		if _, ok := cfg.Repos[name]; !ok {
+			return nil, fmt.Errorf("repo %q is no longer declared under [repos]", name)
 		}
 	}
-	return names, dirs, nil
+	return names, nil
 }
 
 // State, not today's config schema, determines whether config Git is a source.
@@ -147,6 +147,10 @@ func selectedSource(root string, st ontostate.State, alias string) (string, stri
 	return alias, dir, nil
 }
 
+// stateWorktreeDirt audits every repository in the change's scope. Only the
+// config repository keeps the change-artifact carve-out: another repository has
+// no workflow tree, so every uncommitted path there blocks, including paths
+// under a docs/changes/ of its own.
 func stateWorktreeDirt(root string, st ontostate.State) ([]scopedDirt, error) {
 	dirs, err := stateSourceDirs(root, st)
 	if err != nil {
@@ -186,15 +190,6 @@ func sourceDirt(root string, st ontostate.State, dirs map[string]string) ([]scop
 	return out, nil
 }
 
-// scopedWorktreeDirt audits the config repo and every selected declared repo.
-// The config-repo scan retains onto's change-artifact carve-out; external
-// repositories have no central workflow tree, so every uncommitted path is
-// blocking there — including paths under a docs/changes/ the sibling may
-// happen to have, which the config carve-out would otherwise excuse.
-func scopedWorktreeDirt(root, change string, repos []string) ([]scopedDirt, error) {
-	return stateWorktreeDirt(root, ontostate.State{Change: change, Phase: "open", Repos: repos})
-}
-
 // scopedDirtGateError renders all close-blocking dirt with repository labels.
 func scopedDirtGateError(repos []scopedDirt, change string) string {
 	var lines []string
@@ -206,16 +201,5 @@ func scopedDirtGateError(repos []scopedDirt, change string) string {
 	if len(lines) == 0 {
 		return ""
 	}
-	return fmt.Sprintf("%d uncommitted path(s) must be committed or stashed first:\n%s\nrun `onto dirt %s` for the full classified list", len(lines), joinLines(lines), change)
-}
-
-func joinLines(lines []string) string {
-	if len(lines) == 0 {
-		return ""
-	}
-	out := lines[0]
-	for _, line := range lines[1:] {
-		out += "\n" + line
-	}
-	return out
+	return fmt.Sprintf("%d uncommitted path(s) must be committed or stashed first:\n%s\nrun `onto dirt %s` for the full classified list", len(lines), strings.Join(lines, "\n"), change)
 }

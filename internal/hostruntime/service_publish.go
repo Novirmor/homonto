@@ -175,7 +175,7 @@ func (s *Service) Publish(c Call, args any) (string, error) {
 		}
 	}
 	if len(selected) == 0 {
-		return marshal(s.outcomes(d), false), nil
+		return marshal(s.outcomes(d)), nil
 	}
 	if err := s.live(c, d); err != nil {
 		return "", err
@@ -200,7 +200,7 @@ func (s *Service) Publish(c Call, args any) (string, error) {
 			}
 		}
 	}
-	return marshal(s.outcomes(d), false), nil
+	return marshal(s.outcomes(d)), nil
 }
 
 func shellQuote(argv []string) string {
@@ -290,11 +290,11 @@ func (s *Service) publishOne(c Call, x Transport, d *draft, i *Item) (attempted 
 // compare alike because both re-encode with sorted object keys.
 func exactJSON(a, b any) bool {
 	canonical := func(v any) string {
-		out, err := decode(marshal(v, false))
+		out, err := decode(marshal(v))
 		if err != nil {
 			return "\x00invalid"
 		}
-		return marshal(out, false)
+		return marshal(out)
 	}
 	return canonical(a) == canonical(b)
 }

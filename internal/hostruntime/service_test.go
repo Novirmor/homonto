@@ -81,7 +81,7 @@ func (f *fakeProvider) Destination(x Transport, t Target, r Repo) (Snapshot, err
 func (*fakeProvider) CanonicalURL(t Target, repo string) string { return t.URL }
 
 func (*fakeProvider) Payload(i *Item) (string, error) {
-	return marshal(map[string]string{"body": i.Body}, false), nil
+	return marshal(map[string]string{"body": i.Body}), nil
 }
 
 func (*fakeProvider) Preflight(Transport, *Item) error { return nil }
@@ -240,7 +240,7 @@ func (f *fixture) answerBatch(q claudeQuestions, toolUseID string, labels ...str
 		}
 		answers[item.Question] = label
 	}
-	f.s.QuestionAnswered("s1", toolUseID, f.args(marshal(map[string]any{"questions": q.Questions, "answers": answers, "annotations": map[string]any{}}, false)))
+	f.s.QuestionAnswered("s1", toolUseID, f.args(marshal(map[string]any{"questions": q.Questions, "answers": answers, "annotations": map[string]any{}})))
 }
 
 func (f *fixture) answer(d view, toolUseID string, labels ...string) {
@@ -257,7 +257,7 @@ func (f *fixture) approve(d view, labels ...string) {
 	for _, q := range batches {
 		f.calls++
 		id := fmt.Sprintf("toolu_%d", f.calls)
-		if err := f.s.QuestionAsked("s1", id, f.args(marshal(q, false))); err != nil {
+		if err := f.s.QuestionAsked("s1", id, f.args(marshal(q))); err != nil {
 			f.t.Fatal(err)
 		}
 		var mine []string
@@ -429,7 +429,7 @@ func TestDeniedPermissionAndSessionLifecycle(t *testing.T) {
 
 // issueComment is one comment on the fixture issue with body.
 func issueComment(body string) string {
-	return marshal(InputItem{Kind: KindIssueComment, URL: "fake://host.example/team/app/issue/1", Body: body}, false)
+	return marshal(InputItem{Kind: KindIssueComment, URL: "fake://host.example/team/app/issue/1", Body: body})
 }
 
 // What the dialog shows is what is sent: each item's own destination, staged
@@ -446,7 +446,7 @@ func TestApprovalShowsTheStagedText(t *testing.T) {
 	}
 	const issue = "fake://host.example/team/app/issue/1"
 	followUp := issueComment("Follow-up.")
-	d := f.stage(c, issueItem, followUp, marshal(review, false))
+	d := f.stage(c, issueItem, followUp, marshal(review))
 	for n, want := range [][]string{{issue, "Findings."}, {issue, "Follow-up."}, {review.URL, body, fakeOID}} {
 		text := d.Question.Questions[n].Question
 		for _, part := range want {
@@ -520,12 +520,12 @@ func TestQuestionApprovesOnlyTheCorrelatedCall(t *testing.T) {
 		t.Fatalf("uncorrelated answer approved: %v", got)
 	}
 	// The model may not answer its own question.
-	pre := f.args(marshal(map[string]any{"questions": d.Question.Questions, "answers": map[string]any{q.Question: q.Options[2].Label}}, false))
+	pre := f.args(marshal(map[string]any{"questions": d.Question.Questions, "answers": map[string]any{q.Question: q.Options[2].Label}}))
 	if err := f.s.QuestionAsked("s1", "toolu_a", pre); !errors.Is(err, ErrPreAnswered) {
 		t.Fatalf("pre-answered question not refused: %v", err)
 	}
 	// A tampered question does not correlate.
-	tampered := marshal(map[string]any{"questions": []claudeQuestion{{Question: "Approve?", Header: q.Header, Options: q.Options}}}, false)
+	tampered := marshal(map[string]any{"questions": []claudeQuestion{{Question: "Approve?", Header: q.Header, Options: q.Options}}})
 	if err := f.s.QuestionAsked("s1", "toolu_b", f.args(tampered)); err != nil {
 		t.Fatal(err)
 	}
@@ -533,7 +533,7 @@ func TestQuestionApprovesOnlyTheCorrelatedCall(t *testing.T) {
 	if got := f.publish(c, d); got[0] != "pending" {
 		t.Fatalf("tampered question approved: %v", got)
 	}
-	if err := f.s.QuestionAsked("s1", "toolu_c", f.args(marshal(d.Question, false))); err != nil {
+	if err := f.s.QuestionAsked("s1", "toolu_c", f.args(marshal(d.Question))); err != nil {
 		t.Fatal(err)
 	}
 	f.answer(d, "toolu_c")
@@ -551,7 +551,7 @@ func TestQuestionFreeTextFailureAndLimits(t *testing.T) {
 		t.Fatalf("free text must decline: %v", got)
 	}
 	d = f.stage(c, issueItem)
-	_ = f.s.QuestionAsked("s1", "toolu_x", f.args(marshal(d.Question, false)))
+	_ = f.s.QuestionAsked("s1", "toolu_x", f.args(marshal(d.Question)))
 	f.s.QuestionFailed("s1", "toolu_x")
 	if got := f.publish(c, d); got[0] != "declined" {
 		t.Fatalf("rejected dialog must decline: %v", got)
@@ -576,14 +576,14 @@ func TestLargeDraftsAreAskedInBatches(t *testing.T) {
 		t.Fatalf("batches: %+v", d.Batches)
 	}
 	// Answering the second batch through a call bound to the first does nothing.
-	if err := f.s.QuestionAsked("s1", "toolu_first", f.args(marshal(d.Batches[0], false))); err != nil {
+	if err := f.s.QuestionAsked("s1", "toolu_first", f.args(marshal(d.Batches[0]))); err != nil {
 		t.Fatal(err)
 	}
 	f.answerBatch(d.Batches[1], "toolu_first")
 	if got := f.publish(c, d); strings.Join(got, ",") != "declined,declined,declined,declined,pending,pending" {
 		t.Fatalf("a mismatched answer must decline only its own batch: %v", got)
 	}
-	if err := f.s.QuestionAsked("s1", "toolu_second", f.args(marshal(d.Batches[1], false))); err != nil {
+	if err := f.s.QuestionAsked("s1", "toolu_second", f.args(marshal(d.Batches[1]))); err != nil {
 		t.Fatal(err)
 	}
 	f.answerBatch(d.Batches[1], "toolu_second", d.Batches[1].Questions[0].Options[2].Label, "Revise")

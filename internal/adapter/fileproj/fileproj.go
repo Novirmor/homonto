@@ -84,7 +84,7 @@ func Project(tool string, links []Link, st *state.State, roots []string) ([]adap
 		// A conflict aborts Plan wholesale. Repairs may rescue it: if every
 		// conflicting link is an authorized repair, re-plan the remainder and
 		// append the repair ops; any genuinely foreign link still fails.
-		repairs := planRepairs(tool, links, st, roots)
+		repairs := planRepairs(tool, links, st)
 		if len(repairs) == 0 {
 			return nil, err
 		}
@@ -149,7 +149,7 @@ func Project(tool string, links []Link, st *state.State, roots []string) ([]adap
 // source must sit at the same domain-relative positions the desired link
 // occupies now — proving the link is ours, just stranded by a rename, never a
 // user's foreign link being repointed.
-func planRepairs(tool string, links []Link, st *state.State, roots []string) []link.Op {
+func planRepairs(tool string, links []Link, st *state.State) []link.Op {
 	var out []link.Op
 	for _, l := range links {
 		if op, ok := authorizedRepair(tool, l, st); ok {

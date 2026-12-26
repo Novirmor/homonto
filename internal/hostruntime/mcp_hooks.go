@@ -104,7 +104,7 @@ func (s *Server) bindCall(ev HookEvent, input any) HookReply {
 	token := uuid()
 	s.pendingCalls[token] = pendingCall{
 		session: ev.SessionID, tool: ev.ToolName, id: ev.ToolUseID,
-		digest: sha256.Sum256([]byte(marshal(args, false))), expires: now + (5 * time.Minute).Milliseconds(),
+		digest: sha256.Sum256([]byte(marshal(args))), expires: now + (5 * time.Minute).Milliseconds(),
 	}
 	return HookReply{CallToken: token}
 }
@@ -115,7 +115,7 @@ func (s *Server) consumeCall(tool string, input any) string {
 	delete(args, CallTokenKey)
 	call, ok := s.pendingCalls[token]
 	delete(s.pendingCalls, token)
-	if !ok || call.tool != tool || call.expires <= s.now() || call.digest != sha256.Sum256([]byte(marshal(args, false))) {
+	if !ok || call.tool != tool || call.expires <= s.now() || call.digest != sha256.Sum256([]byte(marshal(args))) {
 		return ""
 	}
 	return call.session

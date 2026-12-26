@@ -385,7 +385,7 @@ func (e *Projector) recordVersions() {
 	}
 }
 
-// subagentRenderContext builds the per-tool agentfm render context: each
+// subagentRenderContextFor builds the per-tool agentfm render context: each
 // subagent's override from [subagents.<name>.<tool>]. There are no role tiers
 // anymore — every installed builtin agent MUST declare a non-empty model in
 // its per-tool override block, enforced at config load. A tool with no
@@ -396,10 +396,6 @@ func (e *Projector) recordVersions() {
 // because materialization writes one rendered file per catalog name. Config
 // validation rejects multiple installed aliases and conflicting model routes;
 // Names supplies that source's single effective host identity separately.
-func (e *Projector) subagentRenderContext() (map[string]agentfm.RenderContext, error) {
-	return e.subagentRenderContextFor(nil)
-}
-
 func (e *Projector) subagentRenderContextFor(targets map[string]map[string]bool) (map[string]agentfm.RenderContext, error) {
 	contexts, err := e.harnessContext().RenderContexts(targets)
 	if err != nil {

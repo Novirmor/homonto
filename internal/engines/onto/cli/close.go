@@ -266,7 +266,7 @@ func runClose(cmd *cobra.Command, root, name string) error {
 		// roll-back rename fails, say so explicitly instead of silently keeping
 		// half a close.
 		if rbErr := fsutil.RenameDurable(archiveDir, changeDir); rbErr != nil {
-			return fmt.Errorf("onto close: recording archived flag failed (%v) AND rolling the move back failed (%v); the change is at %s with archived:false — move it back to %s by hand", err, rbErr, archiveDir, changeDir)
+			return fmt.Errorf("onto close: recording archived flag failed (%w) AND rolling the move back failed (%w); the change is at %s with archived:false — move it back to %s by hand", err, rbErr, archiveDir, changeDir)
 		}
 		return fmt.Errorf("onto close: %w", err)
 	}

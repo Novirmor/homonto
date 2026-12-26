@@ -16,7 +16,7 @@ import (
 
 func mustSubagentRenderContext(t *testing.T, e *Projector) map[string]agentfm.RenderContext {
 	t.Helper()
-	ctx, err := e.subagentRenderContext()
+	ctx, err := e.subagentRenderContextFor(nil)
 	if err != nil {
 		t.Fatal(err)
 	}

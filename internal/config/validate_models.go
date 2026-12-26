@@ -335,8 +335,7 @@ func validateSubagentOverrides(c *Config) error {
 	}{} // catalog name -> tool -> first override seen
 	for _, name := range names {
 		sa := c.Subagents[name]
-		hasOverride := sa.OpenCode.IsSet() || sa.Claude.IsSet() || sa.Antigravity.IsSet()
-		if !hasOverride {
+		if !sa.hasModelOverride() {
 			continue
 		}
 

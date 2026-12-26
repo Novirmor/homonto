@@ -137,6 +137,7 @@ func migrate(c *Config) {
 				Claude:      prev.Claude,
 				OpenCode:    prev.OpenCode,
 				Antigravity: prev.Antigravity,
+				Generic:     prev.Generic,
 			}
 		}
 		c.Agents = nil
@@ -174,6 +175,7 @@ func normalize(c *Config) {
 		r.Claude = trimRoute(r.Claude)
 		r.OpenCode = trimRoute(r.OpenCode)
 		r.Antigravity = trimRoute(r.Antigravity)
+		r.Generic = trimRoute(r.Generic)
 		c.Subagents[name] = r
 	}
 	applyDefaultHarnesses(c)

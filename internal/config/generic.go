@@ -87,6 +87,17 @@ func validateGenericSettings(c *Config) error {
 			return err
 		}
 	}
+	// Validate the resolved paths, including any inherited from the preset.
+	// Two owners of one destination cannot be reconciled independently.
+	l := c.GenericLayout()
+	paths := []string{l.SkillsDir, l.CommandsDir, l.AgentsDir, l.MCPFile, l.HooksFile, l.RulesFile}
+	for i, path := range paths {
+		for _, other := range paths[:i] {
+			if path == other || strings.HasPrefix(path, other+"/") || strings.HasPrefix(other, path+"/") {
+				return fmt.Errorf("parse config: settings.generic destinations %q and %q overlap", path, other)
+			}
+		}
+	}
 	return nil
 }
 
@@ -101,7 +112,7 @@ func validateGenericRelPath(label, p string) error {
 	if clean == "." || clean == ".." || strings.HasPrefix(clean, "../") {
 		return fmt.Errorf("parse config: %s %q must stay inside the project root", label, p)
 	}
-	if clean == ".git" || strings.HasPrefix(clean, ".git/") {
+	if strings.Contains("/"+clean+"/", "/.git/") {
 		return fmt.Errorf("parse config: %s %q must not target .git", label, p)
 	}
 	return nil

@@ -38,6 +38,7 @@ projection internal/catalog/h_conflicts_test.go wording
 projection internal/catalog/h_review_context_test.go wording
 projection internal/catalog/h_review_protocol_test.go wording
 projection internal/catalog/harness_doctrine_test.go wording
+projection internal/catalog/homonto_test_cmd_test.go
 projection internal/catalog/integration_prompt_test.go wording
 projection internal/catalog/localframework_test.go
 projection internal/catalog/loose_bootstrap_test.go wording

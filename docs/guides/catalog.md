@@ -33,8 +33,8 @@ and `homonto` skills and the `homonto` coordinator.
 uses hooks and an MCP server. Shared items such as the `homonto` skill and
 coordinator are installed once per harness.
 
-Standalone items: skills `handoff` and `grilling`; commands `/handoff` and
-`/grill`; plugin `permission-observer`.
+Standalone items: skills `handoff`, `grilling`, and `homonto-test`; commands
+`/handoff`, `/grill`, and `/homonto-test`; plugin `permission-observer`.
 
 ## Skills
 
@@ -104,6 +104,10 @@ scope = "project"
 source = "builtin:handoff"
 scope = "project"
 
+[skills.homonto-test]
+source = "builtin:homonto-test"
+scope = "project"
+
 [commands.grill]
 source = "builtin:grill"
 scope = "project"
@@ -111,7 +115,15 @@ scope = "project"
 [commands.handoff]
 source = "builtin:handoff"
 scope = "project"
+
+[commands.homonto-test]
+source = "builtin:homonto-test"
+scope = "project"
 ```
+
+`homonto-test` / `/homonto-test` is opt-in and runs read-only post-install
+`integration`, `release`, or `evals` suites (or `all`, plus `help` for usage)
+and returns a Markdown and JSON report.
 
 They use the project's existing documentation and available tools, and the
 `/grill` and `/handoff` command-only fallbacks carry the same project-context

@@ -44,6 +44,10 @@ Homonto owns the entire generated MCP, hooks and rules files. Use dedicated
 paths if your host already has its own files. Changing the layout relocates
 managed files on the next apply; resolve local edits before moving them.
 
+If only catalog content changes (for example, an agent's model), the
+projection plan can be empty. `apply --snapshot` refuses a catalog-only
+refresh because it cannot undo it. Use `homonto apply` for that refresh.
+
 ```toml
 [settings.generic]
 skills_dir = ".pi/skills"

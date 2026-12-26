@@ -38,6 +38,37 @@ func writeCatalogConfig(t *testing.T, repo, model string) string {
 	return cfg
 }
 
+func TestSnapshotDoesNotSilentlyReplaceCopiedAgentOnCatalogRefresh(t *testing.T) {
+	home, repo := t.TempDir(), t.TempDir()
+	cfg := filepath.Join(repo, "homonto.toml")
+	write := func(model string) {
+		t.Helper()
+		body := `harnesses = ["generic"]
+[subagents.to-reviewer]
+source = "builtin:to-reviewer"
+mode = "copy"
+[subagents.to-reviewer.generic]
+model = "` + model + `"
+`
+		if err := os.WriteFile(cfg, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("first")
+	if out, err := runCmd(t, home, "", "apply", "--yes", "--config", cfg); err != nil {
+		t.Fatalf("first apply: %v\n%s", err, out)
+	}
+	write("second")
+	out, err := runCmd(t, home, "", "apply", "--yes", "--snapshot", "--config", cfg)
+	if err == nil || !strings.Contains(err.Error(), "catalog-only refresh") {
+		t.Fatalf("expected refusal before any unjournaled change: %v\n%s", err, out)
+	}
+	data, err := os.ReadFile(filepath.Join(repo, ".agents", "agents", "to-reviewer.md"))
+	if err != nil || !strings.Contains(string(data), `model: "first"`) {
+		t.Fatalf("expected original agent after refusal: %v", err)
+	}
+}
+
 func renderedVariant(t *testing.T, repo string) string {
 	t.Helper()
 	data, err := os.ReadFile(filepath.Join(repo, ".homonto", "catalog", "subagents", "onto-reviewer.opencode.md"))

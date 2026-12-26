@@ -125,6 +125,11 @@ func runApply(cmd *cobra.Command, cfgPath string, yes, snapshotMode bool, banner
 			// leaves the projection plan empty. Run apply so it re-materializes,
 			// rather than stranding content nothing else would ever repair.
 			if e.CatalogNeedsMaterialize() {
+				// A refresh can also replace copy-mode agents even though
+				// the empty projection plan checkpoints none of their bytes.
+				if snapshotMode {
+					return fmt.Errorf("cannot snapshot a catalog-only refresh; run `homonto apply` without --snapshot to refresh without undo")
+				}
 				if err := e.Apply(cmd.Context(), sets); err != nil {
 					return err
 				}

@@ -219,7 +219,7 @@ func (s *Store) RunCheck(ctx context.Context, t *Task, name string, output io.Wr
 	case copyErr = <-copied:
 	case <-time.After(time.Second):
 		read.Close()
-		<-copied
+		<-copied //nolint:errcheck // Pipe was deliberately closed to stop draining.
 	}
 	// A timeout or interrupt has already ended ctx; the mutation check must
 	// still run to report what the check did to its inputs.

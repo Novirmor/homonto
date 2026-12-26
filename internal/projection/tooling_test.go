@@ -111,3 +111,42 @@ func TestApplyWritesSidecarWhenToolingAbsent(t *testing.T) {
 		}
 	}
 }
+
+func TestApplyWritesToolingSidecarAcrossAllHarnesses(t *testing.T) {
+	home := t.TempDir()
+	repo := t.TempDir()
+	cfg := `
+harnesses = ["opencode", "claude", "antigravity"]
+
+[engines.onto]
+source = "builtin:onto"
+scope = "project"
+
+[tooling]
+shell_proxy = "rtk"
+code_intel = "graphify"
+` + ontoFrameworkModels
+	if err := os.WriteFile(filepath.Join(repo, "homonto.toml"), []byte(cfg), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	e := buildEngine(t, home, repo)
+	if err := e.Apply(context.Background(), mustPlan(t, e)); err != nil {
+		t.Fatalf("apply: %v", err)
+	}
+
+	for _, rel := range []string{
+		".opencode/skills/onto/references/tooling.md",
+		".claude/skills/onto/references/tooling.md",
+		".agents/skills/onto/references/tooling.md",
+	} {
+		data, err := os.ReadFile(filepath.Join(repo, filepath.FromSlash(rel)))
+		if err != nil {
+			t.Fatalf("%s missing: %v", rel, err)
+		}
+		text := string(data)
+		if !strings.Contains(text, "rtk --version") || !strings.Contains(text, "graphify") {
+			t.Errorf("%s did not render declared providers:\n%s", rel, text)
+		}
+	}
+}

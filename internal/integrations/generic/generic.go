@@ -63,7 +63,35 @@ func (a *Adapter) binding(c *config.Config) Binding {
 		b.ConfigPath = filepath.Join(a.ProjectRoot, "homonto.toml")
 	}
 	b.AgentDirs = []string{a.SubagentsDir("project"), a.SubagentsDir("user")}
+	layout := c.GenericLayout()
+	b.coordinatorDir = layout.AgentsDir
+	for _, e := range a.Subagents {
+		if e.Name == b.Coordinator && e.Resource.Scope == "user" {
+			b.coordinatorDir = a.SubagentsDir("user")
+		}
+	}
+	b.commandDirs = ruleDirs(a.Commands, layout.CommandsDir, a.CommandsDir("user"))
+	b.skillDirs = ruleDirs(a.Skills, layout.SkillsDir, a.SkillsDir("user"))
 	return b
+}
+
+// Project paths stay portable. A user-scoped package lives outside the preset.
+func ruleDirs(entries []config.NamedResource, project, user string) []string {
+	var hasUser, hasProject bool
+	for _, e := range entries {
+		if e.Resource.Scope == "user" {
+			hasUser = true
+		} else {
+			hasProject = true
+		}
+	}
+	if !hasUser {
+		return []string{project}
+	}
+	if !hasProject {
+		return []string{filepath.ToSlash(user)}
+	}
+	return []string{project, filepath.ToSlash(user)}
 }
 
 func (a *Adapter) desiredFiles(c *config.Config) map[string]string {

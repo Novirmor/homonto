@@ -20,14 +20,16 @@ const RuntimeServer = "homonto"
 // generic, and the workflow runtime (MCP server + lifecycle hooks + rules)
 // whenever a builtin engine or workflow with a coordinator targets it.
 type Binding struct {
-	ConfigPath  string
-	AgentDirs   []string
-	PolicyHook  bool
-	Runtime     bool
-	Coordinator string
-	Hosts       []string
-	HUD         bool
-	Layout      config.GenericLayout
+	ConfigPath     string
+	AgentDirs      []string
+	PolicyHook     bool
+	Runtime        bool
+	Coordinator    string
+	Hosts          []string
+	HUD            bool
+	coordinatorDir string
+	commandDirs    []string
+	skillDirs      []string
 }
 
 var runtimePackages = []string{"builtin:onto", "builtin:to", "builtin:h"}
@@ -35,7 +37,6 @@ var runtimePackages = []string{"builtin:onto", "builtin:to", "builtin:h"}
 // BindingFor derives the binding from the config.
 func BindingFor(c *config.Config) Binding {
 	var b Binding
-	b.Layout = c.GenericLayout()
 	for _, r := range c.Packages {
 		if !slices.Contains(r.TargetsOrAll(), Tool) {
 			continue
@@ -139,14 +140,15 @@ func coordinatorRules(b Binding) string {
 	if coord == "" {
 		coord = "homonto"
 	}
+	dirs := func(paths []string) string { return "`" + strings.Join(paths, "` and `") + "`" }
 	return strings.TrimSpace(`# Homonto on Generic Harness
 
 You are the `+coord+` coordinator. Follow the homonto workflow rules:
 - Use your harness's native question tool for all user decisions and publication approvals.
-- Read the installed coordinator instructions and expert inventory in `+"`"+filepath.ToSlash(filepath.Join(b.Layout.AgentsDir, coord+".md"))+"`"+`.
+- Read the installed coordinator instructions and expert inventory in `+"`"+filepath.ToSlash(filepath.Join(b.coordinatorDir, coord+".md"))+"`"+`.
 - Dispatch installed workers by their configured agent name. Never redefine a worker.
 - Only the coordinator may call `+"`homonto_*`"+` MCP tools, commit, or publish.
-- Commands live under `+"`"+b.Layout.CommandsDir+"`"+` and skills under `+"`"+b.Layout.SkillsDir+"`"+`.
+- Commands live under `+dirs(b.commandDirs)+` and skills under `+dirs(b.skillDirs)+`.
 `) + "\n"
 }
 

@@ -30,6 +30,10 @@ homonto projects:
 - Hooks config: `.pi/hooks.json` (`homonto runtime hook --harness generic`)
 - Coordinator rules: `.pi/AGENTS.md`
 
+With `scope = "user"`, skills, commands and agents go under
+`~/.config/homonto/generic/{skills,commands,agents}` instead. MCP, hooks and
+coordinator rules stay in the project.
+
 ## Default layout & custom paths
 
 Without `preset`, `generic` projects under `.agents/` (`.agents/skills`,

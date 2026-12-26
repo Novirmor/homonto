@@ -11,6 +11,48 @@ import (
 	"github.com/Novirmor/homonto/internal/state"
 )
 
+func TestGenericRulesFollowUserScope(t *testing.T) {
+	t.Parallel()
+	home, root := t.TempDir(), t.TempDir()
+	path := filepath.Join(root, "homonto.toml")
+	if err := os.WriteFile(path, []byte(`harnesses = ["generic"]
+[settings.generic]
+preset = "pi"
+[engines.to]
+source = "builtin:to"
+scope = "user"
+`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := config.Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	catalog := filepath.Join(root, ".homonto", "catalog")
+	a := New(home, filepath.Join(root, ".homonto", "content")).WithProjectRoot(root).
+		WithCatalogRoot(filepath.Join(catalog, "skills")).
+		WithCommandCatalogRoot(filepath.Join(catalog, "commands")).
+		WithSubagentCatalogRoot(filepath.Join(catalog, "subagents"))
+	st := &state.State{Managed: map[string]map[string]state.Entry{}}
+	cs, err := a.Plan(cfg, st)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := a.Apply(cfg, cs, nil, st); err != nil {
+		t.Fatal(err)
+	}
+	rules, err := os.ReadFile(filepath.Join(root, ".pi", "AGENTS.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{"agents/homonto.md", "commands", "skills"} {
+		want := filepath.ToSlash(filepath.Join(home, ".config", "homonto", "generic", path))
+		if !strings.Contains(string(rules), "`"+want+"`") {
+			t.Errorf("missing installed path %q in %s", want, rules)
+		}
+	}
+}
+
 func TestGenericAdapterPiPresetAndIdempotency(t *testing.T) {
 	t.Parallel()
 	home := t.TempDir()

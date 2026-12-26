@@ -11,7 +11,8 @@ task. [Compare the engines](workflows.md)
 ## Install
 
 Install the [`homonto` and `to` binaries](installation.md#homonto-and-to) from
-the same release, then add this to `homonto.toml`:
+the same release. If the project has no `homonto.toml`, run `homonto init`
+to create it and the Git ignore rules. Add this to `homonto.toml`:
 
 ```toml
 [engines.to]
@@ -30,8 +31,9 @@ model = "anthropic/claude-opus-5-5"
 model = "anthropic/claude-opus-5-5"
 ```
 
-Use model IDs your provider offers. On Claude Code, leave out the model blocks
-to inherit the session model.
+For OpenCode, use model IDs your provider offers. For Claude Code alone,
+put `harnesses = ["claude"]` **before the first table** and omit the
+`[subagents.*.opencode]` blocks to inherit the session model.
 
 ```sh
 homonto plan

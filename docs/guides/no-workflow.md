@@ -7,6 +7,9 @@ instead. [Compare the engines](workflows.md)
 
 ## Install
 
+If the project has no `homonto.toml`, run `homonto init` to create it and
+the Git ignore rules. Add this to `homonto.toml`:
+
 ```toml
 [engines.no]
 source = "builtin:no"
@@ -18,9 +21,10 @@ model = "anthropic/claude-sonnet-5-5"
 model = "anthropic/claude-opus-5-5"
 ```
 
-Use model IDs your provider offers, then run `homonto plan` and
-`homonto apply`. On Claude Code, leave out the model blocks to inherit the
-session model.
+For OpenCode, use model IDs your provider offers. For Claude Code alone,
+put `harnesses = ["claude"]` **before the first table** and omit the
+`[subagents.*.opencode]` blocks to inherit the session model.
+Then run `homonto plan` and `homonto apply`.
 
 This installs the `/no` command and four agents. `no-explorer` inherits the
 implementer's model and `no-skeptic` inherits the reviewer's unless you set

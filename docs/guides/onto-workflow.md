@@ -19,7 +19,8 @@ the reviewers and skeptics, and to you.
 ## Install
 
 Install the [`homonto` and `onto` binaries](installation.md#choose-what-to-install)
-from the same release, then add this to `homonto.toml`:
+from the same release. If the project has no `homonto.toml`, run `homonto init`
+to create it and keep `.homonto/` out of Git. Add this to `homonto.toml`:
 
 ```toml
 [engines.onto]
@@ -38,8 +39,9 @@ model = "anthropic/claude-opus-5-5"
 model = "anthropic/claude-opus-5-5"
 ```
 
-Use model IDs your provider offers. On Claude Code, leave out the model blocks
-to inherit the session model.
+For OpenCode, use model IDs your provider offers. For Claude Code alone,
+put `harnesses = ["claude"]` **before the first table** and omit the
+`[subagents.*.opencode]` blocks to inherit the session model.
 
 ```sh
 homonto plan
@@ -83,8 +85,9 @@ To end a change without finishing it, run `onto abandon <change>`.
 
 ## Phase by phase
 
-This example follows `add-search`. The coordinator runs these commands for you;
-they also work by hand.
+This example follows `add-search` in a Go project. The coordinator runs these
+commands for you. To follow along by hand, commit the setup first and start
+on `main` with a clean checkout.
 
 ### open: what and why
 
@@ -221,6 +224,13 @@ $ onto advance add-search
 error: onto advance: cannot leave build: tasks.md has unchecked items
 ```
 
+Once both tasks are checked off and committed, advance to verification:
+
+```console
+$ onto advance add-search
+add-search: build → verify
+```
+
 ### verify: try to prove it wrong
 
 1. **Measure the change.** `onto scale` reports how large the committed diff
@@ -228,15 +238,27 @@ error: onto advance: cannot leave build: tasks.md has unchecked items
    a close look at any size.
 
    ```console
-   $ onto scale fix-empty-query
-   fix-empty-query: 1 non-test file(s), 11 changed line(s) (8 in tests) → verify-scale full
+   $ onto scale add-search
+   add-search: 2 non-test file(s), 37 changed line(s) (10 in tests) → verify-scale full
    ```
 
 2. **Check each scenario** with fresh command output. If the spec promises
    something for all inputs, test one near a likely limit. A counterexample
    inside the promised range fails verification, even when the test suite
    passes.
-3. **Run the regression suite.**
+3. **Run the regression suite.** Capture its output outside the checkout.
+   Committing a new `test.out` after recording a pass would invalidate it.
+
+   ```sh
+   test_output=$(mktemp)
+   go test ./... >"$test_output" 2>&1
+   test_exit=$?
+   cat "$test_output"
+   ```
+
+   If `test_exit` is nonzero, fix the failure and rerun the checks before
+   recording a pass. Keep this shell open for the evidence step below.
+
 4. **Send in the skeptics.** There are
    [two by default](configuration.md#workflow-records--workflow), working
    independently. One tries to refute the evidence for each scenario
@@ -268,10 +290,11 @@ Result: pass
 ```console
 $ onto evidence record add-search --task 1 --scenario SC-add-search-match \
     --exec go --cmd-hash "$(printf 'go test ./...' | sha256sum | cut -d' ' -f1)" \
-    --exit 0 --output test.out
+    --exit "$test_exit" --output "$test_output"
 recorded SC-add-search-match <- task 1, go, exit 0, commit 10346c35645a
+$ rm "$test_output"
 $ onto set verify-result add-search pass
-$ git add -A && git commit -m "verify add-search"
+$ git add docs/changes/add-search && git commit -m "verify add-search"
 $ onto advance add-search
 add-search: verify → close
 ```

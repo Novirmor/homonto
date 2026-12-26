@@ -217,3 +217,39 @@ func TestSafeguardRelayIsolationAndCancellation(t *testing.T) {
 		t.Fatal("corrupt state reset the retry count")
 	}
 }
+
+func TestSafeguardBindRejectsDuplicateRequest(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	s := &safeguard{configPath: filepath.Join(dir, "homonto.toml"), dialect: DialectOpenCode, worker: "safeguard_fallback"}
+	session := "sess-1"
+	for _, id := range []string{"task.1", "task.2"} {
+		if _, err := s.update(session, id, "automatic", recoveryAttempt{}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	a1, err := s.update(session, "task.1", "ask", recoveryAttempt{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	a2, err := s.update(session, "task.2", "ask", recoveryAttempt{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	digest := recoveryRequest("req-1")
+	a1.Request = digest
+	if _, err := s.update(session, "task.1", "bind", a1); err != nil {
+		t.Fatal(err)
+	}
+	a2.Request = digest
+	if _, err := s.update(session, "task.2", "bind", a2); err == nil {
+		t.Fatal("expected duplicate request bind to fail")
+	}
+	ledger, err := s.load(session)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := ledger["task.2"]; got.Phase != "waiting" || got.Request != "" {
+		t.Fatalf("task.2 = %+v, want waiting with empty Request", got)
+	}
+}

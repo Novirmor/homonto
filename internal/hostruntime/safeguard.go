@@ -198,6 +198,11 @@ func (s *safeguard) update(session, id, action string, dialog recoveryAttempt) (
 	case (action == "automatic" || action == "cyber_policy") && prev.Phase == "" && len(ledger) < 256:
 		result.Phase, result.Reason = "automatic", reservationReason(action)
 	case action == "bind" && prev.Phase == "waiting" && prev.Marker == dialog.Marker && prev.Request == "" && dialog.Request != "":
+		for other, existing := range ledger {
+			if other != id && existing.Request == dialog.Request {
+				return result, fmt.Errorf("safeguard: request already bound")
+			}
+		}
 		result = dialog
 	case action == "ask" && prev.Phase == "automatic":
 		result = recoveryAttempt{Phase: "waiting", Reason: prev.Reason, Marker: rand.Text()[:12]}

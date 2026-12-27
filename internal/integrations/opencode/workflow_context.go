@@ -137,8 +137,7 @@ func (e WorkflowContext) Binding() ([]byte, error) {
 			coordinator = name
 		}
 	}
-	h, githubEnabled := e.Cfg.Packages["h"]
-	githubEnabled = githubEnabled && h.Source == "builtin:h"
+	githubEnabled := githubForOpenCode(e.Cfg)
 	data, err := json.MarshalIndent(struct {
 		Version       int    `json:"version"`
 		ConfigPath    string `json:"configPath"`
@@ -352,4 +351,16 @@ func (e WorkflowContext) ensureWorkflowPluginLink(link workflowPluginLink, dryRu
 		return fmt.Errorf("workflow bridge: link plugin: %w", err)
 	}
 	return nil
+}
+
+func githubForOpenCode(c *config.Config) bool {
+	if !c.WorkflowContextEnabled() {
+		return false
+	}
+	for _, pkg := range c.Packages {
+		if pkg.Source == "builtin:h" && slices.Contains(pkg.TargetsOrAll(), config.HarnessOpenCode) {
+			return true
+		}
+	}
+	return false
 }

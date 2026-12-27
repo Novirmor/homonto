@@ -1,6 +1,7 @@
 package opencode
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
@@ -312,5 +313,26 @@ func TestBuiltinSubagentAdoptsExistingLink(t *testing.T) {
 	}
 	if tgt, _ := os.Readlink(dst); tgt != src {
 		t.Fatal("adopt must leave the on-disk link untouched")
+	}
+}
+
+func TestGitHubBindingRespectsTarget(t *testing.T) {
+	root := t.TempDir()
+	for _, target := range []string{"claude", "opencode"} {
+		cfg := &config.Config{Packages: map[string]config.Resource{"tickets": {Source: "builtin:h", Targets: []string{target}}, "to": {Source: "builtin:to"}}}
+		ctx := ProjectionContext{adapter.ProjectionContext{Cfg: cfg}}
+		if (len(ctx.Warnings()) != 0) != (target == "opencode") {
+			t.Errorf("h target %s: warnings %v", target, ctx.Warnings())
+		}
+		data, err := (WorkflowContext{Cfg: cfg, ProjectRoot: root, ConfigPath: filepath.Join(root, "homonto.toml")}).Binding()
+		if err != nil {
+			t.Fatal(err)
+		}
+		var binding struct {
+			GitHubEnabled bool `json:"githubEnabled"`
+		}
+		if err := json.Unmarshal(data, &binding); err != nil || binding.GitHubEnabled != (target == "opencode") {
+			t.Errorf("h target %s: %s (%v)", target, data, err)
+		}
 	}
 }

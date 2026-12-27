@@ -199,7 +199,7 @@ claude:
   "configPath": "$ROOT/repo/homonto.toml",
   "configRoot": "$ROOT/repo",
   "coordinator": "homonto",
-  "githubEnabled": true
+  "githubEnabled": false
 }
 -- repo/.homonto/catalog/plugins/homonto-workflow/compat.ts (catalog) --
 -- repo/.homonto/catalog/plugins/homonto-workflow/index.ts (catalog) --

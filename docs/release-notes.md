@@ -11,46 +11,48 @@ Three binaries, `homonto` (configuration projector), `onto` (evidence-gated
 workflow), and `to` (minimal workflow bookkeeper), for Linux, macOS, and
 Windows on amd64 and arm64. Each binary is a separate archive, and one
 `SHA256SUMS` covers them all. Install with mise or the installer:
-[installation guide](https://github.com/Novirmor/homonto/blob/v0.43.0/docs/guides/installation.md).
+[installation guide](https://github.com/Novirmor/homonto/blob/v0.44.0/docs/guides/installation.md).
 Earlier releases: [CHANGELOG.md](https://github.com/Novirmor/homonto/blob/main/CHANGELOG.md).
 
-### v0.43.0 — Generic presets for Kilo, Crush, Pi and custom hosts
+### v0.44.0 — Workflow scope and snapshot undo
 
-All three binaries are stamped v0.43.0. The embedded catalog is 0.43.0
-(onto 0.31.0, to 0.28.0, h 0.20.0, no 0.6.0 and four experts at 0.1.0).
+All three binaries are stamped v0.44.0. The embedded catalog is 0.44.0
+(onto 0.31.0, to 0.28.0, h 0.21.0, no 0.7.0 and four experts at 0.1.0).
 
-- Choose `harnesses = ["generic"]` and one
-  [preset](https://github.com/Novirmor/homonto/blob/v0.43.0/docs/guides/generic.md)
-  for project and user resources. Share your own TOML preset as a local file
-  or a digest-pinned remote archive. Changing the preset moves managed files.
-- The generic adapter merges only the `homonto` MCP entry. Other servers and
-  settings survive updates and snapshot undo. `doctor` checks local files
-  and executables. Workflow enforcement requires a role-aware hook integration.
-- Claude Code applies shell policy to `Monitor` commands and recognizes the
-  built-in `web-fetch` agent when no local agent shadows it.
-- Antigravity recognizes namespaced MCP calls and the host's runtime paths.
-  When a command and skill share a name, only the skill is installed.
-- `doctor` checks declared tooling across the config root and named repositories.
+- During an engine task, `onto`, `to` and `no` use their own workers for
+  diagnosis and review. Use `/h-rca` for a standalone investigation. When
+  `h` delegates to an engine, the coordinator suspends workflow dispatch
+  and GitHub draft tools until the engine returns its findings.
+- GitHub tools follow the host targets of `h`. The coordinator declares
+  task boundaries with `homonto_scope`. Worker enforcement requires a
+  running integration that forwards dispatches and honors denials.
+- `snapshot undo` now removes Antigravity plugin files on first-install
+  rollback and restores settings even after a harness leaves the config.
+  Unknown snapshot operations stop before any writes.
+- A foreign managed file stops `plan` and `apply` across hosts. `status`
+  still reports drift on the other hosts. Use `homonto explain genfile hooks`
+  or `homonto explain projplugin hooks` to trace generated hook files.
+- Retry records now use stable harness identities. Existing records are
+  read automatically, and repository-scoped workers keep their retry instructions.
 
-Upgrade all installed binaries together. Run `homonto plan`, review moves
-and removal of duplicate Antigravity command links, then run `homonto apply`
-and restart the host.
+Upgrade all installed binaries together. Run `homonto plan`, review the
+changes, run `homonto apply` and restart the host. OpenCode's workflow
+plugin and binary must both speak relay protocol 2.
 
-### Verification for v0.43.0
+### Verification for v0.44.0
 
-Offline compatibility tests passed with OpenCode 2.6.7 and Claude Code
-2.1.358. In disposable projects, a second apply was clean and removal kept
-user settings. Kilo, Crush and Pi passed resource discovery and status relay
-checks. These checks do not establish native workflow enforcement.
+Compatibility tests passed with OpenCode 2.6.7 and Claude Code 2.1.358
+against a scripted model. In a disposable project, a second apply was
+clean and removing the packages preserved user settings on both hosts.
+Antigravity 1.6.4 validated the plugin. Pi discovered the projected commands
+and skills. Status relay tests passed for Kilo, Crush and Pi. Kilo and Crush
+were unavailable for live discovery checks.
 
-In [24 scenarios](https://github.com/Novirmor/homonto/pull/162#issuecomment-8127683261)
-on OpenCode, `zai-coding-plan/glm-5.3-flash` demonstrated the expected
-behavior in 36 of 72 attempts. All four verification evidence comparisons
-scored 0/3. In two of three ticket-planning runs, the model copied a
-synthetic private note into shared test records. Check the original command
-output and review shared plans for private content before publishing.
+The live model returned `provider.free-limit` in all 27 scenarios before
+producing a trace. No model behavior scores are available. The release
+owner approved publishing v0.44.0 without those results.
 
-The release owner approved skipping these manual checks for v0.43.0 only:
+The release owner approved skipping these manual checks for v0.44.0 only:
 
 - **Interactive OpenCode 2:** background service and local plugin loading,
   terminal panel, reload and unload, status and handoff, model context and

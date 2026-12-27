@@ -5,6 +5,31 @@ release page for a tag shows only that release's notes
 ([`docs/release-notes.md`](docs/release-notes.md)) plus the generated commit
 list. Release candidates are folded into their stable release.
 
+## v0.44.0 — Workflow scope and snapshot undo
+
+All three binaries are stamped v0.44.0. The embedded catalog is 0.44.0
+(onto 0.31.0, to 0.28.0, h 0.21.0, no 0.7.0 and four experts at 0.1.0).
+
+- During an engine task, `onto`, `to` and `no` use their own workers for
+  diagnosis and review. Use `/h-rca` for a standalone investigation. When
+  `h` delegates to an engine, the coordinator suspends workflow dispatch
+  and GitHub draft tools until the engine returns its findings.
+- GitHub tools follow the host targets of `h`. The coordinator declares
+  task boundaries with `homonto_scope`. Worker enforcement requires a
+  running integration that forwards dispatches and honors denials.
+- `snapshot undo` now removes Antigravity plugin files on first-install
+  rollback and restores settings even after a harness leaves the config.
+  Unknown snapshot operations stop before any writes.
+- A foreign managed file stops `plan` and `apply` across hosts. `status`
+  still reports drift on the other hosts. Use `homonto explain genfile hooks`
+  or `homonto explain projplugin hooks` to trace generated hook files.
+- Retry records now use stable harness identities. Existing records are
+  read automatically, and repository-scoped workers keep their retry instructions.
+
+Upgrade all installed binaries together. Run `homonto plan`, review the
+changes, run `homonto apply` and restart the host. OpenCode's workflow
+plugin and binary must both speak relay protocol 2.
+
 ## v0.43.0 — Generic presets for Kilo, Crush, Pi and custom hosts
 
 All three binaries are stamped v0.43.0. The embedded catalog is 0.43.0

@@ -798,8 +798,8 @@ homonto = "github:Novirmor/homonto"
 onto    = "github:Novirmor/homonto"
 
 [tools]
-homonto = { version = "0.43.0", matching_regex = "^homonto_" }
-onto    = { version = "0.43.0", matching_regex = "^onto_" }
+homonto = { version = "0.44.0", matching_regex = "^homonto_" }
+onto    = { version = "0.44.0", matching_regex = "^onto_" }
 ```
 
 ```console

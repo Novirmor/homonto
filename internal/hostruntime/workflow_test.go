@@ -278,3 +278,26 @@ func TestStatusLineSummarizesActiveWork(t *testing.T) {
 		t.Fatalf("busy: %q", got)
 	}
 }
+
+func TestActiveScope(t *testing.T) {
+	var scope taskScope
+	scope.configure([]string{"analyst"})
+	c := &fakeCall{session: "s"}
+	args := map[string]any{"tasks": []any{map[string]any{"agent": "analyst"}}}
+	for _, step := range []struct {
+		action  string
+		allowed bool
+	}{{"", false}, {"workflow", true}, {"engine", false}, {"engine", false}, {"return", true}, {"end", false}} {
+		if step.action != "" {
+			if _, err := scope.transition(c, map[string]any{"action": step.action}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if (scope.dispatch("s", "task", args) == "") != step.allowed || scope.dispatch("other", "task", args) == "" {
+			t.Fatalf("dispatch after %s", step.action)
+		}
+		if scope.dispatch("s", "task", map[string]any{"agent": "to-explorer"}) != "" {
+			t.Fatal("engine unavailable")
+		}
+	}
+}

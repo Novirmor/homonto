@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -17,7 +18,7 @@ import (
 
 // RelayProtocol is the version of the OpenCode relay protocol. The plugin
 // refuses a runtime that speaks another.
-const RelayProtocol = 1
+const RelayProtocol = 2
 
 // PanelUnavailable replaces the panel text when the snapshot cannot be read.
 const PanelUnavailable = "Workflow observation unavailable; completion is not established. Inspect the selected config and run homonto workflow snapshot --json --config <selected-config>. No stale workflow status was reused."
@@ -29,7 +30,7 @@ const panelIdle = "No active workflow work observed; missing records do not esta
 // plugin (ADR 0097). The plugin starts one relay per plugin instance and
 // speaks JSON-RPC 2.0 with it, one message per line, in both directions:
 //
-//   - plugin to relay: initialize, tool, context, panel and idle requests;
+//   - plugin to relay: initialize, dispatch, tool, context, panel and idle requests;
 //     cancel, before and event notifications.
 //   - relay to plugin: ask requests (an OpenCode permission for a running
 //     tool call) and progress notifications.
@@ -67,10 +68,11 @@ type OpenCodeRelay struct {
 
 // RelayOptions bind a relay.
 type RelayOptions struct {
-	ConfigPath string
-	Fallback   string
-	Hosts      []string
-	Version    string
+	WorkflowWorkers []string
+	ConfigPath      string
+	Fallback        string
+	Hosts           []string
+	Version         string
 	// Snapshot returns `homonto workflow snapshot --json` for the config.
 	Snapshot func() (string, error)
 }
@@ -105,6 +107,7 @@ func NewOpenCodeRelay(in io.Reader, out io.Writer, o RelayOptions) (*OpenCodeRel
 		return nil, err
 	}
 	wf.enableFallback(o.Fallback, DialectOpenCode)
+	wf.scope.configure(o.WorkflowWorkers)
 	if o.Snapshot == nil {
 		return nil, errors.New("a snapshot reader is required")
 	}
@@ -169,7 +172,7 @@ func (r *OpenCodeRelay) handler(name string) func(Call, any) (string, error) {
 	}
 	for _, h := range r.hosts {
 		if run := h.Tool(name); run != nil {
-			return run
+			return r.wf.scope.guard(run)
 		}
 	}
 	return nil
@@ -264,7 +267,7 @@ func (r *OpenCodeRelay) dispatch(method string, raw json.RawMessage) (any, error
 	}
 	switch method {
 	case "initialize":
-		return map[string]any{"protocol": RelayProtocol, "version": r.version, "tools": r.Tools()}, nil
+		return map[string]any{"protocol": RelayProtocol, "workflowWorkers": slices.Sorted(maps.Keys(r.wf.scope.workers)), "version": r.version, "tools": r.Tools()}, nil
 	case "cancel":
 		r.cancel(p.CallID)
 	case "context":
@@ -281,6 +284,10 @@ func (r *OpenCodeRelay) dispatch(method string, raw json.RawMessage) (any, error
 		r.Event(p.Type, fields)
 	case "ping":
 		return map[string]any{}, nil
+	case "dispatch":
+		r.mu.Lock()
+		defer r.mu.Unlock()
+		return map[string]any{"deny": r.wf.scope.dispatch(p.SessionID, p.Tool, hookValue(p.Args))}, nil
 	default:
 		return nil, errors.New("method not found")
 	}
@@ -482,6 +489,7 @@ func (r *OpenCodeRelay) Event(kind string, data map[string]any) {
 		}
 		if id != "" {
 			r.wf.Handback.Deleted(id)
+			delete(r.wf.scope.active, id)
 			for _, c := range r.calls {
 				if c.sessionID == id {
 					c.cancel()

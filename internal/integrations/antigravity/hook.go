@@ -24,7 +24,7 @@ const HarnessNotice = `## Homonto on Antigravity
 This session runs in Antigravity. The homonto skills and agents name OpenCode/Claude Code tools; use the Antigravity equivalent:
 - Native question dialog: ` + "`ask_question`" + `. Pass a draft's ` + "`question`" + ` value unchanged to ` + "`ask_question`" + `.
 - Dispatching a worker: use ` + "`invoke_subagent`" + ` with an installed TypeName for each worker. Never redefine workers.
-- ` + "`homonto_status`" + `, ` + "`homonto_handoff`" + `, ` + "`homonto_github_draft`" + `, ` + "`homonto_github_status`" + `, ` + "`homonto_github_publish`" + `: available as MCP tools from the ` + "`homonto`" + ` server.
+- ` + "`homonto_status`" + `, ` + "`homonto_handoff`" + `, ` + "`homonto_scope`" + `, ` + "`homonto_github_draft`" + `, ` + "`homonto_github_status`" + `, ` + "`homonto_github_publish`" + `: available as MCP tools from the ` + "`homonto`" + ` server.
 - Workflow commands live under ` + "`.agents/plugins/homonto/skills/`" + ` and skills under ` + "`.agents/skills/`" + `.
 Workflow context is re-added when it changes; call ` + "`homonto_status`" + ` for the full current state.`
 

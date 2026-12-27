@@ -22,6 +22,7 @@ type WorkflowService struct {
 	configRoot string
 	Handback   *Handback
 	recovery   *safeguard
+	scope      taskScope
 }
 
 // toolLimit bounds a tool result the way the plugin always did.
@@ -83,6 +84,10 @@ func (w *WorkflowService) Tool(name string) func(Call, any) (string, error) {
 		return w.Status
 	case "homonto_handoff":
 		return w.Handoff
+	case "homonto_scope":
+		if w.scope.workers != nil {
+			return w.scope.transition
+		}
 	case "homonto_safeguard":
 		if w.recovery != nil {
 			return w.recovery.tool

@@ -77,6 +77,23 @@ func runtimeFallback(path, harness string) string {
 	return name
 }
 
+func workflowWorkers(path, harness string, hosts []string) []string {
+	if len(hosts) == 0 {
+		return nil
+	}
+	workers := []string{"h-analyst", "h-review"}
+	if cfg, err := config.Load(path); err == nil {
+		entries, _ := cfg.ExpandedSubagentEntriesForTool(harness)
+		for _, e := range entries {
+			switch e.Resource.Source {
+			case "builtin:h-analyst", "builtin:h-review":
+				workers = append(workers, e.Name)
+			}
+		}
+	}
+	return workers
+}
+
 func runtimeOpenCodeCmd() *cobra.Command {
 	var configPath string
 	var hosts []string
@@ -89,8 +106,9 @@ func runtimeOpenCodeCmd() *cobra.Command {
 				return err
 			}
 			relay, err := hostruntime.NewOpenCodeRelay(cmd.InOrStdin(), cmd.OutOrStdout(), hostruntime.RelayOptions{
-				Fallback:   runtimeFallback(configPath, "opencode"),
-				ConfigPath: configPath, Hosts: hosts, Version: buildinfo.Resolve(Version, buildinfo.DevVersion),
+				WorkflowWorkers: workflowWorkers(configPath, "opencode", hosts),
+				Fallback:        runtimeFallback(configPath, "opencode"),
+				ConfigPath:      configPath, Hosts: hosts, Version: buildinfo.Resolve(Version, buildinfo.DevVersion),
 				Snapshot: func() (string, error) { return snapshotJSON(configPath) },
 			})
 			if err != nil {
@@ -159,6 +177,10 @@ func runtimeMCPCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			if harness == "" {
+				harness = config.HarnessClaude
+			}
+			opts.WorkflowWorkers = workflowWorkers(configPath, harness, hosts)
 			srv, err := hostruntime.NewServer(cmd.InOrStdin(), cmd.OutOrStdout(), opts)
 			if err != nil {
 				_ = l.Close()

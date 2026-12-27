@@ -266,6 +266,7 @@ permissions:
   - {action: homonto_github_status, resource: "*", effect: deny}
   - {action: homonto_github_publish, resource: "*", effect: deny}
   - {action: homonto_github_read, resource: "*", effect: deny}
+  - {action: homonto_scope, resource: "*", effect: deny}
 -- repo/.homonto/catalog/subagents/h-review.md (frontmatter) --
 name: h-review
 description: Use to review a GitHub pull request from a supplied context packet — metadata, diff, linked issues, checks, and existing review threads — and return candidate findings in priority order for the coordinator to verify. Read-only, so several may run concurrently — one per PR in a batch, or a second on one PR's independent high-risk question.
@@ -348,6 +349,7 @@ permissions:
   - {action: homonto_github_status, resource: "*", effect: deny}
   - {action: homonto_github_publish, resource: "*", effect: deny}
   - {action: homonto_github_read, resource: "*", effect: deny}
+  - {action: homonto_scope, resource: "*", effect: deny}
 -- repo/.homonto/catalog/subagents/homonto.md (frontmatter) --
 name: homonto
 description: Coordinates domain experts, standalone analysis and design, the selected onto, to, or no engine, and independent h workflows.
@@ -747,6 +749,7 @@ permissions:
   - {action: homonto_github_status, resource: "*", effect: allow}
   - {action: homonto_github_publish, resource: "*", effect: allow}
   - {action: homonto_github_read, resource: "*", effect: allow}
+  - {action: homonto_scope, resource: "*", effect: allow}
 -- repo/.homonto/catalog/subagents/onto-explorer.md (frontmatter) --
 name: onto-explorer
 description: Use to answer questions about how a codebase works or to locate where behavior lives, by reading across many files and returning conclusions rather than raw dumps. Read-only, so dispatch one per independent question concurrently rather than serializing them.
@@ -827,6 +830,7 @@ permissions:
   - {action: homonto_github_status, resource: "*", effect: deny}
   - {action: homonto_github_publish, resource: "*", effect: deny}
   - {action: homonto_github_read, resource: "*", effect: deny}
+  - {action: homonto_scope, resource: "*", effect: deny}
 -- repo/.homonto/catalog/subagents/onto-implementer.md (frontmatter) --
 name: onto-implementer
 description: Use to execute one bite-sized implementation task from a precise spec — write the edits and run the task's verification, then return a diff summary. It does not plan, judge scope, or spawn further agents; the orchestrator hands it a spec and reviews what comes back.
@@ -1409,6 +1413,7 @@ permissions:
   - {action: homonto_github_status, resource: "*", effect: deny}
   - {action: homonto_github_publish, resource: "*", effect: deny}
   - {action: homonto_github_read, resource: "*", effect: deny}
+  - {action: homonto_scope, resource: "*", effect: deny}
 -- repo/.homonto/catalog/subagents/onto-reviewer.md (frontmatter) --
 name: onto-reviewer
 description: Use for a quick read-only check of one onto task's diff, acceptance criteria and verification evidence before checkoff.
@@ -1489,6 +1494,7 @@ permissions:
   - {action: homonto_github_status, resource: "*", effect: deny}
   - {action: homonto_github_publish, resource: "*", effect: deny}
   - {action: homonto_github_read, resource: "*", effect: deny}
+  - {action: homonto_scope, resource: "*", effect: deny}
 -- repo/.homonto/catalog/subagents/onto-skeptic.md (frontmatter) --
 name: onto-skeptic
 description: Use in verify for fresh-context review of the integrated candidate. Dispatch one skeptic per lens selected by the final skeptic policy. Refute claims or expose gaps; return findings for the coordinator to triage.
@@ -1569,6 +1575,7 @@ permissions:
   - {action: homonto_github_status, resource: "*", effect: deny}
   - {action: homonto_github_publish, resource: "*", effect: deny}
   - {action: homonto_github_read, resource: "*", effect: deny}
+  - {action: homonto_scope, resource: "*", effect: deny}
 -- repo/.homonto/remote.lock.json --
 {
   "remotes": []

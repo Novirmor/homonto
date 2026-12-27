@@ -126,6 +126,9 @@ func (b Binding) coordinatorTools() (allow, ask []string) {
 	if b.Fallback {
 		allow = append(allow, "mcp__homonto__homonto_safeguard")
 	}
+	if len(b.Hosts) > 0 {
+		allow = append(allow, "mcp__homonto__homonto_scope")
+	}
 	for _, h := range b.Hosts {
 		allow = append(allow, "mcp__homonto__homonto_"+h+"_draft", "mcp__homonto__homonto_"+h+"_status")
 		ask = append(ask, "mcp__homonto__homonto_"+h+"_publish")

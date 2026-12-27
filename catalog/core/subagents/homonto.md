@@ -226,6 +226,9 @@ automatic engine switch.
 
 Load an installed workflow's entry skill only when that workflow is requested.
 An engine task uses its own workers, even when other packages are installed.
+If `homonto_scope` is available, set `action: engine` on engine entry and
+resume before dispatch. End a standalone task with `action: end`. For a
+caller-owned task follow the caller's return protocol instead.
 You own authoritative GitHub intake. Use webfetch/websearch for supporting research.
 Read-only workers still cannot edit or run shell commands.
 

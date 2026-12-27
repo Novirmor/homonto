@@ -163,6 +163,7 @@ permissions:
   - {action: homonto_github_status, resource: "*", effect: deny}
   - {action: homonto_github_publish, resource: "*", effect: deny}
   - {action: homonto_github_read, resource: "*", effect: deny}
+  - {action: homonto_scope, resource: "*", effect: deny}
 -- repo/.homonto/catalog/subagents/h-review.md (frontmatter) --
 name: h-review
 description: Use to review a GitHub pull request from a supplied context packet — metadata, diff, linked issues, checks, and existing review threads — and return candidate findings in priority order for the coordinator to verify. Read-only, so several may run concurrently — one per PR in a batch, or a second on one PR's independent high-risk question.
@@ -229,6 +230,7 @@ permissions:
   - {action: homonto_github_status, resource: "*", effect: deny}
   - {action: homonto_github_publish, resource: "*", effect: deny}
   - {action: homonto_github_read, resource: "*", effect: deny}
+  - {action: homonto_scope, resource: "*", effect: deny}
 -- repo/.homonto/catalog/subagents/homonto.md (frontmatter) --
 name: homonto
 description: Coordinates domain experts, standalone analysis and design, the selected onto, to, or no engine, and independent h workflows.
@@ -607,6 +609,7 @@ permissions:
   - {action: homonto_github_status, resource: "*", effect: allow}
   - {action: homonto_github_publish, resource: "*", effect: allow}
   - {action: homonto_github_read, resource: "*", effect: allow}
+  - {action: homonto_scope, resource: "*", effect: allow}
 -- repo/.homonto/remote.lock.json --
 {
   "remotes": []

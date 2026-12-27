@@ -82,14 +82,14 @@ function bus() {
 const session = { id: "ses_one", projectID: "prj_one", location: { directory: process.cwd() } }
 async function setup() {
   const hooks = new Map(), definitions = [], notifications = [], events = bus()
-  let panel
+  let panel, before
   const context = {
     app: { version: "2.0.16" },
     location: { directory: process.cwd(), project: { id: "prj_one", directory: root, canonical: root } },
     event: events,
     tool: {
       async transform(callback) { callback({ add: definition => definitions.push(definition) }); return { async dispose() {} } },
-      async hook(name) { assert.equal(name, "execute.before"); return { async dispose() {} } },
+      async hook(name, callback) { assert.equal(name, "execute.before"); before = callback; return { async dispose() {} } },
     },
     session: {
       async get(input) {
@@ -110,7 +110,7 @@ async function setup() {
   }
   const dispose = await plugin.setup(context)
   assert.deepEqual([...hooks.keys()], ["context", "compaction"])
-  return { hooks, definitions, notifications, events, dispose, panel: (input) => panel(input, { signal: new AbortController().signal }) }
+  return { hooks, definitions, notifications, events, dispose, before, panel: (input) => panel(input, { signal: new AbortController().signal }) }
 }
 
 async function inject(instance, sessionID = "ses_one", kind = "context") {
@@ -132,6 +132,7 @@ const fallback = process.env.TEST_RECOVERY_WORKER
 try {
   // Tool definitions come from the runtime, with OpenCode's descriptions.
   assert.deepEqual(instance.definitions.map(d => d.name), ["homonto_status", "homonto_handoff",
+    ...(binding.githubEnabled ? ["homonto_scope"] : []),
     ...(fallback ? ["homonto_safeguard"] : []),
     ...(binding.githubEnabled ? ["homonto_github_draft", "homonto_github_status", "homonto_github_publish"] : [])])
   for (const d of instance.definitions) {
@@ -240,6 +241,9 @@ try {
   assert.equal(instance.notifications[0].variant, "info")
 
   if (binding.githubEnabled) {
+    await assert.rejects(() => execute(instance, "homonto_github_draft", { items: [] }, binding.coordinator), /outside active workflow/)
+    await assert.rejects(() => instance.before({ tool: "Agent", sessionID: "ses_one", input: { tasks: [{ agent: "h-analyst" }] } }), /homonto_scope/)
+    await execute(instance, "homonto_scope", {action:"workflow"}, binding.coordinator)
     // The GitHub draft tools are the coordinator's too (ADR 0099).
     await assert.rejects(() => execute(instance, "homonto_github_draft", { items: [] }, "build"), /\[wrong_agent\]/)
     await assert.rejects(() => execute(instance, "homonto_github_draft", { items: [] }, binding.coordinator), /draft requires 1–10 items/)
@@ -251,4 +255,10 @@ try {
 }
 // After dispose the runtime is gone: further work fails closed.
 await assert.rejects(() => execute(instance, "homonto_status", {}, binding.coordinator), /disposed/)
+if (binding.githubEnabled) {
+  const dispatch = agent => instance.before({ tool: "Task", sessionID: "ses_one", input: { agent } })
+  await dispatch("to-explorer")
+  await dispatch("custom-agent")
+  await assert.rejects(() => dispatch("h-review"), /disposed/)
+}
 console.log("ok")

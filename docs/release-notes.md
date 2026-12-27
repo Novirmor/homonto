@@ -36,6 +36,34 @@ Upgrade all installed binaries together. Run `homonto plan`, review moves
 and removal of duplicate Antigravity command links, then run `homonto apply`
 and restart the host.
 
+### Verification for v0.43.0
+
+Offline compatibility tests passed with OpenCode 2.6.7 and Claude Code
+2.1.358. In disposable projects, a second apply was clean and removal kept
+user settings. Kilo, Crush and Pi passed resource discovery and status relay
+checks. These checks do not establish native workflow enforcement.
+
+In [24 scenarios](https://github.com/Novirmor/homonto/pull/162#issuecomment-8127683261)
+on OpenCode, `zai-coding-plan/glm-5.3-flash` demonstrated the expected
+behavior in 36 of 72 attempts. All four verification evidence comparisons
+scored 0/3. In two of three ticket-planning runs, the model copied a
+synthetic private note into shared test records. Check the original command
+output and review shared plans for private content before publishing.
+
+The release owner approved skipping these manual checks for v0.43.0 only:
+
+- **Interactive OpenCode 2:** background service and local plugin loading,
+  terminal panel, reload and unload, status and handoff, model context and
+  compaction, idle notifications and the permission observer.
+- **Trusted Claude Code project:** live loading of the coordinator, hooks,
+  MCP server and status line.
+- **Native GitHub draft prompts:** denial and approval with exact permissions,
+  and refusal for unknown sessions, moved directories, changed bindings,
+  cancellation, a mismatched service or an unregistered server.
+- **Real GitHub sandbox:** denied and approved sends, receipt matching,
+  changes to the actor, destination or PR commit IDs, and reconciliation
+  after an uncertain send.
+
 ## Known limitations
 
 - **Harness requirements.** OpenCode 2 runtime tools need a bound local

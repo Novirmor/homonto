@@ -1,7 +1,8 @@
 # homonto
 
 homonto sets up AI coding agents in **OpenCode 2**, **Claude Code** and
-**Antigravity** (experimental). List what you want in `homonto.toml`, preview
+**Antigravity** (experimental). For **Kilo, Crush, Pi** and other hosts, use
+a [generic preset](docs/guides/generic.md). List what you want in `homonto.toml`, preview
 it with `homonto plan` and install it with `homonto apply`. Your team gets the
 same setup in each checkout.
 
@@ -54,6 +55,7 @@ the terminal commands below. Otherwise, choose one setup:
 | [OpenCode 2](docs/guides/opencode.md#quick-start) | Copy the [`to` config](docs/guides/examples.md#solo-developer-on-to) into `homonto.toml`. Use model IDs from your provider. |
 | [Claude Code](docs/guides/claude-code.md#turn-it-on) | Select `claude` and enable `to`. Workers can inherit the session model. |
 | [Antigravity](docs/guides/antigravity.md#quick-start) | Select `antigravity` and enable `to`. Validate the plugin after applying. |
+| [Kilo, Crush, Pi and custom hosts](docs/guides/generic.md#quick-start) | Select `generic` and one preset. Run `homonto doctor` to check the installed files. |
 
 Review `homonto.toml`, then run these commands from its directory:
 
@@ -116,6 +118,9 @@ or review a PR with `/h-review-pr`. To implement a ticket with
   your global settings.
 - Claude Code needs [project trust](docs/guides/claude-code.md#trust-the-config-root)
   to load hooks and start the project MCP server.
+- Generic presets install files on a best-effort basis. Running a workflow
+  requires a [hook integration](docs/guides/generic.md#runtime-and-safety-enforcement)
+  that identifies the acting agent and forwards the tool arguments.
 - Agent permissions trust the workspace; they are not a sandbox.
   See [agent permissions](docs/guides/subagents.md) and [secrets](docs/guides/secrets.md).
 - For scripts, [check which output stream to read](docs/guides/troubleshooting.md#scripting).

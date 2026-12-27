@@ -13,7 +13,7 @@ you see:
 | A change won't advance | `onto gate <change>` or `to status` | [onto](#onto) · [to](#to) |
 | A worktree or old task blocks cleanup | `homonto workspace inspect` | [Workspaces](#workspaces) |
 | A ticket or PR command is missing | Check `[workflows.h]` | [Planning and tickets](#planning-and-tickets) |
-| An assistant can't see the commands or tools | `homonto doctor` | [OpenCode](#opencode) · [Claude Code](#claude-code) · [Antigravity](#antigravity) |
+| An assistant can't see the commands or tools | `homonto doctor` | [OpenCode](#opencode) · [Claude Code](#claude-code) · [Antigravity](#antigravity) · [Generic presets](#generic-presets) |
 
 ## Installing
 
@@ -282,3 +282,20 @@ For Antigravity, omit `variant`, `#high` and provider prefixes.
 `agy plugin validate .agents/plugins/homonto --json` from the project root.
 The CLI can infer a command skill's name from its directory. Check other
 findings separately, then run `homonto doctor` to check the MCP command.
+
+## Generic presets
+
+**`doctor` finds the files but the host does not list a command.** Check
+the [preset's command directory](generic.md#preset-paths) and the resource's
+`scope`. Pi uses prompts, while Crush prefixes project commands with
+`project:`. See the [host discovery checks](generic.md#check-the-installation).
+
+**The MCP server starts but rejects a call.** The server needs a fresh
+binding for each call. Check that the [hook integration](generic.md#runtime-and-safety-enforcement)
+forwards the acting agent's identity and replaces the arguments with the
+hook response before dispatching the tool.
+
+**Planning reports a foreign `homonto` server.** Check the `mcp` or
+`mcpServers` object in the file named in the error. Move or rename your
+existing `homonto` entry, or configure `mcp_file` to use another file the
+host reads. Leave unrelated servers in place.

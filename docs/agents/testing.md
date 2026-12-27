@@ -117,6 +117,21 @@ database (`XDG_DATA_HOME`) and service registration (`XDG_STATE_HOME`). Do
 not share a desktop data directory to reuse a login. A second service can
 resume an active session and dispatch another writer, even on a different port.
 
+#### Generic preset discovery
+
+`TestGenericRelaysStatus` runs the generated hook and MCP commands for all
+three presets. `TestGenericHostDiscovery` checks only the hosts available
+on `PATH`: Kilo's debug output, Pi's RPC command list and Crush's ACP
+command list. The Docker image only installs OpenCode and Claude Code, so
+run the discovery probes locally with the other CLIs installed:
+
+```sh
+go test -tags compat ./test/compat -run '^TestGeneric' -count=1 -v
+```
+
+Check for skipped hosts. The probes do not request completions or test
+whether a host forwards tool events with the correct role.
+
 #### Antigravity dispatch lab
 
 With `agy login` complete, run `task test:antigravity:lab` on the host.

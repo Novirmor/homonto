@@ -564,3 +564,14 @@ func TestFocusedExplorationUsesInstalledEngineRoles(t *testing.T) {
 		t.Fatal("wrong diagnosis route")
 	}
 }
+
+func TestWorkflowDelegationContract(t *testing.T) {
+	for _, path := range []string{"skills/h-analysis/references/coordination.md", "subagents/homonto.md"} {
+		text := hPromptText(t, path)
+		for _, term := range []string{"parent endpoint", "task identity", "compaction", "checks and blockers"} {
+			if !strings.Contains(text, term) {
+				t.Errorf("%s: missing %s", path, term)
+			}
+		}
+	}
+}

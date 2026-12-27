@@ -2,6 +2,7 @@ package projection
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"path/filepath"
 	"sort"
@@ -209,10 +210,15 @@ func (e *Projector) CommandDir() string { return e.CommandCatalogRoot }
 // SubagentDir returns the materialized builtin subagent root.
 func (e *Projector) SubagentDir() string { return e.SubagentCatalogRoot }
 
-// Plan skips unavailable native integrations with a warning. Generic hosts
-// need no CLI at plan time: an error means the requested projection itself
-// cannot be reconciled safely, so abort before offering a partial plan.
+// Plan skips only integrations reporting unavailability. Unknown failures,
+// invalid requests and ownership conflicts stop the whole plan.
 func (e *Projector) Plan() ([]adapter.ChangeSet, error) {
+	return e.plan(false)
+}
+
+// A read-only status scan can still report out-of-band edits on disputed
+// paths. Only expose its partial change sets to Status, never Apply.
+func (e *Projector) plan(statusOnly bool) ([]adapter.ChangeSet, error) {
 	if err := e.checkFrameworkCompat(); err != nil {
 		return nil, err
 	}
@@ -221,7 +227,7 @@ func (e *Projector) Plan() ([]adapter.ChangeSet, error) {
 	plan := func(a adapter.Adapter, st *state.State) error {
 		cs, err := a.Plan(e.Cfg, st)
 		if err != nil {
-			if tool, _, _ := strings.Cut(a.Name(), "@"); tool == config.HarnessGeneric {
+			if !statusOnly && !errors.Is(err, adapter.ErrUnavailable) {
 				return fmt.Errorf("%s plan: %w", a.Name(), err)
 			}
 			e.Warnings = append(e.Warnings, fmt.Sprintf("%s skipped: %v", a.Name(), err))

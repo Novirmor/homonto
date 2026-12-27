@@ -82,12 +82,12 @@ func TestRefusals(t *testing.T) {
 		"real file at a skill link": {
 			config: "[skills.handoff]\nsource = \"builtin:handoff\"\nscope = \"project\"\n",
 			files:  []txtarFile{{name: "repo/.opencode/skills/handoff", data: []byte("mine\n")}},
-			want:   atSkip,
+			want:   atPlan,
 		},
 		"real file at an agent link": {
 			config: "[engines.to]\nsource = \"builtin:to\"\nscope = \"project\"\n" + toModels,
 			files:  []txtarFile{{name: "repo/.opencode/agent/to-reviewer.md", data: []byte("my own reviewer\n")}},
-			want:   atSkip,
+			want:   atPlan,
 		},
 	} {
 		t.Run(name, func(t *testing.T) {

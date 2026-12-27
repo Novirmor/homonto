@@ -2,10 +2,13 @@ package projection
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/Novirmor/homonto/internal/adapter"
 
 	"github.com/Novirmor/homonto/internal/secret"
 	"github.com/Novirmor/homonto/internal/state"
@@ -183,20 +186,8 @@ func TestForeignLinkAfterMoveStillRefused(t *testing.T) {
 		t.Fatal(err)
 	}
 	e2.Resolver = &secret.Resolver{Getenv: func(string) string { return "" }, Pass: func(string) (string, error) { return "", nil }}
-	// The adapter's conflict surfaces as a skipped-adapter warning at engine
-	// level (the pre-existing contract): the tool is never written over a
-	// foreign link. Assert the warning, not a Plan error.
-	if _, err := e2.Plan(); err != nil {
-		t.Fatalf("plan: %v", err)
-	}
-	conflicted := false
-	for _, w := range e2.Warnings {
-		if strings.Contains(w, "conflict") {
-			conflicted = true
-		}
-	}
-	if !conflicted {
-		t.Fatalf("foreign link must surface a conflict warning, got %v", e2.Warnings)
+	if _, err := e2.Plan(); !errors.Is(err, adapter.ErrOwnership) {
+		t.Fatalf("foreign link must abort planning with an ownership conflict: %v", err)
 	}
 }
 

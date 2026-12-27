@@ -1,6 +1,7 @@
 package antigravity
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -249,5 +250,17 @@ func TestAntigravityDeduplicatesCommandsShadowedBySkills(t *testing.T) {
 		if r.Key == "command.onto" {
 			t.Fatalf("expected command.onto to be omitted from Describe: %+v", r)
 		}
+	}
+}
+
+func TestPluginReadErrorIsHostLocal(t *testing.T) {
+	root := t.TempDir()
+	// A non-directory ancestor makes Lstat fail even when running as root.
+	if err := os.WriteFile(filepath.Join(root, ".agents"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	a := New(t.TempDir(), "content").WithProjectRoot(root)
+	if _, err := a.pluginHash(&state.State{}, "projplugin.hooks", ""); !errors.Is(err, adapter.ErrUnavailable) {
+		t.Fatalf("plugin I/O failure: %v", err)
 	}
 }

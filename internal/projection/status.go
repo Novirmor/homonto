@@ -29,7 +29,7 @@ import (
 // Plan also populates e.Warnings; a per-adapter ObserveHashes failure is
 // appended there and that tool's keys are skipped rather than failing the run.
 func (e *Projector) Status() (drift []string, pending int, err error) {
-	sets, err := e.Plan()
+	sets, err := e.plan(true)
 	if err != nil {
 		return nil, 0, err
 	}

@@ -1,6 +1,7 @@
 package generic
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -219,6 +220,19 @@ scope = "project"
 	}
 	check(true)
 	empty := &config.Config{}
+	original, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(`{"mcp":{"homonto":{"command":"custom"}}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.Plan(empty, st); !errors.Is(err, adapter.ErrOwnership) {
+		t.Fatalf("removing edited MCP server: %v", err)
+	}
+	if err := os.WriteFile(path, original, 0o600); err != nil {
+		t.Fatal(err)
+	}
 	remove, err := a.Plan(empty, st)
 	if err != nil {
 		t.Fatal(err)

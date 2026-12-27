@@ -206,6 +206,7 @@ func (s *Server) stopReply(raw json.RawMessage) HookReply {
 }
 
 func (s *Server) endSession(sid string) {
+	delete(s.wf.scope.active, sid)
 	maps.DeleteFunc(s.pendingCalls, func(_ string, call pendingCall) bool { return call.session == sid })
 	for _, h := range s.hosts {
 		h.SessionDeleted(sid)
@@ -238,6 +239,11 @@ func (s *Server) contextReply(ev HookEvent, sid string) HookReply {
 // handbacks. The caller holds s.mu.
 func (s *Server) toolUseHook(ev HookEvent, sid string) HookReply {
 	input := hookValue(ev.ToolInput)
+	if ev.Event == "PreToolUse" {
+		if reason := s.wf.scope.dispatch(sid, ev.ToolName, input); reason != "" {
+			return HookReply{Deny: reason}
+		}
+	}
 	if s.multiSession && strings.HasPrefix(ev.ToolName, "homonto_") {
 		if ev.Event == "PreToolUse" {
 			return s.bindCall(ev, input)

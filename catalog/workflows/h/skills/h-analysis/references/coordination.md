@@ -1,5 +1,12 @@
 # Coordinator contract for active h tasks
 
+Before dispatch or publication, if the coordinator tool `homonto_scope` is
+available, call it with `action: workflow` for this requested workflow. Before
+delegating, call `action: engine`; on return with evidence use `action: return`.
+On resume restore only the active scope. After runtime restart re-enter the
+parent then suspend it before resuming a delegated engine. Call `action: end`
+at the final endpoint. Scope is routing, never publication approval.
+
 ## Project tickets and GitHub PRs
 
 Use the `h` workflow skill bundle for the requested planning, diagnosis, ticket or PR operation;

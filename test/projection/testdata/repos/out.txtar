@@ -77,7 +77,7 @@ claude:
   + projsetting.hooks.Stop = [{"hooks":[{"command":"homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'","type":"command"}]}]
   + projsetting.hooks.SubagentStop = [{"hooks":[{"command":"homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'","type":"command"}]}]
   + projsetting.hooks.UserPromptSubmit = [{"hooks":[{"command":"homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'","type":"command"}]}]
-  + projsetting.permissions.allow = ["mcp__homonto__homonto_status","mcp__homonto__homonto_handoff","mcp__homonto__homonto_github_draft","mcp__homonto__homonto_github_status"]
+  + projsetting.permissions.allow = ["mcp__homonto__homonto_status","mcp__homonto__homonto_handoff","mcp__homonto__homonto_scope","mcp__homonto__homonto_github_draft","mcp__homonto__homonto_github_status"]
   + projsetting.permissions.ask = ["mcp__homonto__homonto_github_publish"]
   + projsetting.permissions.deny = ["Bash(homonto runtime:*)"]
   + skill.grilling = $ROOT/repo/.claude/skills/grilling -> ../../.homonto/catalog/skills/grilling
@@ -184,6 +184,7 @@ not declared
 		"allow": [
 			"mcp__homonto__homonto_status",
 			"mcp__homonto__homonto_handoff",
+			"mcp__homonto__homonto_scope",
 			"mcp__homonto__homonto_github_draft",
 			"mcp__homonto__homonto_github_status"
 		],
@@ -439,6 +440,7 @@ permissions:
   - {action: homonto_github_status, resource: "*", effect: deny}
   - {action: homonto_github_publish, resource: "*", effect: deny}
   - {action: homonto_github_read, resource: "*", effect: deny}
+  - {action: homonto_scope, resource: "*", effect: deny}
 -- repo/.homonto/catalog/subagents/h-review.claude.md (frontmatter) --
 name: "h-review"
 description: Use to review a GitHub pull request from a supplied context packet — metadata, diff, linked issues, checks, and existing review threads — and return candidate findings in priority order for the coordinator to verify. Read-only, so several may run concurrently — one per PR in a batch, or a second on one PR's independent high-risk question.
@@ -578,6 +580,7 @@ permissions:
   - {action: homonto_github_status, resource: "*", effect: deny}
   - {action: homonto_github_publish, resource: "*", effect: deny}
   - {action: homonto_github_read, resource: "*", effect: deny}
+  - {action: homonto_scope, resource: "*", effect: deny}
 -- repo/.homonto/catalog/subagents/homonto.claude.md (frontmatter) --
 name: "homonto"
 description: Coordinates domain experts, standalone analysis and design, the selected onto, to, or no engine, and independent h workflows.
@@ -1327,6 +1330,7 @@ permissions:
   - {action: homonto_github_status, resource: "*", effect: allow}
   - {action: homonto_github_publish, resource: "*", effect: allow}
   - {action: homonto_github_read, resource: "*", effect: allow}
+  - {action: homonto_scope, resource: "*", effect: allow}
 -- repo/.homonto/catalog/subagents/to-explorer.claude.md (frontmatter) --
 name: "to-explorer"
 description: Use to answer questions about how a codebase works or to locate where behavior lives, by reading across many files and returning conclusions rather than raw dumps. Read-only, so several may run concurrently — dispatch one per question rather than serializing them.
@@ -1464,6 +1468,7 @@ permissions:
   - {action: homonto_github_status, resource: "*", effect: deny}
   - {action: homonto_github_publish, resource: "*", effect: deny}
   - {action: homonto_github_read, resource: "*", effect: deny}
+  - {action: homonto_scope, resource: "*", effect: deny}
 -- repo/.homonto/catalog/subagents/to-implementer.claude.md (frontmatter) --
 name: "to-implementer"
 description: Execute one implementation assignment in one repository, run its verification, and return edits and evidence. Independent repositories may run concurrently; each checkout has one writer. It does not plan, delegate, commit, or publish.
@@ -2570,6 +2575,7 @@ permissions:
   - {action: homonto_github_status, resource: "*", effect: deny}
   - {action: homonto_github_publish, resource: "*", effect: deny}
   - {action: homonto_github_read, resource: "*", effect: deny}
+  - {action: homonto_scope, resource: "*", effect: deny}
 -- repo/.homonto/catalog/subagents/to-reviewer.claude.md (frontmatter) --
 name: "to-reviewer"
 description: Run a focused, read-only review of one task diff against its contract, immediate consumers and verification evidence.
@@ -2707,6 +2713,7 @@ permissions:
   - {action: homonto_github_status, resource: "*", effect: deny}
   - {action: homonto_github_publish, resource: "*", effect: deny}
   - {action: homonto_github_read, resource: "*", effect: deny}
+  - {action: homonto_scope, resource: "*", effect: deny}
 -- repo/.homonto/catalog/subagents/to-skeptic.claude.md (frontmatter) --
 name: "to-skeptic"
 description: Use in to-done to attack the "it works" claim from a fresh context before archiving. Read-only, so several may run concurrently, each with a distinct lens. Every completed pass must describe the unchanged final candidate — a verdict invalidated by later code changes is rerun against the new candidate.
@@ -2844,6 +2851,7 @@ permissions:
   - {action: homonto_github_status, resource: "*", effect: deny}
   - {action: homonto_github_publish, resource: "*", effect: deny}
   - {action: homonto_github_read, resource: "*", effect: deny}
+  - {action: homonto_scope, resource: "*", effect: deny}
 -- repo/.homonto/remote.lock.json --
 {
   "remotes": []

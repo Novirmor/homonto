@@ -333,6 +333,9 @@ func renderOpenCode(name string, h Homonto, spec ModelSpec, ctx *RenderContext, 
 		for _, tool := range []string{"homonto_status", "homonto_handoff", "homonto_read", "homonto_github_draft", "homonto_github_status", "homonto_github_publish", "homonto_github_read"} {
 			extra = append(extra, openCodeRule(tool, "*", effect))
 		}
+		if ctx != nil && ctx.Names["h-analyst"] != "" {
+			extra = append(extra, openCodeRule("homonto_scope", "*", effect))
+		}
 		if ctx != nil && ctx.Names["safeguard_fallback"] != "" {
 			extra = append(extra, openCodeRule("homonto_safeguard", "*", effect))
 		}

@@ -301,3 +301,86 @@ func TestActiveScope(t *testing.T) {
 		}
 	}
 }
+
+func TestWorkflowHostEnforcement(t *testing.T) {
+	for _, d := range []Dialect{DialectClaude, DialectGeneric, DialectAntigravity} {
+		srv, err := NewServer(strings.NewReader(""), &bytes.Buffer{}, Options{ConfigPath: testConfig, SessionID: "s", Dialect: d, MultiSession: d != DialectClaude, Hosts: []string{"github"}, WorkflowWorkers: []string{"investigator"}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		c := &fakeCall{session: "s"}
+		for _, step := range []struct {
+			action  string
+			allowed bool
+		}{{"", false}, {"workflow", true}, {"engine", false}, {"return", true}} {
+			if step.action != "" {
+				if _, err := srv.handler("homonto_scope")(c, map[string]any{"action": step.action}); err != nil {
+					t.Fatal(err)
+				}
+			}
+			for tool, args := range map[string]string{"Agent": `{"subagent_type":"investigator"}`, "invoke_subagent": `{"Subagents":[{"TypeName":"investigator"}]}`, "task": `{"agent":"investigator"}`} {
+				reply := srv.Hook(HookEvent{SessionID: "s", Event: "PreToolUse", ToolName: tool, ToolInput: json.RawMessage(args)})
+				if (reply.Deny == "") != step.allowed {
+					t.Errorf("%s in %s: %+v", tool, step.action, reply)
+				}
+			}
+			for _, tool := range []string{"homonto_github_draft", "homonto_github_status", "homonto_github_publish"} {
+				_, err := srv.handler(tool)(c, map[string]any{})
+				if err == nil || strings.Contains(err.Error(), "outside active workflow") == step.allowed {
+					t.Errorf("%s in %s: %v", tool, step.action, err)
+				}
+			}
+			if srv.handler("homonto_status") == nil || srv.handler("homonto_handoff") == nil {
+				t.Fatal("lost shared reads")
+			}
+		}
+		srv.Hook(HookEvent{Event: "SessionEnd", SessionID: "s"})
+		if srv.wf.scope.active["s"] != "" {
+			t.Fatal("scope survived session end")
+		}
+	}
+}
+
+func TestScopeRejectsInvalidTransitions(t *testing.T) {
+	var scope taskScope
+	scope.configure([]string{"analyst"})
+	c := &fakeCall{session: "s"}
+	for _, step := range []struct {
+		action string
+		valid  bool
+		mode   string
+	}{
+		{"return", false, ""},
+		{"engine", true, "engine"},
+		{"workflow", false, "engine"},
+		{"return", false, "engine"},
+		{"end", true, ""},
+		{"workflow", true, "workflow"},
+		{"return", false, "workflow"},
+		{"engine", true, "delegated"},
+		{"workflow", false, "delegated"},
+		{"return", true, "workflow"},
+	} {
+		_, err := scope.transition(c, map[string]any{"action": step.action})
+		if (err == nil) != step.valid || scope.active["s"] != step.mode {
+			t.Fatalf("%s: state=%s error=%v", step.action, scope.active["s"], err)
+		}
+	}
+}
+
+func TestRelayDispatchScope(t *testing.T) {
+	relay, err := NewOpenCodeRelay(strings.NewReader(""), &bytes.Buffer{}, RelayOptions{ConfigPath: testConfig, Snapshot: func() (string, error) { return "{}", nil }, WorkflowWorkers: []string{"investigator"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := &fakeCall{session: "s"}
+	for _, action := range []string{"workflow", "engine", "return"} {
+		if _, err := relay.handler("homonto_scope")(c, map[string]any{"action": action}); err != nil {
+			t.Fatal(err)
+		}
+		got, err := relay.dispatch("dispatch", json.RawMessage(`{"sessionID":"s","tool":"Agent","args":{"subagent_type":"investigator"}}`))
+		if err != nil || (got.(map[string]any)["deny"] != "") != (action == "engine") {
+			t.Fatalf("%s: %+v %v", action, got, err)
+		}
+	}
+}

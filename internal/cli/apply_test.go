@@ -143,3 +143,43 @@ func TestApplyMixedRendersDiffPromptsAndAdoptsAlongside(t *testing.T) {
 		t.Fatalf("both created and adopted keys must be recorded:\n%s", data)
 	}
 }
+
+func TestForeignHooksStopMixedPlanAndApply(t *testing.T) {
+	paths := []string{".agents/plugins/homonto/hooks.json", ".pi/hooks.json"}
+	for i, path := range paths {
+		t.Run(path, func(t *testing.T) {
+			root, home := t.TempDir(), t.TempDir()
+			cfg := filepath.Join(root, "homonto.toml")
+			if err := os.WriteFile(cfg, []byte(`harnesses=["antigravity","generic"]
+[settings.generic]
+preset="pi"
+[engines.to]
+source="builtin:to"
+scope="project"
+`), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			dst := filepath.Join(root, path)
+			if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(dst, []byte("{}"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			for _, args := range [][]string{{"plan", "--output", "json"}, {"apply", "--yes"}, {"apply", "--snapshot", "--yes"}} {
+				out, err := runCmd(t, home, "", append(args, "--config", cfg)...)
+				if err == nil || !strings.Contains(err.Error(), dst) || strings.Contains(out, "skipped:") {
+					t.Fatalf("%v: %s %v", args, out, err)
+				}
+				if data, err := os.ReadFile(dst); err != nil || string(data) != "{}" {
+					t.Fatal("overwrote user hooks")
+				}
+				for _, absent := range []string{paths[1-i], ".homonto/state.json"} {
+					if _, err := os.Lstat(filepath.Join(root, absent)); !os.IsNotExist(err) {
+						t.Errorf("partial write: %s", absent)
+					}
+				}
+			}
+		})
+	}
+}

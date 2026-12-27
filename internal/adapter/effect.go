@@ -24,18 +24,27 @@ func CommonEffect(key string) Effect {
 	if !ok || name == "" {
 		return UnknownEffect
 	}
-	switch kind {
-	case "skill", "command":
-		return LinkEffect
-	case "subagent":
-		return AgentLinkEffect
-	case "subagentcopy":
-		return CopyEffect
-	case "remote":
-		return RemoteEffect
-	case "mcp", "projmcp", "setting", "projsetting", "tui", "plugin":
-		return StructuredEffect
-	default:
-		return UnknownEffect
+	return commonEffects[kind]
+}
+
+var commonEffects = map[string]Effect{
+	"skill": LinkEffect, "command": LinkEffect, "subagent": AgentLinkEffect, "subagentcopy": CopyEffect,
+	"remote": RemoteEffect, "mcp": StructuredEffect, "projmcp": StructuredEffect, "setting": StructuredEffect,
+	"projsetting": StructuredEffect, "tui": StructuredEffect, "plugin": StructuredEffect,
+}
+
+// The generated kinds have adapter-specific checkpoint strategies.
+const (
+	GeneratedFileKind = "genfile"
+	ProjectPluginKind = "projplugin"
+)
+
+// ResourceKinds returns a fresh set of valid selectors even with no current
+// declarations. Descriptors and history may add further adapter-specific kinds.
+func ResourceKinds() map[string]bool {
+	kinds := map[string]bool{GeneratedFileKind: true, ProjectPluginKind: true}
+	for kind := range commonEffects {
+		kinds[kind] = true
 	}
+	return kinds
 }

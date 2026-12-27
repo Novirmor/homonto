@@ -3,28 +3,17 @@ package cli
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
+	"slices"
 	"sort"
 	"strings"
 
+	"github.com/Novirmor/homonto/internal/adapter"
 	"github.com/Novirmor/homonto/internal/projection"
 	"github.com/Novirmor/homonto/internal/state"
 	"github.com/spf13/cobra"
 )
-
-// explainKinds are the selectable resource kinds, mapped to their state-key
-// prefixes. A kind may span several prefixes when the projection writes the
-// same logical kind into different partitions.
-var explainKinds = map[string][]string{
-	"skill":        {"skill."},
-	"command":      {"command."},
-	"subagent":     {"subagent."},
-	"subagentcopy": {"subagentcopy."},
-	"setting":      {"setting."},
-	"projsetting":  {"projsetting."},
-	"tui":          {"tui."},
-	"plugin":       {"plugin."},
-}
 
 // explainRow is one resource's story: what it is, who declared it, where it
 // projects, what last touched it — or, for a tombstone, what removed it.
@@ -178,20 +167,6 @@ func describeOrigin(o *state.Origin) string {
 	return b.String()
 }
 
-// kindPrefixesOf validates a selector kind and returns its key prefixes.
-func kindPrefixesOf(kind string) ([]string, error) {
-	prefixes, ok := explainKinds[kind]
-	if !ok {
-		kinds := make([]string, 0, len(explainKinds))
-		for k := range explainKinds {
-			kinds = append(kinds, k)
-		}
-		sort.Strings(kinds)
-		return nil, fmt.Errorf("explain: unknown kind %q (valid: %s)", kind, strings.Join(kinds, ", "))
-	}
-	return prefixes, nil
-}
-
 func explainCmd() *cobra.Command {
 	var (
 		repoFlag string
@@ -221,16 +196,18 @@ func explainCmd() *cobra.Command {
 			rows := buildRows(e)
 
 			if kind != "" {
-				prefixes, err := kindPrefixesOf(kind)
-				if err != nil {
-					return err
-				}
 				var filtered []explainRow
+				kinds := adapter.ResourceKinds()
 				for _, r := range rows {
-					if r.Kind != kind && !hasAnyPrefix(r.Key, prefixes) {
-						continue
+					if r.Kind != "" {
+						kinds[r.Kind] = true
 					}
-					filtered = append(filtered, r)
+					if r.Kind == kind {
+						filtered = append(filtered, r)
+					}
+				}
+				if !kinds[kind] {
+					return fmt.Errorf("explain: unknown kind %q (valid: %s)", kind, strings.Join(slices.Sorted(maps.Keys(kinds)), ", "))
 				}
 				rows = filtered
 			}
@@ -325,15 +302,6 @@ func explainCmd() *cobra.Command {
 	cmd.Flags().StringVar(&repoFlag, "repo", "", "restrict to a declared repository partition")
 	cmd.Flags().BoolVar(&asJSON, "json", false, "emit the explanation as JSON")
 	return cmd
-}
-
-func hasAnyPrefix(key string, prefixes []string) bool {
-	for _, p := range prefixes {
-		if strings.HasPrefix(key, p) {
-			return true
-		}
-	}
-	return false
 }
 
 func nonEmptyDefault(v, fallback string) string {

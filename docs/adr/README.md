@@ -170,3 +170,4 @@ numbering: [`../agents/adr.md`](../agents/adr.md).
 | [0145](0145-scope-workflow-tools-to-active-tasks.md) | Scope workflow tools to active tasks | Accepted |
 | [0146](0146-describe-snapshot-effects.md) | Describe snapshot effects at the adapter boundary | Accepted |
 | [0147](0147-classify-adapter-plan-errors.md) | Classify adapter plan errors | Accepted |
+| [0148](0148-key-retry-state-by-harness.md) | Key retry records by harness identity | Accepted |

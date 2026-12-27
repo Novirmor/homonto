@@ -20,7 +20,7 @@ import (
 // A crash after reservation is ambiguous: inspect the worker, don't replay it.
 type safeguard struct {
 	configPath string
-	dialect    Dialect
+	harness    string
 	worker     string
 }
 
@@ -106,9 +106,9 @@ func (h *Handback) takeModelBlocks(session string) string {
 	return Bounded(strings.Join(lines, "\n"), HandbackLimit)
 }
 
-func (w *WorkflowService) enableFallback(name string, dialect Dialect) {
+func (w *WorkflowService) enableFallback(name, harness string) {
 	if name != "" {
-		w.recovery = &safeguard{configPath: w.configPath, dialect: dialect, worker: name}
+		w.recovery = &safeguard{configPath: w.configPath, harness: harness, worker: name}
 	}
 }
 
@@ -136,7 +136,11 @@ func (w *WorkflowService) tools() []map[string]any {
 }
 
 func (s *safeguard) path(session string) string {
-	key := sha256.Sum256([]byte(fmt.Sprintf("%s\x00%d\x00%s", s.configPath, s.dialect, session)))
+	return s.ledgerPath(session, "harness:"+s.harness)
+}
+
+func (s *safeguard) ledgerPath(session, owner string) string {
+	key := sha256.Sum256([]byte(s.configPath + "\x00" + owner + "\x00" + session))
 	return filepath.Join(filepath.Dir(s.configPath), ".homonto", "safeguards", fmt.Sprintf("%x.json", key))
 }
 
@@ -150,6 +154,14 @@ func (s *safeguard) load(session string) (recoveryLedger, error) {
 		return nil, err
 	}
 	info, err := os.Lstat(path)
+	// Frozen v0.43 wire values, never derived from the current Dialect.
+	// Read through until the first successful update writes the stable key.
+	if errors.Is(err, os.ErrNotExist) {
+		if legacy, ok := map[string]string{"claude": "0", "opencode": "1", "antigravity": "2", "generic": "3"}[s.harness]; ok {
+			path = s.ledgerPath(session, legacy)
+			info, err = os.Lstat(path)
+		}
+	}
 	if errors.Is(err, os.ErrNotExist) {
 		return recoveryLedger{}, nil
 	}

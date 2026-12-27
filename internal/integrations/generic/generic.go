@@ -4,6 +4,7 @@
 package generic
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -570,4 +571,32 @@ func (a *Adapter) SnapshotEffect(key string) adapter.Effect {
 		return adapter.FileEffect
 	}
 	return adapter.CommonEffect(key)
+}
+
+// CheckLegacyCopies protects whole-file snapshots predating semantic server
+// entries and explicit vacated paths. State may still hold absolute paths.
+func (a *Adapter) CheckLegacyCopies(before, after map[string]state.Entry, copied func(string) bool) error {
+	if mcp := after[mcpKey]; filepath.IsAbs(mcp.Desired) && copied(mcp.Desired) {
+		data, err := os.ReadFile(mcp.Desired)
+		if err != nil || copyfile.Hash(data) != mcp.Applied {
+			return fmt.Errorf("snapshot: refusing to restore an older whole-file snapshot over changes to %s", mcp.Desired)
+		}
+	}
+	// Drift checks only see current destinations, not files that
+	// reappeared at a removed or relocated generic path.
+	for key, old := range before {
+		// A shared MCP document may remain after the managed entry moves.
+		// Older journals still own a whole file through a MutCopy op.
+		if key == mcpKey && !copied(old.Desired) {
+			continue
+		}
+		if !(strings.HasPrefix(key, "genfile.") || strings.HasPrefix(key, "subagentcopy.")) ||
+			old.Desired == after[key].Desired {
+			continue
+		}
+		if _, err := os.Lstat(old.Desired); !errors.Is(err, os.ErrNotExist) {
+			return fmt.Errorf("snapshot: expected %s to be absent; refusing to undo over a user edit", old.Desired)
+		}
+	}
+	return nil
 }

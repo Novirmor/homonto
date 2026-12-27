@@ -162,6 +162,35 @@ func TestSnapshotGenericFirstInstall(t *testing.T) {
 	}
 }
 
+func TestLegacyUndoProtectsRemovedGenericFile(t *testing.T) {
+	root := t.TempDir()
+	e, err := Build(t.Context(), writeClaudeConfig(t, root, `harnesses=["claude"]`), t.TempDir(), "homonto")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e.adapterFor("generic") != nil {
+		t.Fatal("expected generic to be inactive")
+	}
+	path := filepath.Join(root, "mcp.json")
+	before := map[string]map[string]state.Entry{"generic": {"genfile.mcp": {Desired: path}}}
+	j := snapshot.Journal{
+		SchemaVersion: snapshot.SchemaVersion, ApplyID: "removed", Status: snapshot.StatusCommitted,
+		Partitions: []snapshot.Partition{{Path: stateFileName(e.StateDir, ""), Before: before, After: snapshot.PartitionState(e.State)}}, Disk: []snapshot.DiskOp{{Kind: snapshot.MutCopy, Path: path}},
+	}
+	if err := j.Save(e.StateDir); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte("mine"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.UndoSnapshot(j.ApplyID); err == nil || !strings.Contains(err.Error(), "user edit") {
+		t.Fatalf("unexpected result: %v", err)
+	}
+	if data, err := os.ReadFile(path); err != nil || string(data) != "mine" {
+		t.Fatal("user file changed")
+	}
+}
+
 func TestGenericOldWholeFileUndoRefusesNewServer(t *testing.T) {
 	root := t.TempDir()
 	cfg := writeClaudeConfig(t, root, `harnesses = ["generic"]`)
@@ -1056,5 +1085,16 @@ func TestSnapshotRejectsUnknownEffectBeforeWriting(t *testing.T) {
 	}
 	if _, err := os.Stat(e.CatalogRoot); !os.IsNotExist(err) {
 		t.Fatalf("catalog was touched: %v", err)
+	}
+}
+
+func TestSnapshotLegacySharedEntryWire(t *testing.T) {
+	// The schema-1 checkpoint must retain both empty containers after an undo.
+	var j snapshot.Journal
+	if err := json.Unmarshal([]byte(`{"mcp":[{"path":"settings.json","format":"mcp","keepMap":true,"keepFile":true,"after":"managed"}]}`), &j); err != nil {
+		t.Fatal(err)
+	}
+	if len(j.Entries) != 1 || !j.Entries[0].KeepMap || !j.Entries[0].KeepFile || j.Entries[0].After != "managed" {
+		t.Fatalf("lost original checkpoint: %+v", j.Entries)
 	}
 }

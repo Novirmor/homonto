@@ -157,3 +157,46 @@ model = "provider/main"
 		})
 	}
 }
+
+func TestEngineWorkflowTargetMatrix(t *testing.T) {
+	for _, engine := range []string{"no", "to", "onto"} {
+		for _, target := range []string{"absent", "generic", "claude", "disabled"} {
+			t.Run(engine+"/"+target, func(t *testing.T) {
+				root := t.TempDir()
+				doc := `harnesses = ["generic","claude"]
+[engines.` + engine + `]
+source = "builtin:` + engine + `"
+scope = "project"
+targets = ["generic"]
+`
+				host := target
+				if target == "disabled" {
+					host = "generic"
+					doc += "[plugins.generic.homonto]\nenabled = false\n"
+				}
+				if target != "absent" {
+					doc += `[workflows.h]
+source = "builtin:h"
+scope = "project"
+targets = ["` + host + `"]
+`
+				}
+				e := expertApply(t, t.TempDir(), root, doc)
+				agents := filepath.Join(root, ".agents", "agents")
+				for agent, want := range map[string]bool{engine + "-explorer": true, "h-analyst": host == "generic", "homonto": host == "generic" || engine != "no"} {
+					_, err := os.Stat(filepath.Join(agents, agent+".md"))
+					if (err == nil) != want || (err != nil && !os.IsNotExist(err)) {
+						t.Errorf("%s: want installed=%t, err=%v", agent, want, err)
+					}
+				}
+				mcp, err := os.ReadFile(filepath.Join(root, e.Cfg.GenericLayout().MCPFile))
+				if err != nil && !os.IsNotExist(err) {
+					t.Fatal(err)
+				}
+				if strings.Contains(string(mcp), "github") != (target == "generic") {
+					t.Errorf("wrong provider selection: %s", mcp)
+				}
+			})
+		}
+	}
+}

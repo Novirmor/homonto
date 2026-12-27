@@ -1,8 +1,10 @@
 package hostruntime
 
 import (
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -12,18 +14,18 @@ import (
 
 func TestSafeguardNativeClarification(t *testing.T) {
 	for _, tc := range []struct {
-		tool    string
-		dialect Dialect
+		tool, harness string
+		dialect       Dialect
 	}{
-		{"AskUserQuestion", DialectClaude},
-		{"ask_question", DialectAntigravity},
+		{"AskUserQuestion", "claude", DialectClaude},
+		{"ask_question", "antigravity", DialectAntigravity},
 	} {
 		t.Run(tc.tool, func(t *testing.T) {
 			path := filepath.Join(t.TempDir(), "homonto.toml")
 			newRuntime := func() *Server {
 				t.Helper()
 				s, err := NewServer(strings.NewReader(""), io.Discard, Options{
-					ConfigPath: path, SessionID: "parent", Dialect: tc.dialect,
+					ConfigPath: path, SessionID: "parent", Dialect: tc.dialect, Harness: tc.harness,
 					MultiSession: tc.dialect == DialectAntigravity, Fallback: "second-opinion",
 				})
 				if err != nil {
@@ -108,7 +110,7 @@ func TestEverySafeguardTakesTheSameRoute(t *testing.T) {
 	for _, first := range []string{"automatic", "cyber_policy"} {
 		t.Run(first, func(t *testing.T) {
 			config := filepath.Join(t.TempDir(), "project.toml")
-			s := &safeguard{configPath: config, worker: "fallback"}
+			s := &safeguard{configPath: config, harness: "opencode", worker: "fallback"}
 			action := func(name string) (string, error) {
 				return s.tool(&fakeCall{session: "owner"}, map[string]any{"action": name, "assignment": "to.issue-51.2.do"})
 			}
@@ -221,7 +223,7 @@ func TestSafeguardRelayIsolationAndCancellation(t *testing.T) {
 func TestSafeguardBindRejectsDuplicateRequest(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
-	s := &safeguard{configPath: filepath.Join(dir, "homonto.toml"), dialect: DialectOpenCode, worker: "safeguard_fallback"}
+	s := &safeguard{configPath: filepath.Join(dir, "homonto.toml"), harness: "opencode", worker: "safeguard_fallback"}
 	session := "sess-1"
 	for _, id := range []string{"task.1", "task.2"} {
 		if _, err := s.update(session, id, "automatic", recoveryAttempt{}); err != nil {
@@ -251,5 +253,58 @@ func TestSafeguardBindRejectsDuplicateRequest(t *testing.T) {
 	}
 	if got := ledger["task.2"]; got.Phase != "waiting" || got.Request != "" {
 		t.Fatalf("task.2 = %+v, want waiting with empty Request", got)
+	}
+}
+
+func TestSafeguardStableOwnerAndLegacyLedger(t *testing.T) {
+	for legacy, host := range []string{"claude", "opencode", "antigravity", "generic"} {
+		root := t.TempDir()
+		cfg := filepath.Join(root, "homonto.toml")
+		open := func(owner string, d Dialect) *safeguard {
+			srv, err := NewServer(strings.NewReader(""), io.Discard, Options{ConfigPath: cfg, SessionID: "s", Harness: owner, Dialect: d, Fallback: "backup"})
+			if err != nil {
+				t.Fatal(err)
+			}
+			return srv.wf.recovery
+		}
+		dir := filepath.Join(root, ".homonto", "safeguards")
+		if err := os.MkdirAll(dir, 0o700); err != nil {
+			t.Fatal(err)
+		}
+		old := sha256.Sum256([]byte(fmt.Sprintf("%s\x00%d\x00s", cfg, legacy)))
+		if err := os.WriteFile(filepath.Join(dir, fmt.Sprintf("%x.json", old)), []byte(`{"job":{"phase":"automatic"}}`), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		s := open(host, DialectGeneric)
+		if _, err := s.update("s", "job", "done", recoveryAttempt{}); err != nil {
+			t.Fatalf("%s legacy state: %v", host, err)
+		}
+		if _, err := os.Stat(s.path("s")); err != nil {
+			t.Fatal(err)
+		}
+		for _, tc := range []struct {
+			owner, session string
+			dialect        Dialect
+			want           string
+		}{{host, "s", DialectClaude, "done"}, {host, "other", DialectGeneric, ""}, {"another", "s", DialectGeneric, ""}} {
+			ledger, err := open(tc.owner, tc.dialect).load(tc.session)
+			if err != nil || ledger["job"].Phase != tc.want {
+				t.Fatalf("%s: %+v: %v", host, ledger, err)
+			}
+		}
+		if err := os.WriteFile(s.path("s"), []byte("{"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.load("s"); err == nil {
+			t.Fatalf("%s: corrupt ledger fell back to the legacy record", host)
+		}
+
+	}
+}
+
+func TestSafeguardRequiresHarnessIdentity(t *testing.T) {
+	_, err := NewServer(strings.NewReader(""), io.Discard, Options{ConfigPath: testConfig, SessionID: "s", Fallback: "backup"})
+	if err == nil || !strings.Contains(err.Error(), "harness identity") {
+		t.Fatalf("invalid owner: %v", err)
 	}
 }

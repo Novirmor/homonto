@@ -150,6 +150,7 @@ func runtimeMCPCmd() *cobra.Command {
 			if harness == "" {
 				harness = config.HarnessClaude
 			}
+			opts.Harness = harness
 			opts.Fallback, opts.WorkflowWorkers = runtimeCapabilities(configPath, harness, hosts)
 			srv, err := hostruntime.NewServer(cmd.InOrStdin(), cmd.OutOrStdout(), opts)
 			if err != nil {

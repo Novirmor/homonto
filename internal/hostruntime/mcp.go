@@ -85,6 +85,7 @@ type Server struct {
 
 // Options bind a server.
 type Options struct {
+	Harness         string // stable installation identity, independent of the question dialect
 	WorkflowWorkers []string
 	Fallback        string
 	ConfigPath      string
@@ -103,7 +104,10 @@ func NewServer(in io.Reader, out io.Writer, o Options) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	wf.enableFallback(o.Fallback, o.Dialect)
+	if o.Fallback != "" && o.Harness == "" {
+		return nil, errors.New("a harness identity is required for fallback state")
+	}
+	wf.enableFallback(o.Fallback, o.Harness)
 	wf.scope.configure(o.WorkflowWorkers)
 	sessionID := o.SessionID
 	if o.MultiSession && sessionID == "" {

@@ -106,7 +106,7 @@ func NewOpenCodeRelay(in io.Reader, out io.Writer, o RelayOptions) (*OpenCodeRel
 	if err != nil {
 		return nil, err
 	}
-	wf.enableFallback(o.Fallback, DialectOpenCode)
+	wf.enableFallback(o.Fallback, "opencode")
 	wf.scope.configure(o.WorkflowWorkers)
 	if o.Snapshot == nil {
 		return nil, errors.New("a snapshot reader is required")

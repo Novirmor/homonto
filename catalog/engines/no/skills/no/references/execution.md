@@ -1,6 +1,6 @@
 # No task execution
 
-For `/no` and callers such as `/h-resolve-ticket`, the parent owns commits,
+For `/no` and delegated work, the parent owns commits,
 integration and publication. This task selects `no` exclusively, including on
 resume. Never invoke onto/to or create their lifecycle records.
 
@@ -8,8 +8,9 @@ resume. Never invoke onto/to or create their lifecycle records.
 
 Use the request or caller's brief directly. [Carry requirements forward](../../homonto/references/execution.md#carry-requirements-forward)
 in session evidence. With clear scope, checkout, endpoint and dirty-work
-decisions, proceed without a plan or another question. For `h`, reuse its ticket scope,
-checkout decisions and delivery target.
+decisions, proceed without a plan or another question. For delegated work, reuse the caller's scope,
+checkout decisions, acceptance criteria and delivery target. Return the result,
+check evidence and blockers to the parent for any remaining publication.
 
 Read `references/workspace.md` when generated, otherwise inspect the active
 configuration. Check the affected checkouts. Dispatch `no-explorer` for independent

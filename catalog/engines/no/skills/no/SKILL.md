@@ -18,4 +18,4 @@ finish it with its own edit tools.
 - `no-skeptic` — read-only; attacks final-candidate claims and evidence.
 
 Parents invoking these workers follow [task execution](references/execution.md),
-also used by `/no` and `h` workflow callers. This inventory adds no lifecycle.
+shared by `/no` and its callers. This inventory adds no lifecycle.

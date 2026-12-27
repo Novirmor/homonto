@@ -202,7 +202,10 @@ archive as completed delivery.
 ## One engine per task
 
 Onto, to and no may all be installed. Select exactly one per implementation task,
-preserve it on resume, and ignore the others. No keeps its implementer, reviewer
+preserve it on resume, and ignore the others. If delegated, retain the parent
+endpoint and task identity through compaction. Return the outcome, candidate,
+checks and blockers before resuming the parent. Do not use parent workflow
+tools or roles inside the engine. No keeps its implementer, reviewer
 and final skeptic policy. Expert advice adds no phase and replaces no check.
 Never invoke onto/to for a no task. Expert analysis/design needs no engine.
 Follow

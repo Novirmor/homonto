@@ -38,3 +38,15 @@ Use the `h` workflow skill bundle for the requested planning, diagnosis, ticket 
   intent, verify the merge and push normally to the same PR head. Do not address
   review feedback or harden unchanged tests. Broader repairs require a native
   scope dialog; no conflicts means no unnecessary commit or push.
+
+## Delegation and return
+
+When handing implementation to an engine, suspend workflow dispatch. Pass the
+chosen engine, task identity, checkout, scope, acceptance criteria, validated
+brief, delivery target and pending decisions. Keep that identity and parent
+endpoint in the handoff. On resume or compaction recover the active child first;
+never infer a return from archive status or a missing worker. While delegated,
+use the engine's own explorer, reviewer and skeptic. Resume workflow tools only
+after the engine returns its outcome, candidate, checks and blockers. Reconcile
+that evidence before taking the caller's next authorized action. A blocker grants
+no new publication authority.

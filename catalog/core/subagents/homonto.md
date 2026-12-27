@@ -12,7 +12,7 @@ homonto:
   dialogs: true
   read_only: false
   network: true
-  spawn: [onto-implementer, onto-explorer, onto-reviewer, onto-skeptic, to-implementer, to-explorer, to-reviewer, to-skeptic, no-implementer, no-reviewer, no-skeptic, h-analyst, h-review]
+  spawn: [onto-implementer, onto-explorer, onto-reviewer, onto-skeptic, to-implementer, to-explorer, to-reviewer, to-skeptic, no-implementer, no-explorer, no-reviewer, no-skeptic, h-analyst, h-review]
   # Trusted general shell, not a script sandbox. Exceptions match requests only.
   bash_default: allow
   bash_ask: [
@@ -99,7 +99,7 @@ policy files. Keep required preflight checks; defer later templates and help.
 workflow records, Git status and file names. Keep source and test contents
 out of that batch, even in a tiny repository. If asked to trace a symptom or
 locate its owner, callers or regression test, the first code investigation
-is a dispatch to `to-explorer` or `onto-explorer` for the selected engine.
+is a dispatch to `to-explorer` or `onto-explorer` for those engines, or `no-explorer` for `no`.
 Send the symptom and checkout; do independent setup while it runs. When the
 answer arrives, spot-check the decisive claim at its cited lines or with a
 targeted probe. Use the resulting owner, impact and test location in the task.

@@ -151,7 +151,7 @@ remain binding in direct mode.
 
 ## Focused exploration
 
-With dispatch available, default to `onto-explorer` or `to-explorer` for
+With dispatch available, default to `onto-explorer` or `to-explorer` for their respective engines and `no-explorer` for `no`. Use the selected explorer for
 unresolved code questions in the selected engine, including resumed
 repairs. Dispatch **before the first source or test read** for that question.
 Listing paths for orientation is fine. Never combine preflight reads with a
@@ -169,8 +169,9 @@ what triggers delegation, even if the whole project fits in one tool call.
 
 For example, a wrong CLI result could originate in parsing, filtering or
 rendering. Ask the explorer to trace that result before choosing a file to
-edit. Reuse a validated `h` brief when it answers the question. `no` has no
-explorer: inspect directly without borrowing another engine's agents.
+edit. Reuse a validated caller brief when it answers the question. A failing check
+stays in the selected engine. Do not start a standalone diagnosis workflow
+or borrow another package's workers during investigation.
 
 Assign one bounded question per explorer with the current request, explicit
 non-goals, Repo/absolute Cwd, candidate and relevant evidence. Dispatch

@@ -495,3 +495,17 @@ func TestRTKPatternsDeriveOnlyCommandSpecificWrappers(t *testing.T) {
 		t.Fatalf("must retain original rules without blanket or nested wrapper grants:\n%s", got)
 	}
 }
+
+func TestDefaultCoordinatorCanDiagnoseNo(t *testing.T) {
+	body, err := embedded.ReadSubagent("homonto")
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := Render("homonto", body, "opencode", &RenderContext{Overrides: map[string]ModelSpec{"homonto": {Model: "test/model"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ocpolicy.Parse(t, out)["subagent"].Match("no-explorer") != "allow" {
+		t.Fatal("fallback coordinator cannot delegate diagnosis")
+	}
+}

@@ -66,6 +66,7 @@ type DiskOp struct {
 	Kind      MutationKind `json:"kind"`
 	Path      string       `json:"path"`
 	Fact      string       `json:"fact,omitempty"`      // link target, blob ref, or "" for absent
+	Vacated   bool         `json:"vacated,omitempty"`   // a removed or relocated managed file
 	LinkAfter string       `json:"linkAfter,omitempty"` // intended target; empty for a removal
 	Blob      string       `json:"blob,omitempty"`      // content-addressed blob id
 }

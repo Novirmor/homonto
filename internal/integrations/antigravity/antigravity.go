@@ -205,7 +205,7 @@ func (a *Adapter) Plan(c *config.Config, st *state.State) (adapter.ChangeSet, er
 			if _, err := a.pluginHash(st, k, ""); err != nil {
 				return adapter.ChangeSet{}, err
 			}
-			cs.Changes = append(cs.Changes, adapter.Change{Action: adapter.ActionDelete, Key: k, Old: adapter.SecretRedaction, Cause: adapter.CauseRemove})
+			cs.Changes = append(cs.Changes, adapter.Change{Action: adapter.ActionDelete, Key: k, Old: pluginFilePath(a.ProjectRoot, k), Cause: adapter.CauseRemove})
 		}
 	}
 

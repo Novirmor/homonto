@@ -164,7 +164,7 @@ func cliDocPath(key string) string { return trim(key, cliStatePrefix) }
 
 func (a *Adapter) Plan(c *config.Config, st *state.State) (adapter.ChangeSet, error) {
 	if err := a.Expand(c); err != nil {
-		return adapter.ChangeSet{}, err
+		return adapter.ChangeSet{}, fmt.Errorf("%w: %w", adapter.ErrInvalidPlan, err)
 	}
 	// Repo mode (ADR 0024 stage 2): this adapter owns exactly one declared
 	// repository's project files. Global namespaces — the user config, TUI
@@ -173,21 +173,21 @@ func (a *Adapter) Plan(c *config.Config, st *state.State) (adapter.ChangeSet, er
 	global := a.RepoName == ""
 	desiredCLI, err := desiredTUI(c)
 	if err != nil {
-		return adapter.ChangeSet{}, err
+		return adapter.ChangeSet{}, fmt.Errorf("%w: %w", adapter.ErrInvalidPlan, err)
 	}
 	var doc, tuiDoc []byte
 	if global {
 		var err error
 		if doc, err = readStandardized(a.cfgFile()); err != nil {
-			return adapter.ChangeSet{}, err
+			return adapter.ChangeSet{}, fmt.Errorf("%w: %w", adapter.ErrUnavailable, err)
 		}
 		if tuiDoc, err = readStandardized(a.cliFile()); err != nil {
-			return adapter.ChangeSet{}, err
+			return adapter.ChangeSet{}, fmt.Errorf("%w: %w", adapter.ErrUnavailable, err)
 		}
 	}
 	projDoc, err := a.readProjectCfg()
 	if err != nil {
-		return adapter.ChangeSet{}, err
+		return adapter.ChangeSet{}, fmt.Errorf("%w: %w", adapter.ErrUnavailable, err)
 	}
 	cs := adapter.ChangeSet{Tool: a.Name()}
 
@@ -201,17 +201,17 @@ func (a *Adapter) Plan(c *config.Config, st *state.State) (adapter.ChangeSet, er
 	}
 	if global {
 		if changes, err := structproj.Project("opencode", "setting.", a.desiredSettings(c), doc, st, codec, settingDocPath); err != nil {
-			return adapter.ChangeSet{}, err
+			return adapter.ChangeSet{}, fmt.Errorf("%w: %w", adapter.ErrUnavailable, err)
 		} else {
 			cs.Changes = append(cs.Changes, changes...)
 		}
 		if changes, err := structproj.Project("opencode", "projsetting.", a.desiredProjectSettings(c), projDoc, st, codec, projSettingDocPath); err != nil {
-			return adapter.ChangeSet{}, err
+			return adapter.ChangeSet{}, fmt.Errorf("%w: %w", adapter.ErrUnavailable, err)
 		} else {
 			cs.Changes = append(cs.Changes, changes...)
 		}
 		if changes, err := structproj.Project("opencode", cliStatePrefix, desiredCLI, tuiDoc, st, cliCodec{}, cliDocPath); err != nil {
-			return adapter.ChangeSet{}, err
+			return adapter.ChangeSet{}, fmt.Errorf("%w: %w", adapter.ErrUnavailable, err)
 		} else {
 			cs.Changes = append(cs.Changes, changes...)
 		}
@@ -250,7 +250,7 @@ func (a *Adapter) Plan(c *config.Config, st *state.State) (adapter.ChangeSet, er
 				entry = filepath.Join(a.PluginCatalogRoot, src)
 			}
 			if err := checkPluginArray(doc, entry); err != nil {
-				return adapter.ChangeSet{}, err
+				return adapter.ChangeSet{}, fmt.Errorf("%w: %w", adapter.ErrUnavailable, err)
 			}
 			moved := inState && src == observerPlugin && previous.Desired != structproj.MustJSON(entry)
 			if moved || (pluginKey(doc) == "plugin" && arrayHas(doc, "plugin", entry)) {
@@ -278,17 +278,17 @@ func (a *Adapter) Plan(c *config.Config, st *state.State) (adapter.ChangeSet, er
 	roots := a.ManagedRoots()
 	skillChanges, err := fileproj.Project("opencode", a.SkillFileLinks(), st, roots)
 	if err != nil {
-		return adapter.ChangeSet{}, err
+		return adapter.ChangeSet{}, fmt.Errorf("%w: %w", adapter.ErrOwnership, err)
 	}
 	cs.Changes = append(cs.Changes, skillChanges...)
 	commandChanges, err := fileproj.Project("opencode", a.CommandFileLinks(), st, roots)
 	if err != nil {
-		return adapter.ChangeSet{}, err
+		return adapter.ChangeSet{}, fmt.Errorf("%w: %w", adapter.ErrOwnership, err)
 	}
 	cs.Changes = append(cs.Changes, commandChanges...)
 	subagentChanges, err := fileproj.Project("opencode", a.SubagentFileLinks(), st, roots)
 	if err != nil {
-		return adapter.ChangeSet{}, err
+		return adapter.ChangeSet{}, fmt.Errorf("%w: %w", adapter.ErrOwnership, err)
 	}
 	cs.Changes = append(cs.Changes, subagentChanges...)
 	// Orphans: a state key no longer declared in config is de-declared — plan a
@@ -322,13 +322,13 @@ func (a *Adapter) Plan(c *config.Config, st *state.State) (adapter.ChangeSet, er
 	// never touches it.
 	copyOps, err := a.PlanCopyOps(st)
 	if err != nil {
-		return adapter.ChangeSet{}, err
+		return adapter.ChangeSet{}, fmt.Errorf("%w: %w", adapter.ErrUnavailable, err)
 	}
 	for _, op := range copyOps {
 		name := copyproj.Name(op.Dst)
 		switch op.Action {
 		case copyfile.Conflict:
-			return adapter.ChangeSet{}, fmt.Errorf("opencode: %s exists and is not a homonto-managed copy-mode subagent; not overwriting", op.Dst)
+			return adapter.ChangeSet{}, fmt.Errorf("%w: opencode: %s exists and is not a homonto-managed copy-mode subagent; not overwriting", adapter.ErrOwnership, op.Dst)
 		case copyfile.Create:
 			cs.Changes = append(cs.Changes, adapter.Change{Action: "create", Key: "subagentcopy." + name, New: op.Dst, Cause: adapter.CauseDeclare})
 		case copyfile.Update, copyfile.LocalEdit:
@@ -636,7 +636,7 @@ func (a *Adapter) Apply(cfg *config.Config, cs adapter.ChangeSet, res *secret.Re
 	}
 	for _, op := range copyOps {
 		if op.Action == copyfile.Conflict {
-			return fmt.Errorf("opencode: %s exists and is not a homonto-managed copy-mode subagent; not overwriting", op.Dst)
+			return fmt.Errorf("%w: opencode: %s exists and is not a homonto-managed copy-mode subagent; not overwriting", adapter.ErrOwnership, op.Dst)
 		}
 	}
 	if docChanged {

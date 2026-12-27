@@ -129,7 +129,7 @@ func (a *Adapter) generatedFileHash(st *state.State, dst, key, want string) (str
 		return "", err
 	}
 	if !info.Mode().IsRegular() {
-		return "", fmt.Errorf("generic: refusing non-regular path %s", dst)
+		return "", fmt.Errorf("%w: generic: refusing non-regular path %s", adapter.ErrOwnership, dst)
 	}
 	data, err := os.ReadFile(dst)
 	if os.IsNotExist(err) {
@@ -141,7 +141,7 @@ func (a *Adapter) generatedFileHash(st *state.State, dst, key, want string) (str
 	got := copyfile.Hash(data)
 	entry, recorded := st.Get(Tool, key)
 	if (!recorded || entry.Desired != dst || got != entry.Applied) && (want == "" || got != copyfile.Hash([]byte(want))) {
-		return "", fmt.Errorf("generic: %s is foreign or locally edited; move it aside before applying", dst)
+		return "", fmt.Errorf("%w: generic: %s is foreign or locally edited; move it aside before applying", adapter.ErrOwnership, dst)
 	}
 	return got, nil
 }
@@ -187,9 +187,17 @@ func (a *Adapter) validResourceDir(dir string) bool {
 
 // Plan diffs the desired generic harness files against disk and state.
 func (a *Adapter) Plan(c *config.Config, st *state.State) (adapter.ChangeSet, error) {
+	cs, err := a.plan(c, st)
+	if err != nil && !errors.Is(err, adapter.ErrOwnership) && !errors.Is(err, adapter.ErrInvalidPlan) {
+		return adapter.ChangeSet{}, fmt.Errorf("%w: %w", adapter.ErrInvalidPlan, err)
+	}
+	return cs, err
+}
+
+func (a *Adapter) plan(c *config.Config, st *state.State) (adapter.ChangeSet, error) {
 	layout := a.applyLayout(c)
 	if err := a.Expand(c); err != nil {
-		return adapter.ChangeSet{}, err
+		return adapter.ChangeSet{}, fmt.Errorf("%w: %w", adapter.ErrInvalidPlan, err)
 	}
 	cs := adapter.ChangeSet{Tool: a.Name()}
 
@@ -252,7 +260,7 @@ func (a *Adapter) Plan(c *config.Config, st *state.State) (adapter.ChangeSet, er
 	for _, links := range groups {
 		changes, err := fileproj.Project(Tool, links, st, roots)
 		if err != nil {
-			return adapter.ChangeSet{}, err
+			return adapter.ChangeSet{}, fmt.Errorf("%w: %w", adapter.ErrOwnership, err)
 		}
 		cs.Changes = append(cs.Changes, changes...)
 	}
@@ -273,7 +281,7 @@ func (a *Adapter) Plan(c *config.Config, st *state.State) (adapter.ChangeSet, er
 		name := copyproj.Name(op.Dst)
 		switch op.Action {
 		case copyfile.Conflict:
-			return adapter.ChangeSet{}, fmt.Errorf("generic: %s exists and is not a homonto-managed copy-mode subagent; not overwriting", op.Dst)
+			return adapter.ChangeSet{}, fmt.Errorf("%w: generic: %s exists and is not a homonto-managed copy-mode subagent; not overwriting", adapter.ErrOwnership, op.Dst)
 		case copyfile.Create:
 			cs.Changes = append(cs.Changes, adapter.Change{Action: adapter.ActionCreate, Key: "subagentcopy." + name, New: op.Dst, Cause: adapter.CauseDeclare})
 		case copyfile.Update, copyfile.LocalEdit:
@@ -418,7 +426,7 @@ func (a *Adapter) Apply(cfg *config.Config, cs adapter.ChangeSet, _ *secret.Reso
 	var previousRoots []string
 	for _, op := range copyOps {
 		if op.Action == copyfile.Conflict {
-			return fmt.Errorf("generic: %s exists and is not a homonto-managed copy-mode subagent; not overwriting", op.Dst)
+			return fmt.Errorf("%w: generic: %s exists and is not a homonto-managed copy-mode subagent; not overwriting", adapter.ErrOwnership, op.Dst)
 		}
 		if op.Action == copyfile.Prune || (op.Action == copyfile.LocalEdit && op.Content == nil) {
 			dir := filepath.Dir(op.Dst)

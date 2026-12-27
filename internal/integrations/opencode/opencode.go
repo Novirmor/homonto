@@ -673,3 +673,7 @@ func (a *Adapter) Apply(cfg *config.Config, cs adapter.ChangeSet, res *secret.Re
 	}
 	return nil
 }
+
+func (a *Adapter) SnapshotEffect(key string) adapter.Effect {
+	return adapter.CommonEffect(key)
+}

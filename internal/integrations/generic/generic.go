@@ -561,3 +561,13 @@ func (p ProjectionContext) PluginSources() []string { return nil }
 
 // ValidateWorkspace reports nil: generic projects only into configured project paths.
 func (p ProjectionContext) ValidateWorkspace() error { return nil }
+
+func (a *Adapter) SnapshotEffect(key string) adapter.Effect {
+	switch key {
+	case mcpKey:
+		return adapter.SharedEntryEffect
+	case "genfile.hooks", "genfile.rules":
+		return adapter.FileEffect
+	}
+	return adapter.CommonEffect(key)
+}

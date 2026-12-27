@@ -399,3 +399,7 @@ func (a *Adapter) RuntimeFindings(c *config.Config, lookPath func(string) (strin
 	}
 	return out
 }
+
+func (a *Adapter) SnapshotEffect(key string) adapter.Effect {
+	return adapter.CommonEffect(key)
+}

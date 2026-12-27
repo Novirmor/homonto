@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/Novirmor/homonto/test/ocpolicy"
 )
 
 func TestSharedEngineModelsProjectAndAllowOverrides(t *testing.T) {
@@ -115,5 +117,43 @@ model = "provider/onto-skeptic"
 		if got := renderedModel(t, e, name+".opencode.md"); got != want {
 			t.Errorf("%s model = %q, want %q", name, got, want)
 		}
+	}
+}
+
+func TestEngineOnlyCoordinator(t *testing.T) {
+	for _, engine := range []string{"to", "onto"} {
+		t.Run(engine, func(t *testing.T) {
+			root := t.TempDir()
+			doc := `harnesses = ["opencode"]
+[engines.` + engine + `]
+source = "builtin:` + engine + `"
+scope = "project"
+[subagents.homonto.opencode]
+model = "provider/main"
+`
+			for _, role := range []string{"explorer", "implementer", "reviewer", "skeptic"} {
+				doc += "[subagents.engine." + role + ".opencode]\nmodel = 'provider/worker'\n"
+			}
+			e := expertApply(t, t.TempDir(), root, doc)
+			prompt := expertRead(t, filepath.Join(e.SubagentDir(), "homonto.opencode.md"))
+			dispatch := ocpolicy.Parse(t, []byte(prompt))["subagent"]
+			for _, candidate := range []string{"to", "onto", "no"} {
+				want := "deny"
+				if candidate == engine {
+					want = "allow"
+				}
+				for _, role := range []string{"explorer", "implementer", "reviewer", "skeptic"} {
+					worker := candidate + "-" + role
+					if got := dispatch.Match(worker); got != want {
+						t.Errorf("dispatch %s: got %s, want %s", worker, got, want)
+					}
+				}
+			}
+			for _, absent := range []string{"h-analyst", "h-analysis/SKILL.md", "h-rca", "h-review", "h-resolve-"} {
+				if strings.Contains(prompt, absent) {
+					t.Errorf("uninstalled workflow reference: %s", absent)
+				}
+			}
+		})
 	}
 }

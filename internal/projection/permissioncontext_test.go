@@ -347,6 +347,62 @@ func TestGenericContextCarriesOverridesAndDirectoryScope(t *testing.T) {
 	}
 }
 
+func TestGenericPresetRelocationFollowsInstalledSkills(t *testing.T) {
+	root, home := t.TempDir(), t.TempDir()
+	var previous []string
+	for _, tc := range []struct{ preset, commands, skills, mcp string }{
+		{"kilo", ".kilo/commands", ".kilo/skills", ".kilo/mcp.json"},
+		{"crush", ".crush/commands", ".crush/skills", "crush.json"},
+		{"pi", ".pi/prompts", ".pi/skills", ".pi/mcp.json"},
+		{"pi", ".pi/prompts", "custom/skills", ".pi/mcp.json"},
+	} {
+		settings := fmt.Sprintf("[settings.generic]\npreset = %q\n", tc.preset)
+		if tc.skills == "custom/skills" {
+			settings += `skills_dir = "custom/skills"` + "\n"
+		}
+		cfg := writeClaudeConfig(t, root, `harnesses = ["generic"]
+`+settings+`
+[engines.to]
+source = "builtin:to"
+scope = "project"
+`)
+		p, err := Build(t.Context(), cfg, home, "homonto")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := p.Apply(t.Context(), mustPlan(t, p)); err != nil {
+			t.Fatal(err)
+		}
+		dir := "." + tc.preset
+		current := []string{
+			tc.skills + "/to", tc.commands + "/to.md", dir + "/agents/homonto.md",
+			tc.mcp, dir + "/hooks.json", dir + "/AGENTS.md",
+		}
+		for _, path := range current {
+			if _, err := os.Stat(filepath.Join(root, path)); err != nil {
+				t.Fatal(err)
+			}
+		}
+		for _, path := range previous {
+			if !slices.Contains(current, path) {
+				if _, err := os.Lstat(filepath.Join(root, path)); !os.IsNotExist(err) {
+					t.Errorf("stale %s after moving to %s: %v", path, tc.preset, err)
+				}
+			}
+		}
+		data, err := os.ReadFile(filepath.Join(root, dir, "agents", "to-reviewer.md"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		policy, ok, err := agentfm.GenericPolicyOf(data)
+		if err != nil || !ok || !slices.Contains(policy.External, filepath.Join(root, tc.skills, "to")) ||
+			slices.Contains(policy.External, filepath.Join(root, ".agents", "skills", "to")) {
+			t.Fatalf("%s: wrong skill scope: %v (%v)", tc.preset, policy.External, err)
+		}
+		previous = current
+	}
+}
+
 func TestGenericCopyFirstApplyAndLayoutChange(t *testing.T) {
 	root, home := t.TempDir(), t.TempDir()
 	for _, agents := range []string{"custom/workers", ".pi/agents"} {

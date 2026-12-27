@@ -565,7 +565,7 @@ func validSource(source string) bool {
 }
 
 // validateSource accepts builtin:/local: sources unchanged, and a remote:
-// source only when allowRemote is set (subagents only today), it parses, and it
+// source only when allowRemote is set, it parses, and it
 // carries a well-formed sha256 digest pin. A non-remote source carrying a digest
 // is rejected as unexpected so the field is never a silent no-op.
 func validateSource(label, source, digest string, allowRemote bool) error {

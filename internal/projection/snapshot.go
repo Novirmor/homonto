@@ -10,7 +10,9 @@ import (
 	"strings"
 
 	"github.com/Novirmor/homonto/internal/adapter"
+	"github.com/Novirmor/homonto/internal/adapter/mcpdoc"
 	"github.com/Novirmor/homonto/internal/config"
+	"github.com/Novirmor/homonto/internal/copyfile"
 	"github.com/Novirmor/homonto/internal/fsutil"
 	"github.com/Novirmor/homonto/internal/opid"
 	"github.com/Novirmor/homonto/internal/snapshot"
@@ -200,8 +202,20 @@ func recordDiskBefore(e *Projector, sets []adapter.ChangeSet, blobs *snapshot.Bl
 					op.Fact = tgt
 					j.Disk = append(j.Disk, op)
 				}
+			case c.Key == "genfile.mcp":
+				source, ok := e.adapterFor(cs.Tool).(interface {
+					MCPCheckpoint(*config.Config, *state.State, adapter.Change) ([]mcpdoc.Edit, error)
+				})
+				if !ok {
+					return fmt.Errorf("snapshot: missing MCP checkpoint for %s", cs.Tool)
+				}
+				edits, err := source.MCPCheckpoint(e.Cfg, e.State, c)
+				if err != nil {
+					return err
+				}
+				j.MCP = append(j.MCP, edits...)
 			case strings.HasPrefix(c.Key, "subagentcopy."), strings.HasPrefix(c.Key, "genfile."):
-				// Generic owns complete generated files. A layout change
+				// Generic owns complete rules and hook files. A layout change
 				// touches both the vacated path and the new destination.
 				if c.Action == adapter.ActionAdopt || c.Action == adapter.ActionNoop {
 					continue
@@ -482,9 +496,27 @@ func (e *Projector) UndoSnapshot(applyID string) error {
 		if !snapshot.EqualEntries(cur, p.After) {
 			return fmt.Errorf("snapshot: %s changed since the apply; refusing to undo over a user edit", p.Path)
 		}
+		// Pre-merge journals restore the entire MCP file. The current drift
+		// check only covers the server and would miss a newly added sibling.
+		legacyCopy := func(path string) bool {
+			return slices.ContainsFunc(j.Disk, func(op snapshot.DiskOp) bool {
+				return op.Kind == snapshot.MutCopy && op.Path == path
+			})
+		}
+		if mcp := p.After[config.HarnessGeneric]["genfile.mcp"]; filepath.IsAbs(mcp.Desired) && legacyCopy(mcp.Desired) {
+			data, err := os.ReadFile(mcp.Desired)
+			if err != nil || copyfile.Hash(data) != mcp.Applied {
+				return fmt.Errorf("snapshot: refusing to restore an older whole-file snapshot over changes to %s", mcp.Desired)
+			}
+		}
 		// Drift checks only see current destinations, not files that
 		// reappeared at a removed or relocated generic path.
 		for key, old := range p.Before[config.HarnessGeneric] {
+			// A shared MCP document may remain after the managed entry moves.
+			// Older journals still own a whole file through a MutCopy op.
+			if key == "genfile.mcp" && !legacyCopy(old.Desired) {
+				continue
+			}
 			if !(strings.HasPrefix(key, "genfile.") || strings.HasPrefix(key, "subagentcopy.")) ||
 				old.Desired == p.After[config.HarnessGeneric][key].Desired {
 				continue
@@ -543,6 +575,11 @@ func stateAt(e *Projector, path string) *state.State {
 // on undo, disk facts and finally the state partitions.
 func restoreAll(e *Projector, j *snapshot.Journal, undo bool) error {
 	blobs := snapshot.NewBlobStore(snapshot.BlobDir(e.StateDir, j.ApplyID))
+	for _, edit := range j.MCP {
+		if err := edit.Check(e.ProjectRoot, !undo); err != nil {
+			return err
+		}
+	}
 	// A removed or relocated link no longer has a state entry at its old
 	// path. Check those paths too, before restoring anything.
 	for _, op := range j.Disk {
@@ -555,6 +592,11 @@ func restoreAll(e *Projector, j *snapshot.Journal, undo bool) error {
 	}
 	if undo {
 		if err := e.reverseApplyStructured(j); err != nil {
+			return err
+		}
+	}
+	for _, edit := range slices.Backward(j.MCP) {
+		if err := edit.Write(e.ProjectRoot, true); err != nil {
 			return err
 		}
 	}

@@ -27,6 +27,7 @@ type Binding struct {
 	Coordinator    string
 	Hosts          []string
 	HUD            bool
+	hooksFormat    string
 	coordinatorDir string
 	commandDirs    []string
 	skillDirs      []string
@@ -36,7 +37,7 @@ var runtimePackages = []string{"builtin:onto", "builtin:to", "builtin:h"}
 
 // BindingFor derives the binding from the config.
 func BindingFor(c *config.Config) Binding {
-	var b Binding
+	b := Binding{hooksFormat: c.GenericLayout().HooksFormat}
 	for _, r := range c.Packages {
 		if !slices.Contains(r.TargetsOrAll(), Tool) {
 			continue
@@ -86,8 +87,7 @@ func (b Binding) HookCommand() string {
 	return strings.Join(parts, " ")
 }
 
-// desiredFiles returns the generated config files (mcp, hooks, rules) keyed by
-// state key ("genfile.<name>").
+// desiredFiles returns whole-file projections. MCP is a shared document.
 func (b Binding) desiredFiles() map[string]string {
 	out := map[string]string{}
 	if !b.PolicyHook && !b.Runtime {
@@ -96,43 +96,58 @@ func (b Binding) desiredFiles() map[string]string {
 
 	cmd := b.HookCommand()
 	hooksDoc := map[string]any{}
+	// A compatible host can discover a flat event registry directly. The
+	// grouped default keeps the original extension manifest unchanged.
+	events := func(group string) map[string]any {
+		if b.hooksFormat == config.GenericHooksEvents {
+			return hooksDoc
+		}
+		groupEvents := map[string]any{}
+		hooksDoc[group] = groupEvents
+		return groupEvents
+	}
+	handler := map[string]any{"type": "command", "command": cmd, "timeout": 10}
 	if b.PolicyHook {
-		policy := map[string]any{}
+		policy := events("homonto-policy")
 		for _, event := range []string{"PreToolUse", "PostToolUse", "PostToolUseFailure"} {
+			if b.hooksFormat == config.GenericHooksEvents {
+				policy[event] = []any{handler}
+				continue
+			}
 			policy[event] = []any{map[string]any{
 				"matcher": "*",
-				"hooks":   []any{map[string]any{"type": "command", "command": cmd, "timeout": 10}},
+				"hooks":   []any{handler},
 			}}
 		}
-		hooksDoc["homonto-policy"] = policy
 	}
 	if b.Runtime {
-		lifecycle := map[string]any{}
+		lifecycle := events("homonto-runtime")
 		for _, event := range []string{"SessionStart", "PreInvocation", "Stop", "SessionEnd"} {
-			lifecycle[event] = []any{map[string]any{"type": "command", "command": cmd, "timeout": 10}}
+			lifecycle[event] = []any{handler}
 		}
-		hooksDoc["homonto-runtime"] = lifecycle
 	}
 	out["genfile.hooks"] = mustJSONPretty(hooksDoc)
 
-	if b.Runtime {
-		args := []string{"runtime", "mcp", "--harness", "generic", "--config", b.ConfigPath}
-		for _, h := range b.Hosts {
-			args = append(args, "--host", h)
-		}
-		out["genfile.mcp"] = mustJSONPretty(map[string]any{
-			"mcpServers": map[string]any{
-				RuntimeServer: map[string]any{
-					"command": "homonto",
-					"args":    args,
-				},
-			},
-		})
-	}
 	if b.Coordinator != "" {
 		out["genfile.rules"] = coordinatorRules(b)
 	}
 	return out
+}
+
+func (b Binding) server(format string) string {
+	if !b.Runtime {
+		return ""
+	}
+	args := []string{"runtime", "mcp", "--harness", Tool, "--config", b.ConfigPath}
+	for _, h := range b.Hosts {
+		args = append(args, "--host", h)
+	}
+	server := map[string]any{"command": "homonto", "args": args}
+	if format == config.GenericMCPStdio {
+		server["type"] = "stdio"
+	}
+	data, _ := json.Marshal(server)
+	return string(data)
 }
 
 func coordinatorRules(b Binding) string {

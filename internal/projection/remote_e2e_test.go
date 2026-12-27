@@ -7,6 +7,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/Novirmor/homonto/internal/remote"
@@ -15,9 +16,14 @@ import (
 // buildSubagentTarGz writes a tar.gz containing <name>.md and returns its path.
 func buildSubagentTarGz(t *testing.T, dir, name, body string) string {
 	t.Helper()
+	return buildSingleFileTarGz(t, dir, name+".md", body)
+}
+
+func buildSingleFileTarGz(t *testing.T, dir, name, body string) string {
+	t.Helper()
 	var raw bytes.Buffer
 	tw := tar.NewWriter(&raw)
-	hdr := &tar.Header{Name: name + ".md", Mode: 0o644, Size: int64(len(body)), Typeflag: tar.TypeReg}
+	hdr := &tar.Header{Name: name, Mode: 0o644, Size: int64(len(body)), Typeflag: tar.TypeReg}
 	if err := tw.WriteHeader(hdr); err != nil {
 		t.Fatal(err)
 	}
@@ -55,6 +61,56 @@ func pinFor(t *testing.T, tarPath string) remote.Digest {
 // Tiers are gone and remote: subagents are projected verbatim (never rendered
 // through agentfm), so an empty baseline is all that's needed.
 const remoteModels = ""
+
+func TestRemoteGenericPreset(t *testing.T) {
+	root, home := t.TempDir(), t.TempDir()
+	path := buildSingleFileTarGz(t, t.TempDir(), "preset.toml", `commands_dir = ".team/prompts"
+mcp_file = "team.json"
+mcp_format = "mcp"
+`)
+	pin := pinFor(t, path).String()
+	config := `harnesses = ["generic"]
+[settings.generic]
+source = "remote:file://` + path + `"
+digest = "` + pin + `"
+skills_dir = ".override/skills"
+[engines.to]
+source = "builtin:to"
+scope = "project"
+`
+	writeClaudeConfig(t, root, strings.Replace(config, pin, "sha256:"+strings.Repeat("0", 64), 1))
+	if _, err := tryBuildEngine(home, root); err == nil || !strings.Contains(err.Error(), "pin mismatch") {
+		t.Fatalf("wrong pin: %v", err)
+	}
+	writeClaudeConfig(t, root, config)
+	p := buildEngine(t, home, root)
+	if err := p.Apply(t.Context(), mustPlan(t, p)); err != nil {
+		t.Fatal(err)
+	}
+	for _, resource := range []string{".team/prompts/to.md", ".override/skills/to/SKILL.md", "team.json"} {
+		if _, err := os.Stat(filepath.Join(root, resource)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(root, "preset.toml")); !os.IsNotExist(err) {
+		t.Fatal("preset must not be copied to the project")
+	}
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.GCRemoteCache(false); err != nil {
+		t.Fatal(err)
+	}
+	if sets := mustPlan(t, buildEngine(t, home, root)); hasRealChanges(sets) {
+		t.Fatalf("cached preset did not converge: %v", sets)
+	}
+	if err := os.WriteFile(p.remoteRevokedPath(), []byte(`["`+pin+`"]`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tryBuildEngine(home, root); err == nil || !strings.Contains(err.Error(), "revoked") {
+		t.Fatalf("accepted a revoked cached preset: %v", err)
+	}
+}
 
 func TestRemoteSubagentEndToEnd(t *testing.T) {
 	home := t.TempDir()

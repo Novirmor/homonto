@@ -23,6 +23,7 @@ Did a teammate already commit a `homonto.toml`?
 | OpenCode 2 | [Configure `to` and its models](examples.md#solo-developer-on-to) | [Version and background service](opencode.md#opencode-version) |
 | Claude Code | [Turn it on](claude-code.md#turn-it-on) | [Trust the project](claude-code.md#trust-the-config-root) |
 | Antigravity (experimental) | [Quick start](antigravity.md#quick-start) | [Plugin files and hooks](antigravity.md#what-gets-projected) |
+| Kilo, Crush, Pi and custom hosts | [Generic presets](generic.md#quick-start) | [Check the installation](generic.md#check-the-installation) |
 
 ## Change code with an engine
 

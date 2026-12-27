@@ -154,18 +154,10 @@ func Build(ctx context.Context, configPath, home, contentDir string) (*Projector
 		WorkspaceLayout:     layout,
 		Resolver:            secret.NewResolver(),
 	}
-	// Resolve any [engines.X] source="remote:<url>" through the trust pipeline
-	// now that the cache/lock/revocation paths are known, and inject the verified
-	// cache dirs so BOTH Plan (framework expansion) and materializeCatalog (which
-	// builds via Cfg.PackageCatalog()) overlay the remote framework roots. A
-	// config with no remote frameworks resolves nothing (no network); a bad,
-	// mismatched, or revoked digest fails closed here and aborts Build.
-	dirs, err := e.resolveRemoteFrameworks(ctx)
-	if err != nil {
+	// Both package expansion and preset destinations must be known before
+	// planning. Resolve pinned inputs once, after cache and revocation setup.
+	if err := e.resolveRemoteInputs(ctx); err != nil {
 		return nil, err
-	}
-	if len(dirs) > 0 {
-		cfg.SetRemoteFrameworkDirs(dirs)
 	}
 	if err := cfg.ValidateExpertInstallation(); err != nil {
 		return nil, err
@@ -215,30 +207,36 @@ func (e *Projector) CommandDir() string { return e.CommandCatalogRoot }
 // SubagentDir returns the materialized builtin subagent root.
 func (e *Projector) SubagentDir() string { return e.SubagentCatalogRoot }
 
-// Plan runs each adapter's Plan. An adapter that fails (e.g. its tool file is
-// unparseable) is skipped with a warning so the other tools still proceed; its
-// file is never written. Warnings from the run are recorded on e.Warnings.
+// Plan skips unavailable native integrations with a warning. Generic hosts
+// need no CLI at plan time: an error means the requested projection itself
+// cannot be reconciled safely, so abort before offering a partial plan.
 func (e *Projector) Plan() ([]adapter.ChangeSet, error) {
 	if err := e.checkFrameworkCompat(); err != nil {
 		return nil, err
 	}
 	e.Warnings = nil
 	var sets []adapter.ChangeSet
-	for _, a := range e.Adapters {
-		cs, err := a.Plan(e.Cfg, e.State)
+	plan := func(a adapter.Adapter, st *state.State) error {
+		cs, err := a.Plan(e.Cfg, st)
 		if err != nil {
+			if tool, _, _ := strings.Cut(a.Name(), "@"); tool == config.HarnessGeneric {
+				return fmt.Errorf("%s plan: %w", a.Name(), err)
+			}
 			e.Warnings = append(e.Warnings, fmt.Sprintf("%s skipped: %v", a.Name(), err))
-			continue
+			return nil
 		}
 		sets = append(sets, cs)
+		return nil
+	}
+	for _, a := range e.Adapters {
+		if err := plan(a, e.State); err != nil {
+			return nil, err
+		}
 	}
 	for _, t := range e.RepoTargets {
-		cs, err := t.Adapter.Plan(e.Cfg, t.State)
-		if err != nil {
-			e.Warnings = append(e.Warnings, fmt.Sprintf("%s skipped: %v", t.Adapter.Name(), err))
-			continue
+		if err := plan(t.Adapter, t.State); err != nil {
+			return nil, err
 		}
-		sets = append(sets, cs)
 	}
 	return sets, nil
 }

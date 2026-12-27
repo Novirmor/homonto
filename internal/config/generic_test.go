@@ -1,6 +1,8 @@
 package config
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -31,6 +33,45 @@ mcp_file = ".pi/custom-mcp.json"
 	}
 }
 
+func TestGenericPresetSources(t *testing.T) {
+	t.Parallel()
+	for _, name := range []string{"kilo", "pi", "crush"} {
+		cfg, err := Load(writeConfig(t, "[settings.generic]\nsource = \"builtin:"+name+"\"\n"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := cfg.GenericLayout(); got.CLI != name || got.SkillsDir != "."+name+"/skills" {
+			t.Fatalf("builtin:%s: %+v", name, got)
+		}
+	}
+	path := writeConfig(t, `[settings.generic]
+source = "local:team.toml"
+commands_dir = "overridden"
+`)
+	profile := filepath.Join(filepath.Dir(path), "team.toml")
+	for _, input := range []string{
+		`source = "builtin:kilo"`, `skills_dir = "../escape"`, `mcp_format = "unknown"`,
+		`skills_dir = "overridden"`, `[settings.generic]`, ``,
+	} {
+		if err := os.WriteFile(profile, []byte(input), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := Load(path); err == nil {
+			t.Fatalf("accepted invalid preset %q", input)
+		}
+	}
+	if err := os.WriteFile(profile, []byte("cli = 'team'\ncommands_dir = 'commands'\nuser_skills_dir = 'team/skills'"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := cfg.GenericLayout(); got.CommandsDir != "overridden" || got.CLI != "team" || got.UserSkillsDir != "team/skills" {
+		t.Fatalf("local preset and override: %+v", got)
+	}
+}
+
 func TestValidateGenericSettingsRejectsInvalidValues(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {
@@ -41,12 +82,23 @@ func TestValidateGenericSettingsRejectsInvalidValues(t *testing.T) {
 		{"unknown key", "[settings.generic]\nfoo = \"bar\"\n", "settings.generic.foo is unknown"},
 		{"non-string", "[settings.generic]\npreset = 42\n", "must be a string"},
 		{"unknown preset", "[settings.generic]\npreset = \"unknown\"\n", "preset \"unknown\" is unknown"},
+		{"two selectors", "[settings.generic]\npreset = 'pi'\nsource = 'builtin:pi'\n", "either preset or source"},
+		{"untrusted local", "[settings.generic]\nsource = 'local:../other.toml'\n", "must stay inside"},
+		{"missing pin", "[settings.generic]\nsource = 'remote:https://example.org/team.tgz'\n", "requires a digest"},
+		{"unused pin", "[settings.generic]\nsource = 'builtin:kilo'\ndigest = 'junk'\n", "only valid on a remote:"},
+		{"path as cli", "[settings.generic]\ncli = \"./runner\"\n", "executable name"},
+		{"command as cli", "[settings.generic]\ncli = \"run --host\"\n", "executable name"},
+		{"unsupported format", "[settings.generic]\nmcp_format = \"xyz\"\n", "mcp_format"},
+		{"user escape", "[settings.generic]\nuser_skills_dir = \"../skills\"\n", "must stay inside"},
+		{"user overlap", "[settings.generic]\npreset = \"pi\"\nuser_commands_dir = \".pi/agent/skills\"\n", "overlap"},
 		{"empty path", "[settings.generic]\nskills_dir = \"\"\n", "must not be empty"},
 		{"abs path", "[settings.generic]\nmcp_file = \"/tmp/mcp.json\"\n", "must be a relative path"},
 		{"escape path", "[settings.generic]\nhooks_file = \"../hooks.json\"\n", "must stay inside the project root"},
 		{"git path", "[settings.generic]\nagents_dir = \".git/agents\"\n", "must not target .git"},
 		{"duplicate file", "[settings.generic]\nhooks_file = \".agents/./mcp.json\"\n", "overlap"},
 		{"file as parent", "[settings.generic]\npreset = \"pi\"\nmcp_file = \".pi\"\n", "overlap"},
+		{"crush inherited directory", "[settings.generic]\npreset = \"crush\"\nhooks_file = \".crush/commands/hooks.json\"\n", "overlap"},
+		{"kilo inherited file", "[settings.generic]\npreset = \"kilo\"\nrules_file = \".kilo/mcp.json\"\n", "overlap"},
 		{"missing agent", "[subagents.typo.generic]\nmodel = \"x\"\n", "not installed"},
 		{"local override", "[subagents.mine]\nsource = \"local:mine\"\n[subagents.mine.generic]\nmodel = \"x\"\n", "never rendered"},
 	} {

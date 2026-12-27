@@ -32,6 +32,10 @@ const Tool = config.HarnessAntigravity
 // RuntimeServer is the one mcp_config.json server name homonto owns.
 const RuntimeServer = "homonto"
 
+// PluginRuntimeServer is the plugin-namespaced MCP server name Antigravity
+// assigns to RuntimeServer when loaded from .agents/plugins/homonto/mcp_config.json.
+const PluginRuntimeServer = RuntimeServer + "_" + RuntimeServer
+
 // Adapter projects desired config into Antigravity's files.
 type Adapter struct {
 	baseadapter.Base

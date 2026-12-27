@@ -1,24 +1,7 @@
 -- plan 1 --
 antigravity:
   + command.grill = $ROOT/repo/.agents/plugins/homonto/skills/grill/SKILL.md -> ../../../../../.homonto/catalog/commands/grill.md
-  + command.h-address-feedback = $ROOT/repo/.agents/plugins/homonto/skills/h-address-feedback/SKILL.md -> ../../../../../.homonto/catalog/commands/h-address-feedback.md
-  + command.h-address-feedback-batch = $ROOT/repo/.agents/plugins/homonto/skills/h-address-feedback-batch/SKILL.md -> ../../../../../.homonto/catalog/commands/h-address-feedback-batch.md
-  + command.h-grill = $ROOT/repo/.agents/plugins/homonto/skills/h-grill/SKILL.md -> ../../../../../.homonto/catalog/commands/h-grill.md
-  + command.h-rca = $ROOT/repo/.agents/plugins/homonto/skills/h-rca/SKILL.md -> ../../../../../.homonto/catalog/commands/h-rca.md
-  + command.h-resolve-conflicts = $ROOT/repo/.agents/plugins/homonto/skills/h-resolve-conflicts/SKILL.md -> ../../../../../.homonto/catalog/commands/h-resolve-conflicts.md
-  + command.h-resolve-ticket = $ROOT/repo/.agents/plugins/homonto/skills/h-resolve-ticket/SKILL.md -> ../../../../../.homonto/catalog/commands/h-resolve-ticket.md
-  + command.h-review-batch = $ROOT/repo/.agents/plugins/homonto/skills/h-review-batch/SKILL.md -> ../../../../../.homonto/catalog/commands/h-review-batch.md
-  + command.h-review-pr = $ROOT/repo/.agents/plugins/homonto/skills/h-review-pr/SKILL.md -> ../../../../../.homonto/catalog/commands/h-review-pr.md
-  + command.h-spec = $ROOT/repo/.agents/plugins/homonto/skills/h-spec/SKILL.md -> ../../../../../.homonto/catalog/commands/h-spec.md
-  + command.h-spike-ticket = $ROOT/repo/.agents/plugins/homonto/skills/h-spike-ticket/SKILL.md -> ../../../../../.homonto/catalog/commands/h-spike-ticket.md
-  + command.h-tickets = $ROOT/repo/.agents/plugins/homonto/skills/h-tickets/SKILL.md -> ../../../../../.homonto/catalog/commands/h-tickets.md
-  + command.h-wayfinder = $ROOT/repo/.agents/plugins/homonto/skills/h-wayfinder/SKILL.md -> ../../../../../.homonto/catalog/commands/h-wayfinder.md
-  + command.to = $ROOT/repo/.agents/plugins/homonto/skills/to/SKILL.md -> ../../../../../.homonto/catalog/commands/to.md
   + command.to-bypass = $ROOT/repo/.agents/plugins/homonto/skills/to-bypass/SKILL.md -> ../../../../../.homonto/catalog/commands/to-bypass.md
-  + command.to-do = $ROOT/repo/.agents/plugins/homonto/skills/to-do/SKILL.md -> ../../../../../.homonto/catalog/commands/to-do.md
-  + command.to-done = $ROOT/repo/.agents/plugins/homonto/skills/to-done/SKILL.md -> ../../../../../.homonto/catalog/commands/to-done.md
-  + command.to-no-slop = $ROOT/repo/.agents/plugins/homonto/skills/to-no-slop/SKILL.md -> ../../../../../.homonto/catalog/commands/to-no-slop.md
-  + command.to-plan = $ROOT/repo/.agents/plugins/homonto/skills/to-plan/SKILL.md -> ../../../../../.homonto/catalog/commands/to-plan.md
   + projplugin.hooks = $ROOT/repo/.agents/plugins/homonto/hooks.json
   + projplugin.mcp = $ROOT/repo/.agents/plugins/homonto/mcp_config.json
   + projplugin.plugin = $ROOT/repo/.agents/plugins/homonto/plugin.json
@@ -146,24 +129,7 @@ You are the homonto coordinator. Follow the homonto workflow rules:
 - Only the coordinator may call `homonto_*` MCP tools, commit, or publish.
 - Workflow commands live under `.agents/plugins/homonto/skills/` and skills under `.agents/skills/`.
 -- repo/.agents/plugins/homonto/skills/grill/SKILL.md -> ../../../../../.homonto/catalog/commands/grill.md --
--- repo/.agents/plugins/homonto/skills/h-address-feedback-batch/SKILL.md -> ../../../../../.homonto/catalog/commands/h-address-feedback-batch.md --
--- repo/.agents/plugins/homonto/skills/h-address-feedback/SKILL.md -> ../../../../../.homonto/catalog/commands/h-address-feedback.md --
--- repo/.agents/plugins/homonto/skills/h-grill/SKILL.md -> ../../../../../.homonto/catalog/commands/h-grill.md --
--- repo/.agents/plugins/homonto/skills/h-rca/SKILL.md -> ../../../../../.homonto/catalog/commands/h-rca.md --
--- repo/.agents/plugins/homonto/skills/h-resolve-conflicts/SKILL.md -> ../../../../../.homonto/catalog/commands/h-resolve-conflicts.md --
--- repo/.agents/plugins/homonto/skills/h-resolve-ticket/SKILL.md -> ../../../../../.homonto/catalog/commands/h-resolve-ticket.md --
--- repo/.agents/plugins/homonto/skills/h-review-batch/SKILL.md -> ../../../../../.homonto/catalog/commands/h-review-batch.md --
--- repo/.agents/plugins/homonto/skills/h-review-pr/SKILL.md -> ../../../../../.homonto/catalog/commands/h-review-pr.md --
--- repo/.agents/plugins/homonto/skills/h-spec/SKILL.md -> ../../../../../.homonto/catalog/commands/h-spec.md --
--- repo/.agents/plugins/homonto/skills/h-spike-ticket/SKILL.md -> ../../../../../.homonto/catalog/commands/h-spike-ticket.md --
--- repo/.agents/plugins/homonto/skills/h-tickets/SKILL.md -> ../../../../../.homonto/catalog/commands/h-tickets.md --
--- repo/.agents/plugins/homonto/skills/h-wayfinder/SKILL.md -> ../../../../../.homonto/catalog/commands/h-wayfinder.md --
 -- repo/.agents/plugins/homonto/skills/to-bypass/SKILL.md -> ../../../../../.homonto/catalog/commands/to-bypass.md --
--- repo/.agents/plugins/homonto/skills/to-do/SKILL.md -> ../../../../../.homonto/catalog/commands/to-do.md --
--- repo/.agents/plugins/homonto/skills/to-done/SKILL.md -> ../../../../../.homonto/catalog/commands/to-done.md --
--- repo/.agents/plugins/homonto/skills/to-no-slop/SKILL.md -> ../../../../../.homonto/catalog/commands/to-no-slop.md --
--- repo/.agents/plugins/homonto/skills/to-plan/SKILL.md -> ../../../../../.homonto/catalog/commands/to-plan.md --
--- repo/.agents/plugins/homonto/skills/to/SKILL.md -> ../../../../../.homonto/catalog/commands/to.md --
 -- repo/.agents/skills/h-address-feedback -> ../../.homonto/catalog/skills/h-address-feedback --
 -- repo/.agents/skills/h-address-feedback-batch -> ../../.homonto/catalog/skills/h-address-feedback-batch --
 -- repo/.agents/skills/h-analysis -> ../../.homonto/catalog/skills/h-analysis --
@@ -1579,24 +1545,7 @@ homonto:
 -- repo/.homonto/state.json (state) --
 schemaVersion 3
 antigravity command.grill {"kind":"direct"}
-antigravity command.h-address-feedback {"kind":"direct"}
-antigravity command.h-address-feedback-batch {"kind":"direct"}
-antigravity command.h-grill {"kind":"direct"}
-antigravity command.h-rca {"kind":"direct"}
-antigravity command.h-resolve-conflicts {"kind":"direct"}
-antigravity command.h-resolve-ticket {"kind":"direct"}
-antigravity command.h-review-batch {"kind":"direct"}
-antigravity command.h-review-pr {"kind":"direct"}
-antigravity command.h-spec {"kind":"direct"}
-antigravity command.h-spike-ticket {"kind":"direct"}
-antigravity command.h-tickets {"kind":"direct"}
-antigravity command.h-wayfinder {"kind":"direct"}
-antigravity command.to {"kind":"direct"}
 antigravity command.to-bypass {"kind":"direct"}
-antigravity command.to-do {"kind":"direct"}
-antigravity command.to-done {"kind":"direct"}
-antigravity command.to-no-slop {"kind":"direct"}
-antigravity command.to-plan {"kind":"direct"}
 antigravity projplugin.hooks {"kind":"direct"}
 antigravity projplugin.mcp {"kind":"direct"}
 antigravity projplugin.plugin {"kind":"direct"}

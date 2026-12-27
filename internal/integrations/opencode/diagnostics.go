@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 
 	"github.com/Novirmor/homonto/internal/adapter/baseadapter"
@@ -54,7 +55,7 @@ func (e ProjectionContext) Warnings() []string {
 			out = append(out, fmt.Sprintf("OpenCode V2 compatibility unverified for plugin %q: verify its V2 entrypoint and runtime behavior before cutover; config normalization does not port plugins", name))
 		}
 	}
-	if githubForOpenCode(e.Cfg) {
+	if slices.Contains(e.Cfg.RuntimeBindingFor(config.HarnessOpenCode).Hosts, "github") {
 		out = append(out, "OpenCode V2 GitHub publication requires a bound local service, native question approval, and a live host verification; fail closed if the matching service cannot be discovered")
 	}
 	return out

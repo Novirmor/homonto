@@ -131,13 +131,12 @@ func (e WorkflowContext) Binding() ([]byte, error) {
 	if !filepath.IsAbs(e.ConfigPath) || filepath.Clean(e.ConfigPath) != e.ConfigPath || filepath.Dir(e.ConfigPath) != e.ProjectRoot {
 		return nil, fmt.Errorf("workflow bridge: invalid selected config identity %q", e.ConfigPath)
 	}
-	coordinator := "homonto"
-	for name, agent := range e.Cfg.Subagents {
-		if catalogName, ok := config.SubagentCatalogName(agent.Source); ok && catalogName == "homonto" {
-			coordinator = name
-		}
+	inst := e.Cfg.RuntimeBindingFor(config.HarnessOpenCode)
+	coordinator := inst.Coordinator
+	if coordinator == "" {
+		coordinator = "homonto"
 	}
-	githubEnabled := githubForOpenCode(e.Cfg)
+	githubEnabled := slices.Contains(inst.Hosts, "github")
 	data, err := json.MarshalIndent(struct {
 		Version       int    `json:"version"`
 		ConfigPath    string `json:"configPath"`
@@ -351,16 +350,4 @@ func (e WorkflowContext) ensureWorkflowPluginLink(link workflowPluginLink, dryRu
 		return fmt.Errorf("workflow bridge: link plugin: %w", err)
 	}
 	return nil
-}
-
-func githubForOpenCode(c *config.Config) bool {
-	if !c.WorkflowContextEnabled() {
-		return false
-	}
-	for _, pkg := range c.Packages {
-		if pkg.Source == "builtin:h" && slices.Contains(pkg.TargetsOrAll(), config.HarnessOpenCode) {
-			return true
-		}
-	}
-	return false
 }

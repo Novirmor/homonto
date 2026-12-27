@@ -3,7 +3,6 @@ package generic
 import (
 	"encoding/json"
 	"path/filepath"
-	"slices"
 	"strings"
 
 	"github.com/Novirmor/homonto/internal/config"
@@ -33,41 +32,16 @@ type Binding struct {
 	skillDirs      []string
 }
 
-var runtimePackages = []string{"builtin:onto", "builtin:to", "builtin:h"}
-
 // BindingFor derives the binding from the config.
 func BindingFor(c *config.Config) Binding {
 	b := Binding{hooksFormat: c.GenericLayout().HooksFormat}
-	for _, r := range c.Packages {
-		if !slices.Contains(r.TargetsOrAll(), Tool) {
-			continue
-		}
-		if slices.Contains(runtimePackages, r.Source) {
-			b.Runtime = true
-		}
-		if r.Source == "builtin:h" {
-			b.Hosts = []string{"github"}
-		}
-	}
-	entries, err := c.ExpandedSubagentEntriesForTool(Tool)
+	inst, err := c.InstallationFor(Tool)
 	if err != nil {
 		return Binding{}
 	}
-	for _, e := range entries {
-		name, ok := config.SubagentCatalogName(e.Resource.Source)
-		if !ok || e.Repo != "" {
-			continue
-		}
-		b.PolicyHook = true
-		if name == "homonto" {
-			b.Coordinator = e.Name
-		}
-	}
-	plugin, declared := c.OwnPlugin(Tool, config.PluginHomonto)
-	if b.Coordinator == "" || (declared && !plugin.IsEnabled()) {
-		b.Runtime, b.Hosts = false, nil
-	}
-	b.HUD = c.HUDEnabled(Tool)
+	b.Runtime, b.Hosts, b.Coordinator = inst.Runtime, inst.Hosts, inst.Coordinator
+	b.PolicyHook = len(inst.Roles) > 0
+	b.HUD = inst.HUD
 	return b
 }
 

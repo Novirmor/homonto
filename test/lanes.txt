@@ -101,6 +101,7 @@ projection internal/config/final_skeptic_test.go
 projection internal/config/generic_test.go
 projection internal/config/framework_source_test.go
 projection internal/config/harness_test.go
+projection internal/config/installation_test.go
 projection internal/config/integration_test.go
 projection internal/config/load_diagnostics_test.go
 projection internal/config/model_validation_test.go

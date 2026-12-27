@@ -552,3 +552,15 @@ func TestOntoSubagentProtocolCoordinatorOwnsBookkeeping(t *testing.T) {
 		}
 	}
 }
+
+func TestFocusedExplorationUsesInstalledEngineRoles(t *testing.T) {
+	text := hPromptText(t, "skills/homonto/references/execution.md")
+	for _, engine := range []string{"no", "to", "onto"} {
+		if !strings.Contains(text, "`"+engine+"-explorer`") {
+			t.Errorf("missing explorer for %s", engine)
+		}
+	}
+	if strings.Contains(text, "`no` has no explorer") || strings.Contains(text, "`h-rca`") {
+		t.Fatal("wrong diagnosis route")
+	}
+}

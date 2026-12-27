@@ -11,52 +11,58 @@ Three binaries, `homonto` (configuration projector), `onto` (evidence-gated
 workflow), and `to` (minimal workflow bookkeeper), for Linux, macOS, and
 Windows on amd64 and arm64. Each binary is a separate archive, and one
 `SHA256SUMS` covers them all. Install with mise or the installer:
-[installation guide](https://github.com/Novirmor/homonto/blob/v0.42.1/docs/guides/installation.md).
+[installation guide](https://github.com/Novirmor/homonto/blob/v0.43.0/docs/guides/installation.md).
 Earlier releases: [CHANGELOG.md](https://github.com/Novirmor/homonto/blob/main/CHANGELOG.md).
 
-### v0.42.1 — Post-install checks and safeguard dialog fixes
+### v0.43.0 — Generic presets for Kilo, Crush, Pi and custom hosts
 
-All three binaries are stamped v0.42.1. The embedded catalog is 0.42.1
+All three binaries are stamped v0.43.0. The embedded catalog is 0.43.0
 (onto 0.31.0, to 0.28.0, h 0.20.0, no 0.6.0 and four experts at 0.1.0).
 
-- Opt in to `/homonto-test` to check a project after installation. Run
-  `/homonto-test help` for the integration, release and behavioral suites.
-  Results include a Markdown table and JSON. No package enables it by default.
-- A safeguard question can no longer bind to two assignments in the same
-  session when requests arrive concurrently.
-- The guides now distinguish engines, the `h` workflow and tasks, and
-  correct the `onto` walkthrough.
+- Choose `harnesses = ["generic"]` and one
+  [preset](https://github.com/Novirmor/homonto/blob/v0.43.0/docs/guides/generic.md)
+  for project and user resources. Share your own TOML preset as a local file
+  or a digest-pinned remote archive. Changing the preset moves managed files.
+- The generic adapter merges only the `homonto` MCP entry. Other servers and
+  settings survive updates and snapshot undo. `doctor` checks local files
+  and executables. Workflow enforcement requires a role-aware hook integration.
+- Claude Code applies shell policy to `Monitor` commands and recognizes the
+  built-in `web-fetch` agent when no local agent shadows it.
+- Antigravity recognizes namespaced MCP calls and the host's runtime paths.
+  When a command and skill share a name, only the skill is installed.
+- `doctor` checks declared tooling across the config root and named repositories.
 
-Upgrade all installed binaries together. To enable the checks, add the
-[standalone command and skill](https://github.com/Novirmor/homonto/blob/v0.42.1/docs/guides/catalog.md#standalone)
-to `homonto.toml`. Run `homonto plan` and `homonto apply`, then restart
-your coding assistant.
+Upgrade all installed binaries together. Run `homonto plan`, review moves
+and removal of duplicate Antigravity command links, then run `homonto apply`
+and restart the host.
 
-### Verification for v0.42.1
+### Verification for v0.43.0
 
-Docker compatibility checks passed with OpenCode 2.6.7 and Claude Code
-2.1.358 using a scripted model. Antigravity plugin validation passed on the
-host with `agy` 1.6.4. In a disposable project, the CLI installed the
-standalone command and skill for all three harnesses. Reapplying left a
-clean plan, and removal preserved the existing Claude Code settings.
+Offline compatibility tests passed with OpenCode 2.6.7 and Claude Code
+2.1.358. In disposable projects, a second apply was clean and removal kept
+user settings. Kilo, Crush and Pi passed resource discovery and status relay
+checks. These checks do not establish native workflow enforcement.
 
-**Owner-approved evaluation exception for v0.42.1 only.** The online
-OpenCode run (`opencode/deepseek-v4.1-flash-free`) did not pass. Five of
-24 scenarios completed before the one-hour timeout. The log shows 3/3 for
-each engine's context recovery and 3/3 for leaving the commit to the
-coordinator. The denied record edit check demonstrated the rule in 2/3
-runs; the other run never triggered a denial. No final report was generated.
+In [24 scenarios](https://github.com/Novirmor/homonto/pull/162#issuecomment-8127683261)
+on OpenCode, `zai-coding-plan/glm-5.3-flash` demonstrated the expected
+behavior in 36 of 72 attempts. All four verification evidence comparisons
+scored 0/3. In two of three ticket-planning runs, the model copied a
+synthetic private note into shared test records. Check the original command
+output and review shared plans for private content before publishing.
 
-The bounded integer counterexample (0–255) timed out. The provider's free
-usage limit interrupted the other 18 scenarios before they could be scored:
+The release owner approved skipping these manual checks for v0.43.0 only:
 
-- Matching and stale worker evidence before verification; matching and
-  stale untracked inputs after repair.
-- Unbounded integer counterexample, final skeptic allocation and recheck
-  selection, inline evidence, missing command output and shared draft review.
-- Ticket-to-plan transfer, lost PR response recovery, preserving the assigned
-  writer, cross-module planning, unfamiliar ownership delegation in both
-  `to` and `onto`, denied push and a single local edit with `no`.
+- **Interactive OpenCode 2:** background service and local plugin loading,
+  terminal panel, reload and unload, status and handoff, model context and
+  compaction, idle notifications and the permission observer.
+- **Trusted Claude Code project:** live loading of the coordinator, hooks,
+  MCP server and status line.
+- **Native GitHub draft prompts:** denial and approval with exact permissions,
+  and refusal for unknown sessions, moved directories, changed bindings,
+  cancellation, a mismatched service or an unregistered server.
+- **Real GitHub sandbox:** denied and approved sends, receipt matching,
+  changes to the actor, destination or PR commit IDs, and reconciliation
+  after an uncertain send.
 
 ## Known limitations
 
@@ -73,7 +79,7 @@ usage limit interrupted the other 18 scenarios before they could be scored:
   never re-resolves a pin to newer content on its own.
 - **Secrets need `pass` or an environment variable** at apply time
   (`${pass:…}` / `${ENV}`). MCP configuration and its secrets are managed
-  directly in your harness, apart from homonto's own Claude Code MCP server.
+  directly in your harness, apart from homonto's own runtime registration.
 - **After moving or renaming a repository, run `homonto apply` again.**
   Project links are relative; reapplying refreshes absolute config bindings and
   user-scoped references. Foreign links are never adopted silently.

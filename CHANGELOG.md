@@ -5,6 +5,27 @@ release page for a tag shows only that release's notes
 ([`docs/release-notes.md`](docs/release-notes.md)) plus the generated commit
 list. Release candidates are folded into their stable release.
 
+## v0.43.0 — Generic presets for Kilo, Crush, Pi and custom hosts
+
+All three binaries are stamped v0.43.0. The embedded catalog is 0.43.0
+(onto 0.31.0, to 0.28.0, h 0.20.0, no 0.6.0 and four experts at 0.1.0).
+
+- Choose `harnesses = ["generic"]` and one [preset](docs/guides/generic.md)
+  for project and user resources. Share your own TOML preset as a local file
+  or a digest-pinned remote archive. Changing the preset moves managed files.
+- The generic adapter merges only the `homonto` MCP entry. Other servers and
+  settings survive updates and snapshot undo. `doctor` checks local files
+  and executables. Workflow enforcement requires a role-aware hook integration.
+- Claude Code applies shell policy to `Monitor` commands and recognizes the
+  built-in `web-fetch` agent when no local agent shadows it.
+- Antigravity recognizes namespaced MCP calls and the host's runtime paths.
+  When a command and skill share a name, only the skill is installed.
+- `doctor` checks declared tooling across the config root and named repositories.
+
+Upgrade all installed binaries together. Run `homonto plan`, review moves
+and removal of duplicate Antigravity command links, then run `homonto apply`
+and restart the host.
+
 ## v0.42.1 — Post-install checks and safeguard dialog fixes
 
 All three binaries are stamped v0.42.1. The embedded catalog is 0.42.1

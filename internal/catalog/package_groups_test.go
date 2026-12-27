@@ -1,9 +1,13 @@
 package catalog
 
 import (
+	"io/fs"
+	"regexp"
 	"strings"
 	"testing"
 	"testing/fstest"
+
+	embedded "github.com/Novirmor/homonto/catalog"
 )
 
 func TestBuiltinPackageGroups(t *testing.T) {
@@ -71,5 +75,27 @@ func TestPackageGroupValidation(t *testing.T) {
 				t.Fatalf("got %v, want %s", err, tc.want)
 			}
 		})
+	}
+}
+
+func TestEnginesHaveNoWorkflowCallers(t *testing.T) {
+	forbidden := regexp.MustCompile("(?i)(?:\\bh-[a-z]|`h`|workflows[./]h\\b|builtin:h\\b|homonto_github_)")
+	err := fs.WalkDir(embedded.FS, "engines", func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		body, err := embedded.FS.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		for n, line := range strings.Split(string(body), "\n") {
+			if forbidden.MatchString(line) {
+				t.Errorf("%s:%d: workflow coupling: %s", path, n+1, line)
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
 }

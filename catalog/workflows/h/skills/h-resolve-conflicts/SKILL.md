@@ -5,6 +5,8 @@ description: Resolve merge conflicts on an existing GitHub PR without expanding 
 
 # h-resolve-conflicts
 
+For this invocation follow the [h coordinator contract](../h-analysis/references/coordination.md).
+
 Resolve one PR's merge conflicts against its current base. This is a
 **conflict-resolution-only** assignment, not a request to improve the whole PR.
 Do not require an engine. Do not create lifecycle records, select an engine, or

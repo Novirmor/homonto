@@ -344,9 +344,10 @@ func TestContinuationPreservesAuthorityBoundaries(t *testing.T) {
 		{"subagents/homonto.md", []string{
 			"Subagents never mutate workflow state and never prompt the user",
 			"Read-only workers still cannot edit or run shell commands",
-			"Review skills draft findings and stop",
+
 			"Never silently widen their write scope",
 		}},
+		{"skills/h-analysis/references/coordination.md", []string{"Review skills draft findings and stop"}},
 	} {
 		t.Run(tc.file, func(t *testing.T) {
 			text := hPromptText(t, tc.file)

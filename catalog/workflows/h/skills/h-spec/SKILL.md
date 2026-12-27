@@ -5,6 +5,8 @@ description: Synthesize a project specification from a discussion, brief, decisi
 
 # h-spec
 
+For this invocation follow the [h coordinator contract](../h-analysis/references/coordination.md).
+
 Follow [planning artifacts](references/planning.md) for sources, destinations
 and publication. A discussion alone is enough. Do not require a decision map
 or start another interview.

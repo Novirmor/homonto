@@ -5,6 +5,8 @@ description: Turn a spec, plan or agreed discussion into verifiable implementati
 
 # h-tickets
 
+For this invocation follow the [h coordinator contract](../h-analysis/references/coordination.md).
+
 Follow [planning artifacts](../h-spec/references/planning.md) for reading,
 approval, writes and recovery. No map or separate spec is required.
 

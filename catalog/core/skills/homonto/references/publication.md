@@ -37,12 +37,11 @@ commands does not establish draft approval or expand the authorized scope.
 Honor tool prompts and denials; never route around them through another tool.
 H conflict resolution authorizes only its verified push to the same PR head;
 it does not authorize comments, reviews, thread resolutions, merging the PR or
-history rewriting. Follow `h-resolve-conflicts` for its pinned-base merge and
-conflict-only scope, including the no-conflicts no-op.
+history rewriting. Stay within the active conflict-only contract.
 
 ## Comment and review drafts
 
-When available, use `homonto_github_draft`, `homonto_github_status`, and
+Only during an active h publication step, when available, use `homonto_github_draft`, `homonto_github_status`, and
 `homonto_github_publish` for issue comments, PR summary comments, and formal
 `COMMENT` or `REQUEST_CHANGES` reviews. These tools belong to the coordinator;
 workers cannot stage or publish. They do not push, create PRs, resolve threads,

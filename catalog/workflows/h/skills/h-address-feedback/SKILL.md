@@ -5,6 +5,8 @@ description: Address review feedback on one GitHub pull request. Use for /h-addr
 
 # h-address-feedback
 
+For this invocation follow the [h coordinator contract](../h-analysis/references/coordination.md).
+
 Collect outstanding feedback on one GitHub pull request,
 make and verify the smallest fixes that answer it, then update the same PR.
 This workflow is self-contained. Do not require an engine, workflow records, or

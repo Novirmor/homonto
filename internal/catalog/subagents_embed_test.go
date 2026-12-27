@@ -112,13 +112,7 @@ func TestHomontoPrimaryPromptIsComplete(t *testing.T) {
 	}
 	for _, want := range []string{
 		"`onto` and `to` dispatcher skills are your doctrine",
-		"## Project tickets and GitHub PRs",
-		"without an explicit approval",
 		"homonto/references/workflow-selection.md",
-		"recommend and ask once among viable `no`, `to`",
-		"user's stated preference",
-		"any existing change, repository policy",
-		"risk, and evidence",
 		"do not add redundant plan-approval",
 		"including on checked-out PR code",
 		"no per-run approval",

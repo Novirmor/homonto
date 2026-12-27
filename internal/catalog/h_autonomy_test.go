@@ -56,10 +56,19 @@ func TestHSkillBundleNamingAndEntryPoints(t *testing.T) {
 }
 
 func TestHomontoDistinguishesHSkillsFromLifecycleWorkflows(t *testing.T) {
-	text := hPromptText(t, "subagents/homonto.md")
+	if strings.Contains(hPromptText(t, "subagents/homonto.md"), "`h-analyst`") {
+		t.Fatal("workflow dispatch leaked into the base coordinator")
+	}
+	text := hPromptText(t, "skills/h-analysis/references/coordination.md")
 	for _, want := range []string{
 		"`h` workflow skill bundle", "`onto` and `to` own the lifecycle workflows",
-		"h-* intake skills", "Review skills draft findings",
+		"## Project tickets and GitHub PRs",
+		"without an explicit approval",
+		"recommend and ask once among viable `no`, `to`",
+		"user's stated preference",
+		"any existing change, repository policy",
+		"risk, and evidence",
+		"Review skills draft findings",
 	} {
 		if !strings.Contains(text, want) {
 			t.Errorf("coordinator missing skill/workflow distinction %q", want)
@@ -384,7 +393,7 @@ func TestHProjectTicketsAndDelivery(t *testing.T) {
 			}
 		}
 	}
-	for _, file := range []string{"subagents/homonto.md", "skills/h-resolve-ticket/references/autonomy.md", "skills/homonto/references/publication.md"} {
+	for _, file := range []string{"skills/h-analysis/references/coordination.md", "skills/h-resolve-ticket/references/autonomy.md", "skills/homonto/references/publication.md"} {
 		text := hPromptText(t, file)
 		if !strings.Contains(text, "Local resolve grants no publication") || strings.Contains(text, "Resolve authorizes its verified push") {
 			t.Errorf("%s must scope publication to remote delivery", file)

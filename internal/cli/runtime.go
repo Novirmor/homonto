@@ -47,51 +47,23 @@ func snapshotJSON(path string) (string, error) {
 	return string(b), err
 }
 
-// Runtime tools follow the same per-harness installation as the coordinator.
-// An unreadable config must not enable an optional recovery path.
-func runtimeFallback(path, harness string) string {
-	cfg, err := config.Load(path)
-	if err != nil {
-		return ""
-	}
-	entries, err := cfg.ExpandedSubagentEntriesForTool(harness)
-	if err != nil {
-		return ""
-	}
-	var name string
-	var coordinator bool
-	for _, entry := range entries {
-		if entry.Repo != "" {
-			continue
-		}
-		switch entry.Resource.Source {
-		case "builtin:homonto":
-			coordinator = true
-		case "builtin:safeguard_fallback":
-			name = entry.Name
-		}
-	}
-	if !coordinator {
-		return ""
-	}
-	return name
-}
-
-func workflowWorkers(path, harness string, hosts []string) []string {
-	if len(hosts) == 0 {
-		return nil
-	}
-	workers := []string{"h-analyst", "h-review"}
+// A missing installation cannot enable optional tools. Keep the canonical
+// workflow worker restrictions even if the config becomes unreadable.
+func runtimeCapabilities(path, harness string, hosts []string) (string, []string) {
+	var inst config.Installation
 	if cfg, err := config.Load(path); err == nil {
-		entries, _ := cfg.ExpandedSubagentEntriesForTool(harness)
-		for _, e := range entries {
-			switch e.Resource.Source {
-			case "builtin:h-analyst", "builtin:h-review":
-				workers = append(workers, e.Name)
+		inst, _ = cfg.InstallationFor(harness)
+	}
+	var workers []string
+	if len(hosts) > 0 {
+		for _, role := range []string{"h-analyst", "h-review"} {
+			workers = append(workers, role)
+			if alias := inst.Roles[role]; alias != "" && alias != role {
+				workers = append(workers, alias)
 			}
 		}
 	}
-	return workers
+	return inst.RuntimeFallback(), workers
 }
 
 func runtimeOpenCodeCmd() *cobra.Command {
@@ -105,9 +77,10 @@ func runtimeOpenCodeCmd() *cobra.Command {
 			if err := absoluteConfig(configPath); err != nil {
 				return err
 			}
+			fallback, workers := runtimeCapabilities(configPath, config.HarnessOpenCode, hosts)
 			relay, err := hostruntime.NewOpenCodeRelay(cmd.InOrStdin(), cmd.OutOrStdout(), hostruntime.RelayOptions{
-				WorkflowWorkers: workflowWorkers(configPath, "opencode", hosts),
-				Fallback:        runtimeFallback(configPath, "opencode"),
+				WorkflowWorkers: workers,
+				Fallback:        fallback,
 				ConfigPath:      configPath, Hosts: hosts, Version: buildinfo.Resolve(Version, buildinfo.DevVersion),
 				Snapshot: func() (string, error) { return snapshotJSON(configPath) },
 			})
@@ -151,7 +124,6 @@ func runtimeMCPCmd() *cobra.Command {
 			var err error
 			switch harness {
 			case "", "claude":
-				opts.Fallback = runtimeFallback(configPath, "claude")
 				session := os.Getenv(claudeSessionEnv)
 				if session == "" {
 					session = fmt.Sprintf("unbound-%d", os.Getpid())
@@ -160,13 +132,11 @@ func runtimeMCPCmd() *cobra.Command {
 				opts.Dialect = hostruntime.DialectClaude
 				l, err = hostruntime.Listen(configPath, session)
 			case "antigravity":
-				opts.Fallback = runtimeFallback(configPath, "antigravity")
 				opts.SessionID = "multi"
 				opts.Dialect = hostruntime.DialectAntigravity
 				opts.MultiSession = true
 				l, err = hostruntime.ListenConfig(configPath)
 			case "generic":
-				opts.Fallback = runtimeFallback(configPath, "generic")
 				opts.SessionID = "multi"
 				opts.Dialect = hostruntime.DialectGeneric
 				opts.MultiSession = true
@@ -180,7 +150,7 @@ func runtimeMCPCmd() *cobra.Command {
 			if harness == "" {
 				harness = config.HarnessClaude
 			}
-			opts.WorkflowWorkers = workflowWorkers(configPath, harness, hosts)
+			opts.Fallback, opts.WorkflowWorkers = runtimeCapabilities(configPath, harness, hosts)
 			srv, err := hostruntime.NewServer(cmd.InOrStdin(), cmd.OutOrStdout(), opts)
 			if err != nil {
 				_ = l.Close()

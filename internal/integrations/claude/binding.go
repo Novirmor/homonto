@@ -46,7 +46,7 @@ func BindingFor(c *config.Config) Binding {
 	}
 	b.Runtime, b.Hosts, b.Coordinator = inst.Runtime, inst.Hosts, inst.Coordinator
 	b.PolicyHook = len(inst.Roles) > 0
-	b.Fallback = inst.Roles["safeguard_fallback"] != ""
+	b.Fallback = inst.RuntimeFallback() != ""
 	plugin, _ := c.OwnPlugin(Tool, config.PluginHomonto)
 	b.StatusLine = b.Runtime && plugin.Option("status_line")
 	b.Suggestions = b.Runtime && plugin.Option("permission_suggestions")

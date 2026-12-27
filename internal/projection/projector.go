@@ -29,6 +29,7 @@ func sortedRepoNames(repos map[string]string) []string {
 
 // Projector wires config, adapters, secret resolver, and state for plan/apply.
 type Projector struct {
+	adapterDeps         registry.Deps // for adapters needed only by a previous snapshot
 	Cfg                 *config.Config
 	Adapters            []adapter.Adapter
 	State               *state.State
@@ -138,6 +139,7 @@ func Build(ctx context.Context, configPath, home, contentDir string) (*Projector
 	}
 	e := &Projector{
 		Cfg:                 cfg,
+		adapterDeps:         deps,
 		Adapters:            adapters.BuildActive(deps, activeHarness(cfg, st)),
 		State:               st,
 		StateDir:            stateDir,

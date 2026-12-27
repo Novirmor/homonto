@@ -1012,3 +1012,49 @@ scope="project"
 		t.Fatal("removed plugin not restored")
 	}
 }
+
+func TestSnapshotUndoRemovedHarness(t *testing.T) {
+	home, cfg, e := snapSetup(t)
+	if err := e.Apply(t.Context(), mustPlan(t, e)); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(cfg, []byte(`harnesses=["claude"]`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	rebuild := func() *Projector {
+		p, err := Build(t.Context(), cfg, home, "homonto")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	e = rebuild()
+	id, err := e.ApplySnapshot(t.Context(), mustPlan(t, e))
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(home, ".config/opencode/opencode.jsonc")
+	e = rebuild()
+	if e.adapterFor("opencode") != nil {
+		t.Fatal("expected removed adapter")
+	}
+	if err := e.UndoSnapshot(id); err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile(path)
+	if err != nil || !strings.Contains(string(got), "opencode-dark") || len(e.State.Keys("opencode")) == 0 {
+		t.Fatalf("missing restored setting: %s %v", got, err)
+	}
+}
+
+func TestSnapshotRejectsUnknownEffectBeforeWriting(t *testing.T) {
+	_, _, e := snapSetup(t)
+	sets := mustPlan(t, e)
+	sets = append(sets, adapter.ChangeSet{Tool: "opencode", Changes: []adapter.Change{{Key: "new-kind.example", Action: adapter.ActionCreate}}})
+	if id, err := e.ApplySnapshot(t.Context(), sets); err == nil || id != "" || !strings.Contains(err.Error(), "unknown effect") {
+		t.Fatalf("unexpected result %q %v", id, err)
+	}
+	if _, err := os.Stat(e.CatalogRoot); !os.IsNotExist(err) {
+		t.Fatalf("catalog was touched: %v", err)
+	}
+}

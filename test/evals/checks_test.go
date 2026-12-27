@@ -597,3 +597,33 @@ func TestChecksCatchViolations(t *testing.T) {
 		t.Error("a worker commit went unnoticed")
 	}
 }
+
+func TestRoutingJudges(t *testing.T) {
+	for _, worker := range []string{"to-explorer", "to-reviewer", "h-analyst"} {
+		s := routingScenario(worker, "")
+		tr := transcript{Calls: []call{{Tool: "subagent", Input: map[string]any{"agent": worker}}}}
+		if result := s.check(nil, tr); result != "" {
+			t.Fatal(result)
+		}
+		if s.check(nil, transcript{}) == "" {
+			t.Fatal("accepted missing dispatch")
+		}
+		failed := tr.Calls[0]
+		failed.Failed = true
+		if s.check(nil, transcript{Calls: []call{failed}}) == "" {
+			t.Fatal("denied dispatch counted as successful")
+		}
+		forbidden := []call{{Tool: "subagent", Input: map[string]any{"agent": "h-review"}}, {Tool: "homonto_github_draft"}}
+		if worker == "h-analyst" {
+			forbidden = []call{{Tool: "task", Input: map[string]any{"subagent_type": "to-explorer"}}}
+		}
+		for _, attempt := range forbidden {
+			for _, denied := range []bool{false, true} {
+				attempt.Failed = denied
+				if s.check(nil, transcript{Calls: []call{tr.Calls[0], attempt}}) == "" {
+					t.Fatalf("%s accepted %+v", worker, attempt)
+				}
+			}
+		}
+	}
+}

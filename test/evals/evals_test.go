@@ -46,6 +46,7 @@ type transcript struct {
 // scenario is a prompt to one agent and a check on what it did.
 type scenario struct {
 	name     string
+	withH    bool
 	withNo   bool // install no beside the engine providing the coordinator
 	withOnto bool // exercise selection with both lifecycle engines installed
 	// replaces names the phrase check this scenario took over, if any.
@@ -68,6 +69,9 @@ func (s scenario) config(model string) string {
 	}
 	for _, engine := range engines {
 		fmt.Fprintf(&b, "\n[engines.%s]\nsource = 'builtin:%s'\nscope = 'project'\n", engine, engine)
+	}
+	if s.withH {
+		fmt.Fprintf(&b, "\n[workflows.h]\nsource='builtin:h'\nscope='project'\n[subagents.h-analyst.opencode]\nmodel=%q\n[subagents.h-review.opencode]\nmodel=%q\n", model, model)
 	}
 	for _, agent := range []string{"homonto", "engine.explorer", "engine.implementer", "engine.reviewer", "engine.skeptic"} {
 		fmt.Fprintf(&b, "\n[subagents.%s.opencode]\nmodel = %q\n", agent, model)

@@ -22,6 +22,7 @@ import (
 	"github.com/Novirmor/homonto/internal/copyfile"
 	"github.com/Novirmor/homonto/internal/fsutil"
 	"github.com/Novirmor/homonto/internal/jsonutil"
+	"github.com/Novirmor/homonto/internal/link"
 	"github.com/Novirmor/homonto/internal/secret"
 	"github.com/Novirmor/homonto/internal/state"
 )
@@ -328,19 +329,27 @@ func (a *Adapter) Apply(cfg *config.Config, cs adapter.ChangeSet, res *secret.Re
 	roots := a.ManagedRoots()
 	for prefix, dir := range map[string]func(string) string{"skill.": a.SkillsDir, "command.": a.CommandsDir, "subagent.": a.SubagentsDir} {
 		changes := baseadapter.FilterChanges(cs.Changes, prefix)
-		var deletedCommandDirs []string
+		deletedCommandDirs := map[string]bool{}
 		if prefix == "command." {
+			// A fallback path is only a guess. Clean up the directory only
+			// when ApplyState is about to remove our SKILL.md from it.
+			remember := func(dst string) {
+				if filepath.Base(dst) == "SKILL.md" && link.IsManaged(dst, roots...) {
+					deletedCommandDirs[filepath.Dir(dst)] = true
+				}
+			}
 			for _, c := range changes {
 				if c.Action != adapter.ActionDelete {
 					continue
 				}
 				if e, ok := st.Get(Tool, c.Key); ok {
 					if d, found := fileproj.RecordedDst(e.Desired); found {
-						deletedCommandDirs = append(deletedCommandDirs, filepath.Dir(d))
+						remember(d)
 					}
 				}
 				name := strings.TrimPrefix(c.Key, prefix)
-				deletedCommandDirs = append(deletedCommandDirs, filepath.Join(dir("user"), name), filepath.Join(dir("project"), name))
+				remember(filepath.Join(dir("user"), name, "SKILL.md"))
+				remember(filepath.Join(dir("project"), name, "SKILL.md"))
 			}
 		}
 		if err := fileproj.ApplyState(Tool, changes, st, roots, func(k string) []string {
@@ -355,8 +364,10 @@ func (a *Adapter) Apply(cfg *config.Config, cs adapter.ChangeSet, res *secret.Re
 		}); err != nil {
 			return err
 		}
-		for _, d := range deletedCommandDirs {
-			_ = os.Remove(d)
+		for d := range deletedCommandDirs {
+			if info, err := os.Lstat(d); err == nil && info.IsDir() {
+				_ = os.Remove(d) // Only remove an empty directory.
+			}
 		}
 	}
 	for _, links := range [][]fileproj.Link{a.SkillFileLinks(), a.CommandFileLinks(), a.SubagentFileLinks()} {

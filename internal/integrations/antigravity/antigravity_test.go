@@ -196,6 +196,14 @@ func TestAntigravityDeduplicatesCommandsShadowedBySkills(t *testing.T) {
 	a := New(t.TempDir(), content).WithProjectRoot(proj).WithCatalogRoot(content).WithCommandCatalogRoot(cmdCat).WithSubagentCatalogRoot(t.TempDir())
 	st := &state.State{Managed: map[string]map[string]state.Entry{}}
 	st.Set(Tool, "command.onto", oldCmdLink+" -> "+oldTarget, "h")
+	// A fallback at the other scope can be unrelated user content.
+	userFile := filepath.Join(a.CommandsDir("user"), "onto")
+	if err := os.MkdirAll(filepath.Dir(userFile), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(userFile, []byte("mine"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 
 	if err := os.MkdirAll(filepath.Join(content, "onto"), 0o755); err != nil {
 		t.Fatal(err)
@@ -230,6 +238,9 @@ func TestAntigravityDeduplicatesCommandsShadowedBySkills(t *testing.T) {
 	}
 	if _, err := os.Lstat(filepath.Dir(oldCmdLink)); !os.IsNotExist(err) {
 		t.Fatalf("expected shadowed command dir %s to be pruned, got err=%v", filepath.Dir(oldCmdLink), err)
+	}
+	if data, err := os.ReadFile(userFile); err != nil || string(data) != "mine" {
+		t.Fatalf("shadowed command cleanup changed unrelated user file: %q, %v", data, err)
 	}
 	if _, ok := st.Get(Tool, "command.onto"); ok {
 		t.Fatal("expected command.onto to be removed from state")

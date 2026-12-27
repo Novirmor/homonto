@@ -1098,3 +1098,186 @@ func TestSnapshotLegacySharedEntryWire(t *testing.T) {
 		t.Fatalf("lost original checkpoint: %+v", j.Entries)
 	}
 }
+
+func TestSnapshotAdapterRoundTrip(t *testing.T) {
+	for _, host := range config.HarnessIDs() {
+		t.Run(host, func(t *testing.T) {
+			root, home := t.TempDir(), t.TempDir()
+			build := func(scope string) *Projector {
+				doc := "harnesses = ['" + host + "']\n"
+				source := "handoff"
+				if scope == "update" {
+					source = "grilling"
+					scope = "project"
+				}
+				if scope != "" {
+					doc += "[skills.handoff]\nsource='builtin:" + source + "'\nscope='" + scope + "'\n"
+				}
+				cfg := writeClaudeConfig(t, root, doc)
+				e, err := Build(t.Context(), cfg, home, "homonto")
+				if err != nil {
+					t.Fatal(err)
+				}
+				return e
+			}
+			e := build("project")
+			id, err := e.ApplySnapshot(t.Context(), mustPlan(t, e))
+			if err != nil {
+				t.Fatal(err)
+			}
+			created, ok := recordedLinkDst(e, host, "skill.handoff")
+			if !ok {
+				t.Fatal("missing new skill")
+			}
+			if err := e.UndoSnapshot(id); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := os.Lstat(created); !os.IsNotExist(err) || len(e.State.Keys(host)) != 0 {
+				t.Fatal("installation survived undo")
+			}
+			e = build("project")
+			if err := e.Apply(t.Context(), mustPlan(t, e)); err != nil {
+				t.Fatal(err)
+			}
+			before := snapshot.PartitionState(e.State)
+			old, ok := recordedLinkDst(e, host, "skill.handoff")
+			if !ok {
+				t.Fatal("missing projected skill")
+			}
+			target, err := os.Readlink(old)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, tc := range []struct{ scope, mode string }{{"update", "undo"}, {"user", "undo"}, {"", "undo"}, {"user", "rollback"}, {"", "recover"}} {
+				e = build(tc.scope)
+				id, err := e.ApplySnapshot(t.Context(), mustPlan(t, e))
+				if err != nil {
+					t.Fatal(err)
+				}
+				dst, _ := recordedLinkDst(e, host, "skill.handoff")
+				if tc.scope == "update" {
+					if got, err := os.Readlink(old); err != nil || got == target {
+						t.Fatalf("link not updated: %s %v", got, err)
+					}
+				} else if _, err := os.Lstat(old); !os.IsNotExist(err) {
+					t.Fatalf("%s: old path not vacated: %v", tc.mode, err)
+				}
+				if tc.mode != "undo" {
+					j, ok, err := snapshot.Load(e.StateDir, id)
+					if err != nil || !ok {
+						t.Fatalf("missing journal: %v", err)
+					}
+					j.Status = snapshot.StatusPrepared
+					if err := j.Save(e.StateDir); err != nil {
+						t.Fatal(err)
+					}
+				}
+				switch tc.mode {
+				case "undo":
+					err = e.UndoSnapshot(id)
+				case "recover":
+					err = e.RecoverSnapshot(id)
+				case "rollback":
+					err = e.RollbackSnapshot(id)
+				}
+				if err != nil {
+					t.Fatalf("%s: %v", tc.mode, err)
+				}
+				if got, err := os.Readlink(old); err != nil || got != target {
+					t.Fatalf("%s: restored %q: %v", tc.mode, got, err)
+				}
+				if dst != "" && dst != old {
+					if _, err := os.Lstat(dst); !os.IsNotExist(err) {
+						t.Errorf("left relocated link %s", dst)
+					}
+				}
+				if !snapshot.EqualEntries(before, partitionOf(t, stateFileName(e.StateDir, ""))) {
+					t.Fatalf("%s: state differs", tc.mode)
+				}
+			}
+		})
+	}
+}
+
+func TestSnapshotMultiHostEditBlocksAllRestores(t *testing.T) {
+	root := t.TempDir()
+	cfg := writeClaudeConfig(t, root, `harnesses=["generic","antigravity"]
+[settings.generic]
+preset="pi"
+[engines.to]
+source="builtin:to"
+scope="project"
+`)
+	e, err := Build(t.Context(), cfg, t.TempDir(), "homonto")
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, err := e.ApplySnapshot(t.Context(), mustPlan(t, e))
+	if err != nil {
+		t.Fatal(err)
+	}
+	pi := filepath.Join(root, ".pi/hooks.json")
+	before, err := os.ReadFile(pi)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ag := filepath.Join(root, ".agents/plugins/homonto/hooks.json")
+	if err := os.WriteFile(ag, []byte("user edit"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.UndoSnapshot(id); err == nil {
+		t.Fatal("accepted foreign edit")
+	}
+	for path, want := range map[string]string{pi: string(before), ag: "user edit"} {
+		if got, err := os.ReadFile(path); err != nil || string(got) != want {
+			t.Errorf("changed %s: %v", path, err)
+		}
+	}
+}
+
+func TestSnapshotUndoReopensRemovedHosts(t *testing.T) {
+	root, home := t.TempDir(), t.TempDir()
+	build := func(doc string) *Projector {
+		p, err := Build(t.Context(), writeClaudeConfig(t, root, doc), home, "homonto")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	e := build(`harnesses=["antigravity","opencode"]
+[engines.to]
+source="builtin:to"
+targets=["antigravity"]
+scope="project"
+[settings.opencode]
+theme="before"
+`)
+	if err := e.Apply(t.Context(), mustPlan(t, e)); err != nil {
+		t.Fatal(err)
+	}
+	before := snapshot.PartitionState(e.State)
+	plugin := filepath.Join(root, ".agents/plugins/homonto/hooks.json")
+	original, err := os.ReadFile(plugin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const removed = `harnesses=["claude"]`
+	e = build(removed)
+	id, err := e.ApplySnapshot(t.Context(), mustPlan(t, e))
+	if err != nil {
+		t.Fatal(err)
+	}
+	e = build(removed)
+	if err := e.UndoSnapshot(id); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := os.ReadFile(plugin); err != nil || string(got) != string(original) {
+		t.Fatal("plugin not restored")
+	}
+	if got, err := os.ReadFile(filepath.Join(home, ".config/opencode/opencode.jsonc")); err != nil || !strings.Contains(string(got), "before") {
+		t.Fatal("setting not restored")
+	}
+	if !snapshot.EqualEntries(before, partitionOf(t, stateFileName(e.StateDir, ""))) {
+		t.Fatal("restored state differs")
+	}
+}

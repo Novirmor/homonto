@@ -50,3 +50,5 @@ use the engine's own explorer, reviewer and skeptic. Resume workflow tools only
 after the engine returns its outcome, candidate, checks and blockers. Reconcile
 that evidence before taking the caller's next authorized action. A blocker grants
 no new publication authority.
+
+For authorized comments and formal reviews follow the [draft protocol](drafts.md).

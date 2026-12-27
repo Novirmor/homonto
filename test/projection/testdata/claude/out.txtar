@@ -28,7 +28,7 @@ claude:
   + projsetting.hooks.PermissionRequest = [{"hooks":[{"command":"homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'","type":"command"}]}]
   + projsetting.hooks.PostToolUse = [{"hooks":[{"command":"homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'","type":"command"}]}]
   + projsetting.hooks.PostToolUseFailure = [{"hooks":[{"command":"homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'","type":"command"}]}]
-  + projsetting.hooks.PreToolUse = [{"hooks":[{"command":"homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'","type":"command"}],"matcher":"Bash|Read|Glob|Grep|LS|Edit|Write|MultiEdit|NotebookEdit|Agent|Task|AskUserQuestion|mcp__homonto__.*"}]
+  + projsetting.hooks.PreToolUse = [{"hooks":[{"command":"homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'","type":"command"}],"matcher":"Bash|Monitor|Read|Glob|Grep|LS|Edit|Write|MultiEdit|NotebookEdit|Agent|Task|AskUserQuestion|mcp__homonto__.*"}]
   + projsetting.hooks.SessionEnd = [{"hooks":[{"command":"homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'","type":"command"}]}]
   + projsetting.hooks.SessionStart = [{"hooks":[{"command":"homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'","type":"command"}]}]
   + projsetting.hooks.Stop = [{"hooks":[{"command":"homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'","type":"command"}]}]
@@ -119,7 +119,7 @@ claude:
 			"command": "homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'",
 			"type":    "command"
 		}],
-		"matcher": "Bash|Read|Glob|Grep|LS|Edit|Write|MultiEdit|NotebookEdit|Agent|Task|AskUserQuestion|mcp__homonto__.*"
+		"matcher": "Bash|Monitor|Read|Glob|Grep|LS|Edit|Write|MultiEdit|NotebookEdit|Agent|Task|AskUserQuestion|mcp__homonto__.*"
 	}], "SessionEnd": [{"hooks": [{
 		"command": "homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'",
 		"type":    "command"
@@ -283,7 +283,7 @@ claude:
 -- repo/.homonto/catalog/subagents/h-analyst.claude.md (frontmatter) --
 name: "h-analyst"
 description: Analyze requirements, ticket scope, root causes, impact, dependencies, PR feedback or conflict intent from supplied evidence. Return cited advice to the coordinator. Read-only.
-disallowedTools: Edit, Write, MultiEdit, NotebookEdit, Bash, AskUserQuestion, Agent, Task, mcp__homonto
+disallowedTools: Edit, Write, MultiEdit, NotebookEdit, Bash, Monitor, AskUserQuestion, Agent, Task, mcp__homonto
 maxTurns: 120
 homonto_policy (decoded):
   external:
@@ -351,7 +351,7 @@ homonto:
 -- repo/.homonto/catalog/subagents/h-review.claude.md (frontmatter) --
 name: "h-review"
 description: Use to review a GitHub pull request from a supplied context packet — metadata, diff, linked issues, checks, and existing review threads — and return candidate findings in priority order for the coordinator to verify. Read-only, so several may run concurrently — one per PR in a batch, or a second on one PR's independent high-risk question.
-disallowedTools: Edit, Write, MultiEdit, NotebookEdit, Bash, AskUserQuestion, Agent, Task, mcp__homonto
+disallowedTools: Edit, Write, MultiEdit, NotebookEdit, Bash, Monitor, AskUserQuestion, Agent, Task, mcp__homonto
 maxTurns: 120
 homonto_policy (decoded):
   external:
@@ -763,6 +763,7 @@ homonto_policy (decoded):
     "onto-implementer"
     "onto-reviewer"
     "onto-skeptic"
+  webFetch: true
 -- repo/.homonto/catalog/subagents/homonto.md (frontmatter) --
 name: homonto
 description: Coordinates domain experts, standalone analysis and design, the selected onto, to, or no engine, and independent h workflows.
@@ -808,7 +809,7 @@ homonto:
 -- repo/.homonto/catalog/subagents/onto-explorer.claude.md (frontmatter) --
 name: "onto-explorer"
 description: Use to answer questions about how a codebase works or to locate where behavior lives, by reading across many files and returning conclusions rather than raw dumps. Read-only, so dispatch one per independent question concurrently rather than serializing them.
-disallowedTools: Edit, Write, MultiEdit, NotebookEdit, Bash, AskUserQuestion, Agent, Task, mcp__homonto
+disallowedTools: Edit, Write, MultiEdit, NotebookEdit, Bash, Monitor, AskUserQuestion, Agent, Task, mcp__homonto
 maxTurns: 120
 homonto_policy (decoded):
   external:
@@ -1449,7 +1450,7 @@ homonto:
 name: "onto-reviewer"
 description: Use for a quick read-only check of one onto task's diff, acceptance criteria and verification evidence before checkoff.
 model: "opus"
-disallowedTools: Edit, Write, MultiEdit, NotebookEdit, Bash, AskUserQuestion, Agent, Task, mcp__homonto
+disallowedTools: Edit, Write, MultiEdit, NotebookEdit, Bash, Monitor, AskUserQuestion, Agent, Task, mcp__homonto
 maxTurns: 120
 homonto_policy (decoded):
   external:
@@ -1517,7 +1518,7 @@ homonto:
 name: "onto-skeptic"
 description: Use in verify for fresh-context review of the integrated candidate. Dispatch one skeptic per lens selected by the final skeptic policy. Refute claims or expose gaps; return findings for the coordinator to triage.
 model: "opus"
-disallowedTools: Edit, Write, MultiEdit, NotebookEdit, Bash, AskUserQuestion, Agent, Task, mcp__homonto
+disallowedTools: Edit, Write, MultiEdit, NotebookEdit, Bash, Monitor, AskUserQuestion, Agent, Task, mcp__homonto
 maxTurns: 120
 homonto_policy (decoded):
   external:

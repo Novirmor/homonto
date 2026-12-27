@@ -9,7 +9,7 @@ func TestRenderClaudeReadOnlyReviewer(t *testing.T) {
 	out := mustRender(t, readOnlyReviewer, "claude")
 	for _, want := range []string{
 		"name: onto-reviewer", `model: "opus"`,
-		"disallowedTools: Edit, Write, MultiEdit, NotebookEdit, Bash, Agent, Task, mcp__homonto", "You are a focused code reviewer.",
+		"disallowedTools: Edit, Write, MultiEdit, NotebookEdit, Bash, Monitor, Agent, Task, mcp__homonto", "You are a focused code reviewer.",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("render lacks %q:\n%s", want, out)
@@ -55,15 +55,58 @@ func TestRenderClaudeCarriesEnforcedPolicy(t *testing.T) {
 		{"git push origin main", "deny"},
 		{"rm -rf /", "ask"},
 	} {
-		if got := p.Evaluate("Bash", map[string]any{"command": tc.cmd}, "/w", "/w").Action; got != tc.want {
-			t.Errorf("%q: %q, want %q", tc.cmd, got, tc.want)
+		for _, tool := range []string{"Bash", "Monitor"} {
+			if got := p.Evaluate(tool, map[string]any{"command": tc.cmd}, "/w", "/w").Action; got != tc.want {
+				t.Errorf("%s %q: %q, want %q", tool, tc.cmd, got, tc.want)
+			}
 		}
+	}
+	// The shell worker's `*` rule must not approve a WebSocket Monitor.
+	ws := map[string]any{"ws": map[string]any{"url": "wss://example.com"}}
+	if d := p.Evaluate("Monitor", ws, "/w", "/w"); d != (Decision{}) {
+		t.Errorf("a Monitor without a command: %+v", d)
 	}
 	if d := p.Evaluate("Agent", map[string]any{"subagent_type": "general-purpose"}, "/w", "/w"); d.Action != "deny" {
 		t.Errorf("spawn outside the list: %+v", d)
 	}
 	if d := p.Evaluate("Agent", map[string]any{"subagent_type": "onto-reviewer"}, "/w", "/w"); d.Action != "" {
 		t.Errorf("listed spawn: %+v", d)
+	}
+}
+
+func TestRenderClaudeExemptsTheBuiltinWebFetchAgent(t *testing.T) {
+	for _, tc := range []struct {
+		name, intent string
+		permitted    bool
+	}{
+		{"network unset", `spawn: ["onto-reviewer"]`, true},
+		{"network allowed", "spawn: [\"onto-reviewer\"]\n  network: true", true},
+		{"network denied", "spawn: [\"onto-reviewer\"]\n  network: false", false},
+		{"no workers", "spawn: []\n  network: true", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := "---\nname: onto-implementer\ndescription: d\nhomonto:\n  " + tc.intent + "\n---\nbody\n"
+			out := mustRender(t, src, "claude")
+			p, _, err := ClaudePolicyOf([]byte(out))
+			if err != nil || p.WebFetch != tc.permitted {
+				t.Fatalf("policy %+v, %v:\n%s", p, err, out)
+			}
+			if p.Spawn == nil {
+				if !strings.Contains(out, "Agent, Task") {
+					t.Fatalf("an empty spawn list keeps Agent disallowed:\n%s", out)
+				}
+				return
+			}
+			d := p.Evaluate("Agent", map[string]any{"subagent_type": "web-fetch"}, "/w", "/w")
+			if tc.permitted && d != (Decision{}) || !tc.permitted && d.Action != "deny" {
+				t.Errorf("web-fetch: %+v", d)
+			}
+			for _, other := range []string{"general-purpose", "Web-Fetch", "web-fetch-2", ""} {
+				if d := p.Evaluate("Agent", map[string]any{"subagent_type": other}, "/w", "/w"); d.Action != "deny" {
+					t.Errorf("%q: %+v", other, d)
+				}
+			}
+		})
 	}
 }
 

@@ -8,6 +8,8 @@ import (
 
 	"github.com/Novirmor/homonto/internal/adapter"
 	"github.com/Novirmor/homonto/internal/config"
+	"github.com/Novirmor/homonto/internal/copyfile"
+	"github.com/Novirmor/homonto/internal/jsonutil"
 	"github.com/Novirmor/homonto/internal/state"
 )
 
@@ -45,8 +47,8 @@ scope = "user"
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, path := range []string{"agents/homonto.md", "commands", "skills"} {
-		want := filepath.ToSlash(filepath.Join(home, ".config", "homonto", "generic", path))
+	for _, path := range []string{"agents/homonto.md", "prompts", "skills"} {
+		want := filepath.ToSlash(filepath.Join(home, ".pi", "agent", path))
 		if !strings.Contains(string(rules), "`"+want+"`") {
 			t.Errorf("missing installed path %q in %s", want, rules)
 		}
@@ -158,6 +160,75 @@ scope = "project"
 	}
 }
 
+func TestGenericMCPMigratesLegacyFileAndKeepsUserChanges(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	cfgPath := filepath.Join(root, "homonto.toml")
+	if err := os.WriteFile(cfgPath, []byte(`harnesses = ["generic"]
+[settings.generic]
+preset = "pi"
+[engines.to]
+source = "builtin:to"
+scope = "project"
+`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := config.Load(cfgPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := New(t.TempDir(), filepath.Join(root, "content")).WithProjectRoot(root).
+		WithCatalogRoot(filepath.Join(root, "skills")).WithCommandCatalogRoot(filepath.Join(root, "commands")).
+		WithSubagentCatalogRoot(filepath.Join(root, "agents"))
+	path := filepath.Join(root, ".pi/mcp.json")
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	legacy := mustJSONPretty(map[string]any{"mcpServers": map[string]any{"homonto": map[string]any{
+		"command": "homonto", "args": []string{"runtime", "mcp", "--harness", "generic", "--config", cfgPath},
+	}}})
+	st := &state.State{Managed: map[string]map[string]state.Entry{}}
+	st.Set(Tool, mcpKey, path, copyfile.Hash([]byte(legacy)))
+	withOther, err := jsonutil.SetJSON([]byte(legacy), "mcpServers.other.command", "user-server")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, withOther, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	got, err := a.ObserveHashes(st)
+	if err != nil || got[mcpKey] != copyfile.Hash([]byte(legacy)) {
+		t.Fatalf("legacy hash changed: %v, %v", got, err)
+	}
+	cfg.Settings.Generic["mcp_format"] = "mcp"
+	cs, err := a.Plan(cfg, st)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := a.Apply(cfg, cs, nil, st); err != nil {
+		t.Fatal(err)
+	}
+	check := func(wantServer bool) {
+		t.Helper()
+		data, err := os.ReadFile(path)
+		_, old := jsonutil.GetJSON(data, "mcpServers.homonto")
+		_, present := jsonutil.GetJSON(data, "mcp.homonto")
+		if err != nil || old || present != wantServer || !strings.Contains(string(data), "user-server") {
+			t.Fatalf("wrong server ownership: %s (%v)", data, err)
+		}
+	}
+	check(true)
+	empty := &config.Config{}
+	remove, err := a.Plan(empty, st)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := a.Apply(empty, remove, nil, st); err != nil {
+		t.Fatal(err)
+	}
+	check(false)
+}
+
 func TestGenericAdapterProtectsForeignFiles(t *testing.T) {
 	t.Parallel()
 	home := t.TempDir()
@@ -165,7 +236,7 @@ func TestGenericAdapterProtectsForeignFiles(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(root, ".agents"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(root, ".agents", "mcp.json"), []byte(`{"user":true}`), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(root, ".agents", "mcp.json"), []byte(`{"mcpServers":{"homonto":{"command":"my-server"}}}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	cfgPath := filepath.Join(root, "homonto.toml")

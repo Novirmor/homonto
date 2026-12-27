@@ -1,12 +1,11 @@
 // Package generic is the generic harness integration: portable Markdown/YAML
 // projection of skills, commands/prompts, agents, mcp.json, hooks.json, and
-// AGENTS.md into configurable project directories (including the `pi` preset).
+// AGENTS.md into configurable project directories.
 package generic
 
 import (
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -15,7 +14,6 @@ import (
 	"github.com/Novirmor/homonto/internal/adapter/baseadapter"
 	"github.com/Novirmor/homonto/internal/adapter/copyproj"
 	"github.com/Novirmor/homonto/internal/adapter/fileproj"
-	"github.com/Novirmor/homonto/internal/adapter/jsoncodec"
 	"github.com/Novirmor/homonto/internal/agentfm"
 	"github.com/Novirmor/homonto/internal/config"
 	"github.com/Novirmor/homonto/internal/copyfile"
@@ -50,6 +48,9 @@ func (a *Adapter) applyLayout(c *config.Config) config.GenericLayout {
 	a.ProjectSkillsDir = layout.SkillsDir
 	a.ProjectCommandsDir = layout.CommandsDir
 	a.ProjectSubagentsDir = layout.AgentsDir
+	a.UserSkillsDir = layout.UserSkillsDir
+	a.UserCommandsDir = layout.UserCommandsDir
+	a.UserSubagentsDir = layout.UserAgentsDir
 	return layout
 }
 
@@ -75,7 +76,7 @@ func (a *Adapter) binding(c *config.Config) Binding {
 	return b
 }
 
-// Project paths stay portable. A user-scoped package lives outside the preset.
+// Project paths stay portable. User paths refer to the installed files.
 func ruleDirs(entries []config.NamedResource, project, user string) []string {
 	var hasUser, hasProject bool
 	for _, e := range entries {
@@ -144,15 +145,18 @@ func (a *Adapter) generatedFileHash(st *state.State, dst, key, want string) (str
 	return got, nil
 }
 
-// A preset change moves project links within the same scope. Pass their
+// A preset change moves links within the same scope. Pass their
 // previous locations to fileproj so its managed-link checks govern removal.
 func (a *Adapter) layoutLinks(st *state.State) ([][]fileproj.Link, error) {
 	groups := [][]fileproj.Link{a.SkillFileLinks(), a.CommandFileLinks(), a.SubagentFileLinks()}
 	if a.ProjectRoot == "" {
 		return groups, nil
 	}
-	for _, dir := range []string{a.SkillsDir("project"), a.CommandsDir("project"), a.SubagentsDir("project")} {
-		if err := a.checkProjectDir(dir); err != nil {
+	for _, dir := range []func(string) string{a.SkillsDir, a.CommandsDir, a.SubagentsDir} {
+		if err := a.checkProjectDir(dir("project")); err != nil {
+			return nil, err
+		}
+		if err := fsutil.RequireRealParents(a.Home, dir("user")); err != nil {
 			return nil, err
 		}
 	}
@@ -163,12 +167,21 @@ func (a *Adapter) layoutLinks(st *state.State) ([][]fileproj.Link, error) {
 			if !ok || old == l.Dst || old == l.Inactive || filepath.Base(old) != filepath.Base(l.Dst) {
 				continue
 			}
-			if err := a.checkProjectDir(filepath.Dir(old)); err == nil {
+			if a.validResourceDir(filepath.Dir(old)) {
 				links[i].Inactive = old
 			}
 		}
 	}
 	return groups, nil
+}
+
+func (a *Adapter) validResourceDir(dir string) bool {
+	if a.checkProjectDir(dir) == nil {
+		return true
+	}
+	rel, err := filepath.Rel(a.Home, dir)
+	return err == nil && rel != "." && !strings.Contains("/"+filepath.ToSlash(rel)+"/", "/.git/") &&
+		fsutil.RequireRealParents(a.Home, dir) == nil
 }
 
 // Plan diffs the desired generic harness files against disk and state.
@@ -179,6 +192,13 @@ func (a *Adapter) Plan(c *config.Config, st *state.State) (adapter.ChangeSet, er
 	}
 	cs := adapter.ChangeSet{Tool: a.Name()}
 
+	mcp, err := a.planMCP(c, st)
+	if err != nil {
+		return adapter.ChangeSet{}, err
+	}
+	if mcp.change.Key != "" {
+		cs.Changes = append(cs.Changes, mcp.change)
+	}
 	desired := a.desiredFiles(c)
 	for k, want := range desired {
 		dst := filePath(a.ProjectRoot, layout, k)
@@ -207,7 +227,7 @@ func (a *Adapter) Plan(c *config.Config, st *state.State) (adapter.ChangeSet, er
 		}
 	}
 	for _, k := range st.Keys(Tool) {
-		if !strings.HasPrefix(k, "genfile.") {
+		if !strings.HasPrefix(k, "genfile.") || k == mcpKey {
 			continue
 		}
 		if _, keep := desired[k]; !keep {
@@ -283,6 +303,20 @@ func (a *Adapter) ObserveHashes(st *state.State) (map[string]string, error) {
 			if !ok || e.Desired == "" {
 				continue
 			}
+			if k == mcpKey {
+				target, err := recordedTarget(e.Desired)
+				if err != nil {
+					return nil, err
+				}
+				edit, err := target.Inspect(a.ProjectRoot)
+				if err != nil {
+					return nil, err
+				}
+				if edit.Before != "" {
+					out[k] = target.Hash(edit.Before)
+				}
+				continue
+			}
 			if data, err := os.ReadFile(e.Desired); err == nil {
 				out[k] = copyfile.Hash(data)
 			}
@@ -312,8 +346,17 @@ func (a *Adapter) Apply(cfg *config.Config, cs adapter.ChangeSet, _ *secret.Reso
 		return err
 	}
 	desired := a.desiredFiles(cfg)
+	mcp, err := a.planMCP(cfg, st)
+	if err != nil {
+		return err
+	}
 	genChanges := baseadapter.FilterChanges(cs.Changes, "genfile.")
+	var plannedMCP adapter.Change
 	for _, c := range genChanges {
+		if c.Key == mcpKey {
+			plannedMCP = c
+			continue
+		}
 		want := desired[c.Key]
 		if (c.Action == adapter.ActionDelete) != (want == "") {
 			return fmt.Errorf("generic: stale plan for %s", c.Key)
@@ -343,6 +386,9 @@ func (a *Adapter) Apply(cfg *config.Config, cs adapter.ChangeSet, _ *secret.Reso
 		}
 	}
 
+	if plannedMCP != mcp.change {
+		return fmt.Errorf("generic: stale MCP plan")
+	}
 	roots := a.ManagedRoots()
 	groups, err := a.layoutLinks(st)
 	if err != nil {
@@ -379,14 +425,20 @@ func (a *Adapter) Apply(cfg *config.Config, cs adapter.ChangeSet, _ *secret.Reso
 				continue
 			}
 			entry, ok := st.Get(Tool, "subagentcopy."+copyproj.Name(op.Dst))
-			if !ok || entry.Desired != op.Dst || filepath.Ext(op.Dst) != ".md" || a.checkProjectDir(dir) != nil {
+			if !ok || entry.Desired != op.Dst || filepath.Ext(op.Dst) != ".md" || !a.validResourceDir(dir) {
 				return fmt.Errorf("generic: refusing to prune unrecognized agent path %s", op.Dst)
 			}
 			previousRoots = append(previousRoots, dir)
 		}
 	}
 
+	if err := mcp.apply(a.ProjectRoot, st); err != nil {
+		return err
+	}
 	for _, c := range genChanges {
+		if c.Key == mcpKey {
+			continue
+		}
 		dst := filePath(a.ProjectRoot, layout, c.Key)
 		if c.Action == adapter.ActionDelete && c.Old != "" {
 			dst = c.Old
@@ -442,6 +494,9 @@ func (a *Adapter) Describe(c *config.Config) []adapter.ManagedResource {
 	for k := range a.desiredFiles(c) {
 		add("genfile", strings.TrimPrefix(k, "genfile."), k, filePath(a.ProjectRoot, layout, k))
 	}
+	if a.binding(c).Runtime {
+		add("genfile", "mcp", mcpKey, filePath(a.ProjectRoot, layout, mcpKey))
+	}
 	for _, e := range a.Subagents {
 		if e.Mode == "copy" && !a.SkipsSubagent(e) {
 			add("subagentcopy", e.Name, "subagentcopy."+e.Name, filepath.Join(a.SubagentsDir(e.Resource.Scope), e.Name+".md"))
@@ -454,40 +509,6 @@ func (a *Adapter) Describe(c *config.Config) []adapter.ManagedResource {
 		}
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Key < out[j].Key })
-	return out
-}
-
-// RuntimeFindings reports the runtime MCP registration for doctor.
-func (a *Adapter) RuntimeFindings(c *config.Config, lookPath func(string) (string, error)) []string {
-	want, ok := a.desiredFiles(c)["genfile.mcp"]
-	if !ok {
-		return nil
-	}
-	layout := c.GenericLayout()
-	path := filePath(a.ProjectRoot, layout, "genfile.mcp")
-	var out []string
-	doc, err := baseadapter.ReadStandardizedJSON(path)
-	codec := jsoncodec.Codec{}
-	if err != nil {
-		out = append(out, fmt.Sprintf("warn: generic: runtime MCP server: cannot read %s: %v", path, err))
-	} else {
-		key := "mcpServers." + RuntimeServer
-		expected, _, expectedErr := codec.Get([]byte(want), key)
-		got, present, err := codec.Get(doc, key)
-		switch {
-		case err != nil:
-			out = append(out, fmt.Sprintf("warn: generic: runtime MCP server: %s: %v", path, err))
-		case !present:
-			out = append(out, fmt.Sprintf("warn: generic: runtime MCP server %q is not registered in %s (run `homonto apply`)", RuntimeServer, path))
-		case expectedErr == nil && codec.Canonical(got) == codec.Canonical(expected):
-			out = append(out, fmt.Sprintf("ok: generic: runtime MCP server %q registered in %s", RuntimeServer, path))
-		default:
-			out = append(out, fmt.Sprintf("warn: generic: runtime MCP server %q in %s differs from the selected config (run `homonto apply`)", RuntimeServer, path))
-		}
-	}
-	if _, err := lookPath("homonto"); err != nil {
-		out = append(out, "warn: generic: `homonto` is not on PATH; the harness cannot start the runtime MCP server or its hooks")
-	}
 	return out
 }
 
@@ -516,7 +537,8 @@ func (p ProjectionContext) RenderContexts(targets map[string]map[string]bool) (m
 	for name, r := range p.Cfg.SubagentOverridesFor(Tool, installed) {
 		overrides[name] = agentfm.ModelSpec{Model: r.Model, Variant: r.Variant, Effort: r.Effort, Steps: r.Steps, BashAllowAdd: r.BashAllowAdd}
 	}
-	scope, err := baseadapter.ScopeFor(p.ProjectionContext, Tool)
+	layout := p.Cfg.GenericLayout()
+	scope, err := baseadapter.ScopeForSkills(p.ProjectionContext, Tool, layout.SkillsDir, layout.UserSkillsDir)
 	if err != nil {
 		return nil, err
 	}
@@ -532,20 +554,6 @@ func (p ProjectionContext) RenderContexts(targets map[string]map[string]bool) (m
 
 // ConfigDiagnostics reports generic harness config notes.
 func (p ProjectionContext) ConfigDiagnostics() []string { return nil }
-
-// ResourceDiagnostics reports generic harness runtime diagnostics for doctor.
-func (p ProjectionContext) ResourceDiagnostics() []string {
-	if p.Cfg == nil {
-		return nil
-	}
-	return New(p.Home, p.ContentDir).
-		WithProjectRoot(p.ProjectRoot).
-		WithConfigPath(p.ConfigPath).
-		RuntimeFindings(p.Cfg, exec.LookPath)
-}
-
-// Warnings reports generic harness warnings.
-func (p ProjectionContext) Warnings() []string { return nil }
 
 // PluginSources returns nil: generic projects its files directly into the
 // configured project layout.

@@ -8,7 +8,6 @@ import (
 
 	"github.com/Novirmor/homonto/internal/adapter"
 	"github.com/Novirmor/homonto/internal/agentfm"
-	"github.com/Novirmor/homonto/internal/resourcepath"
 )
 
 // WorkspaceScope is the directory scope every harness renders for the
@@ -27,6 +26,11 @@ type WorkspaceScope struct {
 
 // ScopeFor computes the workspace scope for tool's installed skills.
 func ScopeFor(e adapter.ProjectionContext, tool string) (WorkspaceScope, error) {
+	return ScopeForSkills(e, tool, "", "")
+}
+
+// ScopeForSkills follows the same skill directory overrides as Base.
+func ScopeForSkills(e adapter.ProjectionContext, tool, projectSkillsDir, userSkillsDir string) (WorkspaceScope, error) {
 	external := make([]string, 0, len(e.Cfg.RepoDirs()))
 	for _, dir := range e.Cfg.RepoDirs() {
 		external = append(external, dir)
@@ -84,7 +88,8 @@ func ScopeFor(e adapter.ProjectionContext, tool string) (WorkspaceScope, error) 
 			if skill.Repo != "" {
 				root = e.Cfg.RepoDirs()[skill.Repo]
 			}
-			dir := filepath.Join(resourcepath.Dir(resourcepath.Skill, tool, skill.Resource.Scope, e.Home, root), skill.Name)
+			base := Base{Tool: tool, Home: e.Home, ProjectRoot: root, ProjectSkillsDir: projectSkillsDir, UserSkillsDir: userSkillsDir}
+			dir := filepath.Join(base.SkillsDir(skill.Resource.Scope), skill.Name)
 			external = append(external, dir)
 			// Resolve the parent, not a stale installed link to an old source.
 			external = append(external, filepath.Join(CanonicalPath(filepath.Dir(dir)), skill.Name))

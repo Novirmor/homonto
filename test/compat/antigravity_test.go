@@ -3,7 +3,6 @@
 package compat
 
 import (
-	"bufio"
 	"encoding/json"
 	"os"
 	"os/exec"
@@ -68,34 +67,7 @@ func TestAntigravityRelaysStatus(t *testing.T) {
 		t.Fatal(err)
 	}
 	mcp := config.MCPServers["homonto"]
-	cmd := exec.CommandContext(t.Context(), filepath.Join(harness.Binaries(t), mcp.Command), mcp.Args...)
-	cmd.Dir, cmd.Env = h.Repo, h.Env
-	in, err := cmd.StdinPipe()
-	if err != nil {
-		t.Fatal(err)
-	}
-	out, err := cmd.StdoutPipe()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := cmd.Start(); err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = in.Close(); _ = cmd.Wait() }()
-	sc := bufio.NewScanner(out)
-	send := func(id int, method string, params any) string {
-		t.Helper()
-		if err := json.NewEncoder(in).Encode(map[string]any{"id": id, "jsonrpc": "2.0", "method": method, "params": params}); err != nil {
-			t.Fatal(err)
-		}
-		if !sc.Scan() {
-			t.Fatalf("missing MCP reply: %v", sc.Err())
-		}
-		return sc.Text()
-	}
-	if got := send(1, "tools/list", map[string]any{}); !strings.Contains(got, "homonto_status") {
-		t.Fatal(got)
-	}
+	send := startStatusServer(t, h.Home, mcp.Command, mcp.Args)
 	var hooks map[string]struct {
 		PreToolUse []struct{ Hooks []struct{ Command string } }
 	}

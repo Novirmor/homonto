@@ -318,6 +318,7 @@ compat     test/compat/antigravity_test.go
 compat     test/compat/claude_test.go
 compat     test/compat/compat_test.go
 compat     test/compat/fakemodel_test.go
+compat     test/compat/generic_test.go
 compat     test/compat/opencode_test.go
 engine     test/engine/workspace_example_test.go
 engine     test/engine/harness_test.go

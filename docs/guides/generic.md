@@ -1,13 +1,11 @@
-# Generic harness — `generic` (including `pi`)
+# Generic harness: Kilo, Crush, Pi and custom hosts
 
-The `generic` harness projects portable Markdown/YAML skills, commands/prompts,
-subagents, `mcp.json`, `hooks.json`, and `AGENTS.md` into configurable project
-directories. The `pi` preset selects paths only. To run a workflow, your host
-or an extension must load the projected agents, start the MCP server and
-implement the hook contract below. `homonto apply` does not install a Pi
-extension. A successful projection alone does not enforce agent policies.
+Use `generic` for best-effort installation of skills, commands, agent
+definitions and runtime configuration. Choose **one preset per config**.
+You can use it alongside OpenCode, Claude Code or Antigravity. Changing
+the preset moves managed resources on the next `apply`.
 
-## Quick start (`pi` preset)
+## Quick start
 
 ```toml
 harnesses = ["generic"]
@@ -20,29 +18,59 @@ source = "builtin:to"
 scope = "project"
 ```
 
-Run `homonto plan` and `homonto apply` in the project root. With `preset = "pi"`,
-homonto projects:
+Replace `pi` with `kilo` or `crush` as needed. Keep `generic` as the target.
+Run `homonto plan`, `homonto apply` and `homonto doctor` in the project root.
+The host CLI need not be installed to generate files.
 
-- Skills: `.pi/skills/<name>/`
-- Commands/prompts: `.pi/prompts/<name>.md`
-- Agents: `.pi/agents/<name>.md` (with `homonto_policy` in YAML frontmatter)
-- MCP config: `.pi/mcp.json` (`homonto runtime mcp --harness generic`)
-- Hooks config: `.pi/hooks.json` (`homonto runtime hook --harness generic`)
-- Coordinator rules: `.pi/AGENTS.md`
+## Preset paths
 
-With `scope = "user"`, skills, commands and agents go under
-`~/.config/homonto/generic/{skills,commands,agents}` instead. MCP, hooks and
-coordinator rules stay in the project.
+| Preset | Project root for resources | User root for resources | Command folder | Project MCP file | Server key |
+|---|---|---|---|---|---|
+| `kilo` | `.kilo/` | `~/.config/kilo/` | `commands/` | `.kilo/mcp.json` | `mcpServers.homonto` |
+| `crush` | `.crush/` | `~/.config/crush/` | `commands/` | `crush.json` | `mcp.homonto` |
+| `pi` | `.pi/` | `~/.pi/agent/` | `prompts/` | `.pi/mcp.json` | `mcpServers.homonto` |
+| omitted | `.agents/` | `~/.config/homonto/generic/` | `commands/` | `.agents/mcp.json` | `mcpServers.homonto` |
 
-## Default layout & custom paths
+`scope` selects the project or user root for `skills/<name>/`, command
+Markdown and `agents/<name>.md`. When needed, `hooks.json` and `AGENTS.md`
+go under the project resource root even for a user-scoped package. Older
+Pi installs used the generic user root. Review the moves in `plan` before
+applying. Set `user_*_dir` explicitly to keep your old paths.
 
-Without `preset`, `generic` projects under `.agents/` (`.agents/skills`,
-`.agents/commands`, `.agents/agents`, `.agents/mcp.json`, `.agents/hooks.json`,
-`.agents/AGENTS.md`). Any key can be overridden individually with a relative
-path inside the project root. Keep the six paths distinct and non-nested.
-Homonto owns the entire generated MCP, hooks and rules files. Use dedicated
-paths if your host already has its own files. Changing the layout relocates
-managed files on the next apply; resolve local edits before moving them.
+Homonto merges only the server key shown above. Other servers and settings
+survive updates, moves, removal and undo. A conflicting `homonto` entry
+or an ambiguous duplicate key stops the plan. Hooks and rules are
+whole files: choose dedicated paths if you already have your own.
+
+## Check the installation
+
+`doctor` checks the CLI on `PATH`, links, agent copies and the expected MCP,
+hook and rules files. A best-effort warning means host loading and policy
+enforcement are unverified. An MCP server can start successfully but still
+refuse calls until the hook supplies the per-call binding.
+
+- **Kilo:** inspect `kilo debug config` and `kilo debug skill`. A plugin
+  must forward tool events and identify the acting agent.
+- **Crush:** check the command palette for `project:` commands. Project
+  `crushrc` can override `crush.json`. If you already use `.crush.json`,
+  set `mcp_file = ".crush.json"` to merge into it. Crush 1.2.1 sends tool events for
+  subagents without their role or ID. Do not register these events as if
+  every caller were the coordinator.
+- **Pi:** check `/skill:to`, `/to` and `/mcp` in a trusted project.
+  An extension must load the agent definitions and relay hook events.
+
+The three presets supply a hook manifest for your integration. They do
+not install plugins, change trust settings or enable a full workflow.
+Your integration must also load the coordinator rules if the host does
+not read nested `AGENTS.md` files.
+
+## Custom hosts
+
+Override any preset key or omit `preset` and describe a host directly.
+Project paths are relative to the project. `user_*` paths are relative to
+your home directory, without `~/`. Keep destinations within each scope
+distinct and non-nested. `cli` is an executable name for `doctor` to
+locate, not a command to run.
 
 If only catalog content changes (for example, an agent's model), the
 projection plan can be empty. `apply --snapshot` refuses a catalog-only
@@ -50,13 +78,28 @@ refresh because it cannot undo it. Use `homonto apply` for that refresh.
 
 ```toml
 [settings.generic]
-skills_dir = ".pi/skills"
-commands_dir = ".pi/prompts"
-agents_dir = ".pi/agents"
-mcp_file = ".pi/mcp.json"
-hooks_file = ".pi/hooks.json"
-rules_file = ".pi/AGENTS.md"
+cli = "example"
+skills_dir = ".example/skills"
+commands_dir = ".example/prompts"
+agents_dir = ".example/agents"
+user_skills_dir = ".config/example/skills"
+user_commands_dir = ".config/example/prompts"
+user_agents_dir = ".config/example/agents"
+mcp_file = ".example/mcp.json"
+mcp_format = "mcpServers"
+hooks_file = ".example/hooks.json"
+hooks_format = "grouped"
+rules_file = ".example/AGENTS.md"
 ```
+
+`mcp_format` accepts `mcpServers` (command and args) or `mcp` (also sets
+`type = "stdio"`). `hooks_format = "grouped"` keeps the `homonto-policy`
+and `homonto-runtime` groups. For a compatible host that reads a dedicated
+event registry automatically, set `hooks_file` to that registry and use
+`hooks_format = "events"`. Each event maps directly to a list of command
+handlers. Only use this when the consumer implements the protocol below,
+including worker identity and argument replacement. Otherwise connect
+the grouped manifest through an extension.
 
 ## Runtime and safety enforcement
 

@@ -55,6 +55,8 @@ type Base struct {
 	ProjectSkillsDir    string
 	ProjectCommandsDir  string
 	ProjectSubagentsDir string
+	// Optional HOME-relative counterparts for configurable harnesses.
+	UserSkillsDir, UserCommandsDir, UserSubagentsDir string
 
 	Home                string
 	Content             string
@@ -109,6 +111,9 @@ func (b *Base) ManagedRoots() []string {
 
 // SkillsDir is the directory owned-skill symlinks live in for the given scope.
 func (b *Base) SkillsDir(scope string) string {
+	if scope == "user" && b.UserSkillsDir != "" {
+		return filepath.Join(b.Home, b.UserSkillsDir)
+	}
 	if scope == "project" && b.ProjectSkillsDir != "" {
 		return filepath.Join(b.ProjectRoot, b.ProjectSkillsDir)
 	}
@@ -211,6 +216,9 @@ func (b *Base) skillSource(entry config.NamedResource) string {
 
 // CommandsDir is the directory owned-command symlinks live in for the scope.
 func (b *Base) CommandsDir(scope string) string {
+	if scope == "user" && b.UserCommandsDir != "" {
+		return filepath.Join(b.Home, b.UserCommandsDir)
+	}
 	if scope == "project" && b.ProjectCommandsDir != "" {
 		return filepath.Join(b.ProjectRoot, b.ProjectCommandsDir)
 	}
@@ -269,6 +277,9 @@ func (b *Base) CommandFileLinks() []fileproj.Link {
 
 // SubagentsDir is the directory owned-subagent symlinks live in for the scope.
 func (b *Base) SubagentsDir(scope string) string {
+	if scope == "user" && b.UserSubagentsDir != "" {
+		return filepath.Join(b.Home, b.UserSubagentsDir)
+	}
 	if scope == "project" && b.ProjectSubagentsDir != "" {
 		return filepath.Join(b.ProjectRoot, b.ProjectSubagentsDir)
 	}

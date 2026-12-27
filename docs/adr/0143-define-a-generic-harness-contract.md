@@ -1,6 +1,6 @@
 # Define a generic harness contract for host extensions
 
-- **Status:** Accepted
+- **Status:** Partially superseded by [0144](0144-keep-generic-hosts-declarative.md) (preset scope and shared MCP files)
 - **Date:** 2026-12-26
 
 ## Context

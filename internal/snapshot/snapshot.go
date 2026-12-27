@@ -20,6 +20,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Novirmor/homonto/internal/adapter/mcpdoc"
 	"github.com/Novirmor/homonto/internal/fsutil"
 	"github.com/Novirmor/homonto/internal/state"
 )
@@ -83,11 +84,12 @@ type Partition struct {
 
 // Journal is one apply's transaction record.
 type Journal struct {
-	SchemaVersion int    `json:"schemaVersion"`
-	ApplyID       string `json:"applyId"`
-	Status        Status `json:"status"`
-	Started       string `json:"started"`
-	Finished      string `json:"finished,omitempty"`
+	MCP           []mcpdoc.Edit `json:"mcp,omitempty"`
+	SchemaVersion int           `json:"schemaVersion"`
+	ApplyID       string        `json:"applyId"`
+	Status        Status        `json:"status"`
+	Started       string        `json:"started"`
+	Finished      string        `json:"finished,omitempty"`
 	// Tool is the adapting tool's label this journal applies to ("opencode").
 	Tool string `json:"tool"`
 	// Partitions are the state checkpoints, keyed by state file path.

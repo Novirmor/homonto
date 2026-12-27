@@ -64,6 +64,114 @@ func TestOpenCodeV2ReadinessDoesNotClaimSkippedAdapters(t *testing.T) {
 	}
 }
 
+func TestGenericMCPConflictStopsPlanning(t *testing.T) {
+	root := t.TempDir()
+	cfg := writeClaudeConfig(t, root, `harnesses = ["generic"]
+[settings.generic]
+preset = "crush"
+[engines.to]
+source = "builtin:to"
+scope = "project"
+`)
+	p, err := Build(t.Context(), cfg, t.TempDir(), "homonto")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sets := mustPlan(t, p)
+	path := filepath.Join(root, "crush.json")
+	for _, doc := range []string{
+		`{"mcp":[]}`,
+		`{"mcp":{},"mcp":{}}`,
+		`{"mcp":{"homonto":{},"homonto":{}}}`,
+		`{"mcp":{"homonto":{"command":"user-server"}}}`,
+	} {
+		if err := os.WriteFile(path, []byte(doc), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := p.Plan(); err == nil || !strings.Contains(err.Error(), path) {
+			t.Fatalf("plan should refuse %s: %v", doc, err)
+		}
+	}
+	if err := p.Apply(t.Context(), sets); err == nil {
+		t.Fatal("applied stale plan over a foreign server")
+	}
+	if data, err := os.ReadFile(path); err != nil || !strings.Contains(string(data), "user-server") {
+		t.Fatalf("lost user configuration: %s (%v)", data, err)
+	}
+}
+
+func TestGenericUserLayoutMigrationAndDiagnostics(t *testing.T) {
+	root, home := t.TempDir(), t.TempDir()
+	var previous []string
+	for _, tc := range []struct{ settings, dir, commands string }{
+		{``, ".config/homonto/generic", "commands"},
+		{`preset = "pi"`, ".pi/agent", "prompts"},
+		{`preset = "kilo"`, ".config/kilo", "commands"},
+		{`preset = "crush"`, ".config/crush", "commands"},
+		{`cli = "homonto-missing-test-host"
+user_skills_dir = "example/skills"
+user_commands_dir = "example/macros"
+user_agents_dir = "example/agents"
+mcp_file = "example.json"
+hooks_format = "events"
+mcp_format = "mcp"`, "example", "macros"},
+	} {
+		cfg := writeClaudeConfig(t, root, `harnesses = ["generic"]
+[settings.generic]
+`+tc.settings+`
+[engines.to]
+source = "builtin:to"
+scope = "user"
+`)
+		p, err := Build(t.Context(), cfg, home, "homonto")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := p.Apply(t.Context(), mustPlan(t, p)); err != nil {
+			t.Fatal(err)
+		}
+		for _, path := range previous {
+			if _, err := os.Lstat(path); !os.IsNotExist(err) {
+				t.Fatalf("stale resource at %s: %v", path, err)
+			}
+		}
+		base := filepath.Join(home, tc.dir)
+		previous = []string{filepath.Join(base, "skills/to"), filepath.Join(base, tc.commands, "to.md"), filepath.Join(base, "agents/to-reviewer.md")}
+		for _, path := range previous {
+			if _, err := os.Stat(path); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if drift, pending, err := p.Status(); err != nil || len(drift) != 0 || pending != 0 {
+			t.Fatalf("not converged: %v, %d, %v", drift, pending, err)
+		}
+		if tc.dir != "example" {
+			continue
+		}
+		lines := strings.Join(p.Doctor(), "\n")
+		for _, text := range []string{"`homonto-missing-test-host` is not on PATH", "best-effort projection", "mcp.homonto configured", "genfile.hooks matches", "skill.to linked at " + previous[0]} {
+			if !strings.Contains(lines, text) {
+				t.Errorf("missing %q in %s", text, lines)
+			}
+		}
+		if err := os.Remove(previous[0]); err != nil {
+			t.Fatal(err)
+		}
+		hooks := filepath.Join(root, ".agents/hooks.json")
+		if data, err := os.ReadFile(hooks); err != nil || !strings.Contains(string(data), `"PreToolUse"`) ||
+			strings.Contains(string(data), `"homonto-policy"`) || !strings.Contains(string(data), "example/agents") {
+			t.Fatalf("flat event registration: %v: %s", err, data)
+		}
+		if err := os.WriteFile(hooks, []byte("{}"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		lines = strings.Join(p.Doctor(), "\n")
+		if !strings.Contains(lines, "skill.to missing") || !strings.Contains(lines, "genfile.hooks missing or changed") {
+			t.Fatalf("doctor missed drift: %s", lines)
+		}
+	}
+}
+
 func TestDoctorFlagsMissingSkillContent(t *testing.T) {
 	home := t.TempDir()
 	repo := t.TempDir()

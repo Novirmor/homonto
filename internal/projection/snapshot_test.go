@@ -2,6 +2,7 @@ package projection
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -9,6 +10,7 @@ import (
 
 	"github.com/Novirmor/homonto/internal/adapter"
 	"github.com/Novirmor/homonto/internal/config"
+	"github.com/Novirmor/homonto/internal/jsonutil"
 	"github.com/Novirmor/homonto/internal/secret"
 	"github.com/Novirmor/homonto/internal/snapshot"
 	"github.com/Novirmor/homonto/internal/state"
@@ -160,6 +162,100 @@ func TestSnapshotGenericFirstInstall(t *testing.T) {
 	}
 }
 
+func TestGenericOldWholeFileUndoRefusesNewServer(t *testing.T) {
+	root := t.TempDir()
+	cfg := writeClaudeConfig(t, root, `harnesses = ["generic"]`)
+	e, err := Build(t.Context(), cfg, t.TempDir(), "homonto")
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(root, "mcp.json")
+	e.State.Set("generic", "genfile.mcp", path, secret.Hash("{\n  \"mcpServers\": {\n    \"homonto\": {}\n  }\n}\n"))
+	if err := e.State.Save(e.StateDir); err != nil {
+		t.Fatal(err)
+	}
+	j := snapshot.Journal{
+		SchemaVersion: snapshot.SchemaVersion, ApplyID: "legacy", Status: snapshot.StatusCommitted,
+		Partitions: []snapshot.Partition{{Path: stateFileName(e.StateDir, ""), After: snapshot.PartitionState(e.State)}},
+		Disk:       []snapshot.DiskOp{{Kind: snapshot.MutCopy, Path: path}},
+	}
+	if err := j.Save(e.StateDir); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(`{"mcpServers":{"homonto":{},"new":{}}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.UndoSnapshot(j.ApplyID); err == nil || !strings.Contains(err.Error(), "whole-file") {
+		t.Fatalf("legacy undo should refuse to delete the new server: %v", err)
+	}
+}
+
+func TestGenericMCPUndoPreservesOtherServers(t *testing.T) {
+	root := t.TempDir()
+	cfg := writeClaudeConfig(t, root, `harnesses = ["generic"]
+[settings.generic]
+preset = "crush"
+[engines.to]
+source = "builtin:to"
+scope = "project"
+`)
+	path := filepath.Join(root, "crush.json")
+	if err := os.WriteFile(path, []byte(`{
+		// keep my settings
+		"mcp":{"existing":{"token":"private-test-value"}},
+		"number":9007199254740993
+	}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	e, err := Build(t.Context(), cfg, t.TempDir(), "homonto")
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, err := e.ApplySnapshot(t.Context(), mustPlan(t, e))
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = filepath.WalkDir(e.StateDir, func(path string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		data, err := os.ReadFile(path)
+		if strings.Contains(string(data), "private-test-value") {
+			t.Errorf("unmanaged data copied into %s", path)
+		}
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		MCP map[string]struct{ Type, Command string }
+	}
+	edited := strings.Replace(string(data), "private-test-value", "changed-by-user", 1)
+	standard, err := jsonutil.Standardize(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(standard, &doc); err != nil || doc.MCP["homonto"].Type != "stdio" || doc.MCP["homonto"].Command != "homonto" {
+		t.Fatalf("wrong stdio registration: %s (%v)", data, err)
+	}
+	if err := os.WriteFile(path, []byte(edited), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.UndoSnapshot(id); err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile(path)
+	if err != nil || !strings.Contains(string(got), "// keep my settings") || !strings.Contains(string(got), "changed-by-user") ||
+		!strings.Contains(string(got), "9007199254740993") || strings.Contains(string(got), "homonto") {
+		t.Fatalf("undo did not preserve unrelated edits: %s (%v)", got, err)
+	}
+}
+
 func TestSnapshotUndoGenericLayoutChange(t *testing.T) {
 	root := t.TempDir()
 	cfg := writeClaudeConfig(t, root, `harnesses = ["generic"]
@@ -201,8 +297,21 @@ scope = "project"
 	if err := os.Remove(old); err != nil {
 		t.Fatal(err)
 	}
+	oldMCP := filepath.Join(root, ".agents", "mcp.json")
+	if err := os.WriteFile(oldMCP, []byte(`{"mcpServers":{"homonto":{"command":"user"}}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.UndoSnapshot(id); err == nil {
+		t.Fatal("undo accepted a reoccupied server key")
+	}
+	if err := os.WriteFile(oldMCP, []byte(`{"mcpServers":{"another":{"command":"user"}}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	if err := e.UndoSnapshot(id); err != nil {
 		t.Fatal(err)
+	}
+	if data, err := os.ReadFile(oldMCP); err != nil || !strings.Contains(string(data), `"another"`) || !strings.Contains(string(data), `"homonto"`) {
+		t.Fatalf("undo did not merge into the old MCP path: %s (%v)", data, err)
 	}
 	if got, err := os.ReadFile(old); err != nil || string(got) != string(before) {
 		t.Fatalf("original hooks not restored: %v", err)

@@ -14,7 +14,8 @@ shell's working directory.
 | Table | Declares |
 |---|---|
 | [`schema_version`](#schema_version) | Config format version (top-level key) |
-| [`harnesses`](#general-rules) | Default targets: OpenCode 2, Claude Code and experimental [Antigravity](antigravity.md) |
+| [`harnesses`](#general-rules) | Default targets: OpenCode 2, Claude Code, experimental [Antigravity](antigravity.md) and [generic](generic.md) |
+| [`[settings.generic]`](generic.md#custom-hosts) | One best-effort profile for Kilo, Crush, Pi or another host |
 | [`[skills.<name>]`](#skills--skillsname) | Skills |
 | [`[commands.<name>]`](#commands--commandsname) | Slash commands |
 | [`[subagents.<name>]`](#subagents--subagentsname) | Agent definitions |
@@ -59,13 +60,14 @@ except reserved keys. `[tui.opencode]` follows the OpenCode 2 terminal schema.
 safely become JSON keys and file names.
 
 **Targets.** Resources accept an optional `targets` list of `"opencode"`,
-`"claude"` and `"antigravity"`. An omitted list takes the top-level
+`"claude"`, `"antigravity"` and `"generic"`. An omitted list takes the top-level
 `harnesses` list, or OpenCode alone when `harnesses` is absent. `"codex"`
 fails at load (the pilot was removed in v0.13.0). Claude Code tables
 (`harnesses`, `[settings.claude]`, `[subagents.<name>.claude]`) are described
 in [Claude Code](claude-code.md).
 
-**Scope.** `"project"` installs in `.opencode/`, `.claude/` or `.agents/` under the
+**Scope.** For `generic`, see the [preset paths](generic.md#preset-paths).
+For native integrations, `"project"` installs in `.opencode/`, `.claude/` or `.agents/` under the
 config root or selected repository. `"user"` installs in `~/.config/opencode/`
 `~/.claude/` or `~/.gemini/config/` and affects every project. Paths below show the OpenCode
 default; see [Claude Code paths](claude-code.md#what-apply-writes).

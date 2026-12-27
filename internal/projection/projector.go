@@ -215,30 +215,36 @@ func (e *Projector) CommandDir() string { return e.CommandCatalogRoot }
 // SubagentDir returns the materialized builtin subagent root.
 func (e *Projector) SubagentDir() string { return e.SubagentCatalogRoot }
 
-// Plan runs each adapter's Plan. An adapter that fails (e.g. its tool file is
-// unparseable) is skipped with a warning so the other tools still proceed; its
-// file is never written. Warnings from the run are recorded on e.Warnings.
+// Plan skips unavailable native integrations with a warning. Generic hosts
+// need no CLI at plan time: an error means the requested projection itself
+// cannot be reconciled safely, so abort before offering a partial plan.
 func (e *Projector) Plan() ([]adapter.ChangeSet, error) {
 	if err := e.checkFrameworkCompat(); err != nil {
 		return nil, err
 	}
 	e.Warnings = nil
 	var sets []adapter.ChangeSet
-	for _, a := range e.Adapters {
-		cs, err := a.Plan(e.Cfg, e.State)
+	plan := func(a adapter.Adapter, st *state.State) error {
+		cs, err := a.Plan(e.Cfg, st)
 		if err != nil {
+			if tool, _, _ := strings.Cut(a.Name(), "@"); tool == config.HarnessGeneric {
+				return fmt.Errorf("%s plan: %w", a.Name(), err)
+			}
 			e.Warnings = append(e.Warnings, fmt.Sprintf("%s skipped: %v", a.Name(), err))
-			continue
+			return nil
 		}
 		sets = append(sets, cs)
+		return nil
+	}
+	for _, a := range e.Adapters {
+		if err := plan(a, e.State); err != nil {
+			return nil, err
+		}
 	}
 	for _, t := range e.RepoTargets {
-		cs, err := t.Adapter.Plan(e.Cfg, t.State)
-		if err != nil {
-			e.Warnings = append(e.Warnings, fmt.Sprintf("%s skipped: %v", t.Adapter.Name(), err))
-			continue
+		if err := plan(t.Adapter, t.State); err != nil {
+			return nil, err
 		}
-		sets = append(sets, cs)
 	}
 	return sets, nil
 }

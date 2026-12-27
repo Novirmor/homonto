@@ -8,6 +8,7 @@ import (
 	"github.com/Novirmor/homonto/internal/adapter"
 	"github.com/Novirmor/homonto/internal/adapter/mcpdoc"
 	"github.com/Novirmor/homonto/internal/config"
+	"github.com/Novirmor/homonto/internal/snapshot"
 	"github.com/Novirmor/homonto/internal/state"
 )
 
@@ -106,9 +107,9 @@ func (a *Adapter) planMCP(cfg *config.Config, st *state.State) (mcpPlan, error) 
 	return plan, nil
 }
 
-// MCPCheckpoint captures only validated server entries, not other servers or
+// SharedCheckpoint captures only validated server entries, not other servers or
 // credentials in the same file.
-func (a *Adapter) MCPCheckpoint(cfg *config.Config, st *state.State, change adapter.Change) ([]mcpdoc.Edit, error) {
+func (a *Adapter) SharedCheckpoint(cfg *config.Config, st *state.State, change adapter.Change) ([]snapshot.SharedEntry, error) {
 	p, err := a.planMCP(cfg, st)
 	if err != nil {
 		return nil, err
@@ -116,7 +117,11 @@ func (a *Adapter) MCPCheckpoint(cfg *config.Config, st *state.State, change adap
 	if p.change != change {
 		return nil, fmt.Errorf("generic: stale MCP plan")
 	}
-	return p.edits, nil
+	entries := make([]snapshot.SharedEntry, len(p.edits))
+	for i, edit := range p.edits {
+		entries[i] = edit.Checkpoint()
+	}
+	return entries, nil
 }
 
 func (p mcpPlan) apply(root string, st *state.State) error {

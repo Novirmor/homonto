@@ -5,7 +5,7 @@
 // OpenCode permission and reports progress stages through it.
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process"
 
-export const RELAY_PROTOCOL = 1
+export const RELAY_PROTOCOL = 2
 
 export type ToolDefinition = { name: string; description: string; inputSchema: Record<string, unknown> }
 export type Notice = { message: string; variant: "info" | "success" | "warning" | "error" }
@@ -37,6 +37,9 @@ function failure(code: string, message: string) {
 
 export function createRuntime(options: Options) {
   let child: ChildProcessWithoutNullStreams | undefined
+  // Keep the handshake's aliases while the child is down. Only workflow
+  // dispatches depend on this runtime; ordinary agents must remain usable.
+  let workflowWorkers = new Set<string>()
   let ready: Promise<ToolDefinition[]> | undefined
   let disposed = false
   let nextID = 0
@@ -132,6 +135,11 @@ export function createRuntime(options: Options) {
       if (!object(result) || result.protocol !== RELAY_PROTOCOL || !Array.isArray(result.tools) || !result.tools.every(isTool)) {
         throw failure("runtime_mismatch", "homonto runtime speaks another protocol; run homonto apply with this homonto and restart OpenCode")
       }
+      const workers = result.workflowWorkers ?? []
+      if (!Array.isArray(workers) || !workers.every(w => typeof w === "string")) {
+        throw failure("runtime_mismatch", "invalid workflow worker list")
+      }
+      workflowWorkers = new Set(workers)
       return result.tools
     })
     const current = ready
@@ -146,6 +154,7 @@ export function createRuntime(options: Options) {
 
   return {
     tools,
+    workflowWorker: (name: string) => workflowWorkers.has(name),
     request,
     // tool runs one tool call; aborting the signal cancels it in the runtime.
     async tool(sessionID: string, callID: string, name: string, args: unknown, signal: AbortSignal): Promise<string> {

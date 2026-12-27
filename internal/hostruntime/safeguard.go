@@ -116,6 +116,9 @@ var safeguardActions = []string{"status", "automatic", "cyber_policy", "ask", "c
 
 func (w *WorkflowService) tools() []map[string]any {
 	tools := WorkflowToolDefinitions()
+	if w.scope.workers != nil {
+		tools = append(tools, scopeDefinition())
+	}
 	if w.recovery != nil {
 		tools = append(tools, map[string]any{
 			"name":        "homonto_safeguard",

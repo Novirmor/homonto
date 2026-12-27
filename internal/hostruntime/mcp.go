@@ -85,13 +85,14 @@ type Server struct {
 
 // Options bind a server.
 type Options struct {
-	Fallback     string
-	ConfigPath   string
-	Hosts        []string
-	SessionID    string
-	Version      string
-	Dialect      Dialect
-	MultiSession bool
+	WorkflowWorkers []string
+	Fallback        string
+	ConfigPath      string
+	Hosts           []string
+	SessionID       string
+	Version         string
+	Dialect         Dialect
+	MultiSession    bool
 	// Suggest counts approved shell commands for permission suggestions.
 	Suggest bool
 }
@@ -103,6 +104,7 @@ func NewServer(in io.Reader, out io.Writer, o Options) (*Server, error) {
 		return nil, err
 	}
 	wf.enableFallback(o.Fallback, o.Dialect)
+	wf.scope.configure(o.WorkflowWorkers)
 	sessionID := o.SessionID
 	if o.MultiSession && sessionID == "" {
 		sessionID = "multi"
@@ -180,7 +182,7 @@ func (s *Server) handler(name string) func(Call, any) (string, error) {
 	}
 	for _, h := range s.hosts {
 		if run := h.Tool(name); run != nil {
-			return run
+			return s.wf.scope.guard(run)
 		}
 	}
 	return nil

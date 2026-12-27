@@ -347,7 +347,24 @@ export default {
         }
       }))
       if (binding.githubEnabled) {
-        registrations.push(await ctx.tool.hook("execute.before", (event) => {
+        registrations.push(await ctx.tool.hook("execute.before", async (event) => {
+          if (["task", "agent", "subagent", "spawn_agent", "invoke_subagent"].includes(event.tool.toLowerCase())) {
+            const input = event.input
+            const specs: unknown[] = [input]
+            if (object(input)) {
+              for (const key of ["tasks", "chain", "Subagents"]) {
+                const batch = input[key]
+                if (Array.isArray(batch)) specs.push(...batch)
+              }
+            }
+            if (!specs.some(spec => object(spec) && ["agent", "subagent_type", "subagentType", "TypeName", "name"].some(key => {
+              const name = spec[key]
+              return typeof name === "string" && runtime.workflowWorker(name.trim())
+            }))) return
+            const decision = await runtime.request("dispatch", { sessionID: event.sessionID, tool: event.tool, args: event.input })
+            if (!object(decision) || typeof decision.deny !== "string") throw new Error("workflow dispatch scope unavailable")
+            if (decision.deny) throw new Error(decision.deny)
+          }
           if (event.tool === "question") runtime.notify("before", { tool: event.tool, sessionID: event.sessionID, callID: event.id, args: event.input })
         }))
       }

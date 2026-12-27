@@ -34,7 +34,7 @@ claude:
   + projsetting.hooks.Stop = [{"hooks":[{"command":"homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'","type":"command"}]}]
   + projsetting.hooks.SubagentStop = [{"hooks":[{"command":"homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'","type":"command"}]}]
   + projsetting.hooks.UserPromptSubmit = [{"hooks":[{"command":"homonto runtime hook --config '$ROOT/repo/homonto.toml' --agents-dir '$ROOT/repo/.claude/agents' --agents-dir '$ROOT/home/.claude/agents' --coordinator 'homonto'","type":"command"}]}]
-  + projsetting.permissions.allow = ["mcp__homonto__homonto_status","mcp__homonto__homonto_handoff","mcp__homonto__homonto_github_draft","mcp__homonto__homonto_github_status"]
+  + projsetting.permissions.allow = ["mcp__homonto__homonto_status","mcp__homonto__homonto_handoff","mcp__homonto__homonto_scope","mcp__homonto__homonto_github_draft","mcp__homonto__homonto_github_status"]
   + projsetting.permissions.ask = ["mcp__homonto__homonto_github_publish"]
   + projsetting.permissions.deny = ["Bash(homonto runtime:*)"]
   + setting.model = "sonnet"
@@ -140,6 +140,7 @@ claude:
 		"allow": [
 			"mcp__homonto__homonto_status",
 			"mcp__homonto__homonto_handoff",
+			"mcp__homonto__homonto_scope",
 			"mcp__homonto__homonto_github_draft",
 			"mcp__homonto__homonto_github_status"
 		],

@@ -8,7 +8,7 @@ async function serve() {
   const send = message => process.stdout.write(`${JSON.stringify({ jsonrpc: "2.0", ...message })}\n`)
   for await (const line of createInterface({ input: process.stdin })) {
     const { id, method } = JSON.parse(line)
-    if (method === "initialize") send({ id, result: { protocol: 1, tools: [] } })
+    if (method === "initialize") send({ id, result: { protocol: 2, tools: [] } })
     else if (method === "begin") {
       send({ method: "ask", id: "ask-1", params: {} })
       send({ id, result: {} })

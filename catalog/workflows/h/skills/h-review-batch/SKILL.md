@@ -28,7 +28,7 @@ replaces explicit approval of the shown drafts.
 ## Required order
 
 For comment publication, prefer the shared
-[draft flow](../homonto/references/publication.md#comment-and-review-drafts)
+[draft flow](../h-analysis/references/drafts.md)
 when available. Stage the selected drafts together and use its single native
 question dialog for the per-item decisions; do not ask twice. Larger batches
 retain the explicit shown-draft approval path below rather than truncating them.

@@ -35,7 +35,7 @@ posting a spike comment or require a publication dialog before implementation.
 ## Required order
 
 For GitHub comment publication, prefer the shared
-[draft flow](../homonto/references/publication.md#comment-and-review-drafts)
+[draft flow](../h-analysis/references/drafts.md)
 if its tools are available. Its exact preview and native question replace the
 manual offer/post steps below, not the research or citation checks. Do not add
 a second publication dialog.

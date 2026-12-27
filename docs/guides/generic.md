@@ -176,3 +176,18 @@ Checks fail closed for workers:
 
 A call with neither field counts as the main session and is not limited by an
 agent policy, so the harness must label its subagents.
+
+## Task scope and dispatch
+
+When the runtime serves the GitHub workflow it also exposes `homonto_scope`
+to the coordinator. The coordinator declares entry, engine delegation, return
+and completion. A new runtime starts idle. The runtime rejects workflow draft
+calls outside workflow scope. Shared status and handoff reads remain available.
+This routing signal does not authenticate a user or grant publication approval.
+
+To enforce the same rule for workers, forward `PreToolUse` for every dispatch,
+including batches, before starting children. Honor a denial and preserve the
+session ID across calls. OpenCode uses its tool hook; Claude Code and
+Antigravity relay pre-tool events. A host without a running relay, including a
+disabled plugin, can only rely on instructions and static worker permissions
+for this distinction. Projection alone cannot verify live enforcement.

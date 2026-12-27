@@ -14,6 +14,12 @@ func (e *Projector) configureDispatch(tool string, ctx *agentfm.RenderContext) e
 	if ctx.Names["homonto"] == "" {
 		return nil
 	}
+	inst, err := e.Cfg.InstallationFor(tool)
+	if err != nil {
+		return err
+	}
+	ctx.FallbackTool = inst.RuntimeFallback() != ""
+	ctx.GitHubTools = slices.Contains(inst.Hosts, "github")
 	roles, err := agentfm.BuiltinRoles()
 	if err != nil {
 		return err
@@ -31,7 +37,8 @@ func (e *Projector) configureDispatch(tool string, ctx *agentfm.RenderContext) e
 	}
 	agents := slices.Sorted(maps.Keys(dispatch))
 	ctx.CoordinatorAgents = &agents
-	if fallback := ctx.Names["safeguard_fallback"]; fallback != "" {
+	// Repo-scoped roles can use manual retries without a project runtime.
+	if fallback := ctx.Names["safeguard_fallback"]; fallback != "" && dispatch[fallback] {
 		ctx.CoordinatorContext += "\n" + embedded.SafeguardRetry(fallback)
 	}
 	return nil

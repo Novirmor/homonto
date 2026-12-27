@@ -170,7 +170,7 @@ func TestShippedWorkspaceExecutionRenderedPatterns(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				renderCtx := &RenderContext{ShellProxy: shellProxy, Overrides: map[string]ModelSpec{
+				renderCtx := &RenderContext{GitHubTools: true, ShellProxy: shellProxy, Overrides: map[string]ModelSpec{
 					name: {Model: "test/model"},
 				}}
 				out, err := Render(name, content, "opencode", renderCtx)

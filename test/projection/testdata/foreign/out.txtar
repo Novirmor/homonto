@@ -855,10 +855,10 @@ permissions:
   - {action: homonto_status, resource: "*", effect: allow}
   - {action: homonto_handoff, resource: "*", effect: allow}
   - {action: homonto_read, resource: "*", effect: allow}
-  - {action: homonto_github_draft, resource: "*", effect: allow}
-  - {action: homonto_github_status, resource: "*", effect: allow}
-  - {action: homonto_github_publish, resource: "*", effect: allow}
-  - {action: homonto_github_read, resource: "*", effect: allow}
+  - {action: homonto_github_draft, resource: "*", effect: deny}
+  - {action: homonto_github_status, resource: "*", effect: deny}
+  - {action: homonto_github_publish, resource: "*", effect: deny}
+  - {action: homonto_github_read, resource: "*", effect: deny}
 -- repo/.homonto/catalog/subagents/to-explorer.claude.md (frontmatter) --
 name: "to-explorer"
 description: Use to answer questions about how a codebase works or to locate where behavior lives, by reading across many files and returning conclusions rather than raw dumps. Read-only, so several may run concurrently — dispatch one per question rather than serializing them.

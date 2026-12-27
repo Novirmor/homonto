@@ -67,7 +67,8 @@ type ModelSpec struct {
 // RenderContext carries one harness's overrides keyed by subagent name.
 // Production OpenCode renders require a model. Catalog tests may pass nil.
 type RenderContext struct {
-	Overrides map[string]ModelSpec
+	FallbackTool, GitHubTools bool
+	Overrides                 map[string]ModelSpec
 	// Names maps catalog identities to their single installed host name.
 	Names map[string]string
 	// ShellProxy is the resolved tooling provider; only "rtk" derives wrapped
@@ -331,13 +332,21 @@ func renderOpenCode(name string, h Homonto, spec ModelSpec, ctx *RenderContext, 
 			effect = "allow"
 		}
 		for _, tool := range []string{"homonto_status", "homonto_handoff", "homonto_read", "homonto_github_draft", "homonto_github_status", "homonto_github_publish", "homonto_github_read"} {
-			extra = append(extra, openCodeRule(tool, "*", effect))
+			grant := effect
+			if strings.HasPrefix(tool, "homonto_github_") && (ctx == nil || !ctx.GitHubTools) {
+				grant = "deny"
+			}
+			extra = append(extra, openCodeRule(tool, "*", grant))
 		}
-		if ctx != nil && ctx.Names["h-analyst"] != "" {
+		if ctx != nil && ctx.GitHubTools {
 			extra = append(extra, openCodeRule("homonto_scope", "*", effect))
 		}
 		if ctx != nil && ctx.Names["safeguard_fallback"] != "" {
-			extra = append(extra, openCodeRule("homonto_safeguard", "*", effect))
+			grant := effect
+			if !ctx.FallbackTool {
+				grant = "deny"
+			}
+			extra = append(extra, openCodeRule("homonto_safeguard", "*", grant))
 		}
 	}
 

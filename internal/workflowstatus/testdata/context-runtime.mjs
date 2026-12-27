@@ -243,7 +243,18 @@ try {
   if (binding.githubEnabled) {
     await assert.rejects(() => execute(instance, "homonto_github_draft", { items: [] }, binding.coordinator), /outside active workflow/)
     await assert.rejects(() => instance.before({ tool: "Agent", sessionID: "ses_one", input: { tasks: [{ agent: "h-analyst" }] } }), /homonto_scope/)
-    await execute(instance, "homonto_scope", {action:"workflow"}, binding.coordinator)
+    const dispatch = agent => instance.before({ tool: "subagent", sessionID: "ses_one", input: { agent } })
+    const scope = action => execute(instance, "homonto_scope", { action }, binding.coordinator)
+    await assert.rejects(() => dispatch("h-analyst"), /outside active workflow/)
+    await scope("workflow")
+    await dispatch("h-analyst")
+    await scope("engine")
+    await scope("engine") // resumed in the delegated engine
+    await dispatch("to-explorer")
+    await assert.rejects(() => dispatch("h-review"), /outside active workflow/)
+    await assert.rejects(() => execute(instance, "homonto_github_status", {}, binding.coordinator), /outside active workflow/)
+    await scope("return")
+    await dispatch("h-review")
     // The GitHub draft tools are the coordinator's too (ADR 0099).
     await assert.rejects(() => execute(instance, "homonto_github_draft", { items: [] }, "build"), /\[wrong_agent\]/)
     await assert.rejects(() => execute(instance, "homonto_github_draft", { items: [] }, binding.coordinator), /draft requires 1–10 items/)

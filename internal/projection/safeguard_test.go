@@ -72,3 +72,66 @@ variant = "high"
 		t.Fatal("removing the fallback left a stale route or dispatch grant")
 	}
 }
+
+func TestFallbackAliasRuntimeSwitch(t *testing.T) {
+	for _, enabled := range []string{"true", "false"} {
+		root := t.TempDir()
+		doc := `[plugins.opencode.homonto]
+enabled=` + enabled + `
+[subagents.lead]
+source="builtin:homonto"
+scope="project"
+[subagents.lead.opencode]
+model="provider/model"
+[subagents.backup]
+source="builtin:safeguard_fallback"
+scope="project"
+[subagents.backup.opencode]
+model="provider/model"
+`
+		e := expertApply(t, t.TempDir(), root, doc)
+		inst, err := e.Cfg.InstallationFor("opencode")
+		if err != nil {
+			t.Fatal(err)
+		}
+		coordinator := expertRead(t, filepath.Join(e.SubagentDir(), "homonto.opencode.md"))
+		rules := ocpolicy.Parse(t, []byte(coordinator))
+		if inst.Coordinator != "lead" || inst.FallbackWorker() != "backup" || !strings.Contains(coordinator, `fresh "backup"`) || rules["subagent"].Match("backup") != "allow" {
+			t.Fatal("missing fallback alias")
+		}
+		if (rules["homonto_safeguard"].Exact("*") == "allow") != (enabled == "true") || (inst.RuntimeFallback() != "") != (enabled == "true") {
+			t.Fatal("runtime permission disagrees with installation")
+		}
+		if rules["homonto_github_draft"].Exact("*") != "deny" {
+			t.Fatal("granted absent workflow")
+		}
+	}
+}
+
+func TestRepoOnlyFallbackPrompt(t *testing.T) {
+	root := t.TempDir()
+	newGitWorktree(t, filepath.Join(root, "app"))
+	e := expertApply(t, t.TempDir(), root, `harnesses=["claude"]
+[repos]
+app="app"
+[subagents.homonto]
+source="builtin:homonto"
+scope="project"
+repo="app"
+[subagents.backup]
+source="builtin:safeguard_fallback"
+scope="project"
+repo="app"
+`)
+	inst, err := e.Cfg.InstallationFor("claude")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if inst.RuntimeFallback() != "" {
+		t.Fatal("repo worker granted a project tool")
+	}
+	prompt := expertRead(t, filepath.Join(e.SubagentDir(), "homonto.claude.md"))
+	if !strings.Contains(prompt, `fresh "backup"`) {
+		t.Fatal("missing repo fallback instructions")
+	}
+}

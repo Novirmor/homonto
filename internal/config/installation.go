@@ -82,3 +82,19 @@ func (c *Config) InstallationFor(tool string) (Installation, error) {
 	}
 	return i, nil
 }
+
+// FallbackWorker can also be used manually without a workflow runtime.
+func (i Installation) FallbackWorker() string {
+	if i.Coordinator == "" {
+		return ""
+	}
+	return i.Roles["safeguard_fallback"]
+}
+
+// RuntimeFallback is the worker whose retries can be tracked by a tool.
+func (i Installation) RuntimeFallback() string {
+	if !i.Runtime {
+		return ""
+	}
+	return i.FallbackWorker()
+}

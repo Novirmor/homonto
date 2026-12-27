@@ -494,3 +494,10 @@ func (a *Adapter) RuntimeFindings(c *config.Config, lookPath func(string) (strin
 	}
 	return out
 }
+
+func (a *Adapter) SnapshotEffect(key string) adapter.Effect {
+	if pluginFilePath(a.ProjectRoot, key) != "" {
+		return adapter.FileEffect
+	}
+	return adapter.CommonEffect(key)
+}

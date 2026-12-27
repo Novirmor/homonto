@@ -168,3 +168,4 @@ numbering: [`../agents/adr.md`](../agents/adr.md).
 | [0143](0143-define-a-generic-harness-contract.md) | Define a generic harness contract for host extensions | Partially superseded by 0144 |
 | [0144](0144-keep-generic-hosts-declarative.md) | Keep generic hosts declarative | Accepted |
 | [0145](0145-scope-workflow-tools-to-active-tasks.md) | Scope workflow tools to active tasks | Accepted |
+| [0146](0146-describe-snapshot-effects.md) | Describe snapshot effects at the adapter boundary | Accepted |

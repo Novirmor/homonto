@@ -11,6 +11,7 @@ import (
 
 	"github.com/Novirmor/homonto/internal/adapter"
 	"github.com/Novirmor/homonto/internal/adapter/mcpdoc"
+	"github.com/Novirmor/homonto/internal/adapter/registry"
 	"github.com/Novirmor/homonto/internal/config"
 	"github.com/Novirmor/homonto/internal/copyfile"
 	"github.com/Novirmor/homonto/internal/fsutil"
@@ -25,6 +26,15 @@ import (
 // write; an ordinary failure rolls back; success leaves a committed journal
 // that `homonto undo` can reverse. The operation ID is returned.
 func (e *Projector) ApplySnapshot(ctx context.Context, sets []adapter.ChangeSet) (string, error) {
+	for _, set := range sets {
+		for _, change := range set.Changes {
+			switch e.effect(set.Tool, change.Key) {
+			case adapter.LinkEffect, adapter.AgentLinkEffect, adapter.CopyEffect, adapter.FileEffect, adapter.SharedEntryEffect, adapter.StructuredEffect, adapter.RemoteEffect:
+			default:
+				return "", fmt.Errorf("snapshot: unknown effect for %s %s", set.Tool, change.Key)
+			}
+		}
+	}
 	// On first install the catalog is an empty cache. Populate it before
 	// checkpointing: copies need the rendered bytes, and the journal must
 	// expect the tool-specific link target rather than the cold-plan fallback.
@@ -96,8 +106,8 @@ func (e *Projector) ApplySnapshot(ctx context.Context, sets []adapter.ChangeSet)
 func (e *Projector) prepareFirstCatalog(sets []adapter.ChangeSet) ([]adapter.ChangeSet, error) {
 	if !slices.ContainsFunc(sets, func(cs adapter.ChangeSet) bool {
 		return slices.ContainsFunc(cs.Changes, func(c adapter.Change) bool {
-			return strings.HasPrefix(c.Key, "skill.") || strings.HasPrefix(c.Key, "command.") ||
-				strings.HasPrefix(c.Key, "subagent.") || strings.HasPrefix(c.Key, "subagentcopy.")
+			effect := e.effect(cs.Tool, c.Key)
+			return effect == adapter.LinkEffect || effect == adapter.AgentLinkEffect || effect == adapter.CopyEffect
 		})
 	}) {
 		return sets, nil
@@ -127,7 +137,7 @@ func (e *Projector) prepareFirstCatalog(sets []adapter.ChangeSet) ([]adapter.Cha
 	// add actions or adapters to the plan the user confirmed.
 	sets = slices.Clone(sets)
 	for i, cs := range sets {
-		if !slices.ContainsFunc(cs.Changes, func(c adapter.Change) bool { return strings.HasPrefix(c.Key, "subagent.") }) {
+		if !slices.ContainsFunc(cs.Changes, func(c adapter.Change) bool { return e.effect(cs.Tool, c.Key) == adapter.AgentLinkEffect }) {
 			continue
 		}
 		a := e.adapterFor(cs.Tool)
@@ -141,13 +151,13 @@ func (e *Projector) prepareFirstCatalog(sets []adapter.ChangeSet) ([]adapter.Cha
 		}
 		targets := make(map[string]adapter.Change)
 		for _, c := range fresh.Changes {
-			if strings.HasPrefix(c.Key, "subagent.") {
+			if e.effect(cs.Tool, c.Key) == adapter.AgentLinkEffect {
 				targets[c.Key] = c
 			}
 		}
 		sets[i].Changes = slices.Clone(cs.Changes)
 		for n, c := range cs.Changes {
-			if !strings.HasPrefix(c.Key, "subagent.") {
+			if e.effect(cs.Tool, c.Key) != adapter.AgentLinkEffect {
 				continue
 			}
 			target, ok := targets[c.Key]
@@ -192,8 +202,8 @@ func stateFileName(stateDir, repo string) string {
 func recordDiskBefore(e *Projector, sets []adapter.ChangeSet, blobs *snapshot.BlobStore, j *snapshot.Journal) error {
 	for _, cs := range sets {
 		for _, c := range cs.Changes {
-			switch {
-			case strings.HasPrefix(c.Key, "skill."), strings.HasPrefix(c.Key, "command."), strings.HasPrefix(c.Key, "subagent."):
+			switch e.effect(cs.Tool, c.Key) {
+			case adapter.LinkEffect, adapter.AgentLinkEffect:
 				for _, op := range linkOps(e, cs.Tool, c) {
 					tgt, err := os.Readlink(op.Path)
 					if err != nil && !errors.Is(err, os.ErrNotExist) {
@@ -202,21 +212,20 @@ func recordDiskBefore(e *Projector, sets []adapter.ChangeSet, blobs *snapshot.Bl
 					op.Fact = tgt
 					j.Disk = append(j.Disk, op)
 				}
-			case c.Key == "genfile.mcp":
+			case adapter.SharedEntryEffect:
 				source, ok := e.adapterFor(cs.Tool).(interface {
 					MCPCheckpoint(*config.Config, *state.State, adapter.Change) ([]mcpdoc.Edit, error)
 				})
 				if !ok {
 					return fmt.Errorf("snapshot: missing MCP checkpoint for %s", cs.Tool)
 				}
-				edits, err := source.MCPCheckpoint(e.Cfg, e.State, c)
+				st, _ := stateFor(e, cs.Tool)
+				edits, err := source.MCPCheckpoint(e.Cfg, st, c)
 				if err != nil {
 					return err
 				}
 				j.MCP = append(j.MCP, edits...)
-			case strings.HasPrefix(c.Key, "subagentcopy."), strings.HasPrefix(c.Key, "genfile."), strings.HasPrefix(c.Key, "projplugin."):
-				// Generic owns complete rules and hook files. A layout change
-				// touches both the vacated path and the new destination.
+			case adapter.CopyEffect, adapter.FileEffect:
 				if c.Action == adapter.ActionAdopt || c.Action == adapter.ActionNoop {
 					continue
 				}
@@ -228,9 +237,9 @@ func recordDiskBefore(e *Projector, sets []adapter.ChangeSet, blobs *snapshot.Bl
 						j.Disk[len(j.Disk)-1].Vacated = dst != c.New
 					}
 				}
-			case c.Key == "remote.lock" || strings.HasPrefix(c.Key, "remote."):
+			case adapter.RemoteEffect:
 				// The remote lock file is the revocation/activation record.
-				lockPath := filepath.Join(e.RemoteRoot, "lock.json")
+				lockPath := e.remoteLockPath()
 				if err := recordFileBefore(j, blobs, snapshot.MutRemoteLock, lockPath); err != nil {
 					return err
 				}
@@ -486,6 +495,18 @@ func (e *Projector) UndoSnapshot(applyID string) error {
 	if j.Status != snapshot.StatusCommitted {
 		return fmt.Errorf("snapshot: journal %s is %s; only committed journals undo", applyID, j.Status)
 	}
+	// Removing the final resource drops the harness from activeHarness on
+	// the next invocation. Rebuild journal adapters before drift checks and
+	// replay, without enabling them for future plans on this projector.
+	replay := *e
+	replay.Adapters = slices.Clone(e.Adapters)
+	replay.RepoTargets = slices.Clone(e.RepoTargets)
+	for _, step := range j.Changesets {
+		if err := replay.ensureSnapshotAdapter(step.Tool); err != nil {
+			return err
+		}
+	}
+	e = &replay
 	// Verify the AFTER-images against DISK, freshly loaded — the in-memory
 	// states reflect the apply, not a subsequent user edit.
 	for _, p := range j.Partitions {
@@ -722,22 +743,23 @@ func (e *Projector) reverseApplyStructured(j *snapshot.Journal) error {
 	}
 	var plan []reverse
 	for _, step := range j.Changesets {
-		st, tool := stateFor(e, step.Tool)
-		p := parts[st]
-		before, after := p.Before[tool], p.After[tool]
-		cs := adapter.ChangeSet{Tool: step.Tool, Changes: reverseChanges(before, after)}
-		if len(cs.Changes) == 0 {
-			continue
-		}
 		a := e.adapterFor(step.Tool)
 		if a == nil {
 			return fmt.Errorf("snapshot: missing adapter %s", step.Tool)
+		}
+		st, tool := stateFor(e, step.Tool)
+		p := parts[st]
+		before, after := p.Before[tool], p.After[tool]
+		structured := func(key string) bool { return e.effect(step.Tool, key) == adapter.StructuredEffect }
+		cs := adapter.ChangeSet{Tool: step.Tool, Changes: reverseChanges(before, after, structured)}
+		if len(cs.Changes) == 0 {
+			continue
 		}
 		// Adapters also reconcile links and copies on every Apply. Give
 		// them only document state and no resource declarations.
 		scratch := &state.State{Managed: map[string]map[string]state.Entry{tool: {}}}
 		for key, entry := range after {
-			if isStructuredKey(key) {
+			if structured(key) {
 				scratch.Managed[tool][key] = entry
 			}
 		}
@@ -792,11 +814,11 @@ func (e *Projector) checkReverse(a adapter.Adapter, tool string, changes []adapt
 	return nil
 }
 
-func reverseChanges(before, after map[string]state.Entry) []adapter.Change {
+func reverseChanges(before, after map[string]state.Entry, structured func(string) bool) []adapter.Change {
 	var changes []adapter.Change
 	var retiredTUI bool
 	for key, old := range before {
-		if !isStructuredKey(key) {
+		if !structured(key) {
 			continue
 		}
 		// OpenCode 1 terminal keys are retired in state only (ADR 0081).
@@ -816,7 +838,7 @@ func reverseChanges(before, after map[string]state.Entry) []adapter.Change {
 		changes = append(changes, adapter.Change{Key: key, Action: action, New: old.Desired})
 	}
 	for key, cur := range after {
-		if _, existed := before[key]; existed || !isStructuredKey(key) {
+		if _, existed := before[key]; existed || !structured(key) {
 			continue
 		}
 		if retiredTUI && strings.HasPrefix(key, "tui.cli.") {
@@ -831,13 +853,43 @@ func reverseChanges(before, after map[string]state.Entry) []adapter.Change {
 	return changes
 }
 
-func isStructuredKey(key string) bool {
-	for _, p := range []string{"mcp.", "projmcp.", "setting.", "projsetting.", "tui.", "plugin."} {
-		if strings.HasPrefix(key, p) {
-			return true
+func (e *Projector) effect(tool, key string) adapter.Effect {
+	if d, ok := e.adapterFor(tool).(adapter.EffectDescriber); ok {
+		return d.SnapshotEffect(key)
+	}
+	return adapter.UnknownEffect
+}
+
+func (e *Projector) ensureSnapshotAdapter(tool string) error {
+	if e.adapterFor(tool) != nil {
+		return nil
+	}
+	id, repo, named := strings.Cut(tool, "@")
+	deps := e.adapterDeps
+	if named {
+		dir, ok := e.Cfg.RepoDirs()[repo]
+		if !ok {
+			return fmt.Errorf("snapshot: unknown repository for %s", tool)
+		}
+		deps.ProjectRoot, deps.Repo = dir, repo
+	}
+	a, err := registry.Builtins().BuildOne(id, deps)
+	if err != nil {
+		return fmt.Errorf("snapshot: missing adapter %s: %w", tool, err)
+	}
+	if !named {
+		e.Adapters = append(e.Adapters, a)
+		return nil
+	}
+	st := stateAt(e, stateFileName(e.StateDir, repo))
+	if st == nil {
+		st, err = state.LoadNamed(e.StateDir, repo)
+		if err != nil {
+			return err
 		}
 	}
-	return false
+	e.RepoTargets = append(e.RepoTargets, RepoTarget{Name: repo, Dir: deps.ProjectRoot, Adapter: a, State: st})
+	return nil
 }
 
 func (e *Projector) adapterFor(tool string) adapter.Adapter {

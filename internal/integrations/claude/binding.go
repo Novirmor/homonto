@@ -1,7 +1,6 @@
 package claude
 
 import (
-	"slices"
 	"strings"
 
 	"github.com/Novirmor/homonto/internal/adapter/structproj"
@@ -37,51 +36,21 @@ type Binding struct {
 	HUD bool
 }
 
-// runtimePackages are the builtin packages that install the shared
-// coordinator and need the workflow runtime.
-var runtimePackages = []string{"builtin:onto", "builtin:to", "builtin:h"}
-
 // BindingFor derives the binding from the config. Paths are filled in by the
 // adapter, which knows its project root.
 func BindingFor(c *config.Config) Binding {
 	b := Binding{Experts: c.HasExpertsFor(Tool)}
-	for _, r := range c.Packages {
-		if !slices.Contains(r.TargetsOrAll(), Tool) {
-			continue
-		}
-		if slices.Contains(runtimePackages, r.Source) {
-			b.Runtime = true
-		}
-		if r.Source == "builtin:h" {
-			b.Hosts = []string{"github"}
-		}
-	}
-	entries, err := c.ExpandedSubagentEntriesForTool(Tool)
+	inst, err := c.InstallationFor(Tool)
 	if err != nil {
 		return Binding{}
 	}
-	for _, e := range entries {
-		name, ok := config.SubagentCatalogName(e.Resource.Source)
-		if !ok || e.Repo != "" {
-			continue
-		}
-		b.PolicyHook = true
-		if name == "homonto" {
-			b.Coordinator = e.Name
-		}
-		if name == "safeguard_fallback" {
-			b.Fallback = true
-		}
-	}
-	// [plugins.claude.homonto] is the runtime: on by default with a
-	// coordinator, off when declared disabled (ADR 0096).
-	plugin, declared := c.OwnPlugin(Tool, config.PluginHomonto)
-	if b.Coordinator == "" || (declared && !plugin.IsEnabled()) {
-		b.Runtime, b.Hosts = false, nil
-	}
+	b.Runtime, b.Hosts, b.Coordinator = inst.Runtime, inst.Hosts, inst.Coordinator
+	b.PolicyHook = len(inst.Roles) > 0
+	b.Fallback = inst.Roles["safeguard_fallback"] != ""
+	plugin, _ := c.OwnPlugin(Tool, config.PluginHomonto)
 	b.StatusLine = b.Runtime && plugin.Option("status_line")
 	b.Suggestions = b.Runtime && plugin.Option("permission_suggestions")
-	b.HUD = c.HUDEnabled(Tool)
+	b.HUD = inst.HUD
 	return b
 }
 

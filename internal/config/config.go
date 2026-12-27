@@ -464,21 +464,7 @@ type Config struct {
 }
 
 func (c *Config) WorkflowContextEnabled() bool {
-	if p, ok := c.OwnPlugin(HarnessOpenCode, PluginHomonto); ok {
-		return p.IsEnabled()
-	}
-	if c.Integrations.OpenCode.WorkflowContext != nil {
-		return *c.Integrations.OpenCode.WorkflowContext
-	}
-	for _, framework := range c.Packages {
-		switch framework.Source {
-		case "builtin:onto", "builtin:to", "builtin:h":
-			if slices.Contains(framework.TargetsOrAll(), HarnessOpenCode) {
-				return true
-			}
-		}
-	}
-	return false
+	return c.packageInstallation(HarnessOpenCode).Runtime
 }
 
 // Workflow configures the shared home for onto or to artifacts.

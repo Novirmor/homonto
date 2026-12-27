@@ -7,7 +7,11 @@ as a second adapter
 both harnesses run the one workflow runtime in the binary
 ([ADR 0097](adr/0097-run-opencodes-workflow-plugin-on-the-go-runtime.md));
 capability declarations, tiers and capability-named doctrine are not built
-yet. Antigravity (`agy`) is experimental ([ADR 0108](adr/0108-support-antigravity-harness.md)). Codex is a design candidate. Where this document says
+yet. Antigravity (`agy`) is experimental ([ADR 0108](adr/0108-support-antigravity-harness.md)).
+[Generic presets](guides/generic.md) share a single adapter and a portable
+hook contract ([ADR 0144](adr/0144-keep-generic-hosts-declarative.md)).
+They provide best-effort installation without assigning a workflow tier.
+Codex is a design candidate. Where this document says
 "verify", the capability has not been checked against a pinned harness
 version and must be before that harness is assigned a tier.
 

@@ -151,6 +151,11 @@ Ask the database expert to review the migration in this diff for lock contention
   - `rules/AGENTS.md`: coordinator instructions without touching your root `AGENTS.md`.
   - `skills/<command>/SKILL.md` and `agents/`: command skills and static agent definitions.
 
+Antigravity lists skills and command skills together. When both have the
+same name, homonto installs only the skill. For example, `to` comes from
+`.agents/skills/to/`, while `to-bypass` comes from the plugin. The next
+apply removes older duplicate command links.
+
 The adapter refuses to overwrite a conflicting file or prune a locally edited
 one. Move the file aside, review the plan, and reapply. `homonto doctor` checks
 the MCP command and arguments against the selected config.
@@ -159,6 +164,11 @@ the MCP command and arguments against the selected config.
 
 - One MCP process owns the config socket. Multiple conversations can use it.
   A second process for the same config must wait until the first exits.
+- `agy` may show the plugin's `homonto` server as `homonto_homonto`. The
+  hook recognizes both names. Keep the server name in `mcp_config.json`.
+- Scoped agents can read their conversation's artifacts and the host's
+  built-in skills. Only the coordinator can read the host's MCP directory
+  or write conversation artifacts, subject to the agent's other restrictions.
 - `PreToolUse` supplies a single-use argument via `overwrite`. Without it,
   MCP calls fail. Do not enter a token manually.
 - Use an installed `TypeName` with `invoke_subagent`. The CLI may send a

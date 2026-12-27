@@ -1,7 +1,8 @@
 # homonto documentation
 
-homonto sets up AI coding agents in OpenCode, Claude Code and Antigravity. You
-list what you want in `homonto.toml`, and `homonto apply` installs it. It also
+homonto sets up AI coding agents in OpenCode, Claude Code and Antigravity.
+[Generic presets](generic.md) install resources for Kilo, Crush, Pi and
+custom hosts. List what you want in `homonto.toml`, and `homonto apply` installs it. It also
 ships the agents and commands themselves: engines that change code, commands
 for tickets and pull requests, and domain experts.
 

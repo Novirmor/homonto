@@ -51,7 +51,7 @@ func (a *Adapter) planMCP(cfg *config.Config, st *state.State) (mcpPlan, error) 
 			}
 			if edit.Before != "" {
 				if old.Hash(edit.Before) != entry.Applied {
-					return plan, fmt.Errorf("generic: %s: locally edited %s.homonto", old.Path, old.Format)
+					return plan, fmt.Errorf("%w: generic: %s: locally edited %s.homonto", adapter.ErrOwnership, old.Path, old.Format)
 				}
 				edit.Target = old
 				plan.edits = append(plan.edits, edit)
@@ -82,7 +82,7 @@ func (a *Adapter) planMCP(cfg *config.Config, st *state.State) (mcpPlan, error) 
 		edit.KeepFile = old.KeepFile
 	}
 	if edit.Before != "" && edit.Before != want && (!same || edit.Hash(edit.Before) != entry.Applied) {
-		return plan, fmt.Errorf("generic: %s: %s.homonto is foreign or locally edited", dst, edit.Format)
+		return plan, fmt.Errorf("%w: generic: %s: %s.homonto is foreign or locally edited", adapter.ErrOwnership, dst, edit.Format)
 	}
 	if edit.Before != want {
 		edit.After = want

@@ -111,10 +111,10 @@ func (a *Adapter) pluginHash(st *state.State, key, want string) (string, error) 
 			continue
 		}
 		if err != nil {
-			return "", err
+			return "", fmt.Errorf("%w: %w", adapter.ErrUnavailable, err)
 		}
 		if info.Mode()&os.ModeSymlink != 0 || (path == dst && !info.Mode().IsRegular()) {
-			return "", fmt.Errorf("antigravity: refusing non-regular plugin path %s", path)
+			return "", fmt.Errorf("%w: antigravity: refusing non-regular plugin path %s", adapter.ErrOwnership, path)
 		}
 	}
 	data, err := os.ReadFile(dst)
@@ -122,12 +122,12 @@ func (a *Adapter) pluginHash(st *state.State, key, want string) (string, error) 
 		return "", nil
 	}
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("%w: %w", adapter.ErrUnavailable, err)
 	}
 	got := copyfile.Hash(data)
 	entry, recorded := st.Get(Tool, key)
 	if (!recorded || got != entry.Applied) && (want == "" || got != copyfile.Hash([]byte(want))) {
-		return "", fmt.Errorf("antigravity: %s is foreign or locally edited; move it aside before applying", dst)
+		return "", fmt.Errorf("%w: antigravity: %s is foreign or locally edited; move it aside before applying", adapter.ErrOwnership, dst)
 	}
 	return got, nil
 }
@@ -156,22 +156,22 @@ func (a *Adapter) expand(c *config.Config) error {
 // Plan diffs the desired Antigravity files against disk and state.
 func (a *Adapter) Plan(c *config.Config, st *state.State) (adapter.ChangeSet, error) {
 	if err := a.expand(c); err != nil {
-		return adapter.ChangeSet{}, err
+		return adapter.ChangeSet{}, fmt.Errorf("%w: %w", adapter.ErrInvalidPlan, err)
 	}
 	cs := adapter.ChangeSet{Tool: a.Name()}
 
 	userDoc, err := jsonutil.Standardize(nil)
 	if err != nil {
-		return adapter.ChangeSet{}, err
+		return adapter.ChangeSet{}, fmt.Errorf("%w: %w", adapter.ErrUnavailable, err)
 	}
 	if a.global() {
 		if userDoc, err = baseadapter.ReadStandardizedJSON(a.settingsFile()); err != nil {
-			return adapter.ChangeSet{}, err
+			return adapter.ChangeSet{}, fmt.Errorf("%w: %w", adapter.ErrUnavailable, err)
 		}
 	}
 	settingChanges, err := structproj.Project(Tool, "setting.", a.desiredSettings(c), userDoc, st, jsoncodec.Codec{}, settingDocPath)
 	if err != nil {
-		return adapter.ChangeSet{}, err
+		return adapter.ChangeSet{}, fmt.Errorf("%w: %w", adapter.ErrUnavailable, err)
 	}
 	cs.Changes = append(cs.Changes, settingChanges...)
 
@@ -214,7 +214,7 @@ func (a *Adapter) Plan(c *config.Config, st *state.State) (adapter.ChangeSet, er
 	for _, links := range [][]fileproj.Link{a.SkillFileLinks(), a.CommandFileLinks(), a.SubagentFileLinks()} {
 		changes, err := fileproj.Project(Tool, links, st, roots)
 		if err != nil {
-			return adapter.ChangeSet{}, err
+			return adapter.ChangeSet{}, fmt.Errorf("%w: %w", adapter.ErrOwnership, err)
 		}
 		cs.Changes = append(cs.Changes, changes...)
 	}
@@ -229,13 +229,13 @@ func (a *Adapter) Plan(c *config.Config, st *state.State) (adapter.ChangeSet, er
 	}
 	copyOps, err := a.PlanCopyOps(st)
 	if err != nil {
-		return adapter.ChangeSet{}, err
+		return adapter.ChangeSet{}, fmt.Errorf("%w: %w", adapter.ErrUnavailable, err)
 	}
 	for _, op := range copyOps {
 		name := copyproj.Name(op.Dst)
 		switch op.Action {
 		case copyfile.Conflict:
-			return adapter.ChangeSet{}, fmt.Errorf("antigravity: %s exists and is not a homonto-managed copy-mode subagent; not overwriting", op.Dst)
+			return adapter.ChangeSet{}, fmt.Errorf("%w: antigravity: %s exists and is not a homonto-managed copy-mode subagent; not overwriting", adapter.ErrOwnership, op.Dst)
 		case copyfile.Create:
 			cs.Changes = append(cs.Changes, adapter.Change{Action: adapter.ActionCreate, Key: "subagentcopy." + name, New: op.Dst, Cause: adapter.CauseDeclare})
 		case copyfile.Update, copyfile.LocalEdit:
@@ -385,7 +385,7 @@ func (a *Adapter) Apply(cfg *config.Config, cs adapter.ChangeSet, res *secret.Re
 	}
 	for _, op := range copyOps {
 		if op.Action == copyfile.Conflict {
-			return fmt.Errorf("antigravity: %s exists and is not a homonto-managed copy-mode subagent; not overwriting", op.Dst)
+			return fmt.Errorf("%w: antigravity: %s exists and is not a homonto-managed copy-mode subagent; not overwriting", adapter.ErrOwnership, op.Dst)
 		}
 	}
 

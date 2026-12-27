@@ -166,23 +166,23 @@ func managedPrefix(k string) bool {
 // Plan diffs the desired Claude Code files against disk and state.
 func (a *Adapter) Plan(c *config.Config, st *state.State) (adapter.ChangeSet, error) {
 	if err := a.Expand(c); err != nil {
-		return adapter.ChangeSet{}, err
+		return adapter.ChangeSet{}, fmt.Errorf("%w: %w", adapter.ErrInvalidPlan, err)
 	}
 	cs := adapter.ChangeSet{Tool: a.Name()}
 	spaces, err := a.namespaces(c)
 	if err != nil {
-		return adapter.ChangeSet{}, err
+		return adapter.ChangeSet{}, fmt.Errorf("%w: %w", adapter.ErrUnavailable, err)
 	}
 	for _, ns := range spaces {
 		codec := codecFor(ns.prefix, st)
 		if settings, ok := codec.(settingsCodec); ok {
 			if err := settings.excludeUserSettings(ns.doc, ns.desired); err != nil {
-				return adapter.ChangeSet{}, err
+				return adapter.ChangeSet{}, fmt.Errorf("%w: %w", adapter.ErrUnavailable, err)
 			}
 		}
 		changes, err := structproj.Project(Tool, ns.prefix, ns.desired, ns.doc, st, codec, ns.path)
 		if err != nil {
-			return adapter.ChangeSet{}, err
+			return adapter.ChangeSet{}, fmt.Errorf("%w: %w", adapter.ErrUnavailable, err)
 		}
 		cs.Changes = append(cs.Changes, changes...)
 	}
@@ -191,7 +191,7 @@ func (a *Adapter) Plan(c *config.Config, st *state.State) (adapter.ChangeSet, er
 	for _, links := range [][]fileproj.Link{a.SkillFileLinks(), a.CommandFileLinks(), a.SubagentFileLinks()} {
 		changes, err := fileproj.Project(Tool, links, st, roots)
 		if err != nil {
-			return adapter.ChangeSet{}, err
+			return adapter.ChangeSet{}, fmt.Errorf("%w: %w", adapter.ErrOwnership, err)
 		}
 		cs.Changes = append(cs.Changes, changes...)
 	}
@@ -206,13 +206,13 @@ func (a *Adapter) Plan(c *config.Config, st *state.State) (adapter.ChangeSet, er
 	}
 	copyOps, err := a.PlanCopyOps(st)
 	if err != nil {
-		return adapter.ChangeSet{}, err
+		return adapter.ChangeSet{}, fmt.Errorf("%w: %w", adapter.ErrUnavailable, err)
 	}
 	for _, op := range copyOps {
 		name := copyproj.Name(op.Dst)
 		switch op.Action {
 		case copyfile.Conflict:
-			return adapter.ChangeSet{}, fmt.Errorf("claude: %s exists and is not a homonto-managed copy-mode subagent; not overwriting", op.Dst)
+			return adapter.ChangeSet{}, fmt.Errorf("%w: claude: %s exists and is not a homonto-managed copy-mode subagent; not overwriting", adapter.ErrOwnership, op.Dst)
 		case copyfile.Create:
 			cs.Changes = append(cs.Changes, adapter.Change{Action: "create", Key: "subagentcopy." + name, New: op.Dst, Cause: adapter.CauseDeclare})
 		case copyfile.Update, copyfile.LocalEdit:
@@ -311,7 +311,7 @@ func (a *Adapter) Apply(cfg *config.Config, cs adapter.ChangeSet, res *secret.Re
 	}
 	for _, op := range copyOps {
 		if op.Action == copyfile.Conflict {
-			return fmt.Errorf("claude: %s exists and is not a homonto-managed copy-mode subagent; not overwriting", op.Dst)
+			return fmt.Errorf("%w: claude: %s exists and is not a homonto-managed copy-mode subagent; not overwriting", adapter.ErrOwnership, op.Dst)
 		}
 	}
 	for _, ns := range spaces {

@@ -12,6 +12,7 @@ import (
 	"github.com/Novirmor/homonto/internal/fsutil"
 	"github.com/Novirmor/homonto/internal/jsonutil"
 	"github.com/Novirmor/homonto/internal/secret"
+	"github.com/Novirmor/homonto/internal/snapshot"
 	"github.com/tailscale/hujson"
 )
 
@@ -175,4 +176,12 @@ func (e Edit) Write(root string, reverse bool) error {
 	}
 	doc.Format()
 	return fsutil.WriteAtomic(e.Path, doc.Pack())
+}
+
+func FromCheckpoint(e snapshot.SharedEntry) Edit {
+	return Edit{Target: Target{Path: e.Path, Format: e.Format, KeepFile: e.KeepFile, KeepMap: e.KeepMap}, Before: e.Before, After: e.After}
+}
+
+func (e Edit) Checkpoint() snapshot.SharedEntry {
+	return snapshot.SharedEntry{Path: e.Path, Format: e.Format, KeepFile: e.KeepFile, KeepMap: e.KeepMap, Before: e.Before, After: e.After}
 }

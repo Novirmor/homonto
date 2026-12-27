@@ -13,7 +13,7 @@ import (
 	"github.com/Novirmor/homonto/internal/adapter/mcpdoc"
 	"github.com/Novirmor/homonto/internal/adapter/registry"
 	"github.com/Novirmor/homonto/internal/config"
-	"github.com/Novirmor/homonto/internal/copyfile"
+
 	"github.com/Novirmor/homonto/internal/fsutil"
 	"github.com/Novirmor/homonto/internal/opid"
 	"github.com/Novirmor/homonto/internal/snapshot"
@@ -214,17 +214,17 @@ func recordDiskBefore(e *Projector, sets []adapter.ChangeSet, blobs *snapshot.Bl
 				}
 			case adapter.SharedEntryEffect:
 				source, ok := e.adapterFor(cs.Tool).(interface {
-					MCPCheckpoint(*config.Config, *state.State, adapter.Change) ([]mcpdoc.Edit, error)
+					SharedCheckpoint(*config.Config, *state.State, adapter.Change) ([]snapshot.SharedEntry, error)
 				})
 				if !ok {
-					return fmt.Errorf("snapshot: missing MCP checkpoint for %s", cs.Tool)
+					return fmt.Errorf("snapshot: missing shared entry checkpoint for %s", cs.Tool)
 				}
 				st, _ := stateFor(e, cs.Tool)
-				edits, err := source.MCPCheckpoint(e.Cfg, st, c)
+				edits, err := source.SharedCheckpoint(e.Cfg, st, c)
 				if err != nil {
 					return err
 				}
-				j.MCP = append(j.MCP, edits...)
+				j.Entries = append(j.Entries, edits...)
 			case adapter.CopyEffect, adapter.FileEffect:
 				if c.Action == adapter.ActionAdopt || c.Action == adapter.ActionNoop {
 					continue
@@ -518,33 +518,37 @@ func (e *Projector) UndoSnapshot(applyID string) error {
 		if !snapshot.EqualEntries(cur, p.After) {
 			return fmt.Errorf("snapshot: %s changed since the apply; refusing to undo over a user edit", p.Path)
 		}
-		// Pre-merge journals restore the entire MCP file. The current drift
-		// check only covers the server and would miss a newly added sibling.
-		legacyCopy := func(path string) bool {
-			return slices.ContainsFunc(j.Disk, func(op snapshot.DiskOp) bool {
-				return op.Kind == snapshot.MutCopy && op.Path == path
-			})
+		// Early whole-file journals may have no per-adapter steps. The
+		// before-image is the only owner record left by a complete removal.
+		owners := map[string]bool{}
+		for tool := range p.Before {
+			owners[tool] = true
 		}
-		if mcp := p.After[config.HarnessGeneric]["genfile.mcp"]; filepath.IsAbs(mcp.Desired) && legacyCopy(mcp.Desired) {
-			data, err := os.ReadFile(mcp.Desired)
-			if err != nil || copyfile.Hash(data) != mcp.Applied {
-				return fmt.Errorf("snapshot: refusing to restore an older whole-file snapshot over changes to %s", mcp.Desired)
-			}
+		for tool := range p.After {
+			owners[tool] = true
 		}
-		// Drift checks only see current destinations, not files that
-		// reappeared at a removed or relocated generic path.
-		for key, old := range p.Before[config.HarnessGeneric] {
-			// A shared MCP document may remain after the managed entry moves.
-			// Older journals still own a whole file through a MutCopy op.
-			if key == "genfile.mcp" && !legacyCopy(old.Desired) {
-				continue
+		for tool := range owners {
+			label := tool
+			if p.Path != stateFileName(e.StateDir, "") {
+				for _, target := range e.RepoTargets {
+					if p.Path == stateFileName(e.StateDir, target.Name) {
+						label += "@" + target.Name
+						break
+					}
+				}
 			}
-			if !(strings.HasPrefix(key, "genfile.") || strings.HasPrefix(key, "subagentcopy.")) ||
-				old.Desired == p.After[config.HarnessGeneric][key].Desired {
-				continue
+			if err := e.ensureSnapshotAdapter(label); err != nil {
+				return err
 			}
-			if _, err := os.Lstat(old.Desired); !errors.Is(err, os.ErrNotExist) {
-				return fmt.Errorf("snapshot: expected %s to be absent; refusing to undo over a user edit", old.Desired)
+			if legacy, ok := e.adapterFor(label).(interface {
+				CheckLegacyCopies(before, after map[string]state.Entry, copied func(string) bool) error
+			}); ok {
+				copied := func(path string) bool {
+					return slices.ContainsFunc(j.Disk, func(op snapshot.DiskOp) bool { return op.Kind == snapshot.MutCopy && op.Path == path })
+				}
+				if err := legacy.CheckLegacyCopies(p.Before[tool], p.After[tool], copied); err != nil {
+					return err
+				}
 			}
 		}
 	}
@@ -597,8 +601,8 @@ func stateAt(e *Projector, path string) *state.State {
 // on undo, disk facts and finally the state partitions.
 func restoreAll(e *Projector, j *snapshot.Journal, undo bool) error {
 	blobs := snapshot.NewBlobStore(snapshot.BlobDir(e.StateDir, j.ApplyID))
-	for _, edit := range j.MCP {
-		if err := edit.Check(e.ProjectRoot, !undo); err != nil {
+	for _, edit := range j.Entries {
+		if err := mcpdoc.FromCheckpoint(edit).Check(e.ProjectRoot, !undo); err != nil {
 			return err
 		}
 	}
@@ -627,8 +631,8 @@ func restoreAll(e *Projector, j *snapshot.Journal, undo bool) error {
 			return err
 		}
 	}
-	for _, edit := range slices.Backward(j.MCP) {
-		if err := edit.Write(e.ProjectRoot, true); err != nil {
+	for _, edit := range slices.Backward(j.Entries) {
+		if err := mcpdoc.FromCheckpoint(edit).Write(e.ProjectRoot, true); err != nil {
 			return err
 		}
 	}

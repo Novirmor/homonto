@@ -20,7 +20,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Novirmor/homonto/internal/adapter/mcpdoc"
 	"github.com/Novirmor/homonto/internal/fsutil"
 	"github.com/Novirmor/homonto/internal/state"
 )
@@ -83,9 +82,20 @@ type Partition struct {
 	Pending *map[string]map[string]state.Entry `json:"pending,omitempty"`
 }
 
+// SharedEntry holds a single owned value and its original containers, never
+// the surrounding document. Schema 1 uses the historical wire key "mcp".
+type SharedEntry struct {
+	Path     string `json:"path"`
+	Format   string `json:"format"`
+	KeepFile bool   `json:"keepFile,omitempty"`
+	KeepMap  bool   `json:"keepMap,omitempty"`
+	Before   string `json:"before,omitempty"`
+	After    string `json:"after,omitempty"`
+}
+
 // Journal is one apply's transaction record.
 type Journal struct {
-	MCP           []mcpdoc.Edit `json:"mcp,omitempty"`
+	Entries       []SharedEntry `json:"mcp,omitempty"`
 	SchemaVersion int           `json:"schemaVersion"`
 	ApplyID       string        `json:"applyId"`
 	Status        Status        `json:"status"`

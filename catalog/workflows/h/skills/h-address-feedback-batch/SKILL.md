@@ -5,6 +5,8 @@ description: Address feedback on multiple GitHub pull requests, including /h-add
 
 # h-address-feedback-batch
 
+For this invocation follow the [h coordinator contract](../h-analysis/references/coordination.md).
+
 Address feedback using the `h-address-feedback` process for each selected PR,
 with a batch-wide view of their relationships. The invocation authorizes the
 same per-PR actions as `h-address-feedback` for the selected PRs, not force-pushes,

@@ -45,7 +45,7 @@ func TestHResolveConflictsScopeAndDelivery(t *testing.T) {
 		}
 	}
 	for file, want := range map[string]string{
-		"subagents/homonto.md":                          "h-resolve-conflicts",
+		"skills/h-analysis/references/coordination.md":  "h-resolve-conflicts",
 		"skills/homonto/references/publication.md":      "conflict resolution authorizes only its verified push",
 		"skills/homonto/references/workspace-policy.md": "h conflict resolution uses this same engine-free protocol",
 		"subagents/h-review.md":                         "a complete **resolution packet** replaces the general PR-review packet",

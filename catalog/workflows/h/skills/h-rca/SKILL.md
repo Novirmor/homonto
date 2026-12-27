@@ -5,6 +5,8 @@ description: Investigate failures with independent read-only analysts. Use for /
 
 # h-rca
 
+For this invocation follow the [h coordinator contract](../h-analysis/references/coordination.md).
+
 **Success endpoint:** an evidence-checked root cause analysis in conversation,
 including an explicit unresolved result when the evidence runs out. Continue
 in the same invocation unless the user names an earlier endpoint or asks to

@@ -5,6 +5,8 @@ description: Map a large uncertain goal into linked decisions or resume one open
 
 # h-wayfinder
 
+For this invocation follow the [h coordinator contract](../h-analysis/references/coordination.md).
+
 Follow [planning artifacts](../h-spec/references/planning.md) before reading
 or writing. Work on decisions, not implementation. Use descriptive titles
 as links so the map is readable without opening every item.

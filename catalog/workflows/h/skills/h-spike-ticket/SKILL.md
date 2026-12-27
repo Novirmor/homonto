@@ -5,6 +5,8 @@ description: Research one project ticket (local Markdown, GitHub, Jira, Linear o
 
 # h-spike-ticket
 
+For this invocation follow the [h coordinator contract](../h-analysis/references/coordination.md).
+
 Research one ticket and hand back an implementation brief. Only GitHub issues
 support an optional comment. No implementation happens here; the brief feeds
 `h-resolve-ticket` (or the user).

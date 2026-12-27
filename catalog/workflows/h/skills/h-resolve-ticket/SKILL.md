@@ -5,6 +5,8 @@ description: Implement, fix or resolve a project ticket (local Markdown, GitHub,
 
 # h-resolve-ticket
 
+For this invocation follow the [h coordinator contract](../h-analysis/references/coordination.md).
+
 Invoking `/h-resolve-ticket <ticket>` authorizes research and implementation
 under the selected engine. Only PR/MR delivery authorizes the verified push
 and creation of one request per changed, authorized repository. Never skip

@@ -5,6 +5,8 @@ description: Use when the user asks to review a GitHub pull request — invoked 
 
 # h-review-pr
 
+For this invocation follow the [h coordinator contract](../h-analysis/references/coordination.md).
+
 Review one GitHub pull request with complete context and a validated draft.
 
 Invoking `/h-review-pr <pr>` is consent to fetch PR context read-only and,

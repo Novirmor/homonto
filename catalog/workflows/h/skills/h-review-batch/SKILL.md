@@ -5,6 +5,8 @@ description: Use when the user asks to review many pull requests at once — inv
 
 # h-review-batch
 
+For this invocation follow the [h coordinator contract](../h-analysis/references/coordination.md).
+
 Review a repository's open pull requests in one pass: one read-only
 `h-review` worker per PR, drafts collected, one publication decision.
 

@@ -5,6 +5,8 @@ description: Interview the user about a design and document settled terminology,
 
 # h-grill
 
+For this invocation follow the [h coordinator contract](../h-analysis/references/coordination.md).
+
 Follow [planning artifacts](../h-spec/references/planning.md) for scope,
 source handling and write authority. Use the [design interview](references/interview.md)
 even without any standalone skills or experts installed.

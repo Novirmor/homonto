@@ -50,8 +50,8 @@ func TestEntryPathPolicyConsistency(t *testing.T) {
 					"No approval, no write", "not title alone", "Reconcile a lost response",
 					"Include the confirmed prerequisites in each child's body at creation",
 				},
-				"skills/h-tickets/SKILL.md": {"including unlinked ones", "Reject self-links, cycles", "one file per ticket", "Never mark a blocked ticket ready"},
-				"subagents/homonto.md":      {"independent planning endpoints, not required phases"},
+				"skills/h-tickets/SKILL.md":                    {"including unlinked ones", "Reject self-links, cycles", "one file per ticket", "Never mark a blocked ticket ready"},
+				"skills/h-analysis/references/coordination.md": {"independent planning endpoints, not required phases"},
 			},
 		},
 		{

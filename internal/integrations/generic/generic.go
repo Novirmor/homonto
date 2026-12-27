@@ -501,10 +501,10 @@ func (a *Adapter) Describe(c *config.Config) []adapter.ManagedResource {
 		})
 	}
 	for k := range a.desiredFiles(c) {
-		add("genfile", strings.TrimPrefix(k, "genfile."), k, filePath(a.ProjectRoot, layout, k))
+		add(adapter.GeneratedFileKind, strings.TrimPrefix(k, "genfile."), k, filePath(a.ProjectRoot, layout, k))
 	}
 	if a.binding(c).Runtime {
-		add("genfile", "mcp", mcpKey, filePath(a.ProjectRoot, layout, mcpKey))
+		add(adapter.GeneratedFileKind, "mcp", mcpKey, filePath(a.ProjectRoot, layout, mcpKey))
 	}
 	for _, e := range a.Subagents {
 		if e.Mode == "copy" && !a.SkipsSubagent(e) {

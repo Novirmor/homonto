@@ -133,6 +133,11 @@ func TestExplainTombstoneAfterRemoval(t *testing.T) {
 	if !strings.Contains(out, "provider") || !strings.Contains(out, "removed") {
 		t.Errorf("tombstone not reported:\n%s", out)
 	}
+	out, err = runCmd(t, home, "", "explain", "setting", "provider", "--json", "--config", cfg)
+	var removed []explainRow
+	if err != nil || json.Unmarshal([]byte(out), &removed) != nil || len(removed) != 1 || !removed[0].Removed {
+		t.Fatalf("removed selector: %s %v", out, err)
+	}
 }
 
 // TestExplainSelectors: unknown kind fails listing valid kinds; unknown name
@@ -208,6 +213,73 @@ func TestPartitionRepoCoversEveryHarness(t *testing.T) {
 	} {
 		if got := partitionRepo(tool); got != want {
 			t.Errorf("partitionRepo(%q) = %q, want %q", tool, got, want)
+		}
+	}
+}
+
+func TestExplainEveryDisplayedSelector(t *testing.T) {
+	for _, host := range []string{"antigravity", "generic", "opencode"} {
+		t.Run(host, func(t *testing.T) {
+			root, home := t.TempDir(), t.TempDir()
+			cfg := filepath.Join(root, "homonto.toml")
+			doc := "harnesses = ['" + host + "']\n[engines.to]\nsource='builtin:to'\nscope='project'\n"
+			if host == "opencode" {
+				if err := os.MkdirAll(filepath.Join(root, "app", ".git"), 0o755); err != nil {
+					t.Fatal(err)
+				}
+				doc = "[repos]\napp='app'\n[skills.handoff]\nsource='builtin:handoff'\nscope='project'\nrepo='app'\n"
+			}
+			if err := os.WriteFile(cfg, []byte(doc), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			query := func(args ...string) []explainRow {
+				t.Helper()
+				out, err := runCmd(t, home, "", append([]string{"explain", "--json", "--config", cfg}, args...)...)
+				if err != nil {
+					t.Fatalf("%v: %v", args, err)
+				}
+				var rows []explainRow
+				if err := json.Unmarshal([]byte(out), &rows); err != nil {
+					t.Fatal(err)
+				}
+				return rows
+			}
+			found := false
+			for _, row := range query() {
+				args := []string{row.Kind, row.Name}
+				if row.Repo != "" {
+					args = append(args, "--repo", row.Repo)
+				}
+				if row.Repo == "app" || row.Key == "genfile.hooks" || row.Key == "projplugin.hooks" {
+					found = true
+				}
+				if got := query(args...); len(got) != 1 || got[0].Key != row.Key || got[0].Tool != row.Tool {
+					t.Fatalf("%v: %+v", args, got)
+				}
+			}
+			if !found {
+				t.Fatal("expected generated hooks or repo skill")
+			}
+		})
+	}
+}
+
+func TestExplainKnownKindsWithoutDeclarations(t *testing.T) {
+	home := t.TempDir()
+	cfg := filepath.Join(t.TempDir(), "homonto.toml")
+	for _, doc := range []string{"", `[settings.opencode]
+share="manual"`} {
+		if err := os.WriteFile(cfg, []byte(doc), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		for _, kind := range []string{"skill", "genfile", "projplugin"} {
+			out, err := runCmd(t, home, "", "explain", kind, "--config", cfg)
+			if err != nil || !strings.Contains(out, "nothing managed matches") {
+				t.Fatalf("%s: %s %v", kind, out, err)
+			}
+		}
+		if _, err := runCmd(t, home, "", "explain", "bogus", "--config", cfg); err == nil || !strings.Contains(err.Error(), "skill") {
+			t.Fatalf("invalid kind: %v", err)
 		}
 	}
 }

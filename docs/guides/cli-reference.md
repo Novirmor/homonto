@@ -156,7 +156,9 @@ homonto explain [kind] [name] [--repo <alias>] [--json]
 ```
 
 With no arguments, lists every managed resource. Kinds: `skill`, `command`,
-`subagent`, `subagentcopy`, `setting`, `projsetting`, `tui`, `plugin`. Shows origin (direct or package), destination, the operation
+`subagent`, `subagentcopy`, `setting`, `projsetting`, `tui`, `plugin`,
+`genfile`, `projplugin`, `mcp`, `projmcp`, `remote`. A known kind with no
+matching resources prints `nothing managed matches`. Shows origin (direct or package), destination, the operation
 that last touched it, and removal records. Never prints values.
 
 ```console

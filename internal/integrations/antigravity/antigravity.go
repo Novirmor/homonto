@@ -450,7 +450,7 @@ func (a *Adapter) Describe(c *config.Config) []adapter.ManagedResource {
 		add("setting", strings.TrimPrefix(k, "setting."), k, a.settingsFile())
 	}
 	for k := range a.desiredPlugin(c) {
-		add("projplugin", strings.TrimPrefix(k, "projplugin."), k, pluginFilePath(a.ProjectRoot, k))
+		add(adapter.ProjectPluginKind, strings.TrimPrefix(k, "projplugin."), k, pluginFilePath(a.ProjectRoot, k))
 	}
 	for kind, links := range map[string][]fileproj.Link{"skill": a.SkillFileLinks(), "command": a.CommandFileLinks(), "subagent": a.SubagentFileLinks()} {
 		for _, l := range links {

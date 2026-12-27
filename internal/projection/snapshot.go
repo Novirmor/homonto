@@ -214,7 +214,7 @@ func recordDiskBefore(e *Projector, sets []adapter.ChangeSet, blobs *snapshot.Bl
 					return err
 				}
 				j.MCP = append(j.MCP, edits...)
-			case strings.HasPrefix(c.Key, "subagentcopy."), strings.HasPrefix(c.Key, "genfile."):
+			case strings.HasPrefix(c.Key, "subagentcopy."), strings.HasPrefix(c.Key, "genfile."), strings.HasPrefix(c.Key, "projplugin."):
 				// Generic owns complete rules and hook files. A layout change
 				// touches both the vacated path and the new destination.
 				if c.Action == adapter.ActionAdopt || c.Action == adapter.ActionNoop {
@@ -225,6 +225,7 @@ func recordDiskBefore(e *Projector, sets []adapter.ChangeSet, blobs *snapshot.Bl
 						if err := recordFileBefore(j, blobs, snapshot.MutCopy, dst); err != nil {
 							return err
 						}
+						j.Disk[len(j.Disk)-1].Vacated = dst != c.New
 					}
 				}
 			case c.Key == "remote.lock" || strings.HasPrefix(c.Key, "remote."):
@@ -583,6 +584,16 @@ func restoreAll(e *Projector, j *snapshot.Journal, undo bool) error {
 	// A removed or relocated link no longer has a state entry at its old
 	// path. Check those paths too, before restoring anything.
 	for _, op := range j.Disk {
+		if rel, err := filepath.Rel(e.ProjectRoot, op.Path); err == nil && filepath.IsLocal(rel) {
+			if err := fsutil.RequireRealParents(e.ProjectRoot, filepath.Dir(op.Path)); err != nil {
+				return err
+			}
+		}
+		if undo && op.Vacated {
+			if _, err := os.Lstat(op.Path); !errors.Is(err, os.ErrNotExist) {
+				return fmt.Errorf("snapshot: expected %s to be absent; refusing to undo over a user edit", op.Path)
+			}
+		}
 		if op.Kind != snapshot.MutLink || op.Path == "" {
 			continue
 		}
@@ -667,6 +678,10 @@ func restoreLink(op snapshot.DiskOp, undo bool) error {
 	// absolute spelling; os.Symlink writes it as-is (relative to the link's
 	// own dir, exactly as the original apply did).
 	if err := removeIfPresent(op.Path); err != nil {
+		return err
+	}
+	// Deleting the last link can prune an empty command directory.
+	if err := os.MkdirAll(filepath.Dir(op.Path), 0o755); err != nil {
 		return err
 	}
 	return os.Symlink(op.Fact, op.Path)

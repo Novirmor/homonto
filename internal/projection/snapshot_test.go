@@ -924,3 +924,91 @@ func hasRealChanges(sets []adapter.ChangeSet) bool {
 	}
 	return false
 }
+
+func TestSnapshotUndoAntigravityPlugin(t *testing.T) {
+	root := t.TempDir()
+	cfg := writeClaudeConfig(t, root, `harnesses=["antigravity"]
+[engines.to]
+source="builtin:to"
+scope="project"
+`)
+	e, err := Build(t.Context(), cfg, t.TempDir(), "homonto")
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, err := e.ApplySnapshot(t.Context(), mustPlan(t, e))
+	if err != nil {
+		t.Fatal(err)
+	}
+	plugin := filepath.Join(root, ".agents/plugins/homonto")
+	files := []string{"plugin.json", "hooks.json", "mcp_config.json", "rules/AGENTS.md"}
+	for _, name := range files {
+		if _, err := os.Stat(filepath.Join(plugin, name)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := e.UndoSnapshot(id); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range files {
+		if _, err := os.Lstat(filepath.Join(plugin, name)); !os.IsNotExist(err) {
+			t.Errorf("undo left %s: %v", name, err)
+		}
+	}
+	if keys := e.State.Keys("antigravity"); len(keys) != 0 {
+		t.Errorf("undo retained %v", keys)
+	}
+}
+
+func TestSnapshotUndoAntigravityRemoval(t *testing.T) {
+	root, home := t.TempDir(), t.TempDir()
+	build := func(doc string) *Projector {
+		e, err := Build(t.Context(), writeClaudeConfig(t, root, doc), home, "homonto")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return e
+	}
+	e := build(`harnesses=["antigravity"]
+[engines.to]
+source="builtin:to"
+scope="project"
+`)
+	if err := e.Apply(t.Context(), mustPlan(t, e)); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(root, ".agents/plugins/homonto/hooks.json")
+	before, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	e = build(`harnesses=["antigravity"]`)
+	id, err := e.ApplySnapshot(t.Context(), mustPlan(t, e))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Lstat(path); !os.IsNotExist(err) {
+		t.Fatalf("plugin not removed: %v", err)
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte("mine"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.UndoSnapshot(id); err == nil {
+		t.Fatal("accepted replacement at vacated path")
+	}
+	if data, err := os.ReadFile(path); err != nil || string(data) != "mine" {
+		t.Fatal("replacement changed")
+	}
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.UndoSnapshot(id); err != nil {
+		t.Fatal(err)
+	}
+	if data, err := os.ReadFile(path); err != nil || string(data) != string(before) {
+		t.Fatal("removed plugin not restored")
+	}
+}

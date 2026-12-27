@@ -15,7 +15,11 @@ None of these hosts loads the complete generic hook protocol unaided.
 Keep dedicated adapters for OpenCode, Claude Code and Antigravity. Other
 hosts share one `generic` target and state partition. One profile per config
 selects project and user paths, CLI name and reusable JSON formats. Users
-can express a profile in TOML without shipping another adapter.
+can express a profile in TOML without shipping another adapter. Builtin,
+local and remote presets use the same flat schema. Resolve remote presets
+alongside packages through the pinned cache (ADR 0013) before planning.
+Only the consuming config can select a source or override its fields;
+presets cannot import other presets.
 
 Project all requested resources even when the host is absent. Stop planning
 on ownership conflicts. Track just the `homonto` server in shared MCP files,

@@ -1,8 +1,8 @@
 # Remote sources
 
-Agents and packages can come from a `remote:` source, which homonto
+Agents, packages and [generic presets](generic.md#sharing-presets) can come from a `remote:` source, which homonto
 fetches over the network. Remote content is untrusted, so every remote install
-is **pinned, verified, and fail-closed**: nothing reaches OpenCode until the
+is **pinned, verified, and fail-closed**: nothing reaches the harness until the
 fetched content matches its declared digest and passes every safety check.
 
 ## Declaring
@@ -12,6 +12,10 @@ fetched content matches its declared digest and passes every safety check.
 source = "remote:https://example.com/agents/reviewer.tar.gz"
 digest = "sha256:9f2c…"        # required
 scope  = "project"
+
+[settings.generic]
+source = "remote:https://example.com/presets/team.tar.gz"
+digest = "sha256:68ba…"
 
 [engines.house-workflow]
 source = "remote:git+https://github.com/acme/workflows#4b1e9c0d2f…"
@@ -28,7 +32,7 @@ scope  = "project"
 Plain `http://` is rejected. A `remote:` source without a valid
 `sha256:<64 hex>` digest fails at load. A remote **agent** archive must have
 `<name>.md` at its root; a remote **package** is a package root with its own
-`framework.toml`.
+`framework.toml`. A remote generic preset requires `preset.toml` at its root.
 
 ## Verify before mutate
 
@@ -45,8 +49,9 @@ target write:
 5. **Pin match:** Must equal `digest`.
 6. **Revocation:** The digest must not be listed in `.homonto/revoked.json`.
 
-Provenance goes into `.homonto/remote.lock.json` (locator, transport,
-digest, size).
+Subagent provenance goes into `.homonto/remote.lock.json` (locator,
+transport, digest, size). Packages and presets are read directly from the
+verified cache during planning. Their pins live in `homonto.toml`.
 
 ## Threats and controls
 

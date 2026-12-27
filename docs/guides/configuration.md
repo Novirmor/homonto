@@ -81,9 +81,9 @@ default; see [Claude Code paths](claude-code.md#what-apply-writes).
 
 | Source | Resolves from | Valid for |
 |---|---|---|
-| `builtin:<name>` | The catalog in the binary, materialized to `.homonto/catalog/` | skills, commands, subagents, engines, workflows, experts |
-| `local:<name>` | `homonto/subagents/<name>.md`, or a package root path | subagents, engines, workflows, experts |
-| `remote:<url>` | A fetched archive; requires `digest` ([remote sources](remote-sources.md)) | subagents, engines, workflows, experts |
+| `builtin:<name>` | Embedded catalog or [generic preset](generic.md#sharing-presets) | skills, commands, subagents, engines, workflows, experts, presets |
+| `local:<name>` | `homonto/subagents/<name>.md`, a package root or a preset file/directory | subagents, engines, workflows, experts, presets |
+| `remote:<url>` | A fetched archive; requires `digest` ([remote sources](remote-sources.md)) | subagents, engines, workflows, experts, presets |
 | `external:<agent-id>` | A user-owned native agent; requires `description` | experts |
 
 **Secrets** are written as `${pass:path}` or `${ENV_VAR}` and resolved only

@@ -64,6 +64,42 @@ not install plugins, change trust settings or enable a full workflow.
 Your integration must also load the coordinator rules if the host does
 not read nested `AGENTS.md` files.
 
+## Sharing presets
+
+`preset = "pi"` is shorthand for `source = "builtin:pi"`. Choose one
+selector. To share a host layout across projects, save the layout fields
+as a flat TOML file, for example `presets/team.toml`:
+
+```toml
+cli = "team"
+skills_dir = ".team/skills"
+commands_dir = ".team/prompts"
+agents_dir = ".team/agents"
+mcp_file = ".team/mcp.json"
+```
+
+In the project's `homonto.toml`:
+
+```toml
+harnesses = ["generic"]
+
+[settings.generic]
+source = "local:presets/team.toml"
+user_skills_dir = ".config/team/skills"
+```
+
+| Source | Reads |
+|---|---|
+| `builtin:kilo`, `builtin:crush`, `builtin:pi` | A TOML preset embedded in the binary |
+| `local:presets/team.toml` or `local:presets/team` | A file or a directory containing `preset.toml`, inside the config root |
+| `remote:https://example.org/team.tgz` | `preset.toml` at the verified archive root; also set `digest` as described in [remote sources](remote-sources.md) |
+
+Omitted fields use the generic defaults. Inline settings in `homonto.toml`
+override the preset. All paths refer to the consuming project or home,
+never to the preset's directory. Presets accept only layout fields; keep
+`source`, `digest`, `preset` and the `[settings.generic]` header out of the
+preset file. A missing or invalid preset stops the plan.
+
 ## Custom hosts
 
 Override any preset key or omit `preset` and describe a host directly.

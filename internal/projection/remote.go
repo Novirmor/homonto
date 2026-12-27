@@ -227,30 +227,26 @@ func (e *Projector) materializeRemotes(ctx context.Context) error {
 	return lock.Save(e.remoteLockPath())
 }
 
-// resolveRemoteFrameworks resolves every declared [engines.X]
-// source="remote:<url>" through the SAME trust pipeline as remote subagents
-// (resolver + revocation list), returning name → verified cache dir. Each cache
-// dir is a framework root (framework.toml + resources) that PackageCatalog
-// overlays exactly like a local framework. A digest mismatch, fetch failure, or
-// revoked pin returns an error the caller propagates fail-closed — no new
-// fetch/verify/digest code lives here; resolver.Resolve verifies the content
-// against the pin before returning the dir. A config with no remote frameworks
-// returns (nil, nil) with no network access, so the builtin/local path is
-// unchanged. The context bounds every fetch.
-func (e *Projector) resolveRemoteFrameworks(ctx context.Context) (map[string]string, error) {
+// resolveRemoteInputs verifies build-time sources before consuming any
+// manifest. The empty key denotes the singleton preset; package names cannot
+// be empty. Local and builtin configurations stay offline.
+func (e *Projector) resolveRemoteInputs(ctx context.Context) error {
 	declared := map[string]config.Resource{}
+	if preset := e.Cfg.GenericPresetSource(); remote.IsRemoteSource(preset.Source) {
+		declared[""] = preset
+	}
 	for name, fw := range e.Cfg.Packages {
 		if remote.IsRemoteSource(fw.Source) {
 			declared[name] = fw
 		}
 	}
 	if len(declared) == 0 {
-		return nil, nil
+		return nil
 	}
 
 	rev, err := remote.LoadRevocations(e.remoteRevokedPath())
 	if err != nil {
-		return nil, err
+		return err
 	}
 	resolver := &remote.Resolver{
 		Cache:       &remote.Cache{Root: e.RemoteCacheRoot},
@@ -309,15 +305,28 @@ func (e *Projector) resolveRemoteFrameworks(ctx context.Context) (map[string]str
 	}
 	wg.Wait()
 	for _, r := range results {
+		label := "remote generic preset"
+		if r.name != "" {
+			label = fmt.Sprintf("remote framework %q", r.name)
+		}
 		if r.parseErr != nil {
-			return nil, fmt.Errorf("remote framework %q: %w", r.name, r.parseErr)
+			return fmt.Errorf("%s: %w", label, r.parseErr)
 		}
 		if r.resolve != nil {
-			return nil, fmt.Errorf("remote framework %q: %w", r.name, r.resolve)
+			return fmt.Errorf("%s: %w", label, r.resolve)
 		}
 		out[r.name] = r.cacheDir
 	}
-	return out, nil
+	if dir, ok := out[""]; ok {
+		if err := e.Cfg.SetRemoteGenericPreset(dir); err != nil {
+			return err
+		}
+		delete(out, "")
+	}
+	if len(out) > 0 {
+		e.Cfg.SetRemoteFrameworkDirs(out)
+	}
+	return nil
 }
 
 // GCRemoteCache reclaims content-addressed cache entries that no remote lock
@@ -330,7 +339,15 @@ func (e *Projector) GCRemoteCache(dryRun bool) ([]remote.Digest, error) {
 		return nil, err
 	}
 	cache := &remote.Cache{Root: e.RemoteCacheRoot}
-	return cache.GC(lock.Digests(), dryRun)
+	refs := lock.Digests()
+	if preset := e.Cfg.GenericPresetSource(); remote.IsRemoteSource(preset.Source) {
+		pin, err := remote.ParseDigest(preset.Digest)
+		if err != nil {
+			return nil, err
+		}
+		refs = append(refs, pin)
+	}
+	return cache.GC(refs, dryRun)
 }
 
 // declaredRemoteSubagents collects the remote subagents declared for the tool,

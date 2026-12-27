@@ -154,18 +154,10 @@ func Build(ctx context.Context, configPath, home, contentDir string) (*Projector
 		WorkspaceLayout:     layout,
 		Resolver:            secret.NewResolver(),
 	}
-	// Resolve any [engines.X] source="remote:<url>" through the trust pipeline
-	// now that the cache/lock/revocation paths are known, and inject the verified
-	// cache dirs so BOTH Plan (framework expansion) and materializeCatalog (which
-	// builds via Cfg.PackageCatalog()) overlay the remote framework roots. A
-	// config with no remote frameworks resolves nothing (no network); a bad,
-	// mismatched, or revoked digest fails closed here and aborts Build.
-	dirs, err := e.resolveRemoteFrameworks(ctx)
-	if err != nil {
+	// Both package expansion and preset destinations must be known before
+	// planning. Resolve pinned inputs once, after cache and revocation setup.
+	if err := e.resolveRemoteInputs(ctx); err != nil {
 		return nil, err
-	}
-	if len(dirs) > 0 {
-		cfg.SetRemoteFrameworkDirs(dirs)
 	}
 	if err := cfg.ValidateExpertInstallation(); err != nil {
 		return nil, err

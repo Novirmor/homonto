@@ -31,32 +31,22 @@ const (
 	GenericHooksEvents  = "events"
 )
 
-func genericLayout(cli, root, user, commands, mcpFile, format string) GenericLayout {
-	return GenericLayout{
-		CLI:             cli,
-		MCPFormat:       format,
-		HooksFormat:     GenericHooksGrouped,
-		UserSkillsDir:   user + "/skills",
-		UserCommandsDir: user + "/" + commands,
-		UserAgentsDir:   user + "/agents",
-		SkillsDir:       root + "/skills",
-		CommandsDir:     root + "/" + commands,
-		AgentsDir:       root + "/agents",
-		MCPFile:         mcpFile,
-		HooksFile:       root + "/hooks.json",
-		RulesFile:       root + "/AGENTS.md",
-	}
-}
-
 var (
-	genericDefaultLayout = genericLayout("", ".agents", ".config/homonto/generic", "commands", ".agents/mcp.json", GenericMCPServers)
-	genericPresets       = map[string]GenericLayout{
-		"crush": genericLayout("crush", ".crush", ".config/crush", "commands", "crush.json", GenericMCPStdio),
-		"kilo":  genericLayout("kilo", ".kilo", ".config/kilo", "commands", ".kilo/mcp.json", GenericMCPServers),
-		"pi":    genericLayout("pi", ".pi", ".pi/agent", "prompts", ".pi/mcp.json", GenericMCPServers),
+	genericDefaultLayout = GenericLayout{
+		MCPFormat:       GenericMCPServers,
+		HooksFormat:     GenericHooksGrouped,
+		UserSkillsDir:   ".config/homonto/generic/skills",
+		UserCommandsDir: ".config/homonto/generic/commands",
+		UserAgentsDir:   ".config/homonto/generic/agents",
+		SkillsDir:       ".agents/skills",
+		CommandsDir:     ".agents/commands",
+		AgentsDir:       ".agents/agents",
+		MCPFile:         ".agents/mcp.json",
+		HooksFile:       ".agents/hooks.json",
+		RulesFile:       ".agents/AGENTS.md",
 	}
 	genericSettingsKeys = []string{
-		"preset", "cli", "mcp_format", "hooks_format",
+		"cli", "mcp_format", "hooks_format",
 		"skills_dir", "commands_dir", "agents_dir", "user_skills_dir", "user_commands_dir", "user_agents_dir",
 		"mcp_file", "hooks_file", "rules_file",
 	}
@@ -68,12 +58,18 @@ func (c *Config) GenericLayout() GenericLayout {
 	if c == nil || len(c.Settings.Generic) == 0 {
 		return layout
 	}
-	preset, _ := c.Settings.Generic["preset"].(string)
-	if selected, ok := genericPresets[strings.TrimSpace(preset)]; ok {
+	src := c.GenericPresetSource()
+	if selected, ok := genericPresets[strings.TrimPrefix(src.Source, "builtin:")]; ok {
 		layout = selected
+	} else if c.genericProfile != nil {
+		layout = *c.genericProfile
 	}
+	return layout.withOverrides(c.Settings.Generic)
+}
+
+func (layout GenericLayout) withOverrides(fields map[string]any) GenericLayout {
 	set := func(key string, dst *string) {
-		if raw, ok := c.Settings.Generic[key].(string); ok {
+		if raw, ok := fields[key].(string); ok {
 			*dst = strings.TrimSpace(raw)
 		}
 	}
@@ -96,25 +92,23 @@ func (c *Config) GenericLayout() GenericLayout {
 	return layout
 }
 
-func validateGenericSettings(c *Config) error {
-	if len(c.Settings.Generic) == 0 {
-		return nil
-	}
-	for _, key := range sortedKeys(c.Settings.Generic) {
+func validateGenericFields(fields map[string]any, inline bool) error {
+	for _, key := range sortedKeys(fields) {
+		if inline && (key == "preset" || key == "source" || key == "digest") {
+			if _, ok := fields[key].(string); !ok {
+				return fmt.Errorf("parse config: settings.generic.%s must be a string", key)
+			}
+			continue
+		}
 		if !slices.Contains(genericSettingsKeys, key) {
 			return fmt.Errorf("parse config: settings.generic.%s is unknown (accepted: %s)", key, strings.Join(genericSettingsKeys, ", "))
 		}
-		raw, ok := c.Settings.Generic[key].(string)
+		raw, ok := fields[key].(string)
 		if !ok {
 			return fmt.Errorf("parse config: settings.generic.%s must be a string", key)
 		}
 		val := strings.TrimSpace(raw)
 		switch key {
-		case "preset":
-			if _, ok := genericPresets[val]; val != "" && !ok {
-				return fmt.Errorf("parse config: settings.generic.preset %q is unknown (accepted: %s)", val, strings.Join(sortedKeys(genericPresets), ", "))
-			}
-			continue
 		case "cli":
 			if val == "" || val == "." || val == ".." || strings.ContainsAny(val, "/\\ \t\r\n\x00") {
 				return fmt.Errorf("parse config: settings.generic.cli must be an executable name on PATH")
@@ -135,13 +129,14 @@ func validateGenericSettings(c *Config) error {
 			return err
 		}
 	}
-	// Validate the resolved paths, including any inherited from the preset.
-	// Two owners of one destination cannot be reconciled independently.
-	l := c.GenericLayout()
-	if err := distinctGenericPaths(l.SkillsDir, l.CommandsDir, l.AgentsDir, l.MCPFile, l.HooksFile, l.RulesFile); err != nil {
+	return nil
+}
+
+func (layout GenericLayout) validatePaths() error {
+	if err := distinctGenericPaths(layout.SkillsDir, layout.CommandsDir, layout.AgentsDir, layout.MCPFile, layout.HooksFile, layout.RulesFile); err != nil {
 		return err
 	}
-	return distinctGenericPaths(l.UserSkillsDir, l.UserCommandsDir, l.UserAgentsDir)
+	return distinctGenericPaths(layout.UserSkillsDir, layout.UserCommandsDir, layout.UserAgentsDir)
 }
 
 func distinctGenericPaths(paths ...string) error {

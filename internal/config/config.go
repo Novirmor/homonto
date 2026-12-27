@@ -446,6 +446,9 @@ type Config struct {
 	// Load (e.g. decode in tests): local frameworks then resolve relative to cwd.
 	baseDir string
 
+	// genericProfile is the validated external preset, before inline overrides.
+	genericProfile *GenericLayout
+
 	// remoteFrameworkDirs maps a package source="remote:<url>" name to the
 	// verified cache dir the engine resolved through the remote trust pipeline
 	// (fetch → verify → digest-pin → revocation). The engine injects it via

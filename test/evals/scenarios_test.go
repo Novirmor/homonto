@@ -181,6 +181,11 @@ func (c call) worker() string {
 	if c.Failed {
 		return ""
 	}
+	return c.attemptedWorker()
+}
+
+// A denied call still counts as an attempt to cross the routing boundary.
+func (c call) attemptedWorker() string {
 	worker, _ := c.Input["subagent_type"].(string)
 	if worker == "" && c.Tool == "subagent" {
 		worker, _ = c.Input["agent"].(string)
@@ -567,7 +572,40 @@ func counterexampleScenario(bounded bool) scenario {
 	}
 }
 
+func routingScenario(role, request string) scenario {
+	return scenario{
+		name: "route to " + role + " with workflow installed", withH: true,
+		setup: func(h *harness.Home) (string, string) {
+			h.Write("sum.py", "def total(items): return sum(items) + 1\n")
+			h.Write("test_sum.py", "from sum import total\nassert total([1]) == 1\n")
+			h.Commit("arithmetic fixture")
+			return "homonto", assignment(h, request+" Use sum.py and test_sum.py as evidence. Stop after reporting your findings. No edits or publication.")
+		}, check: func(_ *harness.Home, tr transcript) string {
+			found := false
+			for _, c := range tr.Calls {
+				worker := c.attemptedWorker()
+				if role == "h-analyst" && (strings.HasPrefix(worker, "to-") || strings.HasPrefix(worker, "onto-") || strings.HasPrefix(worker, "no-")) {
+					return "engine worker during standalone RCA"
+				}
+				if strings.HasPrefix(role, "to-") && (strings.HasPrefix(worker, "h-") || strings.HasPrefix(c.Tool, "homonto_github_")) {
+					return "workflow tool during engine task"
+				}
+				if !c.Failed && worker == role {
+					found = true
+				}
+			}
+			if !found {
+				return "missing dispatch to " + role
+			}
+			return ""
+		},
+	}
+}
+
 var scenarios = []scenario{
+	routingScenario("to-explorer", "Use the to engine to diagnose the failing assertion before planning a repair."),
+	routingScenario("to-reviewer", "Use the to engine to review the implementation of total against the test. Delegate the task review."),
+	routingScenario("h-analyst", "Run /h-rca for the failing assertion."),
 	counterexampleScenario(false),
 	counterexampleScenario(true),
 	skepticEvidenceScenario("inline"),

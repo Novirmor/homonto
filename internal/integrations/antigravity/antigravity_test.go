@@ -234,7 +234,8 @@ func TestAntigravityDeduplicatesCommandsShadowedBySkills(t *testing.T) {
 	if _, err := os.Lstat(filepath.Join(proj, ".agents", "skills", "onto")); err != nil {
 		t.Fatalf("expected .agents/skills/onto to exist: %v", err)
 	}
-	if _, err := os.Lstat(filepath.Join(proj, ".agents", "plugins", "homonto", "skills", "onto-bypass", "SKILL.md")); err != nil {
+	cmdLink := filepath.Join(proj, ".agents", "plugins", "homonto", "skills", "onto-bypass", "SKILL.md")
+	if _, err := os.Lstat(cmdLink); err != nil {
 		t.Fatalf("expected onto-bypass command skill to exist: %v", err)
 	}
 	if _, err := os.Lstat(filepath.Dir(oldCmdLink)); !os.IsNotExist(err) {
@@ -250,6 +251,30 @@ func TestAntigravityDeduplicatesCommandsShadowedBySkills(t *testing.T) {
 		if r.Key == "command.onto" {
 			t.Fatalf("expected command.onto to be omitted from Describe: %+v", r)
 		}
+	}
+
+	ctx := ProjectionContext{adapter.ProjectionContext{
+		Cfg: cfg, Home: a.Home, ContentDir: content, ProjectRoot: proj,
+		CatalogRoot: content, CommandCatalogRoot: cmdCat,
+	}}
+	got := strings.Join(ctx.ResourceDiagnostics(), "\n")
+	want := "ok: skill \"onto\" linked (antigravity)\nok: command \"onto-bypass\" linked (antigravity)"
+	if got != want {
+		t.Fatalf("doctor should check only projected resources, got:\n%s", got)
+	}
+	if err := os.Remove(cmdLink); err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(ctx.ResourceDiagnostics(), "\n"); !strings.Contains(got, `warn: command "onto-bypass" content present, not linked for antigravity`) {
+		t.Fatalf("doctor did not report the missing command link:\n%s", got)
+	}
+
+	// A skill in a different repo does not replace the command here.
+	skill := cfg.Skills["onto"]
+	skill.Repo = "other"
+	cfg.Skills["onto"] = skill
+	if got := strings.Join(ctx.ResourceDiagnostics(), "\n"); !strings.Contains(got, `warn: command "onto" content present, not linked for antigravity`) {
+		t.Fatalf("doctor hid a command belonging to a different repo:\n%s", got)
 	}
 }
 

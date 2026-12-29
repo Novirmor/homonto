@@ -132,25 +132,29 @@ func (a *Adapter) pluginHash(st *state.State, key, want string) (string, error) 
 	return got, nil
 }
 
-// expand loads declared resources and omits commands shadowed by a skill of
-// the same name: Antigravity exposes every skill in the same namespace as
-// plugin command skills, so projecting both creates duplicate entries.
 func (a *Adapter) expand(c *config.Config) error {
 	if err := a.Expand(c); err != nil {
 		return err
 	}
-	skills := make(map[string]bool, len(a.Skills))
-	for _, s := range a.Skills {
-		skills[s.Name] = true
+	a.Commands = projectedCommands(a.Skills, a.Commands)
+	return nil
+}
+
+// Antigravity exposes skills and plugin commands in the same namespace.
+// Filter commands in place for both projection and doctor. Unlike an
+// adapter's plan, doctor can see resources from several repositories.
+func projectedCommands(skills, commands []config.NamedResource) []config.NamedResource {
+	skillRepo := make(map[string]string, len(skills))
+	for _, s := range skills {
+		skillRepo[s.Name] = s.Repo
 	}
-	kept := a.Commands[:0]
-	for _, cmd := range a.Commands {
-		if !skills[cmd.Name] {
+	kept := commands[:0]
+	for _, cmd := range commands {
+		if repo, ok := skillRepo[cmd.Name]; !ok || repo != cmd.Repo {
 			kept = append(kept, cmd)
 		}
 	}
-	a.Commands = kept
-	return nil
+	return kept
 }
 
 // Plan diffs the desired Antigravity files against disk and state.

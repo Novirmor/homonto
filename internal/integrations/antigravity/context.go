@@ -68,7 +68,7 @@ func (e ProjectionContext) ConfigDiagnostics() []string {
 
 // ResourceDiagnostics checks the configured resources against native links.
 func (e ProjectionContext) ResourceDiagnostics() []string {
-	return baseadapter.ResourceDiagnostics(e.ProjectionContext, Tool)
+	return baseadapter.ResourceDiagnostics(e.ProjectionContext, Tool, projectedCommands)
 }
 
 // Warnings names what Antigravity does differently or plugins declared without effect.

@@ -14,10 +14,13 @@ import (
 	"github.com/Novirmor/homonto/internal/resourcepath"
 )
 
-// ResourceDiagnostics checks a harness's configured skills, commands and
-// subagents against their materialized content and native links. Every
-// harness shares the walk; only the link directories differ (resourcepath).
-func ResourceDiagnostics(e adapter.ProjectionContext, tool string) []string {
+// ResourceDiagnostics checks the materialized content and native links of
+// a harness's resources. A harness that projects only a subset of the
+// expanded commands can supply the same filter it uses when planning.
+func ResourceDiagnostics(
+	e adapter.ProjectionContext, tool string,
+	filterCommands func(skills, commands []config.NamedResource) []config.NamedResource,
+) []string {
 	var out []string
 	skills, err := e.Cfg.ExpandedSkillEntriesForTool(tool)
 	if err != nil {
@@ -29,6 +32,9 @@ func ResourceDiagnostics(e adapter.ProjectionContext, tool string) []string {
 	if err != nil {
 		out = append(out, fmt.Sprintf("warn: cannot expand %s commands: %v", tool, err))
 	} else {
+		if filterCommands != nil {
+			commands = filterCommands(skills, commands)
+		}
 		out = append(out, doctorCommands(e, tool, commands)...)
 	}
 	subagents, err := e.Cfg.ExpandedSubagentEntriesForTool(tool)

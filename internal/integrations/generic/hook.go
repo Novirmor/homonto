@@ -286,7 +286,7 @@ func RunHook(in io.Reader, out io.Writer, configPath string, deps HookDeps) erro
 
 	message := reply.Context
 	if contextEvent {
-		message = hostruntime.SessionContext(evName, HarnessNotice, snap, configPath, reply, ContextLimit)
+		message = hostruntime.SessionContext(evName, HarnessNotice, "", snap, configPath, reply, ContextLimit)
 	} else if evName == "Stop" {
 		message = strings.Join(reply.Notice, "\n")
 	}

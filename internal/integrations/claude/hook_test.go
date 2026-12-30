@@ -143,6 +143,37 @@ func TestClaudeHookEnforcesTheRunningAgentsPolicy(t *testing.T) {
 	}
 }
 
+func TestClaudeUnnamedMainThreadUsesInstalledPolicy(t *testing.T) {
+	dir := t.TempDir()
+	writePolicyAgent(t, dir, "lead", agentfm.ClaudePolicy{Bash: []agentfm.PolicyRule{
+		{Pattern: "homonto *", Action: "allow"}, {Pattern: "homonto worktree remove*", Action: "ask"},
+	}})
+	deps := HookDeps{
+		AgentDirs: []string{dir}, Coordinator: "lead",
+		Relay: func(_, _ string, ev hostruntime.HookEvent) (hostruntime.HookReply, error) {
+			return hostruntime.HookReply{}, nil
+		},
+	}
+	for _, tc := range []struct{ id, name, command, want string }{
+		{"", "", "homonto workflow snapshot --json", "allow"},
+		{"", "", "homonto worktree remove w", "ask"},
+		{"worker", "", "homonto workflow snapshot --json", ""},
+		{"", "another", "homonto workflow snapshot --json", ""},
+	} {
+		var out bytes.Buffer
+		in := hookInput(map[string]any{
+			"hook_event_name": "PreToolUse", "agent_id": tc.id, "agent_type": tc.name,
+			"tool_name": "Bash", "tool_input": map[string]string{"command": tc.command},
+		})
+		if err := RunHook(in, &out, testConfig, deps); err != nil {
+			t.Fatal(err)
+		}
+		if tc.want == "" && out.Len() != 0 || tc.want != "" && !strings.Contains(out.String(), `"permissionDecision":"`+tc.want+`"`) {
+			t.Errorf("%+v: %s", tc, out.String())
+		}
+	}
+}
+
 func TestClaudeHookPointsCoordinatorToWorkspaceScratch(t *testing.T) {
 	root, external := t.TempDir(), t.TempDir()
 	configPath := filepath.Join(root, "homonto.toml")
@@ -335,7 +366,8 @@ func TestHookRefreshesPromptContextAndShowsIdleNotices(t *testing.T) {
 	var reply hostruntime.HookReply
 	var seen []hostruntime.HookEvent
 	deps := HookDeps{
-		Snapshot: func(string) (string, error) { return snap, nil },
+		Coordinator: "homonto",
+		Snapshot:    func(string) (string, error) { return snap, nil },
 		Relay: func(_, _ string, ev hostruntime.HookEvent) (hostruntime.HookReply, error) {
 			seen = append(seen, ev)
 			return reply, nil
@@ -353,8 +385,12 @@ func TestHookRefreshesPromptContextAndShowsIdleNotices(t *testing.T) {
 	}
 	reply = hostruntime.HookReply{Refresh: true, Drafts: []string{`{"drafts":[{"draftID":"d","items":[]}]}`}}
 	out := run(map[string]any{"hook_event_name": "UserPromptSubmit"})
-	if !strings.Contains(out, "Health findings (1)") || !strings.Contains(out, `\"draftID\":\"d\"`) || strings.Contains(out, "Homonto on Claude Code") {
+	if !strings.Contains(out, "Health findings (1)") || !strings.Contains(out, `\"draftID\":\"d\"`) || strings.Contains(out, "Homonto on Claude Code") ||
+		!strings.Contains(out, "call `AskUserQuestion`") || !strings.Contains(out, "single clarification") {
 		t.Fatalf("refreshed prompt context: %s", out)
+	}
+	if out := run(map[string]any{"hook_event_name": "UserPromptSubmit", "agent_id": "worker"}); out != "" {
+		t.Fatalf("worker received coordinator prompt: %s", out)
 	}
 	reply = hostruntime.HookReply{Notice: []string{"to: fix is active at do"}}
 	if out := run(map[string]any{"hook_event_name": "Stop"}); !strings.Contains(out, `"systemMessage":"homonto: to: fix is active at do"`) || string(seen[len(seen)-1].Snapshot) != snap {

@@ -284,16 +284,23 @@ func WorkflowContextDigest(snapshot *WorkflowSnapshot, configPath string, limit 
 	return hex.EncodeToString(sum[:12])
 }
 
+// QuestionRule applies to the coordinator's native dialog on both hosts.
+const QuestionRule = "Use it even for a single clarification, yes/no, free-text input, workflow, scope, branch or worktree choice, or publication approval. " +
+	"Offer concrete options in the user's language. Never ask in chat or the shell. Do not re-ask settled decisions. " +
+	"If the dialog is unavailable, denied or dismissed, report the pending decision and stop dependent work. Never infer consent."
+
 // SessionContext is what one main-thread hook event injects, within limit
-// bytes: on a refresh, the harness notice (session start only), the policy,
+// bytes: on a refresh, the harness notice or shorter reminder, the policy,
 // the snapshot and the draft state; otherwise only a pending handback notice.
-func SessionContext(event, notice string, snapshot *WorkflowSnapshot, configPath string, reply HookReply, limit int) string {
+func SessionContext(event, notice, reminder string, snapshot *WorkflowSnapshot, configPath string, reply HookReply, limit int) string {
 	if !reply.Refresh && event != "SessionStart" {
 		return reply.Context
 	}
 	var head, drafts []string
 	if event == "SessionStart" {
 		head = append(head, notice)
+	} else if reminder != "" {
+		head = append(head, reminder)
 	}
 	for _, d := range reply.Drafts {
 		if d != "" && d != `{"drafts":[]}` {

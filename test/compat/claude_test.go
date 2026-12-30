@@ -57,6 +57,9 @@ func TestClaudeCodeLoadsTheProjectionAndRuntime(t *testing.T) {
 	if !strings.Contains(string(body), change) {
 		t.Errorf("the hooks' workflow context did not reach the model: no %q in the request", change)
 	}
+	if !strings.Contains(string(body), "call `AskUserQuestion`") || !strings.Contains(string(body), "single clarification") {
+		t.Error("the native question reminder did not reach Claude Code's coordinator")
+	}
 	if result := h.model.toolResult(); !strings.Contains(result, change) {
 		t.Errorf("homonto_status did not run in the MCP server: tool result %q\n%s", result, fmt.Sprint(out))
 	}

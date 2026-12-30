@@ -128,7 +128,9 @@ func coordinatorRules(b Binding) string {
 	return strings.TrimSpace(`# Homonto on Antigravity
 
 You are the `+coord+` coordinator. Follow the homonto workflow rules:
-- Use `+"`ask_question`"+` for all user decisions and publication approvals.
+- `+questionRule+`
+- Ask before starting work that depends on the answer, including when a worker returns a question.
+- For a draft, send the returned `+"`question`"+` object unchanged to one `+"`ask_question`"+` call.
 - Read the installed coordinator instructions and expert inventory in `+"`.agents/plugins/homonto/agents/"+coord+".md`"+`.
 - Use `+"`invoke_subagent`"+` with the installed worker type. Never redefine a worker.
 - Only the coordinator may call `+"`homonto_*`"+` MCP tools, commit, or publish.

@@ -82,7 +82,7 @@ func TestAntigravityRelaysStatus(t *testing.T) {
 	}
 	hook := exec.CommandContext(t.Context(), "sh", "-c", hooks["homonto-policy"].PreToolUse[0].Hooks[0].Command)
 	hook.Dir, hook.Env = h.Repo, h.Env
-	hook.Stdin = strings.NewReader(`{"conversationId":"c","rootConversationId":"c","hookEventName":"PreToolUse","toolCall":{"id":"tc","name":"call_mcp_tool","args":{"ServerName":"homonto","ToolName":"homonto_status","Arguments":{}}}}`)
+	hook.Stdin = strings.NewReader(`{"conversationId":"c","rootConversationId":"c","hookEventName":"PreToolUse","toolCall":{"id":"tc","name":"call_mcp_tool","args":{"ServerName":"homonto_homonto","ToolName":"homonto_status","Arguments":{}}}}`)
 	reply, err := hook.CombinedOutput()
 	if err != nil {
 		t.Fatalf("hook: %v: %s", err, reply)
@@ -91,7 +91,7 @@ func TestAntigravityRelaysStatus(t *testing.T) {
 		Decision  string
 		Overwrite struct{ Arguments map[string]any }
 	}
-	if err := json.Unmarshal(reply, &decision); err != nil || decision.Decision != "allow" {
+	if err := json.Unmarshal(reply, &decision); err != nil || decision.Decision != "auto_approve" {
 		t.Fatalf("hook: %v: %s", err, reply)
 	}
 	if got := send(2, "tools/call", map[string]any{"name": "homonto_status", "arguments": decision.Overwrite.Arguments}); !strings.Contains(got, change) {

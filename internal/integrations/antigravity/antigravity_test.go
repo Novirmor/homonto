@@ -80,6 +80,11 @@ func TestAdapterPlanApplyIdempotentAndPrunesPlugin(t *testing.T) {
 	if !strings.Contains(string(hooksData), "--harness antigravity") {
 		t.Fatalf("hooks.json missing --harness antigravity:\n%s", hooksData)
 	}
+	rules, err := os.ReadFile(filepath.Join(proj, ".agents/plugins/homonto/rules/AGENTS.md"))
+	if err != nil || !strings.Contains(string(rules), "call `ask_question`") ||
+		!strings.Contains(string(rules), "single clarification") || !strings.Contains(string(rules), "`question` object unchanged") {
+		t.Fatalf("missing coordinator dialog instructions: %v\n%s", err, rules)
+	}
 
 	// Second Plan must have no non-noop changes.
 	cs2, err := a.Plan(cfg, st)

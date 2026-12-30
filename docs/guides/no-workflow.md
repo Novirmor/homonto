@@ -1,9 +1,9 @@
 # The `no` engine: implement and review in one session
 
 Use `no` when you want a change implemented and independently reviewed, and
-the commit is the only record you need. It has no phases, no binary and no
-task folder. To resume work in a later session, use [`to`](to-workflow.md)
-instead. [Compare the engines](workflows.md)
+the commit is the only record you need. It has no saved phases or task folder.
+The optional `no` binary routes the session loop. To resume work in a later
+session, use [`to`](to-workflow.md) instead. [Compare the engines](workflows.md)
 
 ## Install
 
@@ -30,6 +30,9 @@ This installs the `/no` command and four agents. `no-explorer` inherits the
 implementer's model and `no-skeptic` inherits the reviewer's unless you set
 them. `no` doesn't install the `homonto` coordinator; `/no` runs in the agent
 you're using, called the *parent* below.
+
+Install the [`no` binary](installation.md#choose-what-to-install) on PATH
+to have the parent use `no next` for the shared stages.
 
 ## Your first request
 
@@ -64,6 +67,24 @@ the commit.
 
 [How engines run a task](engine-rules.md) covers the rules shared with `to`
 and `onto`.
+
+### Session loop
+
+`no next` takes the parent's report and returns a next step. It does not run
+tests, judge a review, or save state. For example:
+
+```sh
+no next --json
+# {"stage":"plan"}
+no next --json --stage implement --substage review --result repair
+# {"stage":"implement","substage":"change"}
+no next --json --stage verify --result pass
+# {"stage":"finish"}
+```
+
+An accepted review uses `--result pass`; add `--more-tasks` when another
+implementation outcome remains. Use `--result blocked` to report a blocker
+at the current step. Only a passing `finish` report returns `{"outcome":"done"}`.
 
 ### Review the whole change
 

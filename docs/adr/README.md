@@ -171,3 +171,4 @@ numbering: [`../agents/adr.md`](../agents/adr.md).
 | [0146](0146-describe-snapshot-effects.md) | Describe snapshot effects at the adapter boundary | Accepted |
 | [0147](0147-classify-adapter-plan-errors.md) | Classify adapter plan errors | Accepted |
 | [0148](0148-key-retry-state-by-harness.md) | Key retry records by harness identity | Accepted |
+| [0150](0150-share-engine-stage-names.md) | Share engine stage names | Accepted |

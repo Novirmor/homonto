@@ -92,7 +92,7 @@ func changeNotice(c SnapshotChange, findings []SnapshotFinding) Notice {
 	if archiveOnly {
 		msg = fmt.Sprintf("to: %s archived; delivery unknown", c.Name)
 	} else {
-		msg = fmt.Sprintf("%s: %s is %s at %s; %d/%d tasks; pending: %s", c.Workflow, c.Name, c.Status, c.Phase,
+		msg = fmt.Sprintf("%s: %s is %s at %s; %d/%d tasks; pending: %s", c.Workflow, c.Name, c.Status, c.Label(c.Phase),
 			c.TasksCompleted, c.TasksTotal, strings.Join(c.Pending, ", "))
 	}
 	unhealthy := c.VerifyResult == "fail" || slices.ContainsFunc(findings, func(f SnapshotFinding) bool {

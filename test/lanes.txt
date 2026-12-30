@@ -4,6 +4,7 @@
 # whose checks pin phrases; each is deleted once an eval covers its rule.
 # `go run ./test/lanes check` fails when a test file is missing or listed twice.
 
+engine     cmd/no/main_test.go
 unit       internal/adapter/baseadapter/base_test.go
 unit       internal/adapter/baseadapter/keys_test.go
 projection internal/adapter/conformance/conformance_test.go

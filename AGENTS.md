@@ -69,5 +69,5 @@ Never claim a command passed without having run it.
   `.homonto/`, and no projected `.claude/` or `.opencode/` content. Do not
   create them; `.claude/` and `.opencode/` hold each developer's own setup and
   are gitignored.
-- Three binaries ship from here: `homonto` (root), `onto` (`cmd/onto`), and
-  `to` (`cmd/to`). A change to shared internals affects all three.
+- Four binaries ship from here: `homonto` (root), `onto` (`cmd/onto`),
+  `to` (`cmd/to`), and `no` (`cmd/no`).

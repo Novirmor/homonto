@@ -8,7 +8,8 @@ contains `homonto.toml`, [join the existing project](#join-an-existing-project).
 
 | What you'll use | Binaries to put on `PATH` |
 |---|---|
-| Standalone commands, `/no`, planning or PR review with `h` | `homonto` |
+| Standalone commands, planning or PR review with `h` | `homonto` |
+| `/no` for a session-only task | `homonto`, optionally `no` for the step-by-step loop |
 | `/to` for resumable tasks | [`homonto`, `to`](#homonto-and-to) |
 | `/onto` for changes others can audit | `homonto`, `onto` |
 | Both `to` and `onto`, or [the tutorial that uses them](compare-engines.md) | `homonto`, `to`, `onto` |
@@ -211,7 +212,8 @@ bash "$installer"
 It asks:
 
 1. **Which release:** Latest by default.
-2. **Which engine binaries**: `onto`, `to`, both (default), or none.
+2. **Which engine binaries**: `onto`, `to`, both (default), `no`, `all` (all
+   three engines), or none. Select `no` or `all` for releases that include `no`.
 3. **Where to install**: `~/.local/bin` by default.
 
 It downloads the archives, verifies each against the release `SHA256SUMS`
@@ -317,6 +319,8 @@ $env:Path = "$dest;$env:Path"
 
 Both snippets set `PATH` for the current session. Add the same directory to
 your user `PATH` for future sessions, then [verify](#verify).
+For a release that includes `no`, add `no` to the list of binaries to download,
+or use the installer or Go command below.
 
 ## go install
 
@@ -329,6 +333,10 @@ go install github.com/Novirmor/homonto@latest            # homonto
 go install github.com/Novirmor/homonto/cmd/onto@latest   # onto
 go install github.com/Novirmor/homonto/cmd/to@latest     # to
 ```
+
+For a version that includes the `no` binary, install the same tag with
+`go install github.com/Novirmor/homonto/cmd/no@<tag>` and check `no version`.
+From a checkout, use `task install` or `go install ./cmd/no`.
 
 Releases up to v0.36.0 declare the old module path, so `go install` them as
 `github.com/noviopenworks/homonto@<tag>`

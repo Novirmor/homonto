@@ -58,7 +58,7 @@ go test ./... -count=1
 step "go test -race ./..."
 go test -race ./... -count=1 -timeout=20m
 
-step "version stamp smoke (homonto + onto + to)"
+step "version stamp smoke (homonto + onto + to + no)"
 go build -ldflags "-X github.com/Novirmor/homonto/internal/cli.Version=gate-smoke" -o "$work/homonto" .
 "$work/homonto" version 2>&1 | grep -q "gate-smoke" || {
   echo "homonto version not stamped"; exit 1
@@ -70,6 +70,10 @@ go build -ldflags "-X github.com/Novirmor/homonto/internal/engines/onto/cli.Vers
 go build -ldflags "-X github.com/Novirmor/homonto/internal/engines/to/cli.Version=gate-smoke" -o "$work/to" ./cmd/to
 "$work/to" version 2>&1 | grep -q "gate-smoke" || {
   echo "to version not stamped"; exit 1
+}
+go build -ldflags "-X main.Version=gate-smoke" -o "$work/no" ./cmd/no
+"$work/no" version 2>&1 | grep -q "gate-smoke" || {
+  echo "no version not stamped"; exit 1
 }
 
 step "cli smoke (plan on a current-format config)"
@@ -94,12 +98,12 @@ step "installer mocked-network tests"
 step "govulncheck ./..."
 bash scripts/vuln.sh
 
-step "govulncheck on the three stamped binaries"
-for bin in homonto onto to; do
+step "govulncheck on the four stamped binaries"
+for bin in homonto onto to no; do
   bash scripts/vuln.sh -mode=binary "$work/$bin"
 done
 
-step "triple-binary Docker E2E suites (including release-packaging smoke)"
+step "Docker E2E suites (including release-packaging smoke)"
 ./scripts/docker-test.sh
 
 printf '\n============================================================\nALL GATE CHECKS PASSED\n============================================================\n'

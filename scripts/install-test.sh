@@ -349,6 +349,28 @@ t14_both_binaries() {
   fi
 }
 
+t41_no_binary() {
+  local s="$1"
+  make_release v9.9.9 linux amd64 "$s/only/assets" homonto no
+  run_install "$s/only" $'\nno\n'"$s/only/bin"
+  expect_exit "t41: no installs" 0
+  expect_stderr "t41: downloads no" "downloading no_v9.9.9_linux_amd64.tar.gz"
+  if [ -x "$s/only/bin/no" ] && [ ! -e "$s/only/bin/to" ] && [ ! -e "$s/only/bin/onto" ]; then
+    ok "t41: no installed without onto or to"
+  else
+    bad "t41: no installed without onto or to"
+  fi
+
+  make_release v9.9.9 linux amd64 "$s/all/assets" homonto onto to no
+  run_install "$s/all" $'\nall\n'"$s/all/bin"
+  expect_exit "t41: all installs" 0
+  if [ -x "$s/all/bin/no" ] && [ -x "$s/all/bin/to" ] && [ -x "$s/all/bin/onto" ]; then
+    ok "t41: all engines installed"
+  else
+    bad "t41: all engines installed"
+  fi
+}
+
 t15_init_confirmed() {
   local s="$1"
   make_release v9.9.9 linux amd64 "$s/assets" homonto
@@ -984,6 +1006,7 @@ t37_invalid_detected_model_recovers "$TMP/t37"
 t38_eof_validation_retries "$TMP/t38"
 t39_standalone_h_without_lifecycle_binaries "$TMP/t39"
 t40_no_and_harnesses "$TMP/t40"
+t41_no_binary "$TMP/t41"
 
 printf '\n'
 for line in "${SUMMARY[@]}"; do printf '%s\n' "$line"; done

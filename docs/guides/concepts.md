@@ -131,7 +131,8 @@ harnesses = ["opencode", "claude"]
 
 `to` and `onto` each come with a binary of the same name. The binary tracks
 which phase a change is in and refuses to skip a required step. Agents never
-edit that state by hand. `no`, `h` and the experts have no binary.
+edit that state by hand. The optional `no` binary routes session steps without
+recording workflow state. `h` and the experts need no separate binary.
 
 Both engines store their records in the repository, under `docs/` unless you
 change [`[workflow] root`](configuration.md#workflow-records--workflow):

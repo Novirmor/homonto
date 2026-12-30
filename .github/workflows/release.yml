@@ -42,7 +42,7 @@ jobs:
       - name: gate
         run: ./scripts/gate.sh
 
-      # Build, package, and checksum all three binaries (homonto + onto + to)
+      # Build, package, and checksum homonto, onto, to, and no.
       # for every target. The packaging logic lives in scripts/build-release.sh
       # so it is testable off CI and shared by the local and release code paths.
       - name: build release artifacts

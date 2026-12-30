@@ -18,6 +18,7 @@ import (
 	"github.com/Novirmor/homonto/internal/engines/to/state"
 	"github.com/Novirmor/homonto/internal/fsutil"
 	"github.com/Novirmor/homonto/internal/integrationrecord"
+	"github.com/Novirmor/homonto/internal/workflowstage"
 	"github.com/Novirmor/homonto/internal/workspace"
 )
 
@@ -32,13 +33,14 @@ type Snapshot struct {
 
 // Change identifies a workflow generation, including its terminal disposition.
 type Change struct {
-	Identity       string   `json:"identity"`
-	Status         string   `json:"status"`
-	Path           string   `json:"path"`
-	Workflow       string   `json:"workflow"`
-	Name           string   `json:"name"`
-	Phase          string   `json:"phase"`
-	DerivedPhase   string   `json:"derivedPhase,omitempty"`
+	Identity     string `json:"identity"`
+	Status       string `json:"status"`
+	Path         string `json:"path"`
+	Workflow     string `json:"workflow"`
+	Name         string `json:"name"`
+	Phase        string `json:"phase"`
+	DerivedPhase string `json:"derivedPhase,omitempty"`
+	workflowstage.Step
 	TasksCompleted int      `json:"tasksCompleted"`
 	TasksTotal     int      `json:"tasksTotal"`
 	VerifyResult   string   `json:"verifyResult,omitempty"`
@@ -205,6 +207,7 @@ func readOnto(dir string, archived bool, out *Snapshot, bounded bool) {
 		out.Changes = append(out.Changes, Change{
 			Identity: changeIdentity(changeDir, state.ID, state.Change, state.Created), Status: status, Path: recordPath(out, changeDir),
 			Workflow: "onto", Name: state.Change, Phase: state.Phase, DerivedPhase: derived,
+			Step:           ontoStep(state.Phase, status),
 			TasksCompleted: completed, TasksTotal: total, VerifyResult: state.Verify.Result,
 			Integration: state.Integration, Pending: pending,
 		})
@@ -319,6 +322,7 @@ func readTo(dir string, archived bool, out *Snapshot, opts toReadOptions) {
 		c := Change{
 			Identity: changeIdentity(changeDir, state.ID, state.Change, state.Created), Status: status, Path: recordPath(out, changeDir),
 			Workflow: "to", Name: state.Change, Phase: state.Phase,
+			Step:           toStep(state, status, completed, total),
 			TasksCompleted: completed, TasksTotal: total, Pending: pending,
 		}
 		if state.Phase == tostate.PhaseDone && state.Verified {
@@ -327,6 +331,44 @@ func readTo(dir string, archived bool, out *Snapshot, opts toReadOptions) {
 		}
 		out.Changes = append(out.Changes, c)
 	}
+}
+
+func ontoStep(phase, status string) workflowstage.Step {
+	switch status {
+	case "integration-pending":
+		return workflowstage.Step{Stage: workflowstage.Finish, Substage: "integrate"}
+	case "interrupted":
+		return workflowstage.Step{Stage: workflowstage.Finish, Substage: "archive"}
+	case "active":
+		switch phase {
+		case "open", "design":
+			return workflowstage.Step{Stage: workflowstage.Plan, Substage: phase}
+		case "build":
+			return workflowstage.Step{Stage: workflowstage.Implement, Substage: phase}
+		case "verify":
+			return workflowstage.Step{Stage: workflowstage.Verify}
+		case "close":
+			return workflowstage.Step{Stage: workflowstage.Finish, Substage: phase}
+		}
+	}
+	return workflowstage.Step{}
+}
+
+func toStep(state tostate.State, status string, completed, total int) workflowstage.Step {
+	switch {
+	case status == "completed":
+		return workflowstage.Step{Stage: workflowstage.Finish, Substage: "reconcile"}
+	case status == "interrupted" && state.Phase == tostate.PhaseDone && state.Verified:
+		return workflowstage.Step{Stage: workflowstage.Finish, Substage: "archive"}
+	case status == "active" && state.Phase == tostate.PhasePlan:
+		return workflowstage.Step{Stage: workflowstage.Plan}
+	case status == "active" && state.Phase == tostate.PhaseDo:
+		if total > 0 && completed == total {
+			return workflowstage.Step{Stage: workflowstage.Verify}
+		}
+		return workflowstage.Step{Stage: workflowstage.Implement}
+	}
+	return workflowstage.Step{}
 }
 
 func recordPath(out *Snapshot, dir string) string {

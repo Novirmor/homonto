@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/Novirmor/homonto/internal/agentfm"
+	"github.com/Novirmor/homonto/internal/config"
 	"github.com/Novirmor/homonto/internal/hostruntime"
 )
 
@@ -155,8 +156,13 @@ func RunHook(in io.Reader, out io.Writer, configPath string, deps HookDeps) erro
 			if p.WebFetch && hasAgentFile(deps.AgentDirs, agentfm.ClaudeWebFetchAgent) {
 				p.WebFetch = false
 			}
-			policy = p.Evaluate(input.ToolName, args, input.Cwd, projectDir(configPath))
+			root := projectDir(configPath)
+			policy = p.Evaluate(input.ToolName, args, input.Cwd, root)
 			if policy.Action == "deny" {
+				if policy.Reason == agentfm.ClaudeExternalScopeDenial && input.AgentID == "" &&
+					(deps.Coordinator == "" || input.AgentType == deps.Coordinator) {
+					policy.Reason += workspaceScratchHint(configPath, root, input, p)
+				}
 				return writeHook(out, input.Event, "", policy.Reason)
 			}
 		}
@@ -210,6 +216,22 @@ func RunHook(in io.Reader, out io.Writer, configPath string, deps HookDeps) erro
 			message = deps.Suggest(agent, reply.Suggest)
 		}
 		return writeOutput(out, input.Event, reply.Context, "", message)
+	}
+}
+
+// workspaceScratchHint only describes an alternative; the original call is
+// still denied. A config root can differ from Claude Code's project root.
+func workspaceScratchHint(configPath, root string, input HookInput, policy agentfm.ClaudePolicy) string {
+	dir, err := config.ReadTmp(configPath)
+	switch {
+	case err != nil:
+		return ""
+	case dir == "":
+		return ". For temporary files, declare [tmp] in homonto.toml and run `homonto apply` to create the workspace scratch directory."
+	case policy.Evaluate(input.ToolName, map[string]any{"file_path": dir}, input.Cwd, root).Action == "deny":
+		return ""
+	default:
+		return ". For temporary files, use the workspace [tmp] directory " + strconv.Quote(dir) + " (`homonto apply` creates it)."
 	}
 }
 

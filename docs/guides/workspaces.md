@@ -257,6 +257,14 @@ homonto workspace task check api-contract --writers-paused --check contract
 An empty list with `needs_fallback: true` means no configured checks match;
 choose task-specific verification. The list alone cannot establish delivery.
 
+For a selected `no` worktree, use `--base api=main` to start at a local
+branch other than the source checkout's current branch. Repeat `--base` for
+each selected alias that needs a specific base. `create` records the branch and
+commit without changing the original checkout; retries keep that commit even if
+the branch moves. Without `--base`, the default is the source's current HEAD.
+Run `homonto workspace pull --repo api --branch main` first if you want to update
+the local branch from its upstream.
+
 How checks pick inputs: changed repositories use their task checkout;
 unchanged participants are pinned to their clean commit at task creation.
 Dirt in an unchanged input needs your disposition (an approved snapshot uses

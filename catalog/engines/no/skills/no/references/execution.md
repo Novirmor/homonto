@@ -103,8 +103,12 @@ If `no` is unavailable, use the same loop in the session.
 The parent passes the actual `--config` path to each command:
 
 - **New:** after isolation is chosen, run `homonto workspace task create NAME --engine no --repo ALIAS --isolation MODE`
-  (repeat `--repo`). Use the returned paths and bases directly. A dirty verification
-  input needs explicit approval for `--isolation-override ALIAS=worktree`.
+  (repeat `--repo`). For each selected worktree whose starting branch is specified,
+  pass `--base ALIAS=LOCAL-BRANCH`. Without it the checkout starts from the source's
+  current committed HEAD. If the task calls for updating the chosen base first,
+  run `homonto workspace pull --repo ALIAS --branch LOCAL-BRANCH` before create.
+  Use the returned paths and bases directly. A dirty verification input needs
+  explicit approval for `--isolation-override ALIAS=worktree`.
 - **Resume:** `homonto workspace task inspect NAME`. Validate engine, aliases and
   checkout identities. For interrupted allocation resolve the cause and retry
   the identical create command. Never allocate a replacement for a removed checkout.

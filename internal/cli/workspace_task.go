@@ -39,14 +39,14 @@ func workspaceTaskCmd() *cobra.Command {
 		return worktask.Open(path)
 	}
 	var engine, change, isolation string
-	var repos []string
+	var repos, bases []string
 	var overrides map[string]string
 	create := &cobra.Command{Use: "create <name>", Short: "Record one engine and an explicit isolation choice (JSON output)", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
 		s, err := open(cmd)
 		if err != nil {
 			return err
 		}
-		t, err := s.Create(cmd.Context(), args[0], engine, change, isolation, repos, overrides)
+		t, err := s.Create(cmd.Context(), args[0], engine, change, isolation, repos, overrides, bases...)
 		if err != nil {
 			return err
 		}
@@ -57,6 +57,7 @@ func workspaceTaskCmd() *cobra.Command {
 	create.Flags().StringVar(&isolation, "isolation", "", "user-selected isolation: existing or worktree")
 	create.Flags().StringArrayVar(&repos, "repo", nil, "changed repository alias (repeatable)")
 	create.Flags().StringToStringVar(&overrides, "isolation-override", nil, "per-repository isolation, e.g. web=worktree")
+	create.Flags().StringArrayVar(&bases, "base", nil, "local base alias=branch for a selected no worktree (repeatable; defaults to current HEAD)")
 	for _, flag := range []string{"engine", "isolation", "repo"} {
 		_ = create.MarkFlagRequired(flag)
 	}

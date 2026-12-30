@@ -454,6 +454,80 @@ func TestAllocationFailureRetainsExactIntent(t *testing.T) {
 	}
 }
 
+func TestExplicitTaskBaseStaysFrozenOnRetry(t *testing.T) {
+	s := fixture(t)
+	api := s.Layout.Repos["api"]
+	ctx := t.Context()
+	base := runGit(t, api, "rev-parse", "HEAD")
+	runGit(t, api, "branch", "release/main")
+	runGit(t, api, "branch", "work-feature/api")
+	runGit(t, api, "switch", "--detach")
+	runGit(t, api, "commit", "--allow-empty", "-m", "new tip")
+
+	repos := []string{"api"}
+	overrides := map[string]string{"api": "worktree"}
+	if _, err := s.Create(ctx, "feature", "no", "", "existing", repos, overrides, "api=release/main"); err == nil {
+		t.Fatal("expected a branch collision to interrupt allocation")
+	}
+	runGit(t, api, "branch", "-f", "release/main", "HEAD")
+	runGit(t, api, "branch", "-D", "work-feature/api")
+	if _, err := s.Create(ctx, "feature", "no", "", "existing", repos, overrides, "api=main"); err == nil || !strings.Contains(err.Error(), "task base differs") {
+		t.Fatalf("retry with a different branch: %v", err)
+	}
+	dest := filepath.Join(s.Layout.WorktreesDir, "api", "workspace-feature")
+	runGit(t, api, "worktree", "add", "-b", "work-feature/api", dest, "release/main")
+	if _, err := s.Create(ctx, "feature", "no", "", "existing", repos, overrides, "api=release/main"); err == nil || !strings.Contains(err.Error(), "not this task's allocation") {
+		t.Fatalf("retry adopted a checkout at the moved branch tip: %v", err)
+	}
+	runGit(t, api, "worktree", "remove", dest)
+	runGit(t, api, "branch", "-d", "work-feature/api")
+	task, err := s.Create(ctx, "feature", "no", "", "existing", repos, overrides, "api=refs/heads/release/main")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := task.Checkouts["api"]
+	if c.BaseBranch != "release/main" || c.Base != base || runGit(t, c.Path, "rev-parse", "HEAD") != base {
+		t.Fatalf("retry did not use the frozen base: %+v, want release/main at %s", c, base)
+	}
+	if _, err := s.Create(ctx, "feature", "no", "", "existing", repos, overrides); err != nil {
+		t.Fatalf("resume using recorded base: %v", err)
+	}
+}
+
+func TestCreateRejectsInvalidTaskBases(t *testing.T) {
+	s := fixture(t)
+	api := s.Layout.Repos["api"]
+	runGit(t, api, "tag", "tag-only")
+	runGit(t, api, "update-ref", "refs/remotes/origin/main", "HEAD")
+	for _, tc := range []struct {
+		name, engine, isolation, want string
+		bases                         []string
+	}{
+		{"missing-equals", "no", "worktree", "must be alias=branch", []string{"api"}},
+		{"duplicate", "no", "worktree", "duplicate --base", []string{"api=main", "api=another"}},
+		{"input-only", "no", "worktree", "not selected by --repo", []string{"web=main"}},
+		{"existing", "no", "existing", "requires worktree isolation", []string{"api=main"}},
+		{"native", "to", "worktree", "only supported for no", []string{"api=main"}},
+		{"remote", "no", "worktree", "known local branch", []string{"api=origin/main"}},
+		{"tag", "no", "worktree", "known local branch", []string{"api=tag-only"}},
+		{"expression", "no", "worktree", "known local branch", []string{"api=main~0"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := s.Create(t.Context(), tc.name, tc.engine, "", tc.isolation, []string{"api"}, nil, tc.bases...)
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("create = %v, want %q", err, tc.want)
+			}
+			dir, err := s.dir(tc.name)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := os.Stat(filepath.Join(dir, "task.json")); !os.IsNotExist(err) {
+				t.Fatalf("invalid base wrote task metadata: %v", err)
+			}
+		})
+	}
+}
+
 func TestResumeAdoptsAllocationGitFinished(t *testing.T) {
 	s := fixture(t)
 	api := s.Layout.Repos["api"]

@@ -240,7 +240,7 @@ func (s *Store) installed(engine string) bool {
 // Create records an explicit isolation decision. Overrides permit per-repository choices.
 // Repeating creation resumes only the identical task, including an interrupted
 // allocation; it cannot switch engines or bases.
-func (s *Store) Create(ctx context.Context, name, engine, change, isolation string, changed []string, overrides map[string]string) (*Task, error) {
+func (s *Store) Create(ctx context.Context, name, engine, change, isolation string, changed []string, overrides map[string]string, bases ...string) (*Task, error) {
 	dir, err := s.dir(name)
 	if err != nil {
 		return nil, err
@@ -273,6 +273,10 @@ func (s *Store) Create(ctx context.Context, name, engine, change, isolation stri
 			return nil, fmt.Errorf("invalid isolation override %q=%q", alias, mode)
 		}
 	}
+	baseBranches, err := taskBaseBranches(engine, isolation, changed, overrides, bases)
+	if err != nil {
+		return nil, err
+	}
 	unlock, err := s.lock(name)
 	if err != nil {
 		return nil, err
@@ -293,6 +297,9 @@ func (s *Store) Create(ctx context.Context, name, engine, change, isolation stri
 			}
 			if t.Checkouts[alias].Isolation != mode || t.Checkouts[alias].Removed || t.Checkouts[alias].Removing {
 				return nil, fmt.Errorf("task isolation differs or checkout was removed; resume its recorded choice")
+			}
+			if branch := baseBranches[alias]; branch != "" && branch != t.Checkouts[alias].BaseBranch {
+				return nil, fmt.Errorf("%s: task base differs; resume its recorded branch %q", alias, t.Checkouts[alias].BaseBranch)
 			}
 		}
 		if err := s.allocate(ctx, t, inputs); err != nil {
@@ -355,10 +362,16 @@ func (s *Store) Create(ctx context.Context, name, engine, change, isolation stri
 		if mode == "worktree" && path == source && s.Layout.WorktreesDir == "" {
 			return nil, fmt.Errorf("configure worktrees.dir before choosing worktree isolation")
 		}
-		if write && branch == "" {
+		baseBranch := branch
+		if selected := baseBranches[alias]; selected != "" {
+			base, err = localTaskBase(ctx, path, alias, selected)
+			if err != nil {
+				return nil, err
+			}
+			baseBranch = selected
+		} else if write && branch == "" {
 			return nil, fmt.Errorf("%s: writable source must have a local branch", alias)
 		}
-		baseBranch := branch
 		if write && native != nil {
 			anchor := anchors[alias]
 			if anchor.Commit == "" || anchor.Branch == "" {
@@ -381,6 +394,58 @@ func (s *Store) Create(ctx context.Context, name, engine, change, isolation stri
 		return nil, err
 	}
 	return t, s.allocate(ctx, t, inputs)
+}
+
+func taskBaseBranches(engine, isolation string, changed []string, overrides map[string]string, bases []string) (map[string]string, error) {
+	if len(bases) == 0 {
+		return nil, nil
+	}
+	if engine != "no" {
+		return nil, fmt.Errorf("--base is only supported for no worktrees; choose the base when creating the native change")
+	}
+	branches := make(map[string]string, len(bases))
+	for _, selection := range bases {
+		alias, branch, ok := strings.Cut(selection, "=")
+		if !ok || alias == "" || branch == "" {
+			return nil, fmt.Errorf("--base %q must be alias=branch", selection)
+		}
+		if !slices.Contains(changed, alias) {
+			return nil, fmt.Errorf("--base repo %q is not selected by --repo", alias)
+		}
+		if _, exists := branches[alias]; exists {
+			return nil, fmt.Errorf("duplicate --base for repo %q", alias)
+		}
+		mode := overrides[alias]
+		if mode == "" {
+			mode = isolation
+		}
+		if mode != "worktree" {
+			return nil, fmt.Errorf("--base for repo %q requires worktree isolation", alias)
+		}
+		if strings.HasPrefix(branch, "refs/") && !strings.HasPrefix(branch, "refs/heads/") {
+			return nil, fmt.Errorf("--base %q must name a local branch", selection)
+		}
+		branch = strings.TrimPrefix(branch, "refs/heads/")
+		if branch == "" || branch == "HEAD" || strings.HasPrefix(branch, "-") {
+			return nil, fmt.Errorf("--base %q must name a local branch", selection)
+		}
+		branches[alias] = branch
+	}
+	return branches, nil
+}
+
+func localTaskBase(ctx context.Context, dir, alias, branch string) (string, error) {
+	// Look up the exact branch ref before resolving a revision: Git can guess
+	// a tag or other namespace from an otherwise missing ref.
+	oid, err := git(ctx, dir, "show-ref", "--hash", "--verify", "refs/heads/"+branch)
+	if err != nil {
+		return "", fmt.Errorf("%s: base %q must be a known local branch: %w", alias, branch, err)
+	}
+	commit, err := git(ctx, dir, "rev-parse", "--verify", "--end-of-options", oid+"^{commit}")
+	if err != nil {
+		return "", fmt.Errorf("%s: resolve base %q to a commit: %w", alias, branch, err)
+	}
+	return commit, nil
 }
 
 // allocate completes every pending checkout. It is safe to repeat after an
@@ -469,7 +534,7 @@ func (s *Store) adopt(ctx context.Context, t *Task, alias string, c Checkout) (C
 		if c.Changed {
 			want = taskBranch(t.Name, alias)
 		}
-		if common != sourceCommon || branch != want || (!c.Changed && head != c.Base) {
+		if common != sourceCommon || branch != want || head != c.Base {
 			return c, fmt.Errorf("%s is not this task's allocation for %s; inspect and remove it explicitly", c.Path, alias)
 		}
 	}

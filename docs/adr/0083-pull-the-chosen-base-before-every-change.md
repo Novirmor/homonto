@@ -40,4 +40,5 @@ checked-out base branch moves that checkout, which is what the user asked
 for; a dirty one blocks until the user decides. The `--base` default in the
 binaries is unchanged, so a direct `onto new` without the skills still freezes
 the current HEAD: the pull is enforced by the skills, not the binary. The `no`
-engine's `workspace task create` has no base selection and is not covered yet.
+engine's tasks are outside the mandatory pull rule; see
+[ADR 0149](0149-pin-an-explicit-base-for-no-worktrees.md) for their base selection.

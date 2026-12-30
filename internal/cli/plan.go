@@ -42,17 +42,17 @@ func planCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			// So is stale catalog content: a catalog file's symlink target is
-			// name-based, so a re-render (model route changed) or re-extract
-			// (framework content changed, rendered file deleted) moves no
-			// projected value. Apply acts on it — plan must say so, or
-			// automation gating apply on plan's exit code never repairs it.
-			catalogStale := e.CatalogNeedsMaterialize()
+			// Compare generated catalog files even when their projected links
+			// stay put or other projection changes are already visible.
+			catalog, err := e.PreviewCatalog()
+			if err != nil {
+				return err
+			}
 			if exitFlag {
-				setExitCode(planExitCode(plan.HasChanges(sets), len(repins), catalogStale))
+				setExitCode(planExitCode(plan.HasChanges(sets), len(repins), catalog.Pending))
 			}
 			if output == "json" {
-				return planJSON(cmd, sets, repins, append(e.IntegrationWarnings(), e.Warnings...), e.Cfg.RepoDirs())
+				return planJSON(cmd, sets, repins, catalog, append(e.IntegrationWarnings(), e.Warnings...), e.Cfg.RepoDirs())
 			}
 			for _, w := range append(e.IntegrationWarnings(), e.Warnings...) {
 				cmd.Println("warn:", w)
@@ -68,16 +68,28 @@ func planCmd() *cobra.Command {
 				if err := coverageComplete(e.Warnings); err != nil {
 					return err
 				}
-				if catalogStale {
+				if catalog.Pending {
 					cmd.Println("No projection changes; catalog re-materialization pending (run `homonto apply`).")
-					return nil
+				} else {
+					cmd.Println("No changes. Everything up to date.")
 				}
-				cmd.Println("No changes. Everything up to date.")
-				return nil
+			} else {
+				cmd.Print(plan.Render(sets))
+				if len(repins) > 0 {
+					cmd.Print(renderRepins(repins))
+				}
+				if catalog.Pending {
+					cmd.Println("Catalog re-materialization pending (run `homonto apply`).")
+				}
 			}
-			cmd.Print(plan.Render(sets))
-			if len(repins) > 0 {
-				cmd.Print(renderRepins(repins))
+			if len(catalog.Subagents) > 0 {
+				cmd.Println("Rendered subagents:")
+				for _, change := range catalog.Subagents {
+					cmd.Printf("  %s %s\n", change.Action, change.Path)
+					for _, line := range change.Detail {
+						cmd.Printf("    %s\n", line)
+					}
+				}
 			}
 			return nil
 		},
@@ -90,8 +102,8 @@ func planCmd() *cobra.Command {
 // planJSON emits the plan as a conservative machine-readable object: per-tool
 // visible changes as {action, key} only (never Old/New, which can carry
 // unresolved secret tokens), pending remote repins by name, declared repos by
-// name and resolved path, and warnings.
-func planJSON(cmd *cobra.Command, sets []adapter.ChangeSet, repins []projection.RemoteRepin, warnings []string, repos map[string]string) error {
+// name and resolved path, pending catalog file actions, and warnings.
+func planJSON(cmd *cobra.Command, sets []adapter.ChangeSet, repins []projection.RemoteRepin, catalog projection.CatalogPreview, warnings []string, repos map[string]string) error {
 	type changeJSON struct {
 		Action string `json:"action"`
 		Key    string `json:"key"`
@@ -143,8 +155,9 @@ func planJSON(cmd *cobra.Command, sets []adapter.ChangeSet, repins []projection.
 			Name string `json:"name"`
 			Path string `json:"path"`
 		} `json:"repos"`
-		Warnings []string `json:"warnings"`
-	}{Changes: setsOut, Repins: repinsOut, Repos: reposOut, Warnings: warnings}, "", "  ")
+		Warnings []string                  `json:"warnings"`
+		Catalog  projection.CatalogPreview `json:"catalog"`
+	}{Changes: setsOut, Repins: repinsOut, Repos: reposOut, Warnings: warnings, Catalog: catalog}, "", "  ")
 	if err != nil {
 		return err
 	}

@@ -204,15 +204,8 @@ func gcCatalogRoots(skillRoot, cmdRoot, subRoot, pluginRoot string, p *catalogPl
 	}
 	if entries, err := os.ReadDir(subRoot); err == nil {
 		for _, e := range entries {
-			// Owner name: strip .md, then an optional per-tool variant suffix.
-			name := strings.TrimSuffix(e.Name(), ".md")
-			for _, tool := range tools {
-				if trimmed, ok := strings.CutSuffix(name, "."+tool); ok {
-					name = trimmed
-					break
-				}
-			}
-			if !subs[name] {
+			owner, _ := catalogSubagentOwner(e.Name(), tools)
+			if !subs[owner] {
 				if err := os.RemoveAll(filepath.Join(subRoot, e.Name())); err != nil {
 					return err
 				}
@@ -220,6 +213,17 @@ func gcCatalogRoots(skillRoot, cmdRoot, subRoot, pluginRoot string, p *catalogPl
 		}
 	}
 	return nil
+}
+
+// catalogSubagentOwner decodes the anchor or per-tool variant filename for GC.
+func catalogSubagentOwner(file string, tools []string) (name, variant string) {
+	name = strings.TrimSuffix(file, ".md")
+	for _, tool := range tools {
+		if owner, ok := strings.CutSuffix(name, "."+tool); ok {
+			return owner, tool
+		}
+	}
+	return name, ""
 }
 
 // catalogPlan is what a materialize would extract, and whether it need bother.
@@ -251,21 +255,20 @@ type catalogPlan struct {
 // resolving the plan counts as "needs work" so apply runs and surfaces it,
 // rather than being silently swallowed here.
 func (e *Projector) CatalogNeedsMaterialize() bool {
-	if !e.runtime().Present() {
+	if e.catalogSurfacePending() {
 		return true
 	}
+	p, err := e.planCatalog()
+	return err != nil || (p != nil && !p.upToDate)
+}
+
+func (e *Projector) catalogSurfacePending() bool {
 	// An incomplete [tmp] surface forces the apply path on its own: the CLI
 	// short-circuits a no-change apply before Projector.Apply runs, and the
 	// surface ensure lives inside Apply (same carve-out class as the
 	// symlink-blind empty plan below).
-	if enabled, dir := e.Cfg.ResolvedTmp(); enabled && !e.tmpSurfacePresent(dir) {
-		return true
-	}
-	p, err := e.planCatalog()
-	if err != nil {
-		return true
-	}
-	return p != nil && !p.upToDate
+	enabled, dir := e.Cfg.ResolvedTmp()
+	return !e.runtime().Present() || (enabled && !e.tmpSurfacePresent(dir))
 }
 
 // planCatalog resolves the builtin content the config declares and evaluates the

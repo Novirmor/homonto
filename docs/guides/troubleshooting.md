@@ -92,7 +92,8 @@ and use `homonto explain subagent <name>` to find the file your assistant loads.
 **Plan says `No projection changes; catalog re-materialization pending`.**
 Expected after a binary upgrade, a model change, or a `[tmp]`/`[tooling]`
 change: generated catalog content must be rewritten but no projected link
-moves. Run `homonto apply`; it reports
+moves. `homonto plan` lists rendered subagent files that will change and shows
+model and effort changes when available. Run `homonto apply`; it reports
 `No projection changes; catalog re-materialized.`
 
 ## Fresh checkouts

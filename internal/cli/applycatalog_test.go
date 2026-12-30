@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -128,6 +129,10 @@ func TestApplyRematerializesCatalogWhenProjectionPlanIsEmpty(t *testing.T) {
 		if err := os.Remove(variant); err != nil {
 			t.Fatal(err)
 		}
+		if out, err := runCmd(t, home, "", "plan", "--config", cfg); err != nil ||
+			!strings.Contains(out, "create .homonto/catalog/subagents/onto-reviewer.opencode.md") {
+			t.Fatalf("plan must list the missing variant: %v\n%s", err, out)
+		}
 
 		out, err := runCmd(t, home, "", "apply", "--yes", "--config", cfg)
 		if err != nil {
@@ -176,11 +181,23 @@ func TestPlanSurfacesPendingCatalogRematerialization(t *testing.T) {
 	if err != nil {
 		t.Fatalf("plan: %v\n%s", err, out)
 	}
-	if !strings.Contains(out, "catalog re-materialization pending") {
-		t.Fatalf("plan must surface the pending re-materialization, got:\n%s", out)
+	for _, line := range []string{
+		"catalog re-materialization pending",
+		"update .homonto/catalog/subagents/onto-reviewer.opencode.md",
+		`- model: "first/model-a"`, `+ model: "second/model-b"`,
+	} {
+		if !strings.Contains(out, line) {
+			t.Errorf("plan missing %q:\n%s", line, out)
+		}
+	}
+	if strings.Contains(out, "update .homonto/catalog/subagents/onto-reviewer.md") {
+		t.Fatalf("plan included the unchanged anchor:\n%s", out)
 	}
 	if code := Execute([]string{"plan", "--exit-code", "--config", cfg}); code != 2 {
 		t.Fatalf("plan --exit-code with a stale catalog = %d, want 2", code)
+	}
+	if got := renderedVariant(t, repo); !strings.Contains(got, `model: "first/model-a"`) {
+		t.Fatalf("plan changed the on-disk variant:\n%s", got)
 	}
 
 	// After apply the catalog settles; plan must be quiet again.
@@ -190,4 +207,82 @@ func TestPlanSurfacesPendingCatalogRematerialization(t *testing.T) {
 	if code := Execute([]string{"plan", "--exit-code", "--config", cfg}); code != 0 {
 		t.Fatalf("plan --exit-code after settling = %d, want 0", code)
 	}
+}
+
+func TestPlanShowsClaudeEffortChange(t *testing.T) {
+	home, repo := t.TempDir(), t.TempDir()
+	cfg := filepath.Join(repo, "homonto.toml")
+	write := func(extra string) {
+		t.Helper()
+		if err := os.WriteFile(cfg, []byte(`
+harnesses = ["claude"]
+[subagents.homonto]
+source = "builtin:homonto"
+scope = "project"
+[subagents.homonto.claude]
+model = "sonnet"
+`+extra), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("")
+	if out, err := runCmd(t, home, "", "apply", "--yes", "--config", cfg); err != nil {
+		t.Fatalf("first apply: %v\n%s", err, out)
+	}
+	write("effort = \"high\"\n")
+	out, err := runCmd(t, home, "", "plan", "--config", cfg)
+	const variant = ".homonto/catalog/subagents/homonto.claude.md"
+	if err != nil || !strings.Contains(out, "update "+variant) || !strings.Contains(out, `+ effort: "high"`) {
+		t.Fatalf("Claude plan: %v\n%s", err, out)
+	}
+
+	out, err = runCmd(t, home, "", "plan", "--output", "json", "--config", cfg)
+	if err != nil {
+		t.Fatalf("JSON plan: %v\n%s", err, out)
+	}
+	var plan struct {
+		Changes []json.RawMessage `json:"changes"`
+		Catalog struct {
+			Pending   bool                `json:"pending"`
+			Subagents []map[string]string `json:"subagents"`
+		} `json:"catalog"`
+	}
+	if err := json.Unmarshal([]byte(out), &plan); err != nil {
+		t.Fatal(err)
+	}
+	files := plan.Catalog.Subagents
+	if len(plan.Changes) != 0 || !plan.Catalog.Pending || len(files) != 1 ||
+		len(files[0]) != 2 || files[0]["action"] != "update" || files[0]["path"] != variant {
+		t.Fatalf("wanted only a catalog file action in plan JSON:\n%s", out)
+	}
+	if code := Execute([]string{"status", "--exit-code", "--config", cfg}); code != 2 {
+		t.Fatalf("status --exit-code with pending catalog changes = %d, want 2", code)
+	}
+}
+
+func TestPlanShowsCatalogFilesAlongsideProjectionChanges(t *testing.T) {
+	home, repo := t.TempDir(), t.TempDir()
+	cfg := writeCatalogConfig(t, repo, "first/model-a")
+	if out, err := runCmd(t, home, "", "apply", "--yes", "--config", cfg); err != nil {
+		t.Fatalf("first apply: %v\n%s", err, out)
+	}
+	next := strings.ReplaceAll(catalogSubagentTOML, "onto-reviewer", "to-reviewer")
+	next = strings.ReplaceAll(next, "%MODEL%", "first/model-a")
+	if err := os.WriteFile(cfg, []byte(next), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out, err := runCmd(t, home, "", "plan", "--config", cfg)
+	if err != nil {
+		t.Fatalf("plan: %v\n%s", err, out)
+	}
+	for _, line := range []string{
+		"subagent.to-reviewer",
+		"create .homonto/catalog/subagents/to-reviewer.opencode.md",
+		"delete .homonto/catalog/subagents/onto-reviewer.opencode.md",
+	} {
+		if !strings.Contains(out, line) {
+			t.Errorf("plan missing %q:\n%s", line, out)
+		}
+	}
+	_ = renderedVariant(t, repo)
 }

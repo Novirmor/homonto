@@ -33,15 +33,21 @@ func statusCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			catalogPending := e.CatalogNeedsMaterialize()
 			if exitFlag {
-				setExitCode(statusExitCode(len(drift) > 0, pending))
+				pendingForExit := pending
+				if catalogPending {
+					pendingForExit++
+				}
+				setExitCode(statusExitCode(len(drift) > 0, pendingForExit))
 			}
 			if output == "json" {
 				payload := struct {
-					Drift    []string `json:"drift"`
-					Pending  int      `json:"pending"`
-					Warnings []string `json:"warnings"`
-				}{Drift: drift, Pending: pending, Warnings: append(e.IntegrationWarnings(), e.Warnings...)}
+					Drift          []string `json:"drift"`
+					Pending        int      `json:"pending"`
+					CatalogPending bool     `json:"catalog_pending"`
+					Warnings       []string `json:"warnings"`
+				}{Drift: drift, Pending: pending, CatalogPending: catalogPending, Warnings: append(e.IntegrationWarnings(), e.Warnings...)}
 				if payload.Drift == nil {
 					payload.Drift = []string{}
 				}
@@ -64,7 +70,10 @@ func statusCmd() *cobra.Command {
 			if pending > 0 {
 				cmd.Println(fmt.Sprintf("%d config change(s) awaiting apply (run `homonto apply`)", pending))
 			}
-			if len(drift) == 0 && pending == 0 {
+			if catalogPending {
+				cmd.Println("Catalog re-materialization pending (run `homonto plan` for details).")
+			}
+			if len(drift) == 0 && pending == 0 && !catalogPending {
 				if err := coverageComplete(e.Warnings); err != nil {
 					return err
 				}

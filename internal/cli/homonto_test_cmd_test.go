@@ -11,7 +11,7 @@ import (
 )
 
 // Exercise the probes shipped to the harness, including the command-only
-// fallback. A catalog-only change leaves the plan's JSON arrays empty.
+// fallback. A catalog-only change doesn't add adapter changes in plan JSON.
 func TestHomontoTestProjectedProbes(t *testing.T) {
 	home, repo := t.TempDir(), t.TempDir()
 	defer setExitCode(exitCode)

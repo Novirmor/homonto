@@ -432,11 +432,13 @@ counts and URLs. "All open PRs" over ten asks about cost once.
 /h-address-feedback-batch https://github.com/acme/notes limit 5 author alice
 ```
 
-Selection follows the batch review rules. The coordinator asks whether changes are
-independent or connected unless you already said. Connected PRs are handled in
-dependency order with shared context; a blocked prerequisite blocks its
-dependents, not unrelated PRs. Each PR retains the checkout, feedback,
-verification, push and reporting safeguards of `/h-address-feedback`.
+Selection follows the batch review rules. The coordinator asks once whether
+changes are independent or connected unless you already said. Independent PRs
+go directly through `/h-address-feedback` without waiting for the whole batch
+to gather feedback. Dependent PRs start after their prerequisites finish.
+The batch reports each PR as it finishes or encounters a blocker; unrelated PRs
+can continue. Each PR retains `/h-address-feedback`'s verification and push
+safeguards.
 
 ## Publication rules
 

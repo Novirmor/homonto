@@ -309,7 +309,14 @@ func TestHBatchRelationshipAndContinuationSafety(t *testing.T) {
 		want []string
 	}{
 		{"skills/h-review-batch/SKILL.md", []string{"independent or connected", "unless the user already specified it", "cross-PR intent", "per-draft approval"}},
-		{"skills/h-address-feedback-batch/SKILL.md", []string{"independent or connected", "unless the user already made that clear", "dependency order", "block affected dependents", "Run `h-address-feedback` to completion separately", "never switch a shared checkout", "Reconcile remote mutations before retrying", "Do not require an engine"}},
+		{"skills/h-address-feedback-batch/SKILL.md", []string{
+			"ask once whether the selected changes are independent or", "unless the user already made that clear",
+			"dependency order", "only after its prerequisites finish", "block affected dependents",
+			"Use only steps 1–3", "build each complete feedback pack when its PR is ready to start",
+			"ready pack without waiting for other PRs' packs", "never switch a shared checkout",
+			"rebuild that PR's pack once", "Reconcile remote mutations before retrying",
+			"Report progress as each PR finishes or is deferred", "Do not require an engine",
+		}},
 	} {
 		text := hPromptText(t, tc.file)
 		for _, want := range tc.want {

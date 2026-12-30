@@ -209,6 +209,24 @@ func TestPlanSurfacesPendingCatalogRematerialization(t *testing.T) {
 	}
 }
 
+func TestStatusReportsCatalogErrorsInsteadOfPending(t *testing.T) {
+	home, repo := t.TempDir(), t.TempDir()
+	cfg := writeCatalogConfig(t, repo, "first/model-a")
+	if out, err := runCmd(t, home, "", "apply", "--yes", "--config", cfg); err != nil {
+		t.Fatalf("first apply: %v\n%s", err, out)
+	}
+	dir := filepath.Join(repo, ".homonto", "catalog", "subagents")
+	if err := os.Symlink("onto-reviewer.md", filepath.Join(dir, "foreign.md")); err != nil {
+		t.Fatal(err)
+	}
+	for _, format := range []string{"text", "json"} {
+		out, err := runCmd(t, home, "", "status", "--exit-code", "--output", format, "--config", cfg)
+		if err == nil || !strings.Contains(err.Error(), "foreign.md") {
+			t.Errorf("%s status must report the catalog conflict: %v\n%s", format, err, out)
+		}
+	}
+}
+
 func TestPlanShowsClaudeEffortChange(t *testing.T) {
 	home, repo := t.TempDir(), t.TempDir()
 	cfg := filepath.Join(repo, "homonto.toml")

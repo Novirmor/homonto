@@ -33,7 +33,11 @@ func statusCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			catalogPending := e.CatalogNeedsMaterialize()
+			catalog, err := e.PreviewCatalog()
+			if err != nil {
+				return err
+			}
+			catalogPending := catalog.Pending
 			if exitFlag {
 				pendingForExit := pending
 				if catalogPending {

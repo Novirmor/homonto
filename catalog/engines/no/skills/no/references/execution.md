@@ -43,6 +43,7 @@ infer consent. Workers return questions to the parent, never prompt the user.
 
 Follow the [task loop](../../homonto/references/execution.md#task-loop) for
 each outcome. One small fix and its regression test share a single assignment.
+Use [the session loop](#session-loop) to route each observed result.
 
 1. Give `no-implementer` the outcome, acceptance criteria, verification, engine,
    writable alias, absolute checkout, base and declared read paths. Include any
@@ -72,7 +73,30 @@ each outcome. One small fix and its regression test share a single assignment.
    [Triage findings](../../homonto/references/review-triage.md), repair in-scope
    defects and recheck affected claims. Repeat verification and all required
    skeptic passes on the new candidate, including after a tree-changing
-   integration and before push.
+  integration and before push.
+
+## Session loop
+
+When `no` is on PATH, call `no next --json` to start at `plan` (scope and
+checkout choices, no plan file). After each step report its outcome with
+`no next --json --stage STAGE --result RESULT`, adding `--substage NAME` for
+`implement` (`change`, `check`, then `review`). Follow the returned step within
+the user's endpoint. On resume, inspect the existing work and report the last
+step whose outcome still applies.
+
+- `pass` means the step's requirements have been met. On a passing task review
+  add `--more-tasks` if more outcomes remain; omit it before whole-change
+  `verify`. For independent assignments follow their steps separately and
+  start final verification only after all required assignments are accepted.
+- `repair` after a task check, task review, or whole-change `verify` returns
+  to `implement / change`. Then recheck and review the updated result.
+- `blocked` reports a genuine blocker at the current step. Advance around
+  unrelated blockers when possible.
+- Report `finish` as passed only after the requested endpoint is observed. The
+  returned `done` reflects the report. The command does not perform checks,
+  authorize delivery, or replace the coordinator's review and permission rules.
+
+If `no` is unavailable, use the same loop in the session.
 
 ## Workspace steps
 

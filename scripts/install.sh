@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Interactive installer for homonto, plus the onto and to workflow binaries.
+# Interactive installer for homonto and the onto, to, and no engine binaries.
 # Asks a few questions, downloads the release archives from GitHub, verifies
 # them against the release SHA256SUMS, and installs the binaries into a
 # directory you choose — and, on your explicit confirmation only, runs
@@ -22,7 +22,7 @@ BASE_URL="https://github.com/${REPO}/releases/download"
 API_LATEST="https://api.github.com/repos/${REPO}/releases/latest"
 
 VERSION=""          # empty -> resolved from the GitHub API
-WORKFLOW_BIN="both" # both | onto | to | none
+WORKFLOW_BIN="both" # both | onto | to | none | no | all
 INSTALL_DIR="${HOME}/.local/bin"
 INIT_RAN=0
 SETUP_RAN=0
@@ -287,8 +287,8 @@ ask_version() {
 
 ask_workflow_bin() {
   ui_hint "both (recommended): onto for gated work, to for lightweight work."
-  ui_hint "Choose one only when you know you need a single workflow."
-  WORKFLOW_BIN="$(ui_select "Workflow binaries" both onto to none)"
+  ui_hint "Choose no for the session-only loop, or all to include all three engines."
+  WORKFLOW_BIN="$(ui_select "Workflow binaries" both onto to none no all)"
 }
 
 ask_install_dir() {
@@ -303,12 +303,9 @@ ask_install_dir() {
 binaries_to_install() {
   printf '%s\n' homonto
   case "$WORKFLOW_BIN" in
-    onto) printf '%s\n' onto ;;
-    to) printf '%s\n' to ;;
-    both)
-      printf '%s\n' onto
-      printf '%s\n' to
-      ;;
+    onto | to | no) printf '%s\n' "$WORKFLOW_BIN" ;;
+    both) printf '%s\n' onto to ;;
+    all) printf '%s\n' onto to no ;;
   esac
 }
 
@@ -581,7 +578,7 @@ configure_new_project() {
     both) packages=(onto to) ;;
     onto | to) packages=("$SETUP_FRAMEWORKS") ;;
   esac
-  if ui_confirm "Configure /no for implementation and review without lifecycle records? No extra binary needed."; then
+  if ui_confirm "Configure /no for implementation and review without lifecycle records?"; then
     SETUP_NO=yes
     packages+=(no)
   fi
@@ -659,7 +656,7 @@ next_steps() {
       printf '  gitignored; homonto never deletes its content.\n' >&2
     fi
     for bin in onto to; do
-      if { [ "$WORKFLOW_BIN" = both ] || [ "$WORKFLOW_BIN" = "$bin" ]; } \
+      if { [ "$WORKFLOW_BIN" = all ] || [ "$WORKFLOW_BIN" = both ] || [ "$WORKFLOW_BIN" = "$bin" ]; } \
         && { [ "$SETUP_FRAMEWORKS" = both ] || [ "$SETUP_FRAMEWORKS" = "$bin" ]; }; then
         printf '  After apply, use /%s for the %s engine.\n' "$bin" "$bin" >&2
       fi

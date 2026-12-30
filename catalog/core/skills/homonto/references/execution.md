@@ -35,6 +35,10 @@ decision cannot be recovered, ask for that decision rather than guessing.
 
 Use this loop for each independently verifiable outcome in `no`, `to`, and
 `onto`. Keep the engine's existing task and evidence format.
+Report progress as `plan` (scope and approach), `implement` (the per-task loop),
+`verify` (whole-change checks), or `finish` (reach the requested endpoint).
+Include the engine's substage when it helps. Report `done` only after observing
+the requested endpoint; an archived record alone does not establish delivery.
 Apply [worker availability](#worker-availability) separately to implementation
 and review. Direct implementation changes who edits, not who reviews.
 
@@ -76,9 +80,10 @@ Neither a domain expert nor a final skeptic replaces task review.
 ### Parallel repository assignments
 
 Installations may contain onto, to and no together. A task selects exactly one
-engine; preserve it on resume and ignore the other engines for that task. No
-has no binary, plan or lifecycle state. Onto/to retain their native lifecycle
-gates and registered execution bindings. Do not convert an active task into another engine.
+engine; preserve it on resume and ignore the other engines for that task.
+`no next` routes session reports without writing a plan or lifecycle state.
+Onto/to retain their native lifecycle gates and registered execution bindings.
+Do not convert an active task into another engine.
 
 The parent model chooses dependencies and concurrency, across repositories
 first: exactly one repository per implementer assignment, one writer per

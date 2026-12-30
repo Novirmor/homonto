@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-10-25
+- **Amended by:** [0150](0150-share-engine-stage-names.md) (`no` gains a stateless executable)
 
 ## Context
 

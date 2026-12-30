@@ -21,7 +21,7 @@ func StatusLine(s *WorkflowSnapshot) string {
 		}
 		active++
 		if active <= 3 {
-			parts = append(parts, fmt.Sprintf("%s %s %s %d/%d", c.Workflow, c.Name, c.Phase, c.TasksCompleted, c.TasksTotal))
+			parts = append(parts, fmt.Sprintf("%s %s %s %d/%d", c.Workflow, c.Name, c.Label(c.Phase), c.TasksCompleted, c.TasksTotal))
 		}
 	}
 	if active > 3 {

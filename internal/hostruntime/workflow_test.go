@@ -277,6 +277,13 @@ func TestStatusLineSummarizesActiveWork(t *testing.T) {
 	if got := StatusLine(&busy); got != "homonto: onto a build 1/2 · onto b build 1/2 · onto c build 1/2 · +1 more · 1 finding(s)" {
 		t.Fatalf("busy: %q", got)
 	}
+	busy.Changes[0].Stage, busy.Changes[0].Substage = "implement", "build"
+	if got := StatusLine(&busy); !strings.Contains(got, "onto a implement / build 1/2") {
+		t.Fatalf("shared status: %q", got)
+	}
+	if got := RenderContext(busy, busy.ConfigPath); !strings.Contains(got, `"phase":"build","stage":"implement","substage":"build"`) {
+		t.Fatalf("existing phase and shared stage must both be exposed: %s", got)
+	}
 }
 
 func TestActiveScope(t *testing.T) {

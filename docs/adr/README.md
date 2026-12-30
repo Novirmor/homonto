@@ -172,3 +172,4 @@ numbering: [`../agents/adr.md`](../agents/adr.md).
 | [0147](0147-classify-adapter-plan-errors.md) | Classify adapter plan errors | Accepted |
 | [0148](0148-key-retry-state-by-harness.md) | Key retry records by harness identity | Accepted |
 | [0149](0149-pin-an-explicit-base-for-no-worktrees.md) | Pin an explicit base for `no` worktrees | Accepted |
+| [0150](0150-share-engine-stage-names.md) | Share engine stage names | Accepted |

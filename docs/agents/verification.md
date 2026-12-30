@@ -22,7 +22,7 @@ Routine work does not need the full gate. `task` lists every task.
 | Additional PR checks | `task quality`: deadcode, actionlint, zizmor, ShellCheck, shfmt and Gitleaks (full history requires a full clone) |
 | Scheduled checks | `task vuln`, `task semgrep -- --error`, `task trivy -- --exit-code 1`, `task fuzz` |
 | Optional investigations | `task nilaway` and `task review` (gosec and gocognit); both currently report findings |
-| Local component inventory | `task sbom` builds the three binaries and writes `bin/sbom.cdx.json` |
+| Local component inventory | `task sbom` builds the four binaries and writes `bin/sbom.cdx.json` |
 | Before pushing | `task check`: gofmt, vet, lint, doc references, tool pins, lane inventory, all tests |
 | Everything, pre-tag | `task gate` (`./scripts/gate.sh`) |
 

@@ -11,7 +11,26 @@ much they write down.
 | **Phases** | None | plan → do → done | open → design → build → verify → close |
 | **What stays in the repository** | The commits | One `plan.md` per change | Proposal, design, specs, tasks, verification and integration receipt |
 | **Final skeptic passes by default** | None | One | Two |
-| **Extra binary** | None | `to` | `onto` |
+| **Extra binary** | `no` (optional session loop) | `to` | `onto` |
+
+### Common stages
+
+The common stage names describe the work in progress. Native phases, commands
+and records still belong to each engine.
+
+| Stage | `no` | `to` | `onto` |
+|---|---|---|---|
+| `plan` | Settle scope and checkout; no plan file | `plan`: write the plan and checks | `open`: proposal; `design`: approach, specs and tasks |
+| `implement` | `change` → `check` → `review` for each task | `do`: implement, check, review and tick each task | `build`: implement, check, review and tick each task |
+| `verify` | Check the whole change and report the result | Start `/to-done` with the final checks and configured skeptic | `verify`: check the whole change, run the configured skeptic passes and record the result |
+| `finish` | Reach the agreed endpoint | Archive with `to done`, then reach or reconcile the requested endpoint | `close`: merge specs and archive; `integrate`: complete integration and record the result |
+
+Repairs return to `implement` and are checked and reviewed again. `done` is an
+outcome after the requested endpoint is reached. For example, an archived `to`
+task can have native phase `done` but still need `finish / reconcile`.
+`homonto workflow snapshot --json` exposes `stage` and, when known, `substage`
+alongside the native `phase`. `no next --json` returns its step from the
+coordinator's report and keeps no separate record.
 
 If you're unsure, start with `to`. It suits everyday development, and you can
 [promote a change to `onto`](compare-engines.md#3-move-the-task-to-onto) later

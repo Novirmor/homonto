@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/Novirmor/homonto/internal/workflowstage"
 )
 
 // ContinuationPolicy is injected at session start and after compaction on
@@ -32,13 +34,14 @@ const UnavailableContext = "## Homonto workflow context\nWorkflow observation un
 
 // SnapshotChange is one generation in a workflow snapshot.
 type SnapshotChange struct {
-	Identity       string   `json:"identity"`
-	Status         string   `json:"status"`
-	Path           string   `json:"path"`
-	Workflow       string   `json:"workflow"`
-	Name           string   `json:"name"`
-	Phase          string   `json:"phase"`
-	DerivedPhase   string   `json:"derivedPhase,omitempty"`
+	Identity     string `json:"identity"`
+	Status       string `json:"status"`
+	Path         string `json:"path"`
+	Workflow     string `json:"workflow"`
+	Name         string `json:"name"`
+	Phase        string `json:"phase"`
+	DerivedPhase string `json:"derivedPhase,omitempty"`
+	workflowstage.Step
 	TasksCompleted int64    `json:"tasksCompleted"`
 	TasksTotal     int64    `json:"tasksTotal"`
 	VerifyResult   string   `json:"verifyResult,omitempty"`
@@ -113,7 +116,7 @@ func validSnapshotChange(c any) bool {
 			return false
 		}
 	}
-	for _, k := range []string{"derivedPhase", "verifyResult", "delivery", "integration"} {
+	for _, k := range []string{"derivedPhase", "stage", "substage", "verifyResult", "delivery", "integration"} {
 		if x, has := cm[k]; has {
 			if _, ok := text(x); !ok {
 				return false
@@ -196,13 +199,14 @@ func RenderContext(s WorkflowSnapshot, configPath string) string {
 		lines = append(lines, fmt.Sprintf("%d additional nonterminal records omitted.", len(active)-3))
 	}
 	type rendered struct {
-		Workflow       string   `json:"workflow"`
-		Name           string   `json:"name"`
-		Identity       string   `json:"identity"`
-		Path           string   `json:"path"`
-		Status         string   `json:"status"`
-		Phase          string   `json:"phase"`
-		DerivedPhase   string   `json:"derivedPhase,omitempty"`
+		Workflow     string `json:"workflow"`
+		Name         string `json:"name"`
+		Identity     string `json:"identity"`
+		Path         string `json:"path"`
+		Status       string `json:"status"`
+		Phase        string `json:"phase"`
+		DerivedPhase string `json:"derivedPhase,omitempty"`
+		workflowstage.Step
 		TasksCompleted int64    `json:"tasksCompleted"`
 		TasksTotal     int64    `json:"tasksTotal"`
 		VerifyResult   string   `json:"verifyResult,omitempty"`
@@ -215,8 +219,9 @@ func RenderContext(s WorkflowSnapshot, configPath string) string {
 			break
 		}
 		r := rendered{
-			c.Workflow, c.Name, c.Identity, c.Path, c.Status, c.Phase, c.DerivedPhase, c.TasksCompleted,
-			c.TasksTotal, c.VerifyResult, c.Integration, c.Pending, nil,
+			Workflow: c.Workflow, Name: c.Name, Identity: c.Identity, Path: c.Path, Status: c.Status,
+			Phase: c.Phase, DerivedPhase: c.DerivedPhase, Step: c.Step, TasksCompleted: c.TasksCompleted,
+			TasksTotal: c.TasksTotal, VerifyResult: c.VerifyResult, Integration: c.Integration, Pending: c.Pending,
 		}
 		if r.Pending == nil {
 			r.Pending = []string{}

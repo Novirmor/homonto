@@ -40,14 +40,22 @@ func TestReadReportsBothActiveWorkflowsAndMalformedState(t *testing.T) {
 	if len(got.Changes) != 2 {
 		t.Fatalf("changes = %#v, want two", got.Changes)
 	}
-	if got.Changes[0].Workflow != "onto" || got.Changes[0].TasksCompleted != 1 || got.Changes[0].TasksTotal != 2 {
+	if got.Changes[0].Workflow != "onto" || got.Changes[0].TasksCompleted != 1 || got.Changes[0].TasksTotal != 2 ||
+		got.Changes[0].Phase != "build" || got.Changes[0].Stage != "implement" || got.Changes[0].Substage != "build" {
 		t.Fatalf("onto change = %#v", got.Changes[0])
 	}
-	if got.Changes[1].Workflow != "to" || got.Changes[1].Pending[0] != "complete planned tasks" {
+	if got.Changes[1].Workflow != "to" || got.Changes[1].Pending[0] != "complete planned tasks" ||
+		got.Changes[1].Phase != "do" || got.Changes[1].Stage != "implement" {
 		t.Fatalf("to change = %#v", got.Changes[1])
 	}
 	if len(got.Findings) != 1 || got.Findings[0].Change != "broken" {
 		t.Fatalf("findings = %#v", got.Findings)
+	}
+	if err := os.WriteFile(filepath.Join(to, "plan.md"), []byte("- [x] last task\nFinal Verify: run tests\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got := Read(root).Changes[1]; got.Phase != "do" || got.Stage != "verify" {
+		t.Fatalf("to with all tasks checked: %+v", got)
 	}
 }
 
@@ -95,6 +103,20 @@ func TestReadExactConfigAndTerminalGenerations(t *testing.T) {
 		}
 		if c.Identity == "generation2" && !strings.Contains(strings.Join(c.Pending, ","), "verification failure") {
 			t.Fatalf("failure missing: %+v", c)
+		}
+		switch c.Path {
+		case "tasks/archive/2026-09-01-done":
+			if c.Phase != "done" || c.Stage != "finish" || c.Substage != "reconcile" || c.Delivery != "unknown" {
+				t.Fatalf("verified archive must not imply delivery: %+v", c)
+			}
+		case "changes/archive/2026-09-02-pending":
+			if c.Stage != "finish" || c.Substage != "integrate" {
+				t.Fatalf("integration-pending stage missing: %+v", c)
+			}
+		case "tasks/interrupted":
+			if c.Stage != "finish" || c.Substage != "archive" {
+				t.Fatalf("archive recovery stage missing: %+v", c)
+			}
 		}
 	}
 	for p, want := range map[string]string{

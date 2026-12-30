@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Cross-compile, package, and checksum the homonto, onto, and to binaries for
+# Cross-compile, package, and checksum the homonto, onto, to, and no binaries for
 # every supported target, producing one archive per binary per target plus a
 # single SHA256SUMS. Runnable locally (Go cross-compiles from any host); the
 # release workflow calls it so the same code path runs on and off CI.
@@ -62,6 +62,7 @@ for target in $TARGETS; do
   build_one homonto . github.com/Novirmor/homonto/internal/cli "$goos" "$goarch"
   build_one onto ./cmd/onto github.com/Novirmor/homonto/internal/engines/onto/cli "$goos" "$goarch"
   build_one to ./cmd/to github.com/Novirmor/homonto/internal/engines/to/cli "$goos" "$goarch"
+  build_one no ./cmd/no main "$goos" "$goarch"
 done
 
 cd dist

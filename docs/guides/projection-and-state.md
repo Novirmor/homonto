@@ -88,8 +88,12 @@ a sha256 hash of what was written, never a secret value. It also records:
 
 `.homonto/` is gitignored by `homonto init`; each machine applies for itself.
 
-When only catalog content changed (for example after `homonto update` or a
-model change), plan shows no projection changes and apply reports:
+When only catalog content changed (for example after a binary upgrade or a
+model change), `plan` reports the pending refresh separately from projection
+changes. It lists generated subagent file actions and shows routing changes
+such as `model` and `effort` in text output. JSON exposes
+`catalog.pending` and `catalog.subagents` (paths and actions only). `status`
+reports a pending refresh separately from drift. A plain `apply` reports:
 
 ```text
 No projection changes; catalog re-materialized.

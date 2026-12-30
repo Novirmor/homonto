@@ -130,6 +130,24 @@ func ValidateInstalledName(name string, content []byte) error {
 	return nil
 }
 
+// ModelFields extracts just the routing settings for a human-readable preview.
+// Agent prompts and other frontmatter never enter the preview.
+func ModelFields(content []byte) (model, effort, variant string) {
+	fm, _, ok := split(content)
+	if !ok {
+		return "", "", ""
+	}
+	var fields struct {
+		Model   string `yaml:"model"`
+		Effort  string `yaml:"effort"`
+		Variant string `yaml:"variant"`
+	}
+	if err := yaml.Unmarshal(fm, &fields); err != nil {
+		return "", "", ""
+	}
+	return fields.Model, fields.Effort, fields.Variant
+}
+
 // ProjectsFor reports whether the harness renders this agent.
 func ProjectsFor(content []byte, tool string) (bool, error) {
 	// Projection is decided by the neutral block alone (primary vs not), never by

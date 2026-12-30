@@ -334,14 +334,26 @@ func renderTools(renderCtx map[string]agentfm.RenderContext) []string {
 	return tools
 }
 
-// SubagentFiles returns the file names MaterializeSubagents writes for name
-// under dstRoot, given renderCtx: the shared <name>.md anchor, plus the
-// <name>.opencode.md variant when the source carries a homonto: block and the
-// render context targets the agent; a verbatim subagent yields the anchor
-// alone. The engine's version gate uses this to check every file a
-// materialize would produce — checking the anchor alone would let a deleted or
-// stale variant survive as a dangling link forever.
+// SubagentFiles returns the names MaterializeSubagents writes, including the
+// shared anchor and each targeted variant.
 func (c *Catalog) SubagentFiles(name string, renderCtx map[string]agentfm.RenderContext) ([]string, error) {
+	files, err := c.RenderSubagentFiles(name, renderCtx)
+	if err != nil {
+		return nil, err
+	}
+	names := []string{name + ".md"}
+	for _, tool := range renderTools(renderCtx) {
+		variant := name + "." + tool + ".md"
+		if _, ok := files[variant]; ok {
+			names = append(names, variant)
+		}
+	}
+	return names, nil
+}
+
+// RenderSubagentFiles returns the exact catalog bytes for one agent without
+// writing them. The shared anchor is verbatim; targeted variants are rendered.
+func (c *Catalog) RenderSubagentFiles(name string, renderCtx map[string]agentfm.RenderContext) (map[string][]byte, error) {
 	sp, ok := c.subagents[name]
 	if !ok {
 		return nil, fmt.Errorf("catalog: unknown subagent %q", name)
@@ -350,7 +362,7 @@ func (c *Catalog) SubagentFiles(name string, renderCtx map[string]agentfm.Render
 	if err != nil {
 		return nil, fmt.Errorf("catalog: read %q: %w", sp, err)
 	}
-	files := []string{name + ".md"}
+	files := map[string][]byte{name + ".md": data}
 	needsTransform, err := agentfm.NeedsTransform(data)
 	if err != nil {
 		return nil, fmt.Errorf("catalog: parse subagent %q: %w", name, err)
@@ -360,85 +372,48 @@ func (c *Catalog) SubagentFiles(name string, renderCtx map[string]agentfm.Render
 		if !targeted {
 			continue
 		}
-		if _, rerr := agentfm.Render(name, data, tool, ctx); rerr != nil {
+		rendered, rerr := agentfm.Render(name, data, tool, ctx)
+		if rerr != nil {
 			return nil, fmt.Errorf("catalog: render subagent %q for %s: %w", name, tool, rerr)
 		}
 		if needsTransform {
-			files = append(files, name+"."+tool+".md")
+			files[name+"."+tool+".md"] = rendered
 		}
 	}
 	return files, nil
 }
 
-// MaterializeSubagents writes the named subagents' content into dstRoot,
-// rendering the OpenCode variant via renderCtx when the source carries a
-// homonto: frontmatter block. Mirrors Materialize/MaterializeCommands: one
-// file per name, removing any stale variant a previous verbatim projection
-// left behind.
-// MaterializeSubagents writes each named builtin subagent from the embedded FS
-// to dstRoot/<name>.md, replacing any existing file byte-for-byte. When a
-// subagent has a neutral `homonto:` access block, it also renders the OpenCode
-// variant <name>.opencode.md from renderCtx; a non-targeted agent has a stale
-// variant removed. The shared file remains the version-gate anchor and
-// fallback for verbatim subagents.
+// MaterializeSubagents writes each agent's shared anchor and targeted variants,
+// removing obsolete variants for the current tools.
 func (c *Catalog) MaterializeSubagents(dstRoot string, names []string, renderCtx map[string]agentfm.RenderContext) error {
 	// Parse and render every requested agent before changing the catalog root.
 	// A malformed later agent must not publish a partial catalog.
+	rendered := make(map[string]map[string][]byte, len(names))
 	for _, name := range names {
-		if _, err := c.SubagentFiles(name, renderCtx); err != nil {
+		files, err := c.RenderSubagentFiles(name, renderCtx)
+		if err != nil {
 			return err
 		}
+		rendered[name] = files
 	}
 	tools := renderTools(renderCtx)
 	for _, name := range names {
-		sp, ok := c.subagents[name]
-		if !ok {
-			return fmt.Errorf("catalog: unknown subagent %q", name)
-		}
-		data, err := fs.ReadFile(c.subagentFS[name], sp)
-		if err != nil {
-			return fmt.Errorf("catalog: read %q: %w", sp, err)
-		}
-		needsTransform, err := agentfm.NeedsTransform(data)
-		if err != nil {
-			return fmt.Errorf("catalog: parse subagent %q: %w", name, err)
-		}
+		files := rendered[name]
 		if err := os.MkdirAll(dstRoot, 0o755); err != nil {
 			return err
 		}
-		if err := fsutil.WriteControlPlane(filepath.Join(dstRoot, name+".md"), data, 0o644); err != nil {
+		anchor := name + ".md"
+		if err := fsutil.WriteControlPlane(filepath.Join(dstRoot, anchor), files[anchor], 0o644); err != nil {
 			return err
 		}
-		if !needsTransform {
-			// A catalog upgrade can turn a rendered agent verbatim (its homonto:
-			// block removed). Remove any stale variant: OpenCode prefers a
-			// <name>.<tool>.md when it exists, so a leftover render from the
-			// previous version would silently win over the new content forever —
-			// invisible to the gate (SubagentFiles no longer claims the variant)
-			// and to doctor (which mirrors the same preference).
-			for _, tool := range tools {
-				stale := filepath.Join(dstRoot, name+"."+tool+".md")
-				if err := os.Remove(stale); err != nil && !os.IsNotExist(err) {
-					return err
-				}
-			}
-			continue
-		}
 		for _, tool := range tools {
-			ctx, targeted := renderContextForTool(renderCtx, tool, name)
-			if !targeted {
-				variant := filepath.Join(dstRoot, name+"."+tool+".md")
-				if err := os.Remove(variant); err != nil && !os.IsNotExist(err) {
+			file := name + "." + tool + ".md"
+			variant := filepath.Join(dstRoot, file)
+			if data, ok := files[file]; ok {
+				if err := fsutil.WriteControlPlane(variant, data, 0o644); err != nil {
 					return err
 				}
-				continue
-			}
-			rendered, rerr := agentfm.Render(name, data, tool, ctx)
-			if rerr != nil {
-				return fmt.Errorf("catalog: render subagent %q for %s: %w", name, tool, rerr)
-			}
-			variant := filepath.Join(dstRoot, name+"."+tool+".md")
-			if err := fsutil.WriteControlPlane(variant, rendered, 0o644); err != nil {
+			} else if err := os.Remove(variant); err != nil && !os.IsNotExist(err) {
 				return err
 			}
 		}

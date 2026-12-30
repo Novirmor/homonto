@@ -6,6 +6,7 @@ import (
 	"bufio"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -192,6 +193,13 @@ func TestAcquirePathSubprocessUsesCanonicalGuardianAcrossTMPDIR(t *testing.T) {
 		"HOMONTO_APPLYLOCK_TEST_LEGACY=alias/records/.lock",
 		"HOMONTO_APPLYLOCK_TEST_ROOT=alias/.homonto",
 	)
+	// Keep the holder waiting on the parent until SIGKILL. An empty select
+	// lets Go's deadlock detector terminate it before the contention check.
+	stdin, err := cmd.StdinPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer stdin.Close()
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
 		t.Fatal(err)
@@ -250,7 +258,9 @@ func TestAcquirePathSubprocessHolder(t *testing.T) {
 	if _, err := fmt.Fprintln(os.Stdout, "held"); err != nil {
 		t.Fatal(err)
 	}
-	select {}
+	if _, err := io.Copy(io.Discard, os.Stdin); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func testEnvWithout(names ...string) []string {

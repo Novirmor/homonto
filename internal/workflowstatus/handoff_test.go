@@ -177,15 +177,20 @@ func TestToHandoffAcrossArchiveAndNameReuse(t *testing.T) {
 func TestToHandoffRequiresARealOutcomeBeforeFinalVerification(t *testing.T) {
 	t.Parallel()
 	root, dir := handoffFixture(t, "to")
-	for _, tc := range []struct{ plan, next string }{
-		{"- [x] Missing contract\nFinal Verify: check\n", "to-do"},
-		{"No changes: already fixed\nFinal Verify: check\n", "to-done"},
-		{"No changes: already fixed\nFinal Verify: check\n" + strings.Repeat("x", handoffReadLimit), "to-do"},
+	for _, tc := range []struct{ plan, next, stage string }{
+		{"- [x] Missing contract\nFinal Verify: check\n", "to-do", "implement"},
+		{"No changes: already fixed\nFinal Verify: check\n", "to-done", "verify"},
+		{"No changes: already fixed\nFinal Verify: check\n" + strings.Repeat("x", handoffReadLimit), "to-do", "implement"},
 	} {
 		handoffWrite(t, root, dir+"/plan.md", tc.plan)
-		h, err := ReadHandoff(filepath.Join(root, "selected.toml"), "to", "demo", "generation")
-		if err != nil || h.NextSkill != tc.next || h.Change.VerifyResult != "" {
-			t.Fatalf("expected %s, got %s: %v", tc.next, h.NextSkill, err)
+		cfg := filepath.Join(root, "selected.toml")
+		snap := ReadConfig(cfg)
+		if len(snap.Changes) != 1 || snap.Changes[0].Stage != tc.stage {
+			t.Errorf("expected snapshot stage %s, got %+v", tc.stage, snap.Changes)
+		}
+		h, err := ReadHandoff(cfg, "to", "demo", "generation")
+		if err != nil || h.NextSkill != tc.next || h.Change.Stage != tc.stage || h.Change.VerifyResult != "" {
+			t.Errorf("expected %s / %s, got %s / %s: %v", tc.stage, tc.next, h.Change.Stage, h.NextSkill, err)
 		}
 	}
 }

@@ -293,8 +293,9 @@ func readTo(dir string, archived bool, out *Snapshot, opts toReadOptions) {
 			continue
 		}
 		completed, total := 0, 0
+		planReady := false
 		if !opts.stateOnly && (!opts.bounded || handoffEvidenceSafe(changeDir, "to", out)) {
-			completed, total = toProgress(filepath.Join(changeDir, "plan.md"))
+			completed, total, planReady = toProgress(filepath.Join(changeDir, "plan.md"), !archived && state.Phase == tostate.PhaseDo)
 		}
 		pending := []string{}
 		if state.Phase == tostate.PhaseDo && completed < total {
@@ -322,7 +323,7 @@ func readTo(dir string, archived bool, out *Snapshot, opts toReadOptions) {
 		c := Change{
 			Identity: changeIdentity(changeDir, state.ID, state.Change, state.Created), Status: status, Path: recordPath(out, changeDir),
 			Workflow: "to", Name: state.Change, Phase: state.Phase,
-			Step:           toStep(state, status, completed, total),
+			Step:           toStep(state, status, planReady),
 			TasksCompleted: completed, TasksTotal: total, Pending: pending,
 		}
 		if state.Phase == tostate.PhaseDone && state.Verified {
@@ -354,7 +355,7 @@ func ontoStep(phase, status string) workflowstage.Step {
 	return workflowstage.Step{}
 }
 
-func toStep(state tostate.State, status string, completed, total int) workflowstage.Step {
+func toStep(state tostate.State, status string, planReady bool) workflowstage.Step {
 	switch {
 	case status == "completed":
 		return workflowstage.Step{Stage: workflowstage.Finish, Substage: "reconcile"}
@@ -363,7 +364,7 @@ func toStep(state tostate.State, status string, completed, total int) workflowst
 	case status == "active" && state.Phase == tostate.PhasePlan:
 		return workflowstage.Step{Stage: workflowstage.Plan}
 	case status == "active" && state.Phase == tostate.PhaseDo:
-		if total > 0 && completed == total {
+		if planReady {
 			return workflowstage.Step{Stage: workflowstage.Verify}
 		}
 		return workflowstage.Step{Stage: workflowstage.Implement}
@@ -414,17 +415,32 @@ func ontoPending(state ontostate.State, completed, total int) []string {
 	return pending
 }
 
-func toProgress(path string) (completed, total int) {
-	if info, err := os.Lstat(path); err != nil || !info.Mode().IsRegular() {
-		return 0, 0
+func toPlanReady(text string) bool {
+	return !toplan.HasUncheckedTask(text) && len(toplan.Findings(text)) == 0
+}
+
+func toProgress(path string, checkReady bool) (completed, total int, ready bool) {
+	info, err := os.Lstat(path)
+	if err != nil || !info.Mode().IsRegular() {
+		return 0, 0, false
+	}
+	// Only a complete plan can establish readiness, including an explicit
+	// "No changes:" outcome. Keep streaming counts for oversized plans.
+	if checkReady && info.Size() <= handoffReadLimit {
+		text, truncated, err := readHandoffText(path, false)
+		if err != nil || truncated {
+			return 0, 0, false
+		}
+		p := toplan.Summarize(text)
+		return p.Completed, p.Total, toPlanReady(text)
 	}
 	f, err := os.Open(path)
 	if err != nil {
-		return 0, 0
+		return 0, 0, false
 	}
 	defer f.Close()
 	p, _ := toplan.Scan(f)
-	return p.Completed, p.Total
+	return p.Completed, p.Total, false
 }
 
 func checkboxProgress(path string) (completed, total int) {

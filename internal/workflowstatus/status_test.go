@@ -51,7 +51,8 @@ func TestReadReportsBothActiveWorkflowsAndMalformedState(t *testing.T) {
 	if len(got.Findings) != 1 || got.Findings[0].Change != "broken" {
 		t.Fatalf("findings = %#v", got.Findings)
 	}
-	if err := os.WriteFile(filepath.Join(to, "plan.md"), []byte("- [x] last task\nFinal Verify: run tests\n"), 0o644); err != nil {
+	plan := "- [x] last task\n  - Files: main.go\n  - Change: fix parser\n  - Verify: test\nFinal Verify: run tests\n"
+	if err := os.WriteFile(filepath.Join(to, "plan.md"), []byte(plan), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if got := Read(root).Changes[1]; got.Phase != "do" || got.Stage != "verify" {

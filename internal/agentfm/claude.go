@@ -16,6 +16,10 @@ import (
 // running agent and enforces it (ADR 0095).
 const ClaudePolicyKey = "homonto_policy"
 
+// ClaudeExternalScopeDenial identifies a file tool call outside the agent's
+// allowed roots, so the hook can suggest a workspace scratch directory.
+const ClaudeExternalScopeDenial = "homonto policy: this agent may reach only the declared repositories, worktrees, its skills and workflow records outside the project"
+
 // ClaudePolicy is the part of an agent's homonto: intent Claude Code cannot
 // express in agent frontmatter: per-command shell rules, the directories it
 // may not edit, and the spawn list. The hook evaluates it for every matching
@@ -237,7 +241,7 @@ func (p ClaudePolicy) Evaluate(tool string, input map[string]any, cwd, root stri
 		return Decision{"deny", "homonto policy: this agent may not reach coordinator-owned workflow records outside the project"}
 	}
 	if p.Scoped && !in(p.External) {
-		return Decision{"deny", "homonto policy: this agent may reach only the declared repositories, worktrees, its skills and workflow records outside the project"}
+		return Decision{"deny", ClaudeExternalScopeDenial}
 	}
 	return Decision{}
 }

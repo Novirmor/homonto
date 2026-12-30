@@ -154,6 +154,12 @@ pending approval. homonto never trusts a folder for you.
   `web-fetch` agent unless its network access is denied; a `web-fetch.md`
   agent of your own in the project or user agents directory removes that
   exception.
+- **Temporary files.** Use the workspace [`[tmp]` directory](configuration.md#scratch-directory--tmp)
+  for files that Claude Code's `Read`, `Write`, `Edit`, `Glob`, or `Grep` will
+  use. Claude Code's own session scratchpad may be outside the allowed roots.
+  When homonto refuses an out-of-scope file call from the coordinator, the
+  denial points to the workspace scratch directory if it is in scope. Declare
+  `[tmp]` and run `homonto apply` to create it; a bare `[tmp]` uses `.tmp`.
 - **Coordinator-only tools.** `mcp__homonto__*` tools are denied to every
   worker and to a session running as another agent.
 - **Context.** At startup, resume, `/clear` and after compaction the hook

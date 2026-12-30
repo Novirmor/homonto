@@ -1,9 +1,11 @@
 package antigravity
 
 import (
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -107,6 +109,68 @@ func TestAdapterPlanApplyIdempotentAndPrunesPlugin(t *testing.T) {
 }
 
 func boolPtr(v bool) *bool { return &v }
+
+func TestCLIPermissionsMergeAndRetireLegacyOwnership(t *testing.T) {
+	t.Parallel()
+	home := t.TempDir()
+	a := New(home, t.TempDir())
+	st := &state.State{Managed: map[string]map[string]state.Entry{}}
+	cli := filepath.Join(home, ".gemini", "antigravity-cli", "settings.json")
+	legacy := filepath.Join(home, ".gemini", "config", "config.json")
+	const old = `{"theme":"old"}`
+	const shared = "mcp(homonto_homonto/homonto_status)"
+	const added = "mcp(homonto_homonto/homonto_handoff)"
+	for path, data := range map[string]string{
+		legacy: old,
+		cli:    `{"theme":"mine","permissions":{"allow":["command(make)","` + shared + `"],"ask":["command(git push)"],"deny":["command(rm)"]}}`,
+	} {
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(data), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	st.Set(Tool, "setting.theme", `"old"`, secret.Hash(`"old"`))
+	cfg := &config.Config{Settings: config.Settings{Antigravity: map[string]any{
+		"permissions": map[string]any{"allow": []any{shared, added}},
+	}}}
+	apply := func(want ...string) {
+		t.Helper()
+		cs, err := a.Plan(cfg, st)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := a.Apply(cfg, cs, secret.NewResolver(), st); err != nil {
+			t.Fatal(err)
+		}
+		var doc struct {
+			Theme       string
+			Permissions map[string][]string
+		}
+		data, err := os.ReadFile(cli)
+		if err != nil || json.Unmarshal(data, &doc) != nil || doc.Theme != "mine" ||
+			!slices.Equal(doc.Permissions["allow"], want) || !slices.Equal(doc.Permissions["ask"], []string{"command(git push)"}) ||
+			!slices.Equal(doc.Permissions["deny"], []string{"command(rm)"}) {
+			t.Fatalf("unexpected CLI settings: %s (%v)", data, err)
+		}
+	}
+	apply("command(make)", shared, added)
+	if _, ok := st.Get(Tool, "setting.theme"); ok {
+		t.Fatal("legacy settings state retained")
+	}
+	if data, err := os.ReadFile(legacy); err != nil || string(data) != old {
+		t.Fatalf("legacy file changed: %s (%v)", data, err)
+	}
+	observed, err := a.ObserveHashes(st)
+	entry, ok := st.Get(Tool, "clisetting.permissions.allow")
+	if err != nil || !ok || observed["clisetting.permissions.allow"] != entry.Applied || strings.Contains(entry.Desired, shared) {
+		t.Fatalf("incorrect permission ownership: %+v %+v %v", entry, observed, err)
+	}
+	apply("command(make)", shared, added)
+	cfg.Settings.Antigravity = nil
+	apply("command(make)", shared)
+}
 
 func TestPluginOwnershipAndRuntimeDiagnostics(t *testing.T) {
 	t.Parallel()

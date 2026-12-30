@@ -10,9 +10,9 @@ import (
 
 func TestSettingsCodecMergesHomontosEntriesWithYours(t *testing.T) {
 	t.Parallel()
-	c := settingsCodec{st: &state.State{Managed: map[string]map[string]state.Entry{}}}
+	c := projectSettingsCodec(&state.State{Managed: map[string]map[string]state.Entry{}})
 	record := func(path, value string) {
-		c.st.Set(Tool, "projsetting."+path, value, secret.Hash(c.Canonical(value)))
+		c.State.Set(Tool, "projsetting."+path, value, secret.Hash(c.Canonical(value)))
 	}
 	mine := `{"permissions":{"allow":["Bash(make)"],"deny":["Read(.env)"]},` +
 		`"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"my-guard"}]}]},"agent":"mine"}`
@@ -78,21 +78,21 @@ func TestSettingsCodecMergesHomontosEntriesWithYours(t *testing.T) {
 
 func TestSettingsRefuseForeignScalarsAndMalformedLists(t *testing.T) {
 	t.Parallel()
-	c := settingsCodec{st: &state.State{Managed: map[string]map[string]state.Entry{}}}
+	c := projectSettingsCodec(&state.State{Managed: map[string]map[string]state.Entry{}})
 	for _, tc := range []struct{ doc, path, want string }{
 		{`{"agent":"mine"}`, "agent", `"homonto"`},
 		{`{"statusLine":{"command":"my-status"}}`, "statusLine", `{"command":"ours"}`},
 		{`{"permissions":{"deny":"bad"}}`, "permissions.deny", `["ours"]`},
 		{`{"hooks":false}`, "hooks.PreToolUse", `[{}]`},
 	} {
-		if err := c.excludeUserSettings([]byte(tc.doc), map[string]string{"projsetting." + tc.path: tc.want}); err == nil {
+		if err := c.ExcludeUserSettings([]byte(tc.doc), map[string]string{"projsetting." + tc.path: tc.want}); err == nil {
 			t.Errorf("plan accepted %s", tc.doc)
 		}
 		if _, err := c.Set([]byte(tc.doc), tc.path, tc.want); err == nil {
 			t.Errorf("apply replaced %s", tc.doc)
 		}
 	}
-	c.st.Set(Tool, "projsetting.agent", `"homonto"`, secret.Hash(`"homonto"`))
+	c.State.Set(Tool, "projsetting.agent", `"homonto"`, secret.Hash(`"homonto"`))
 	const changed = `{"agent":"mine"}`
 	if got, err := c.Delete([]byte(changed), "agent"); err != nil || string(got) != changed {
 		t.Fatalf("removed edited agent: %s (%v)", got, err)

@@ -119,11 +119,11 @@ func cases() []adapterCase {
 				}
 			},
 			seed:       nil,
-			managedDir: func(home string) string { return filepath.Join(home, ".gemini", "config") },
-			driftKey:   "setting.theme",
+			managedDir: func(home string) string { return filepath.Join(home, ".gemini", "antigravity-cli") },
+			driftKey:   "clisetting.theme",
 			driftMutate: func(t *testing.T, home string) {
 				t.Helper()
-				p := filepath.Join(home, ".gemini", "config", "config.json")
+				p := filepath.Join(home, ".gemini", "antigravity-cli", "settings.json")
 				raw, err := os.ReadFile(p)
 				if err != nil {
 					t.Fatalf("read antigravity config for drift mutation: %v", err)
@@ -140,16 +140,16 @@ func cases() []adapterCase {
 			},
 			malformed: func(t *testing.T, home string) {
 				t.Helper()
-				dir := filepath.Join(home, ".gemini", "config")
+				dir := filepath.Join(home, ".gemini", "antigravity-cli")
 				mustMkdir(t, dir)
-				mustWrite(t, filepath.Join(dir, "config.json"), `{"theme": }`)
+				mustWrite(t, filepath.Join(dir, "settings.json"), `{"theme": }`)
 			},
 			secretConfig: func() *config.Config {
 				return &config.Config{
 					Settings: config.Settings{Antigravity: map[string]any{"apiKey": "${pass:ai/brave}"}},
 				}
 			},
-			secretKey: "setting.apiKey",
+			secretKey: "clisetting.apiKey",
 		},
 	}
 }

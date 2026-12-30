@@ -143,7 +143,10 @@ Ask the database expert to review the migration in this diff for lock contention
 ## What gets projected
 
 - **Skills**: `.agents/skills/<name>` (`scope = "project"`) or `~/.gemini/config/skills/<name>` (`scope = "user"`).
-- **User settings**: `[settings.antigravity]` into `~/.gemini/config/config.json`.
+- **CLI settings**: `[settings.antigravity]` into `~/.gemini/antigravity-cli/settings.json`.
+  Under `[settings.antigravity.permissions]`, use lists of literal rule strings
+  for `allow`, `ask` and `deny`. Apply appends missing rules and removes only
+  its own entries. It leaves the old `~/.gemini/config/config.json` alone.
 - **Runtime plugin** (`.agents/plugins/homonto/`):
   - `plugin.json`: declares the `homonto` plugin.
   - `hooks.json`: wires `SessionStart`, `PreInvocation`, `PreToolUse`, `PostToolUse`, and `Stop` to `homonto runtime hook --harness antigravity`.

@@ -1,4 +1,4 @@
-package claude
+package jsoncodec
 
 import (
 	"encoding/json"
@@ -6,30 +6,28 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Novirmor/homonto/internal/adapter/jsoncodec"
 	"github.com/Novirmor/homonto/internal/jsonutil"
 	"github.com/Novirmor/homonto/internal/secret"
 	"github.com/Novirmor/homonto/internal/state"
 )
 
-// Project settings are shared with the user. Only entries actually appended
+// Shared merges settings with the user. Only entries actually appended
 // on the last apply belong to us; a permission mentioning our tools may be
 // the user's explicit denial of one of them (ADR 0102).
-type settingsCodec struct {
-	jsoncodec.Codec
-	st *state.State
-}
-
-func mergedList(path string) bool {
-	return strings.HasPrefix(path, "hooks.") || strings.HasPrefix(path, "permissions.") || path == "enabledMcpjsonServers"
+type Shared struct {
+	Codec
+	State              *state.State
+	Tool, Prefix, File string
+	MergeList          func(path string) bool
+	ProtectScalars     bool
 }
 
 type entries []json.RawMessage
 
-func list(raw, path string) (entries, error) {
+func (c Shared) list(raw, path string) (entries, error) {
 	var items entries
 	if json.Unmarshal([]byte(raw), &items) != nil || items == nil {
-		return nil, fmt.Errorf("claude: expected a list at %s in .claude/settings.json", path)
+		return nil, fmt.Errorf("%s: expected a list at %s in %s", c.Tool, path, c.File)
 	}
 	return items, nil
 }
@@ -55,25 +53,25 @@ func split(items, recorded entries) (mine, theirs entries) {
 	return mine, theirs
 }
 
-func (c settingsCodec) parts(doc []byte, path string) (entries, entries, error) {
+func (c Shared) parts(doc []byte, path string) (entries, entries, error) {
 	if parent, _, nested := strings.Cut(path, "."); nested {
 		if raw, ok := jsonutil.GetJSON(doc, parent); ok && jsonutil.ObjectRoot([]byte(raw)) != nil {
-			return nil, nil, fmt.Errorf("claude: expected an object at %s in .claude/settings.json", parent)
+			return nil, nil, fmt.Errorf("%s: expected an object at %s in %s", c.Tool, parent, c.File)
 		}
 	}
 	raw, present := jsonutil.GetJSON(doc, path)
 	if !present {
 		return nil, nil, nil
 	}
-	items, err := list(raw, path)
+	items, err := c.list(raw, path)
 	if err != nil {
 		return nil, nil, err
 	}
-	previous, ok := c.st.Get(Tool, "projsetting."+path)
+	previous, ok := c.State.Get(c.Tool, c.Prefix+path)
 	if !ok {
 		return nil, items, nil
 	}
-	recorded, err := list(previous.Desired, path)
+	recorded, err := c.list(previous.Desired, path)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -81,28 +79,31 @@ func (c settingsCodec) parts(doc []byte, path string) (entries, entries, error) 
 	return mine, theirs, nil
 }
 
-func (c settingsCodec) owns(path, value string) bool {
-	e, ok := c.st.Get(Tool, "projsetting."+path)
+func (c Shared) owns(path, value string) bool {
+	e, ok := c.State.Get(c.Tool, c.Prefix+path)
 	return ok && e.Applied == secret.Hash(value)
 }
 
-func conflict(path string) error {
-	return fmt.Errorf("claude: refusing to replace your %s in .claude/settings.json; resolve the conflict before applying", path)
+func (c Shared) conflict(path string) error {
+	return fmt.Errorf("%s: refusing to replace your %s in %s; resolve the conflict before applying", c.Tool, path, c.File)
 }
 
-// Do not adopt a pre-existing entry even when it happens to be identical:
+// ExcludeUserSettings avoids adopting a pre-existing identical entry:
 // otherwise removing the runtime later would remove the user's copy too.
-func (c settingsCodec) excludeUserSettings(doc []byte, desired map[string]string) error {
+func (c Shared) ExcludeUserSettings(doc []byte, desired map[string]string) error {
 	for key, want := range desired {
-		path := projSettingDocPath(key)
-		if !mergedList(path) {
+		path := strings.TrimPrefix(key, c.Prefix)
+		if !c.MergeList(path) {
+			if !c.ProtectScalars {
+				continue
+			}
 			value, present, err := c.Get(doc, path)
 			if err != nil {
 				return err
 			}
 			if present && !c.owns(path, value) {
 				if value != c.Canonical(want) {
-					return conflict(path)
+					return c.conflict(path)
 				}
 				delete(desired, key)
 			}
@@ -112,7 +113,7 @@ func (c settingsCodec) excludeUserSettings(doc []byte, desired map[string]string
 		if err != nil {
 			return err
 		}
-		items, err := list(want, path)
+		items, err := c.list(want, path)
 		if err != nil {
 			return err
 		}
@@ -131,8 +132,8 @@ func (c settingsCodec) excludeUserSettings(doc []byte, desired map[string]string
 	return nil
 }
 
-func (c settingsCodec) Get(doc []byte, path string) (string, bool, error) {
-	if !mergedList(path) {
+func (c Shared) Get(doc []byte, path string) (string, bool, error) {
+	if !c.MergeList(path) {
 		return c.Codec.Get(doc, path)
 	}
 	mine, _, err := c.parts(doc, path)
@@ -143,14 +144,17 @@ func (c settingsCodec) Get(doc []byte, path string) (string, bool, error) {
 	return c.Canonical(string(b)), true, err
 }
 
-func (c settingsCodec) Set(doc []byte, path, value string) ([]byte, error) {
-	if !mergedList(path) {
+func (c Shared) Set(doc []byte, path, value string) ([]byte, error) {
+	if !c.MergeList(path) {
+		if !c.ProtectScalars {
+			return c.Codec.Set(doc, path, value)
+		}
 		old, present, err := c.Get(doc, path)
 		if err != nil {
 			return nil, err
 		}
 		if present && !c.owns(path, old) {
-			return nil, conflict(path)
+			return nil, c.conflict(path)
 		}
 		return c.Codec.Set(doc, path, value)
 	}
@@ -158,18 +162,21 @@ func (c settingsCodec) Set(doc []byte, path, value string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	mine, err := list(value, path)
+	mine, err := c.list(value, path)
 	if err != nil {
 		return nil, err
 	}
 	if shared, _ := split(mine, theirs); len(shared) != 0 {
-		return nil, conflict(path) // user added it between plan and apply
+		return nil, c.conflict(path) // user added it between plan and apply
 	}
 	return jsonutil.SetJSON(doc, path, append(theirs, mine...))
 }
 
-func (c settingsCodec) Delete(doc []byte, path string) ([]byte, error) {
-	if !mergedList(path) {
+func (c Shared) Delete(doc []byte, path string) ([]byte, error) {
+	if !c.MergeList(path) {
+		if !c.ProtectScalars {
+			return c.Codec.Delete(doc, path)
+		}
 		old, present, err := c.Get(doc, path)
 		if err != nil || !present || !c.owns(path, old) {
 			return doc, err

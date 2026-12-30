@@ -1,5 +1,5 @@
 ---
-description: Address feedback across GitHub pull requests in dependency order.
+description: Address feedback across GitHub pull requests, ordering fixes when they depend on each other.
 agent: homonto
 ---
 
@@ -11,7 +11,6 @@ workflow skill bundle (declare `[workflows.h]` if needed and run `homonto apply`
 and stop.
 
 `$ARGUMENTS` is a repository URL, optionally followed by `limit N` and/or
-`author USER`, or one or more unambiguous PR references. Ask whether the
-changes are independent or connected unless the user already specified this.
+`author USER`, or one or more unambiguous PR references.
 Continue in the same invocation to the skill's success endpoint unless the
 user names an earlier endpoint or asks to pause.

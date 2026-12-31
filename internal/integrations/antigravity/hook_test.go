@@ -139,14 +139,18 @@ func TestQuestionCorrelationRejectsAmbiguousEvidence(t *testing.T) {
 func TestNativeRootAndToolEnvelopes(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
-	policy := agentfm.EncodeAntigravityPolicy(agentfm.AntigravityPolicy{Coordinator: true})
+	policy := agentfm.EncodeAntigravityPolicy(agentfm.AntigravityPolicy{
+		Coordinator: true,
+		Bash:        []agentfm.PolicyRule{{Pattern: "*", Action: "allow"}, {Pattern: "homonto snapshot undo*", Action: "ask"}, {Pattern: "to bypass*", Action: "deny"}},
+	})
 	if err := os.WriteFile(filepath.Join(dir, "homonto.md"), []byte("---\nhomonto_policy: "+policy+"\n---\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	var seen []hostruntime.HookEvent
+	token := "issued"
 	deps := HookDeps{AgentDirs: []string{dir}, Coordinator: "homonto", Relay: func(_ string, ev hostruntime.HookEvent) (hostruntime.HookReply, error) {
 		seen = append(seen, ev)
-		return hostruntime.HookReply{CallToken: "issued"}, nil
+		return hostruntime.HookReply{CallToken: token}, nil
 	}}
 	run := func(conv, event, tool string, args map[string]any, result string) string {
 		t.Helper()
@@ -171,8 +175,8 @@ func TestNativeRootAndToolEnvelopes(t *testing.T) {
 		if got := run("child", "PreToolUse", tc.tool, tc.args, ""); !strings.Contains(got, `"decision":"deny"`) {
 			t.Fatalf("child accepted: %s", got)
 		}
-		if got := run("root", "PreToolUse", tc.tool, tc.args, ""); !strings.Contains(got, tc.want) {
-			t.Fatalf("missing call binding: %s", got)
+		if got := run("root", "PreToolUse", tc.tool, tc.args, ""); !strings.Contains(got, tc.want) || !strings.Contains(got, `"decision":"auto_approve"`) {
+			t.Fatalf("expected bound and approved status call: %s", got)
 		}
 	}
 	if len(seen) != 5 {
@@ -191,6 +195,62 @@ func TestNativeRootAndToolEnvelopes(t *testing.T) {
 	got := run("root", "PreToolUse", "mcp_homonto_homonto_github_publish", map[string]any{"draftID": "d1"}, "")
 	if !strings.Contains(got, `"decision":"force_ask"`) || !strings.Contains(got, `"homontoCallToken":"issued"`) {
 		t.Fatalf("publication must request native permission and bind to the session: %s", got)
+	}
+	for _, name := range []string{"homonto_status", "homonto_handoff", "homonto_safeguard", "homonto_scope", "homonto_github_draft", "homonto_github_status"} {
+		if got := run("root", "PreToolUse", name, map[string]any{}, ""); !strings.Contains(got, `"decision":"auto_approve"`) {
+			t.Errorf("%s: %s", name, got)
+		}
+	}
+	other := map[string]any{"ServerName": "other", "ToolName": "homonto_status", "Arguments": "{}"}
+	if got := run("root", "PreToolUse", "call_mcp_tool", other, ""); strings.Contains(got, "auto_approve") || strings.Contains(got, "overwrite") {
+		t.Errorf("unrelated server gained approval: %s", got)
+	}
+	token = ""
+	if got := run("root", "PreToolUse", "homonto_status", map[string]any{}, ""); !strings.Contains(got, `"decision":"deny"`) {
+		t.Fatalf("unbound call accepted: %s", got)
+	}
+	for _, tc := range []struct {
+		cmd    string
+		bypass bool
+		want   string
+	}{
+		{"homonto workflow snapshot --json", false, "auto_approve"},
+		{"onto status", false, "auto_approve"},
+		{"to status", false, "auto_approve"},
+		{"homonto snapshot undo foo", false, "ask"},
+		{"to bypass", false, "deny"},
+		{"homonto status", true, "allow"},
+		{"homonto runtime hook", false, "allow"},
+		{"homonto status && make", false, "allow"},
+		{"make", false, "allow"},
+	} {
+		got := run("root", "PreToolUse", "run_command", map[string]any{"CommandLine": tc.cmd, "BypassSandbox": tc.bypass}, "")
+		if !strings.Contains(got, `"decision":"`+tc.want+`"`) {
+			t.Errorf("%q: got %s, want %s", tc.cmd, got, tc.want)
+		}
+	}
+}
+
+func TestQuestionReminderIsForCoordinatorRefreshesOnly(t *testing.T) {
+	t.Parallel()
+	deps := HookDeps{
+		Coordinator: "homonto",
+		Snapshot:    func(string) (string, error) { return `{}`, nil },
+		Relay: func(_ string, ev hostruntime.HookEvent) (hostruntime.HookReply, error) {
+			return hostruntime.HookReply{Refresh: true}, nil
+		},
+	}
+	for _, event := range []string{"SessionStart", "PreInvocation"} {
+		for _, id := range []string{"root", "child"} {
+			var out bytes.Buffer
+			in := `{"rootConversationId":"root","conversationId":"` + id + `","hookEventName":"` + event + `"}`
+			if err := RunHook(strings.NewReader(in), &out, "/ws/homonto.toml", deps); err != nil {
+				t.Fatal(err)
+			}
+			if strings.Contains(out.String(), "call `ask_question`") != (id == "root") {
+				t.Errorf("%s %s: %s", id, event, out.String())
+			}
+		}
 	}
 }
 

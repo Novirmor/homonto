@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/Novirmor/homonto/internal/workflowstage"
 )
 
 // ContinuationPolicy is injected at session start and after compaction on
@@ -32,13 +34,14 @@ const UnavailableContext = "## Homonto workflow context\nWorkflow observation un
 
 // SnapshotChange is one generation in a workflow snapshot.
 type SnapshotChange struct {
-	Identity       string   `json:"identity"`
-	Status         string   `json:"status"`
-	Path           string   `json:"path"`
-	Workflow       string   `json:"workflow"`
-	Name           string   `json:"name"`
-	Phase          string   `json:"phase"`
-	DerivedPhase   string   `json:"derivedPhase,omitempty"`
+	Identity     string `json:"identity"`
+	Status       string `json:"status"`
+	Path         string `json:"path"`
+	Workflow     string `json:"workflow"`
+	Name         string `json:"name"`
+	Phase        string `json:"phase"`
+	DerivedPhase string `json:"derivedPhase,omitempty"`
+	workflowstage.Step
 	TasksCompleted int64    `json:"tasksCompleted"`
 	TasksTotal     int64    `json:"tasksTotal"`
 	VerifyResult   string   `json:"verifyResult,omitempty"`
@@ -113,7 +116,7 @@ func validSnapshotChange(c any) bool {
 			return false
 		}
 	}
-	for _, k := range []string{"derivedPhase", "verifyResult", "delivery", "integration"} {
+	for _, k := range []string{"derivedPhase", "stage", "substage", "verifyResult", "delivery", "integration"} {
 		if x, has := cm[k]; has {
 			if _, ok := text(x); !ok {
 				return false
@@ -196,13 +199,14 @@ func RenderContext(s WorkflowSnapshot, configPath string) string {
 		lines = append(lines, fmt.Sprintf("%d additional nonterminal records omitted.", len(active)-3))
 	}
 	type rendered struct {
-		Workflow       string   `json:"workflow"`
-		Name           string   `json:"name"`
-		Identity       string   `json:"identity"`
-		Path           string   `json:"path"`
-		Status         string   `json:"status"`
-		Phase          string   `json:"phase"`
-		DerivedPhase   string   `json:"derivedPhase,omitempty"`
+		Workflow     string `json:"workflow"`
+		Name         string `json:"name"`
+		Identity     string `json:"identity"`
+		Path         string `json:"path"`
+		Status       string `json:"status"`
+		Phase        string `json:"phase"`
+		DerivedPhase string `json:"derivedPhase,omitempty"`
+		workflowstage.Step
 		TasksCompleted int64    `json:"tasksCompleted"`
 		TasksTotal     int64    `json:"tasksTotal"`
 		VerifyResult   string   `json:"verifyResult,omitempty"`
@@ -215,8 +219,9 @@ func RenderContext(s WorkflowSnapshot, configPath string) string {
 			break
 		}
 		r := rendered{
-			c.Workflow, c.Name, c.Identity, c.Path, c.Status, c.Phase, c.DerivedPhase, c.TasksCompleted,
-			c.TasksTotal, c.VerifyResult, c.Integration, c.Pending, nil,
+			Workflow: c.Workflow, Name: c.Name, Identity: c.Identity, Path: c.Path, Status: c.Status,
+			Phase: c.Phase, DerivedPhase: c.DerivedPhase, Step: c.Step, TasksCompleted: c.TasksCompleted,
+			TasksTotal: c.TasksTotal, VerifyResult: c.VerifyResult, Integration: c.Integration, Pending: c.Pending,
 		}
 		if r.Pending == nil {
 			r.Pending = []string{}
@@ -279,16 +284,23 @@ func WorkflowContextDigest(snapshot *WorkflowSnapshot, configPath string, limit 
 	return hex.EncodeToString(sum[:12])
 }
 
+// QuestionRule applies to the coordinator's native dialog on both hosts.
+const QuestionRule = "Use it even for a single clarification, yes/no, free-text input, workflow, scope, branch or worktree choice, or publication approval. " +
+	"Offer concrete options in the user's language. Never ask in chat or the shell. Do not re-ask settled decisions. " +
+	"If the dialog is unavailable, denied or dismissed, report the pending decision and stop dependent work. Never infer consent."
+
 // SessionContext is what one main-thread hook event injects, within limit
-// bytes: on a refresh, the harness notice (session start only), the policy,
+// bytes: on a refresh, the harness notice or shorter reminder, the policy,
 // the snapshot and the draft state; otherwise only a pending handback notice.
-func SessionContext(event, notice string, snapshot *WorkflowSnapshot, configPath string, reply HookReply, limit int) string {
+func SessionContext(event, notice, reminder string, snapshot *WorkflowSnapshot, configPath string, reply HookReply, limit int) string {
 	if !reply.Refresh && event != "SessionStart" {
 		return reply.Context
 	}
 	var head, drafts []string
 	if event == "SessionStart" {
 		head = append(head, notice)
+	} else if reminder != "" {
+		head = append(head, reminder)
 	}
 	for _, d := range reply.Drafts {
 		if d != "" && d != `{"drafts":[]}` {

@@ -82,9 +82,18 @@ func settingDocPath(key string) string {
 // homonto's recorded entries with the user's (ADR 0102).
 func codecFor(prefix string, st *state.State) structproj.Codec {
 	if prefix == "projsetting." {
-		return settingsCodec{st: st}
+		return projectSettingsCodec(st)
 	}
 	return jsoncodec.Codec{}
+}
+
+func projectSettingsCodec(st *state.State) jsoncodec.Shared {
+	return jsoncodec.Shared{
+		State: st, Tool: Tool, Prefix: "projsetting.", File: ".claude/settings.json", ProtectScalars: true,
+		MergeList: func(path string) bool {
+			return strings.HasPrefix(path, "hooks.") || strings.HasPrefix(path, "permissions.") || path == "enabledMcpjsonServers"
+		},
+	}
 }
 
 // Project keys are homonto's own fixed names; their dots are path separators.
@@ -175,8 +184,8 @@ func (a *Adapter) Plan(c *config.Config, st *state.State) (adapter.ChangeSet, er
 	}
 	for _, ns := range spaces {
 		codec := codecFor(ns.prefix, st)
-		if settings, ok := codec.(settingsCodec); ok {
-			if err := settings.excludeUserSettings(ns.doc, ns.desired); err != nil {
+		if settings, ok := codec.(jsoncodec.Shared); ok {
+			if err := settings.ExcludeUserSettings(ns.doc, ns.desired); err != nil {
 				return adapter.ChangeSet{}, fmt.Errorf("%w: %w", adapter.ErrUnavailable, err)
 			}
 		}

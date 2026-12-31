@@ -53,22 +53,22 @@ func (e ProjectionContext) RenderContexts(targets map[string]map[string]bool) (m
 // homonto's runtime MCP registration.
 func (e ProjectionContext) ConfigDiagnostics() []string {
 	var out []string
-	dir := filepath.Join(e.Home, ".gemini", "config")
+	a := New(e.Home, e.ContentDir).WithProjectRoot(e.ProjectRoot).WithConfigPath(e.ConfigPath)
+	dir := filepath.Dir(a.settingsFile())
 	if _, err := os.Stat(dir); err != nil {
-		out = append(out, fmt.Sprintf("warn: .gemini/config (Antigravity) config location %s not found", dir))
+		out = append(out, fmt.Sprintf("warn: Antigravity CLI config location %s not found", dir))
 	} else {
-		out = append(out, "ok: .gemini/config (Antigravity) config location present")
+		out = append(out, "ok: .gemini/antigravity-cli (Antigravity) config location present")
 	}
 	if e.ProjectRoot == "" {
 		return out
 	}
-	a := New(e.Home, e.ContentDir).WithProjectRoot(e.ProjectRoot).WithConfigPath(e.ConfigPath)
 	return append(out, a.RuntimeFindings(e.Cfg, exec.LookPath)...)
 }
 
 // ResourceDiagnostics checks the configured resources against native links.
 func (e ProjectionContext) ResourceDiagnostics() []string {
-	return baseadapter.ResourceDiagnostics(e.ProjectionContext, Tool)
+	return baseadapter.ResourceDiagnostics(e.ProjectionContext, Tool, projectedCommands)
 }
 
 // Warnings names what Antigravity does differently or plugins declared without effect.

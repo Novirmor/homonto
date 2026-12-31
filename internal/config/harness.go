@@ -3,6 +3,7 @@ package config
 import (
 	"fmt"
 	"slices"
+	"strings"
 )
 
 // Harness identifiers (ADR 0095, ADR 0097).
@@ -139,6 +140,37 @@ func validateHarnesses(c *Config) error {
 	for _, k := range sortedKeys(c.Settings.Antigravity) {
 		if err := validateKey("settings.antigravity", k); err != nil {
 			return err
+		}
+		if strings.HasPrefix(k, "permissions.") {
+			return fmt.Errorf("parse config: use [settings.antigravity.permissions] instead of a literal %q key", k)
+		}
+	}
+	if raw, ok := c.Settings.Antigravity["permissions"]; ok {
+		return validateAntigravityPermissions(raw)
+	}
+	return nil
+}
+
+// Rules are tracked by exact value. A resolved secret would no longer match
+// the reference recorded in state when the rule is later removed.
+func validateAntigravityPermissions(raw any) error {
+	groups, ok := raw.(map[string]any)
+	if !ok {
+		return fmt.Errorf("parse config: settings.antigravity.permissions must be a table")
+	}
+	for _, group := range sortedKeys(groups) {
+		if group != "allow" && group != "ask" && group != "deny" {
+			return fmt.Errorf("parse config: unknown settings.antigravity.permissions group %q", group)
+		}
+		rules, ok := groups[group].([]any)
+		if !ok {
+			return fmt.Errorf("parse config: settings.antigravity.permissions.%s must be a list of rules", group)
+		}
+		for _, item := range rules {
+			rule, _ := item.(string)
+			if strings.TrimSpace(rule) == "" || strings.Contains(rule, "${") {
+				return fmt.Errorf("parse config: settings.antigravity.permissions.%s requires non-empty literal strings", group)
+			}
 		}
 	}
 	return nil

@@ -143,7 +143,10 @@ Ask the database expert to review the migration in this diff for lock contention
 ## What gets projected
 
 - **Skills**: `.agents/skills/<name>` (`scope = "project"`) or `~/.gemini/config/skills/<name>` (`scope = "user"`).
-- **User settings**: `[settings.antigravity]` into `~/.gemini/config/config.json`.
+- **CLI settings**: `[settings.antigravity]` into `~/.gemini/antigravity-cli/settings.json`.
+  Under `[settings.antigravity.permissions]`, use lists of literal rule strings
+  for `allow`, `ask` and `deny`. Apply appends missing rules and removes only
+  its own entries. It leaves the old `~/.gemini/config/config.json` alone.
 - **Runtime plugin** (`.agents/plugins/homonto/`):
   - `plugin.json`: declares the `homonto` plugin.
   - `hooks.json`: wires `SessionStart`, `PreInvocation`, `PreToolUse`, `PostToolUse`, and `Stop` to `homonto runtime hook --harness antigravity`.
@@ -171,13 +174,20 @@ the MCP command and arguments against the selected config.
   or write conversation artifacts, subject to the agent's other restrictions.
 - `PreToolUse` supplies a single-use argument via `overwrite`. Without it,
   MCP calls fail. Do not enter a token manually.
+- The project hook approves bound status, handoff, scope, safeguard and draft
+  calls without a default permission prompt. It also approves simple `homonto`,
+  `onto` and `to` commands when the agent's shell policy allows them. Explicit
+  CLI rules still apply. Publication always requests tool permission.
 - Use an installed `TypeName` with `invoke_subagent`. The CLI may send a
   single target or a `Subagents` batch. Mixing both forms or including an
   unlisted worker blocks the call. Dynamic definitions are disabled.
   When a child supplies no role, it can read project files and send
   messages only. This can block implementation; report the block to the
   coordinator rather than bypassing the worker policy.
-- Approval requires an exact `ask_question` call and a structured response
+- The coordinator uses `ask_question` for every required answer, including
+  clarifications and yes/no choices. If the dialog is dismissed or unavailable,
+  the decision stays pending. Tool permission alone cannot approve a draft.
+  Approval requires an exact `ask_question` call and a structured response
   (`answers` keyed by question text). Unrecognized results cannot approve a
   publication. Never substitute a chat or shell confirmation.
 

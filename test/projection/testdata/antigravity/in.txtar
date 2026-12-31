@@ -1,5 +1,5 @@
 Antigravity only: an engine, the h workflow, a user-scope skill, a project
-command, user settings and an agent model.
+command, shared CLI permissions and an agent model.
 -- repo/homonto.toml --
 harnesses = ["antigravity"]
 
@@ -20,7 +20,12 @@ source = "builtin:grill"
 scope = "project"
 
 [settings.antigravity]
-theme = "dark"
+showTips = false
+
+[settings.antigravity.permissions]
+allow = ["command(make)", "mcp(homonto_homonto/homonto_status)"]
 
 [subagents.to-reviewer.antigravity]
 model = "flash"
+-- home/.gemini/antigravity-cli/settings.json --
+{"permissions":{"allow":["command(make)"],"deny":["command(rm)"]}}

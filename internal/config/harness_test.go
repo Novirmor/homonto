@@ -170,6 +170,10 @@ scope = "project"
 model = "flash"
 
 [plugins.antigravity.homonto]
+
+[settings.antigravity.permissions]
+allow = ["mcp(homonto_homonto/homonto_status)"]
+ask = ["command(git push)"]
 `)
 	if err != nil {
 		t.Fatal(err)
@@ -186,6 +190,11 @@ model = "flash"
 		"harnesses = [\"antigravity\"]\n[subagents.no-reviewer.antigravity]\neffort = \"turbo\"\n": "effort",
 		"harnesses = [\"antigravity\"]\n[subagents.no-reviewer.antigravity]\nmodel = \"p/opus\"\n": "model",
 		"[plugins.antigravity.other]\nsource = \"other\"\n":                                        "homonto manages only its own Antigravity plugins",
+		"[settings.antigravity]\npermissions = true\n":                                             "must be a table",
+		"[settings.antigravity]\n\"permissions.allow\" = []\n":                                     "literal",
+		"[settings.antigravity.permissions]\nprompt = []\n":                                        "unknown settings.antigravity.permissions group",
+		"[settings.antigravity.permissions]\nallow = '*'\n":                                        "must be a list",
+		"[settings.antigravity.permissions]\nask = [42]\n":                                         "literal strings",
 	} {
 		if _, err := loadDocCfg(t, doc); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%q: err = %v, want %q", doc, err, want)

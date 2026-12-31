@@ -68,7 +68,7 @@ func (e ProjectionContext) ConfigDiagnostics() []string {
 
 // ResourceDiagnostics checks the configured resources against native links.
 func (e ProjectionContext) ResourceDiagnostics() []string {
-	return baseadapter.ResourceDiagnostics(e.ProjectionContext, Tool)
+	return baseadapter.ResourceDiagnostics(e.ProjectionContext, Tool, nil)
 }
 
 // Warnings names what Claude Code cannot do as OpenCode does, and plugins

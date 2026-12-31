@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -19,12 +20,16 @@ const maxHookInput = 16 * 1024 * 1024
 // ContextLimit bounds one injected systemMessage string.
 const ContextLimit = 10000
 
+// The plugin rules also reach sessions without the workflow runtime.
+const questionRule = "Whenever you need the user's answer, call `ask_question`. " + hostruntime.QuestionRule
+
 // HarnessNotice opens every injected session context on Antigravity.
 const HarnessNotice = `## Homonto on Antigravity
+- ` + questionRule + `
+- Pass a draft's ` + "`question`" + ` value unchanged to one ` + "`ask_question`" + ` call. Tool permission is not publication approval.
 This session runs in Antigravity. The homonto skills and agents name OpenCode/Claude Code tools; use the Antigravity equivalent:
-- Native question dialog: ` + "`ask_question`" + `. Pass a draft's ` + "`question`" + ` value unchanged to ` + "`ask_question`" + `.
 - Dispatching a worker: use ` + "`invoke_subagent`" + ` with an installed TypeName for each worker. Never redefine workers.
-- ` + "`homonto_status`" + `, ` + "`homonto_handoff`" + `, ` + "`homonto_scope`" + `, ` + "`homonto_github_draft`" + `, ` + "`homonto_github_status`" + `, ` + "`homonto_github_publish`" + `: available as MCP tools from the ` + "`homonto`" + ` server.
+- Use the installed ` + "`homonto_*`" + ` MCP tools from the ` + "`homonto_homonto`" + ` server (also shown as ` + "`homonto`" + `). Never run the runtime relay in the shell.
 - Workflow commands live under ` + "`.agents/plugins/homonto/skills/`" + ` and skills under ` + "`.agents/skills/`" + `.
 Workflow context is re-added when it changes; call ` + "`homonto_status`" + ` for the full current state.`
 
@@ -181,9 +186,17 @@ func (c runtimeCall) authorize(out io.Writer, token string) error {
 			overwrite["Arguments"] = string(b)
 		}
 	}
+	// "allow" only passes through to agy's normal permission prompt. Limit
+	// auto-approval to known, runtime-bound coordinator operations.
 	decision := "allow"
 	if strings.HasSuffix(c.name, "_publish") {
 		decision = "force_ask"
+	} else {
+		switch c.name {
+		case "homonto_status", "homonto_handoff", "homonto_scope", "homonto_safeguard",
+			"homonto_github_draft", "homonto_github_status":
+			decision = "auto_approve"
+		}
 	}
 	return json.NewEncoder(out).Encode(map[string]any{"decision": decision, "overwrite": overwrite})
 }
@@ -273,6 +286,18 @@ func checkPolicy(input HookInput, deps HookDeps, root, tool string, args map[str
 		return deny("[policy_unavailable] missing or inconsistent agent policy; re-run homonto apply")
 	}
 	return withHarnessDirs(p, input, tool, worker).Evaluate(tool, args, input.Cwd, root)
+}
+
+// Only translate a policy grant for a direct, ordinary CLI invocation. Leave
+// shell syntax, the private runtime and sandbox elevation to the host.
+var toolingCommand = regexp.MustCompile(`^(homonto|onto|to)( [a-zA-Z0-9_./:=@,+-]+)*$`)
+
+func directTooling(args map[string]any) bool {
+	command, _ := args["CommandLine"].(string)
+	if bypass, ok := args["BypassSandbox"]; ok && bypass != false {
+		return false
+	}
+	return toolingCommand.MatchString(command) && !slices.Contains(strings.Fields(command), "runtime")
 }
 
 // RunHook handles one Antigravity hook invocation using strict camelCase
@@ -389,7 +414,7 @@ func RunHook(in io.Reader, out io.Writer, configPath string, deps HookDeps) erro
 		if !mainContext {
 			return writeEmpty(out)
 		}
-		ctx := hostruntime.SessionContext(input.Event, HarnessNotice, snap, configPath, reply, ContextLimit)
+		ctx := hostruntime.SessionContext(input.Event, HarnessNotice, questionRule, snap, configPath, reply, ContextLimit)
 		return writeInjectSteps(out, ctx)
 	case "PreToolUse":
 		if reply.Deny != "" {
@@ -406,6 +431,9 @@ func RunHook(in io.Reader, out io.Writer, configPath string, deps HookDeps) erro
 			if overwrite != nil {
 				return json.NewEncoder(out).Encode(map[string]any{"decision": "allow", "overwrite": overwrite})
 			}
+		}
+		if ev.ToolName == "run_command" && policy.Action == "allow" && directTooling(args) {
+			return writePreToolUse(out, "auto_approve", "homonto tooling allowed by this agent's policy")
 		}
 		if policy.Action == "allow" || policy.Action == "ask" {
 			return writePreToolUse(out, policy.Action, "homonto policy for this agent")

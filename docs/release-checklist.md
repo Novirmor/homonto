@@ -1,6 +1,6 @@
 # Release checklist
 
-How to cut a release of the three binaries, `homonto`, `onto`, and `to`.
+How to cut a release of `homonto`, `onto`, `to`, and `no`.
 The gate below decides *whether* to release; the rest of this page is *how*.
 
 Releases run through the `release` GitHub workflow
@@ -25,7 +25,7 @@ needs Go, Node 24 and a running Docker daemon. It ends with
 ```
 
 It runs gofmt, `go mod tidy -diff`, vet, golangci-lint, build, lane inventory,
-tests, tests under `-race`, version-stamp smoke for all three binaries, a CLI
+tests, tests under `-race`, version-stamp smoke for all four binaries, a CLI
 plan smoke, the doc-reference check, the skill shell-out check, the OpenCode
 permission-telemetry contract, the installer's mocked-network tests,
 govulncheck, and the release-packaging smoke in Docker

@@ -19,15 +19,23 @@ func TestWorkspaceTaskCLI(t *testing.T) {
 	if err := os.Mkdir(repo, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	for _, args := range [][]string{{"init", "-b", "main"}, {"config", "user.name", "Task Test"}, {"config", "user.email", "task@example.invalid"}, {"-c", "commit.gpgsign=false", "commit", "--allow-empty", "-m", "base"}} {
-		if out, err := exec.Command("git", append([]string{"-C", repo}, args...)...).CombinedOutput(); err != nil {
+	git := func(dir string, args ...string) string {
+		t.Helper()
+		out, err := exec.Command("git", append([]string{"-C", dir}, args...)...).CombinedOutput()
+		if err != nil {
 			t.Fatalf("git %v: %v %s", args, err, out)
 		}
+		return strings.TrimSpace(string(out))
+	}
+	for _, args := range [][]string{{"init", "-b", "main"}, {"config", "user.name", "Task Test"}, {"config", "user.email", "task@example.invalid"}, {"-c", "commit.gpgsign=false", "commit", "--allow-empty", "-m", "base"}} {
+		git(repo, args...)
 	}
 	path := filepath.Join(root, "homonto.toml")
 	text := `schema_version=2
 [repos]
 app='source'
+[worktrees]
+dir='allocated'
 [engines.no]
 source='builtin:no'
 scope='project'
@@ -123,5 +131,39 @@ command=['sh','-c','test -f "$HOMONTO_INTEGRATION_CONTEXT" && echo passed']
 	}
 	if _, err := os.Stat(repo); err != nil {
 		t.Fatal("cleanup removed existing checkout")
+	}
+
+	main := git(repo, "rev-parse", "HEAD")
+	git(repo, "switch", "-c", "unrelated")
+	git(repo, "-c", "commit.gpgsign=false", "commit", "--allow-empty", "-m", "unrelated commit")
+	original := git(repo, "rev-parse", "HEAD")
+	dirty := filepath.Join(repo, "dirty")
+	if err := os.WriteFile(dirty, []byte("staged\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	git(repo, "add", "dirty")
+	if err := os.WriteFile(dirty, []byte("unstaged\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	args := []string{"create", "isolated", "--engine", "no", "--repo", "app", "--isolation", "worktree"}
+	out, _, err = run(append(args, "--base", "app=main")...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	task = worktask.Task{}
+	if err := json.Unmarshal([]byte(out), &task); err != nil {
+		t.Fatal(err)
+	}
+	c := task.Checkouts["app"]
+	if c.BaseBranch != "main" || c.Base != main || !c.Owned || c.Path == repo || git(c.Path, "rev-parse", "HEAD") != main {
+		t.Fatalf("explicit base = %+v, want main at %s", c, main)
+	}
+	if git(repo, "branch", "--show-current") != "unrelated" || git(repo, "rev-parse", "HEAD") != original {
+		t.Fatal("allocation changed the original HEAD")
+	}
+	data, err := os.ReadFile(dirty)
+	if err != nil || string(data) != "unstaged\n" || git(repo, "show", ":dirty") != "staged" {
+		t.Fatalf("allocation changed the original index or file: %q, %v", data, err)
 	}
 }

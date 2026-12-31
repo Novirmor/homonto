@@ -1,6 +1,6 @@
 // Package antigravity is the Antigravity harness integration: native
 // projection of skills into `.agents/skills/` (or `~/.gemini/config/skills/`),
-// user settings into `~/.gemini/config/config.json`, and the workflow runtime
+// user settings into `~/.gemini/antigravity-cli/settings.json`, and the workflow runtime
 // plugin (`plugin.json`, `hooks.json`, `mcp_config.json`, `rules/AGENTS.md`,
 // `skills/`, `agents/`) into `.agents/plugins/homonto/`.
 package antigravity
@@ -56,14 +56,29 @@ func (a *Adapter) WithRemoteSubagentRoot(p string) *Adapter  { a.RemoteSubagentR
 func (a *Adapter) WithRepo(repo string) *Adapter             { a.RepoName = repo; return a }
 func (a *Adapter) WithConfigPath(p string) *Adapter          { a.configPath = p; return a }
 
+// The old setting.* entries referred to .gemini/config/config.json, not
+// the CLI's settings. They cannot establish ownership in a different file.
+const cliSetting = "clisetting."
+
 func (a *Adapter) settingsFile() string {
-	return filepath.Join(a.Home, ".gemini", "config", "config.json")
+	return filepath.Join(a.Home, ".gemini", "antigravity-cli", "settings.json")
 }
 
 func (a *Adapter) global() bool { return a.RepoName == "" }
 
+func (a *Adapter) settingsCodec(st *state.State) jsoncodec.Shared {
+	return jsoncodec.Shared{
+		State: st, Tool: Tool, Prefix: cliSetting, File: a.settingsFile(),
+		MergeList: func(path string) bool { return strings.HasPrefix(path, "permissions.") },
+	}
+}
+
 func settingDocPath(key string) string {
-	return jsonutil.EscapePath(strings.TrimPrefix(key, "setting."))
+	name := strings.TrimPrefix(key, cliSetting)
+	if group, ok := strings.CutPrefix(name, "permissions."); ok {
+		return "permissions." + jsonutil.EscapePath(group)
+	}
+	return jsonutil.EscapePath(name)
 }
 
 func (a *Adapter) desiredSettings(c *config.Config) map[string]string {
@@ -72,7 +87,16 @@ func (a *Adapter) desiredSettings(c *config.Config) map[string]string {
 		return out
 	}
 	for k, v := range c.Settings.Antigravity {
-		out["setting."+k] = structproj.MustJSON(v)
+		if k == "permissions" {
+			// Managing allow must never replace a user's ask or deny list.
+			if groups, ok := v.(map[string]any); ok {
+				for group, rules := range groups {
+					out[cliSetting+"permissions."+group] = structproj.MustJSON(rules)
+				}
+			}
+			continue
+		}
+		out[cliSetting+k] = structproj.MustJSON(v)
 	}
 	return out
 }
@@ -132,25 +156,29 @@ func (a *Adapter) pluginHash(st *state.State, key, want string) (string, error) 
 	return got, nil
 }
 
-// expand loads declared resources and omits commands shadowed by a skill of
-// the same name: Antigravity exposes every skill in the same namespace as
-// plugin command skills, so projecting both creates duplicate entries.
 func (a *Adapter) expand(c *config.Config) error {
 	if err := a.Expand(c); err != nil {
 		return err
 	}
-	skills := make(map[string]bool, len(a.Skills))
-	for _, s := range a.Skills {
-		skills[s.Name] = true
+	a.Commands = projectedCommands(a.Skills, a.Commands)
+	return nil
+}
+
+// Antigravity exposes skills and plugin commands in the same namespace.
+// Filter commands in place for both projection and doctor. Unlike an
+// adapter's plan, doctor can see resources from several repositories.
+func projectedCommands(skills, commands []config.NamedResource) []config.NamedResource {
+	skillRepo := make(map[string]string, len(skills))
+	for _, s := range skills {
+		skillRepo[s.Name] = s.Repo
 	}
-	kept := a.Commands[:0]
-	for _, cmd := range a.Commands {
-		if !skills[cmd.Name] {
+	kept := commands[:0]
+	for _, cmd := range commands {
+		if repo, ok := skillRepo[cmd.Name]; !ok || repo != cmd.Repo {
 			kept = append(kept, cmd)
 		}
 	}
-	a.Commands = kept
-	return nil
+	return kept
 }
 
 // Plan diffs the desired Antigravity files against disk and state.
@@ -169,11 +197,20 @@ func (a *Adapter) Plan(c *config.Config, st *state.State) (adapter.ChangeSet, er
 			return adapter.ChangeSet{}, fmt.Errorf("%w: %w", adapter.ErrUnavailable, err)
 		}
 	}
-	settingChanges, err := structproj.Project(Tool, "setting.", a.desiredSettings(c), userDoc, st, jsoncodec.Codec{}, settingDocPath)
+	settings, codec := a.desiredSettings(c), a.settingsCodec(st)
+	if err := codec.ExcludeUserSettings(userDoc, settings); err != nil {
+		return adapter.ChangeSet{}, fmt.Errorf("%w: %w", adapter.ErrUnavailable, err)
+	}
+	settingChanges, err := structproj.Project(Tool, cliSetting, settings, userDoc, st, codec, settingDocPath)
 	if err != nil {
 		return adapter.ChangeSet{}, fmt.Errorf("%w: %w", adapter.ErrUnavailable, err)
 	}
 	cs.Changes = append(cs.Changes, settingChanges...)
+	for _, k := range st.Keys(Tool) {
+		if strings.HasPrefix(k, "setting.") {
+			cs.Changes = append(cs.Changes, adapter.Change{Action: adapter.ActionDelete, Key: k, Old: adapter.SecretRedaction, Cause: adapter.CauseRemove})
+		}
+	}
 
 	desiredPlugin := a.desiredPlugin(c)
 	for k, want := range desiredPlugin {
@@ -262,7 +299,7 @@ func (a *Adapter) ObserveHashes(st *state.State) (map[string]string, error) {
 		if err != nil {
 			return nil, err
 		}
-		got, err := structproj.Observe(Tool, "setting.", doc, st, jsoncodec.Codec{}, settingDocPath)
+		got, err := structproj.Observe(Tool, cliSetting, doc, st, a.settingsCodec(st), settingDocPath)
 		if err != nil {
 			return nil, err
 		}
@@ -389,7 +426,7 @@ func (a *Adapter) Apply(cfg *config.Config, cs adapter.ChangeSet, res *secret.Re
 		}
 	}
 
-	doc, changed, err := structproj.Apply(Tool, "setting.", baseadapter.FilterChanges(cs.Changes, "setting."), userDoc, jsoncodec.Codec{}, res, st, settingDocPath)
+	doc, changed, err := structproj.Apply(Tool, cliSetting, baseadapter.FilterChanges(cs.Changes, cliSetting), userDoc, a.settingsCodec(st), res, st, settingDocPath)
 	if err != nil {
 		return err
 	}
@@ -402,6 +439,12 @@ func (a *Adapter) Apply(cfg *config.Config, cs adapter.ChangeSet, res *secret.Re
 		}
 	}
 
+	// Retire legacy state only; neither settings file is ours to prune for it.
+	for _, c := range baseadapter.FilterChanges(cs.Changes, "setting.") {
+		if c.Action == adapter.ActionDelete {
+			st.Delete(Tool, c.Key)
+		}
+	}
 	for _, c := range pluginChanges {
 		dst := pluginFilePath(a.ProjectRoot, c.Key)
 		switch c.Action {
@@ -447,7 +490,7 @@ func (a *Adapter) Describe(c *config.Config) []adapter.ManagedResource {
 		})
 	}
 	for k := range a.desiredSettings(c) {
-		add("setting", strings.TrimPrefix(k, "setting."), k, a.settingsFile())
+		add("setting", strings.TrimPrefix(k, cliSetting), k, a.settingsFile())
 	}
 	for k := range a.desiredPlugin(c) {
 		add(adapter.ProjectPluginKind, strings.TrimPrefix(k, "projplugin."), k, pluginFilePath(a.ProjectRoot, k))
@@ -496,6 +539,9 @@ func (a *Adapter) RuntimeFindings(c *config.Config, lookPath func(string) (strin
 }
 
 func (a *Adapter) SnapshotEffect(key string) adapter.Effect {
+	if strings.HasPrefix(key, cliSetting) {
+		return adapter.StructuredEffect
+	}
 	if pluginFilePath(a.ProjectRoot, key) != "" {
 		return adapter.FileEffect
 	}

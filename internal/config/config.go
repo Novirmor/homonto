@@ -335,7 +335,7 @@ type Plugins struct {
 // projected through the structured-document contract into the tool's native
 // settings file: [settings.opencode] into opencode.jsonc,
 // [settings.claude] into ~/.claude/settings.json (ADR 0095), and
-// [settings.antigravity] into ~/.gemini/config/config.json.
+// [settings.antigravity] into ~/.gemini/antigravity-cli/settings.json.
 type Settings struct {
 	Claude      map[string]any `toml:"claude"`
 	OpenCode    map[string]any `toml:"opencode"`

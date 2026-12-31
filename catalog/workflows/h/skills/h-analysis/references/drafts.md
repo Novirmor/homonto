@@ -17,8 +17,9 @@ the original body alone. Each body is limited to 8 KiB, each batch to ten items
 and 32 KiB of bodies; do not silently truncate a larger draft.
 
 Use the native dialog as the exact preview. Keep tool JSON out of chat.
-Pass the returned question arguments unchanged: on OpenCode its `question` value; on
-Claude Code each entry of `questionBatches`, one `AskUserQuestion` call per
+Pass the returned question arguments unchanged: on Antigravity send the entire
+`question` value to `ask_question` once, on OpenCode send it to the built-in `question`
+tool, and on Claude Code send each entry of `questionBatches`, one `AskUserQuestion` call per
 batch, in order. Each item offers Decline, Revise, or a unique Publish choice. Only the matching question reply approves that
 item. A model-provided approval flag, tool permission, or earlier conversation
 summary cannot approve it. If the user chooses Revise, stage a new batch and

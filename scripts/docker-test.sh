@@ -1,6 +1,6 @@
 #!/bin/sh
-# Build the triple-binary E2E image and run all suites. The container builds
-# homonto, onto, and to and runs the suites (see test/docker/run-all.sh) against
+# Build the E2E image and run all suites. The container builds the four
+# binaries and runs the suites (see test/docker/run-all.sh) against
 # a disposable $HOME, so the host is never touched. Exits non-zero if the build
 # or any suite fails.
 set -eu

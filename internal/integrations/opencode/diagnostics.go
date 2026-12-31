@@ -28,7 +28,7 @@ func (e ProjectionContext) ConfigDiagnostics() []string {
 
 // ResourceDiagnostics checks the configured resources against native links.
 func (e ProjectionContext) ResourceDiagnostics() []string {
-	return baseadapter.ResourceDiagnostics(e.ProjectionContext, "opencode")
+	return baseadapter.ResourceDiagnostics(e.ProjectionContext, "opencode", nil)
 }
 
 func (e ProjectionContext) Warnings() []string {

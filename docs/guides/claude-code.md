@@ -154,8 +154,19 @@ pending approval. homonto never trusts a folder for you.
   `web-fetch` agent unless its network access is denied; a `web-fetch.md`
   agent of your own in the project or user agents directory removes that
   exception.
+- **Temporary files.** Use the workspace [`[tmp]` directory](configuration.md#scratch-directory--tmp)
+  for files that Claude Code's `Read`, `Write`, `Edit`, `Glob`, or `Grep` will
+  use. Claude Code's own session scratchpad may be outside the allowed roots.
+  When homonto refuses an out-of-scope file call from the coordinator, the
+  denial points to the workspace scratch directory if it is in scope. Declare
+  `[tmp]` and run `homonto apply` to create it; a bare `[tmp]` uses `.tmp`.
 - **Coordinator-only tools.** `mcp__homonto__*` tools are denied to every
-  worker and to a session running as another agent.
+  worker and to a session running as another agent. When Claude Code omits
+  `agent_type` on the main thread, the hook uses the configured coordinator's
+  shell and directory rules. A worker never inherits them by omission.
+- **Questions.** The coordinator uses `AskUserQuestion` for every required
+  answer, including clarifications and yes/no choices. A dismissed dialog
+  leaves the decision pending. Tool permission cannot approve a draft.
 - **Context.** At startup, resume, `/clear` and after compaction the hook
   injects a short map from OpenCode's tool names to Claude Code's, the
   continuation policy, a snapshot of active changes and the session's

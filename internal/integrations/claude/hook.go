@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/Novirmor/homonto/internal/agentfm"
+	"github.com/Novirmor/homonto/internal/config"
 	"github.com/Novirmor/homonto/internal/hostruntime"
 )
 
@@ -21,12 +22,15 @@ const maxHookInput = 16 * 1024 * 1024
 // (10,000 characters); bytes bound characters from above.
 const ContextLimit = 10000
 
+const questionRule = "Whenever you need the user's answer, call `AskUserQuestion`. " + hostruntime.QuestionRule
+
 // HarnessNotice opens every injected session context on Claude Code. The
 // shared doctrine names OpenCode's tools; this maps them to Claude Code's and
 // names what Claude Code does differently (ADR 0095).
 const HarnessNotice = `## Homonto on Claude Code
+- ` + questionRule + `
 This session runs in Claude Code. The homonto skills and agents name OpenCode's tools; use the Claude Code equivalent:
-- OpenCode's built-in ` + "`question`" + ` tool or the native question dialog: AskUserQuestion (one to four questions per call). Without it (claude -p), report the decision as pending instead of asking another way.
+- OpenCode's built-in ` + "`question`" + ` tool or the native question dialog: AskUserQuestion (one to four questions per call, unavailable in claude -p). A tool permission prompt is not a publication approval.
 - Dispatching a worker (OpenCode's task tool): the Agent tool with subagent_type set to the worker's name.
 - OpenCode's webfetch: WebFetch. In a session without it, the Agent tool with subagent_type ` + "`web-fetch`" + `.
 - homonto_status, homonto_handoff, homonto_scope, homonto_github_draft, homonto_github_status, homonto_github_publish: the same tools under the mcp__homonto__ prefix. Pass each entry of a draft's questionBatches unchanged to its own AskUserQuestion call, in order (a draft above four items has several batches; the first is also its question value).
@@ -123,6 +127,11 @@ func RunHook(in io.Reader, out io.Writer, configPath string, deps HookDeps) erro
 	if input.SessionID == "" || len(input.SessionID) > 256 {
 		return errors.New("hook: missing session id")
 	}
+	// A main-thread event may omit agent_type. Use the same projected
+	// coordinator for its policy as for runtime access, never for a child.
+	if input.AgentID == "" && input.AgentType == "" {
+		input.AgentType = deps.Coordinator
+	}
 	ev := hostruntime.HookEvent{
 		Event: input.Event, AgentID: input.AgentID, AgentType: input.AgentType, ToolName: input.ToolName,
 		ToolUseID: input.ToolUseID, ToolInput: input.ToolInput, Response: input.ToolResponse, Reason: input.Reason, Error: input.Error,
@@ -134,7 +143,7 @@ func RunHook(in io.Reader, out io.Writer, configPath string, deps HookDeps) erro
 		if input.AgentID != "" {
 			return writeHook(out, input.Event, "", "[wrong_agent] homonto tools are coordinator-only; worker "+strconv.Quote(input.AgentType)+" cannot call "+input.ToolName)
 		}
-		if deps.Coordinator != "" && input.AgentType != "" && input.AgentType != deps.Coordinator {
+		if deps.Coordinator != "" && input.AgentType != deps.Coordinator {
 			return writeHook(out, input.Event, "", "[wrong_agent] homonto tools are coordinator-only: expected="+strconv.Quote(deps.Coordinator)+", observed="+strconv.Quote(input.AgentType)+"; run the session as the coordinator agent")
 		}
 	}
@@ -155,13 +164,19 @@ func RunHook(in io.Reader, out io.Writer, configPath string, deps HookDeps) erro
 			if p.WebFetch && hasAgentFile(deps.AgentDirs, agentfm.ClaudeWebFetchAgent) {
 				p.WebFetch = false
 			}
-			policy = p.Evaluate(input.ToolName, args, input.Cwd, projectDir(configPath))
+			root := projectDir(configPath)
+			policy = p.Evaluate(input.ToolName, args, input.Cwd, root)
 			if policy.Action == "deny" {
+				if policy.Reason == agentfm.ClaudeExternalScopeDenial && input.AgentID == "" &&
+					(deps.Coordinator == "" || input.AgentType == deps.Coordinator) {
+					policy.Reason += workspaceScratchHint(configPath, root, input, p)
+				}
 				return writeHook(out, input.Event, "", policy.Reason)
 			}
 		}
 	}
-	mainContext := input.AgentID == "" && (input.Event == "SessionStart" || input.Event == "UserPromptSubmit")
+	mainContext := input.AgentID == "" && (deps.Coordinator == "" || input.AgentType == deps.Coordinator) &&
+		(input.Event == "SessionStart" || input.Event == "UserPromptSubmit")
 	var snap *hostruntime.WorkflowSnapshot
 	var rawSnapshot string
 	if mainContext || (input.AgentID == "" && input.Event == "Stop") {
@@ -192,7 +207,7 @@ func RunHook(in io.Reader, out io.Writer, configPath string, deps HookDeps) erro
 		if !mainContext {
 			return nil
 		}
-		return writeHook(out, input.Event, hostruntime.SessionContext(input.Event, HarnessNotice, snap, configPath, reply, ContextLimit), "")
+		return writeHook(out, input.Event, hostruntime.SessionContext(input.Event, HarnessNotice, questionRule, snap, configPath, reply, ContextLimit), "")
 	case "Stop":
 		return writeNotice(out, reply.Notice)
 	case "PreToolUse":
@@ -210,6 +225,22 @@ func RunHook(in io.Reader, out io.Writer, configPath string, deps HookDeps) erro
 			message = deps.Suggest(agent, reply.Suggest)
 		}
 		return writeOutput(out, input.Event, reply.Context, "", message)
+	}
+}
+
+// workspaceScratchHint only describes an alternative; the original call is
+// still denied. A config root can differ from Claude Code's project root.
+func workspaceScratchHint(configPath, root string, input HookInput, policy agentfm.ClaudePolicy) string {
+	dir, err := config.ReadTmp(configPath)
+	switch {
+	case err != nil:
+		return ""
+	case dir == "":
+		return ". For temporary files, declare [tmp] in homonto.toml and run `homonto apply` to create the workspace scratch directory."
+	case policy.Evaluate(input.ToolName, map[string]any{"file_path": dir}, input.Cwd, root).Action == "deny":
+		return ""
+	default:
+		return ". For temporary files, use the workspace [tmp] directory " + strconv.Quote(dir) + " (`homonto apply` creates it)."
 	}
 }
 

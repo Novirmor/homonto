@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -142,6 +143,102 @@ func TestClaudeHookEnforcesTheRunningAgentsPolicy(t *testing.T) {
 	}
 }
 
+func TestClaudeUnnamedMainThreadUsesInstalledPolicy(t *testing.T) {
+	dir := t.TempDir()
+	writePolicyAgent(t, dir, "lead", agentfm.ClaudePolicy{Bash: []agentfm.PolicyRule{
+		{Pattern: "homonto *", Action: "allow"}, {Pattern: "homonto worktree remove*", Action: "ask"},
+	}})
+	deps := HookDeps{
+		AgentDirs: []string{dir}, Coordinator: "lead",
+		Relay: func(_, _ string, ev hostruntime.HookEvent) (hostruntime.HookReply, error) {
+			return hostruntime.HookReply{}, nil
+		},
+	}
+	for _, tc := range []struct{ id, name, command, want string }{
+		{"", "", "homonto workflow snapshot --json", "allow"},
+		{"", "", "homonto worktree remove w", "ask"},
+		{"worker", "", "homonto workflow snapshot --json", ""},
+		{"", "another", "homonto workflow snapshot --json", ""},
+	} {
+		var out bytes.Buffer
+		in := hookInput(map[string]any{
+			"hook_event_name": "PreToolUse", "agent_id": tc.id, "agent_type": tc.name,
+			"tool_name": "Bash", "tool_input": map[string]string{"command": tc.command},
+		})
+		if err := RunHook(in, &out, testConfig, deps); err != nil {
+			t.Fatal(err)
+		}
+		if tc.want == "" && out.Len() != 0 || tc.want != "" && !strings.Contains(out.String(), `"permissionDecision":"`+tc.want+`"`) {
+			t.Errorf("%+v: %s", tc, out.String())
+		}
+	}
+}
+
+func TestClaudeHookPointsCoordinatorToWorkspaceScratch(t *testing.T) {
+	root, external := t.TempDir(), t.TempDir()
+	configPath := filepath.Join(root, "homonto.toml")
+	scratchpad := filepath.Join(external, "claude-1000", "session", "scratchpad", "note.md")
+	records := filepath.Join(external, "records")
+	workspaceScratch := filepath.Join(root, "scratch", "notes")
+	writePolicyAgent(t, root, "homonto", agentfm.ClaudePolicy{Scoped: true, ExternalDeny: []string{records}})
+	t.Setenv("CLAUDE_PROJECT_DIR", root)
+	deps := HookDeps{
+		AgentDirs:   []string{root},
+		Coordinator: "homonto",
+		Relay: func(string, string, hostruntime.HookEvent) (hostruntime.HookReply, error) {
+			return hostruntime.HookReply{}, nil
+		},
+	}
+	for _, tc := range []struct {
+		name, config, agentID, path, hint string
+		denied                            bool
+	}{
+		{"configured", "[tmp]\ndir = 'scratch/notes'\n", "", scratchpad, strconv.Quote(workspaceScratch), true},
+		{"default", "[tmp]\n", "", scratchpad, strconv.Quote(filepath.Join(root, ".tmp")), true},
+		{"not configured", "", "", scratchpad, "declare [tmp]", true},
+		{"worker", "[tmp]\n", "worker", scratchpad, "", true},
+		{"records", "[tmp]\n", "", filepath.Join(records, "rules.md"), "", true},
+		{"workspace scratch", "[tmp]\ndir = 'scratch/notes'\n", "", filepath.Join(workspaceScratch, "note.md"), "", false},
+		{"invalid config", "[tmp]\ndir = '../outside'\n", "", scratchpad, "", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if err := os.WriteFile(configPath, []byte(tc.config), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			var out bytes.Buffer
+			if err := RunHook(hookInput(map[string]any{
+				"hook_event_name": "PreToolUse", "agent_id": tc.agentID, "agent_type": "homonto",
+				"cwd": root, "tool_name": "Read", "tool_input": map[string]any{"file_path": tc.path},
+			}), &out, configPath, deps); err != nil {
+				t.Fatal(err)
+			}
+			if !tc.denied {
+				if out.Len() != 0 {
+					t.Fatalf("workspace scratch must remain up to Claude Code's permissions: %s", &out)
+				}
+				return
+			}
+			var got struct {
+				Output struct {
+					Decision string `json:"permissionDecision"`
+					Reason   string `json:"permissionDecisionReason"`
+				} `json:"hookSpecificOutput"`
+			}
+			if err := json.Unmarshal(out.Bytes(), &got); err != nil || got.Output.Decision != "deny" {
+				t.Fatalf("expected a refusal: %v %s", err, &out)
+			}
+			reason := got.Output.Reason
+			if tc.hint == "" {
+				if strings.Contains(reason, "[tmp]") {
+					t.Errorf("unexpected scratch guidance: %s", reason)
+				}
+			} else if !strings.Contains(reason, tc.hint) || !strings.Contains(reason, "homonto apply") {
+				t.Errorf("missing scratch guidance %q: %s", tc.hint, reason)
+			}
+		})
+	}
+}
+
 func TestClaudeHookJudgesMonitorByTheShellRules(t *testing.T) {
 	if !slices.Contains(strings.Split(PolicyMatcher, "|"), "Monitor") {
 		t.Fatalf("the policy hook does not see Monitor: %s", PolicyMatcher)
@@ -269,7 +366,8 @@ func TestHookRefreshesPromptContextAndShowsIdleNotices(t *testing.T) {
 	var reply hostruntime.HookReply
 	var seen []hostruntime.HookEvent
 	deps := HookDeps{
-		Snapshot: func(string) (string, error) { return snap, nil },
+		Coordinator: "homonto",
+		Snapshot:    func(string) (string, error) { return snap, nil },
 		Relay: func(_, _ string, ev hostruntime.HookEvent) (hostruntime.HookReply, error) {
 			seen = append(seen, ev)
 			return reply, nil
@@ -287,8 +385,12 @@ func TestHookRefreshesPromptContextAndShowsIdleNotices(t *testing.T) {
 	}
 	reply = hostruntime.HookReply{Refresh: true, Drafts: []string{`{"drafts":[{"draftID":"d","items":[]}]}`}}
 	out := run(map[string]any{"hook_event_name": "UserPromptSubmit"})
-	if !strings.Contains(out, "Health findings (1)") || !strings.Contains(out, `\"draftID\":\"d\"`) || strings.Contains(out, "Homonto on Claude Code") {
+	if !strings.Contains(out, "Health findings (1)") || !strings.Contains(out, `\"draftID\":\"d\"`) || strings.Contains(out, "Homonto on Claude Code") ||
+		!strings.Contains(out, "call `AskUserQuestion`") || !strings.Contains(out, "single clarification") {
 		t.Fatalf("refreshed prompt context: %s", out)
+	}
+	if out := run(map[string]any{"hook_event_name": "UserPromptSubmit", "agent_id": "worker"}); out != "" {
+		t.Fatalf("worker received coordinator prompt: %s", out)
 	}
 	reply = hostruntime.HookReply{Notice: []string{"to: fix is active at do"}}
 	if out := run(map[string]any{"hook_event_name": "Stop"}); !strings.Contains(out, `"systemMessage":"homonto: to: fix is active at do"`) || string(seen[len(seen)-1].Snapshot) != snap {

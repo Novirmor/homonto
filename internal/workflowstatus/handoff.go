@@ -14,7 +14,6 @@ import (
 	"unicode/utf8"
 
 	"github.com/Novirmor/homonto/internal/engines/onto/state"
-	toplan "github.com/Novirmor/homonto/internal/engines/to/plan"
 	"github.com/Novirmor/homonto/internal/engines/to/state"
 	"github.com/Novirmor/homonto/internal/fsutil"
 	"github.com/Novirmor/homonto/internal/workspace"
@@ -287,7 +286,7 @@ func (h *Handoff) readArtifacts(dir string) (planReady bool) {
 			h.finding("artifact unavailable: " + a.Path + ": " + err.Error())
 		} else {
 			if h.Change.Workflow == "to" && h.Change.Phase == tostate.PhaseDo && name == taskFile && !truncated {
-				planReady = !toplan.HasUncheckedTask(text) && len(toplan.Findings(text)) == 0
+				planReady = toPlanReady(text)
 			}
 			limit := remaining
 			switch {

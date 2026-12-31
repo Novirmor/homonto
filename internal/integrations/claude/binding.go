@@ -64,7 +64,7 @@ func (b Binding) HookCommand() string {
 			parts = append(parts, "--agents-dir", shellQuote(dir))
 		}
 	}
-	if b.Runtime && b.Coordinator != "" {
+	if (b.Runtime || b.Experts) && b.Coordinator != "" {
 		parts = append(parts, "--coordinator", shellQuote(b.Coordinator))
 	}
 	return strings.Join(parts, " ")

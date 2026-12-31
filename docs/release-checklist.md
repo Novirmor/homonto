@@ -29,7 +29,7 @@ tests, tests under `-race`, version-stamp smoke for all four binaries, a CLI
 plan smoke, the doc-reference check, the skill shell-out check, the OpenCode
 permission-telemetry contract, the installer's mocked-network tests,
 govulncheck, and the release-packaging smoke in Docker
-(`test/docker/release-packaging.sh`): the real release build, 18 archives,
+(`test/docker/release-packaging.sh`): the real release build, 24 archives,
 `SHA256SUMS`, extraction, stamped versions and a smoke of an *extracted*
 binary, against a disposable `$HOME`. Everything else the Docker suites used
 to check runs in the projection and engine lanes on every pull request.
@@ -85,7 +85,7 @@ it. That approval covers one tag, never later ones.
 > `homonto.toml` and no projected `.opencode/` content, so there is
 > deliberately no "does the repo dogfood cleanly" check, and a stale
 > `.homonto/` in a working copy is not a release blocker. The lanes and the
-> compat lane verify all three binaries in clean environments instead, which
+> compat lane verify the binaries in clean environments instead, which
 > is stronger evidence than a developer machine with years of accumulated
 > state.
 
@@ -123,12 +123,12 @@ git push origin "$TAG"
 The `release` workflow then:
 
 - re-runs the full gate;
-- builds `homonto`, `onto`, and `to` for `linux`, `darwin`, and `windows` on
+- builds `homonto`, `onto`, `to`, and `no` for `linux`, `darwin`, and `windows` on
   `amd64` and `arm64` (`scripts/build-release.sh`), stamping the tag into each
   `version` command via `-ldflags`;
 - archives each binary per target as `<bin>_<tag>_<os>_<arch>.tar.gz`
   (`.zip` for Windows), each with `LICENSE` and `README.md`;
-- writes one `SHA256SUMS` over all 18 archives;
+- writes one `SHA256SUMS` over all 24 archives;
 - creates the GitHub release from `docs/release-notes.md` plus generated
   notes, with every asset attached;
 - for stable versions with Pages enabled, dispatches **Documentation** on
@@ -140,7 +140,7 @@ The `release` workflow then:
 
 Run all of these from **outside** the repository, in a clean environment.
 
-**Go install** of all three command packages at the tag:
+**Go install** of all four command packages at the tag:
 
 ```sh
 TAG=vX.Y.Z
@@ -148,9 +148,11 @@ GOBIN=$(mktemp -d); export GOBIN
 go install "github.com/Novirmor/homonto@$TAG"
 go install "github.com/Novirmor/homonto/cmd/onto@$TAG"
 go install "github.com/Novirmor/homonto/cmd/to@$TAG"
+go install "github.com/Novirmor/homonto/cmd/no@$TAG"
 "$GOBIN"/homonto version    # each prints the tag
 "$GOBIN"/onto version
 "$GOBIN"/to version
+"$GOBIN"/no version
 ```
 
 **The interactive installer** (Linux, macOS) against the same tag. It must
@@ -167,11 +169,11 @@ printf '%s\nnone\n%s\nn\n' "$TAG" "$TMPBIN" | bash /tmp/homonto-install.sh
 "$TMPBIN"/homonto version
 ```
 
-**mise.** Use the three-alias configuration from the
+**mise.** Use the four-alias configuration from the
 [installation guide](guides/installation.md#mise-recommended) with every
 version pinned to the new tag without its `v`, run `mise install`, and run
 each binary's `version` through `mise exec --`. Confirm mise picked the
-matching `homonto_`, `onto_`, and `to_` archives and all three print the tag.
+matching `homonto_`, `onto_`, `to_`, and `no_` archives and all four print the tag.
 
 **A disposable home:**
 

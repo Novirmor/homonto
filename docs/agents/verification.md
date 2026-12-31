@@ -38,12 +38,11 @@ daemon**, and it takes a while — do not reach for it to check a one-package
 edit.
 
 In order: `gofmt -l`, `go mod tidy -diff`, `go vet`, `golangci-lint`,
-`go build`, the lane inventory check, `go test`, `go test -race`, version-stamp smoke for all three
+`go build`, the lane inventory check, `go test`, `go test -race`, version-stamp smoke for all four
 binaries, a CLI plan smoke, the agent-docs reference check, the tool-pin
 check, the workflow-skills shell-out check, the OpenCode permission-telemetry contract (needs Node 24),
-the installer's mocked-network tests, `govulncheck` on source and the three
-stamped host binaries, and the triple-binary
-the release-packaging smoke in Docker.
+the installer's mocked-network tests, `govulncheck` on source and the four
+stamped host binaries, and the release-packaging smoke in Docker.
 
 Because CI on `main` runs this exact script, a green local gate is real
 evidence about it — one of the few places where that inference is sound.

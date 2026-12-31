@@ -5,6 +5,35 @@ release page for a tag shows only that release's notes
 ([`docs/release-notes.md`](docs/release-notes.md)) plus the generated commit
 list. Release candidates are folded into their stable release.
 
+## v0.45.0 — Shared engine stages and the `no` CLI
+
+All four binaries are stamped v0.45.0. The embedded catalog is 0.45.0
+(onto 0.31.0, to 0.28.0, h 0.22.0, no 0.8.0 and four experts at 0.1.0).
+
+- Workflow snapshots and runtime status share four stages: `plan`, `implement`,
+  `verify`, and `finish`. Native phases and records stay intact. `to` needs a
+  complete, valid plan to reach `verify`. An archived change with uncertain
+  delivery shows `finish / reconcile`.
+- The optional `no` binary routes a session-only task through implementation,
+  checks, and review. `no next --json` uses the agent's report to choose the
+  next step. It runs no checks or delivery commands and writes no records.
+  Use `--base alias=branch` to start a `no` worktree from a local branch
+  without switching the source checkout.
+- `/h-address-feedback-batch` processes ready pull requests while others wait.
+  `homonto plan` now shows pending changes to rendered agents.
+- Antigravity uses the CLI settings file and merges permission lists with
+  your rules. The project hook approves eligible Homonto calls without a
+  default prompt. Publication still requires separate permission and approval.
+  `doctor` recognizes commands provided by same-named skills.
+- Claude Code applies coordinator policy when the main thread omits its role
+  and points out-of-scope scratchpad calls to workspace scratch. Both hosts
+  remind the coordinator to use native dialogs even for one clarification.
+
+Upgrade installed binaries together. Run `homonto plan`, review the changes,
+run `homonto apply`, and restart the host. Antigravity settings now go to
+`~/.gemini/antigravity-cli/settings.json`. Review any obsolete entries in
+`~/.gemini/config/config.json` yourself; apply leaves that file alone.
+
 ## v0.44.0 — Workflow scope and snapshot undo
 
 All three binaries are stamped v0.44.0. The embedded catalog is 0.44.0

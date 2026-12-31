@@ -68,12 +68,12 @@ If you see a release number, you're ready to
 [install a command](getting-started.md).
 
 The `matching=homonto_` filter picks the `homonto_…` archive out of the
-release's three archives. `-g` writes your global config
-(`~/.config/mise/config.toml`). For example, with release v0.44.0:
+four archives for your platform. `-g` writes your global config
+(`~/.config/mise/config.toml`). For example, with release v0.45.0:
 
 ```toml
 [tools]
-"github:Novirmor/homonto" = { version = "0.44.0", matching = "homonto_" }
+"github:Novirmor/homonto" = { version = "0.45.0", matching = "homonto_" }
 ```
 
 Without `-g`, the same entry goes into the current directory's `mise.toml`,
@@ -86,6 +86,9 @@ mise use 'github:Novirmor/homonto[matching=homonto_]@latest'
 
 ### homonto, onto, and to together
 
+Since v0.45.0 the fourth binary, `no`, is available for the session-only
+loop. Omit both `no` entries if you don't use it.
+
 Each binary is its own archive, so each needs its own mise alias and an
 **anchored** asset filter. Put this in a project `mise.toml`, or merge it into
 `~/.config/mise/config.toml` for a global install:
@@ -95,29 +98,32 @@ Each binary is its own archive, so each needs its own mise alias and an
 homonto = "github:Novirmor/homonto"
 onto    = "github:Novirmor/homonto"
 to      = "github:Novirmor/homonto"
+no      = "github:Novirmor/homonto"
 
 [tools]
 homonto = { version = "latest", matching_regex = "^homonto_" }
 onto    = { version = "latest", matching_regex = "^onto_" }
 to      = { version = "latest", matching_regex = "^to_" }
+no      = { version = "latest", matching_regex = "^no_" }
 ```
 
 ```sh
 mise install
-homonto version     # check that all three report the same release
+homonto version     # check that all installed binaries report the same release
 onto version
 to version
+no version
 ```
 
 Why the anchors matter: `onto_` and `to_` are substrings of `homonto_`, so an
 unanchored filter could select the wrong archive. Why the aliases matter: they
-give each binary its own install directory; three options on one
+give each binary its own install directory; multiple options on one
 `github:Novirmor/homonto` key would not.
 
 ### homonto and to
 
 For a project that uses `/to`, put this in `mise.toml` instead of the
-three-binary example:
+four-binary example:
 
 ```toml
 [tool_alias]
@@ -144,20 +150,21 @@ Check that both report the same release, then [configure `to`](../../README.md#q
 
 mise versions drop the tag's leading `v`. Pin all binaries to the same
 release. The `to` or `onto` binary and the `homonto` that installed its skills should
-match (`onto doctor` and `to doctor` report skew). For all three binaries,
-keep the [three aliases](#homonto-onto-and-to-together) and replace `[tools]`:
+match (`onto doctor` and `to doctor` report skew). For all four binaries,
+keep the [four aliases](#homonto-onto-and-to-together) and replace `[tools]`:
 
 ```toml
 [tools]
-homonto = { version = "0.44.0", matching_regex = "^homonto_" }
-onto    = { version = "0.44.0", matching_regex = "^onto_" }
-to      = { version = "0.44.0", matching_regex = "^to_" }
+homonto = { version = "0.45.0", matching_regex = "^homonto_" }
+onto    = { version = "0.45.0", matching_regex = "^onto_" }
+to      = { version = "0.45.0", matching_regex = "^to_" }
+no      = { version = "0.45.0", matching_regex = "^no_" }
 ```
 
 Single-binary form:
 
 ```sh
-mise use -g 'github:Novirmor/homonto[matching=homonto_]@0.44.0'
+mise use -g 'github:Novirmor/homonto[matching=homonto_]@0.45.0'
 ```
 
 List published versions:
@@ -175,8 +182,8 @@ installable after a release is tagged.
 # single-binary entry
 mise use -g 'github:Novirmor/homonto[matching=homonto_]@latest'
 
-# alias entries — upgrade all three together
-mise use -g homonto@latest onto@latest to@latest
+# alias entries — upgrade the binaries you installed together
+mise use -g homonto@latest onto@latest to@latest no@latest
 ```
 
 Drop `-g` for a project-local `mise.toml`. Then, in **every** workspace that
@@ -270,14 +277,14 @@ and architecture for your machine before you start.
 ```sh
 (
 set -e
-TAG=v0.44.0
+TAG=v0.45.0
 OS=linux    # linux | darwin
 ARCH=amd64  # amd64 | arm64
 BASE=https://github.com/Novirmor/homonto/releases/download/$TAG
 
 mkdir -p "$HOME/.local/bin"
 curl -fsSLO "$BASE/SHA256SUMS"
-for bin in homonto onto to; do
+for bin in homonto onto to no; do
   dir="${bin}_${TAG}_${OS}_${ARCH}"
   curl -fsSLO "$BASE/$dir.tar.gz"
   awk -v file="./$dir.tar.gz" '$2 == file' SHA256SUMS > checksum
@@ -297,13 +304,13 @@ export PATH="$HOME/.local/bin:$PATH"
 
 ```powershell
 $ErrorActionPreference = 'Stop'
-$tag = 'v0.44.0'
+$tag = 'v0.45.0'
 $arch = 'amd64'  # amd64 | arm64
 $base = "https://github.com/Novirmor/homonto/releases/download/$tag"
 $dest = "$HOME\.local\bin"
 New-Item -ItemType Directory -Force -Path $dest | Out-Null
 Invoke-WebRequest "$base/SHA256SUMS" -OutFile SHA256SUMS
-foreach ($bin in 'homonto', 'onto', 'to') {
+foreach ($bin in 'homonto', 'onto', 'to', 'no') {
     $dir = "${bin}_${tag}_windows_${arch}"
     $zip = "$dir.zip"
     Invoke-WebRequest "$base/$zip" -OutFile $zip
@@ -319,30 +326,25 @@ $env:Path = "$dest;$env:Path"
 
 Both snippets set `PATH` for the current session. Add the same directory to
 your user `PATH` for future sessions, then [verify](#verify).
-For a release that includes `no`, add `no` to the list of binaries to download,
-or use the installer or Go command below.
+For releases before v0.45.0, remove `no` from the list of binaries to download.
 
 ## go install
 
-Requires the Go toolchain pinned in `go.mod` (or newer). Release builds stamp
-their version at link time; a plain `go install` reports a development
-version.
+Requires the Go toolchain pinned in `go.mod` (or newer). A tagged install
+reports the module version embedded by Go.
 
 ```sh
 go install github.com/Novirmor/homonto@latest            # homonto
 go install github.com/Novirmor/homonto/cmd/onto@latest   # onto
 go install github.com/Novirmor/homonto/cmd/to@latest     # to
+go install github.com/Novirmor/homonto/cmd/no@latest     # no
 ```
-
-For a version that includes the `no` binary, install the same tag with
-`go install github.com/Novirmor/homonto/cmd/no@<tag>` and check `no version`.
-From a checkout, use `task install` or `go install ./cmd/no`.
 
 Releases up to v0.36.0 declare the old module path, so `go install` them as
 `github.com/noviopenworks/homonto@<tag>`
 ([ADR 0088](../adr/0088-module-path-matches-canonical-repository.md)).
 
-From a clone, `task install` installs all three with version stamps (see
+From a clone, `task install` installs all four with version stamps (see
 `Taskfile.yml`). If you keep a local `homonto/` content directory at the
 repository root, `go build .` collides with it; build to an explicit path
 instead: `go build -o ./bin/homonto .`.
@@ -393,20 +395,22 @@ its settings.
 ## Verify
 
 Run the version command for each binary you installed. The numbers should
-match. For example, with all three binaries pinned to v0.44.0:
+match. For example, with all four binaries pinned to v0.45.0:
 
 ```console
 $ homonto version
-homonto v0.44.0
+homonto v0.45.0
 $ onto version
-onto v0.44.0
+onto v0.45.0
 $ to version
-to v0.44.0
+to v0.45.0
+$ no version
+no v0.45.0
 ```
 
-`homonto --version`, `onto --version`, and `to --version` work too.
+`homonto --version`, `onto --version`, `to --version`, and `no --version` work too.
 
-These version commands print to **stderr**. Capture them with `2>&1`.
+Capture both stdout and stderr with `2>&1` when checking versions.
 For other commands, see [Scripting](troubleshooting.md#scripting).
 
 ## Shell completion
@@ -422,7 +426,7 @@ to completion fish      > ~/.config/fish/completions/to.fish
 1. Remove projected content from a workspace: delete the packages and
    resources from `homonto.toml` and run `homonto apply`. homonto prunes what
    it installed. Delete `.homonto/` afterwards if you no longer need state.
-2. Remove the binaries: `mise uninstall homonto onto to` (alias setup) and
+2. Remove the binaries: `mise uninstall homonto onto to no` (alias setup) and
    delete their entries from `mise.toml`, or delete the files from the
    install directory.
 
